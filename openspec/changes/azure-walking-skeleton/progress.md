@@ -6,18 +6,18 @@
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [PR #73](https://github.com/nvawntien/astracode/pull/73).
 - Tasks done — 8/15. Task 2.1 is complete. Task 2.2 is in progress.
-- Verification — `make test-quick`, `make test` and strict OpenSpec passed. The incremental Terraform apply added three grants, preserved the remote state and all existing managed resource IDs, and a follow-up plan reported no changes.
+- Verification — `make test-quick`, `make test`, strict OpenSpec, release policy and delivery fixtures, and `actionlint` passed. Azure accepted and read back both length-compatible publisher expressions.
 
 ## Last session
 
-- Created the two S4 receipt identities, applied the three scoped grants, and verified acc5 can list only the backup container among the tested S4 containers. The reader credential read back exactly as reviewed. [S4 evidence](../../../docs/evidence/m0-13-phase-a.md#incremental-s4-access-verification-ed-01-ed-03)
-- The publication and delivery flags remain disabled. PR #73 remains draft.
+- S4 scoped grants, state and backup checks are verified. The publisher now has the two reviewed expressions and the reader credential is unchanged. [S4 evidence](../../../docs/evidence/m0-13-phase-a.md#incremental-s4-access-verification-ed-01-ed-03)
+- [Draft PR #75](https://github.com/nvawntien/astracode/pull/75) prepares the owner-dispatched, non-publishing receipt probe on protected `main`. Both enable flags remain disabled, and PR #73 remains draft.
 
 ## Broken or unverified
 
-- Azure rejected both reviewed publisher expressions because their subject comparands exceed 128 characters. The publisher has no federated credential. The existing workflows skip both receipt logins while publication is off. Authenticated receipt authorization and immutable first-write evidence remain pending.
+- Live publisher and reader authentication, the synthetic first-write checks and direct publisher exchange denial await protected registration of the `main` probe. The `main` ruleset still requires `Envoy routing and authentication`, which legacy `main` does not emit. The canonical `develop` exchange remains pending at Task 3.1 before activation.
 - Budget notification delivery and the S2 App receipt grant remain later-stage work. S2 and S3 were not provisioned.
 
 ## Next action
 
-- Review publisher expressions that fit the Azure limit and preserve the exact repository, caller, branch, environment and reusable workflow trust. Review a probe in the existing protected caller and reusable workflow that exercises receipt access with publication off. Prepare the S3 plan after Task 2.2 passes.
+- Review and register [the maintenance probe](https://github.com/nvawntien/astracode/pull/75) on protected `main` and run it with both flags off. Prepare the S3 plan after Task 2.2 passes.

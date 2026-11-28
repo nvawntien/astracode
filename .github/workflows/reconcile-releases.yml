@@ -2,6 +2,11 @@ name: Reconcile missing canonical releases
 
 on:
   workflow_dispatch:
+    inputs:
+      verify_receipts:
+        description: Verify one synthetic S4 receipt with publication and delivery off
+        type: boolean
+        default: false
   schedule:
     - cron: '17 */6 * * *'
 
@@ -10,7 +15,7 @@ permissions:
 
 jobs:
   discover:
-    if: github.ref == 'refs/heads/main' && vars.M013_PUBLICATION_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && !inputs.verify_receipts && vars.M013_PUBLICATION_ENABLED == 'true'
     runs-on: ubuntu-24.04
     environment: canonical-publication
     permissions:
@@ -53,3 +58,35 @@ jobs:
       actions: read
       packages: write
       id-token: write
+  probe-publisher:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.actor == 'nvawntien' && github.triggering_actor == 'nvawntien' &&
+      inputs.verify_receipts &&
+      vars.M013_PUBLICATION_ENABLED != 'true' && vars.M013_DELIVERY_ENABLED != 'true'
+    uses: nvawntien/astracode/.github/workflows/release-candidate.yml@main
+    with:
+      source: ${{ github.sha }}
+      kind: canonical
+      verify_receipts: true
+    permissions:
+      contents: read
+      id-token: write
+  probe-reader:
+    needs: probe-publisher
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: canonical-publication
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RECEIPT_READER_CLIENT_ID: ${{ vars.RECEIPT_READER_CLIENT_ID }}
+      RECEIPT_PUBLISHER_CLIENT_ID: ${{ vars.RECEIPT_PUBLISHER_CLIENT_ID }}
+      S4_TENANT_ID: ${{ vars.S4_TENANT_ID }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 -B scripts/release/verify_receipts.py reader
