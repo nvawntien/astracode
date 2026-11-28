@@ -5,19 +5,19 @@
 ## Verified state
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [PR #73](https://github.com/nvawntien/astracode/pull/73).
-- Tasks done — 7/15, Phase A. Task 2.1 is in progress.
-- Local verification — `make test-quick`, `make test`, strict OpenSpec (11), Terraform validate, release policy/delivery tests (11), and `actionlint` passed. Prior Terraform mocked tests passed (6 S4, 10 environment).
+- Tasks done — 8/15. Task 2.1 is complete. Task 2.2 is in progress.
+- Verification — `make test-quick`, `make test` and strict OpenSpec (11) passed. Terraform applied the reviewed S4 plan and a normally locked follow-up plan found no changes.
 
 ## Last session
 
-- The private initial S4 plan proposed 18 creates. The saved plan confirms receipt-only Internet reachability, locked retention, three state operator grants and the USD 10 budget. S4 apply remains unauthorized. [Preflight evidence](../../../docs/evidence/m0-13-phase-a.md#simplified-architecture-preflight)
-- [Draft PR #74](https://github.com/nvawntien/astracode/pull/74) binds both publisher credentials to the reusable workflow and gives direct reconciliation a reader identity. S2/S3 still use their direct delivery subjects. Both enable flags were unset.
+- [PR #74](https://github.com/nvawntien/astracode/pull/74) merged to `main`. Verified workflow registration, protected Environments, repository OIDC template, disabled legacy workflows and both enable flags off. PR #73 remains draft. [Preflight evidence](../../../docs/evidence/m0-13-phase-a.md#simplified-architecture-preflight)
+- Applied the approved plan in S4 and migrated state to `astras4state/s4-tfstate`. Verified state locking, three positive state access checks, six cross-slot denials, 35-day locked receipt retention, anonymous receipt denial and the USD 10 budget configuration. [S4 evidence](../../../docs/evidence/m0-13-phase-a.md#s4-bootstrap-verification-ed-01-ed-03-ed-10)
 
 ## Broken or unverified
 
-- Task 2.1 still needs the protected GitHub transition, approval/federation readiness and exact S4 plan review. Live publisher exchange and direct-job denial still need verification against the Azure preview API. The proposed acc5 backup grant awaits explicit approval.
-- Live S4 storage and receipt checks belong to 2.2. Actual S3 schedule creation, VM Run Command, isolation, recovery and deallocation belong to 2.3–2.4.
+- Task 2.2 still needs separately authorized backup and receipt identity stages and their live access and immutable first-write checks. The proposed acc5 backup grant awaits explicit approval.
+- Budget notification delivery, live token exchanges and actual S3 schedule creation, VM Run Command, isolation, recovery and deallocation remain pending. S2 and S3 were not provisioned.
 
 ## Next action
 
-- Review the [maintenance draft](https://github.com/nvawntien/astracode/pull/74) and the [initial S4 saved plan](../../../infra/azure/README.md#task-22-first-time-s4-bootstrap). Apply only after separate authorization.
+- Review the next [S4 identity and access stage](../../../infra/azure/README.md#task-22-first-time-s4-bootstrap). S3 provisioning requires separate authorization.
