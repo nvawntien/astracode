@@ -70,7 +70,10 @@ jobs:
       kind: canonical
       verify_receipts: true
     permissions:
+      # GitHub validates the called publication job even when this input skips it.
       contents: read
+      actions: read
+      packages: write
       id-token: write
   probe-reader:
     needs: probe-publisher
