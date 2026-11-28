@@ -288,13 +288,52 @@ class Publication(unittest.TestCase):
         publish = (root / ".github/workflows/release-candidate.yml").read_text()
         self.assertIn("needs: [context, verify, strict]", publish)
         self.assertIn("if: inputs.kind == 'canonical'", publish)
+        self.assertIn("vars.RECEIPT_PUBLISHER_CLIENT_ID", publish)
         self.assertNotIn("STAGING_CLIENT_ID", publish)
         discovery = (root / ".github/workflows/reconcile-releases.yml").read_text()
         self.assertNotIn("inputs:", discovery)
+        self.assertIn("vars.RECEIPT_READER_CLIENT_ID", discovery)
+        self.assertNotIn("RECEIPT_PUBLISHER", discovery)
         promotion = (root / ".github/workflows/promotion-eligibility.yml").read_text()
         self.assertNotIn("packages: write", promotion)
         self.assertNotIn("docker", promotion)
         self.assertNotIn("RECEIPT_PUBLISHER", promotion)
+
+    def test_publisher_federation_requires_the_reviewed_reusable_workflow(self):
+        config = json.loads(Path(__file__).with_name("federation.json").read_text())
+        self.assertEqual(
+            config["subject_template"], ["repository_id", "context", "ref", "workflow_ref"]
+        )
+        workflow_path = "nvawntien/astracode/.github/workflows"
+        callee = f"{workflow_path}/release-candidate.yml@refs/heads/main"
+        callers = {
+            "canonical-develop": ("develop", "publish-canonical"),
+            "canonical-reconcile": ("main", "reconcile-releases"),
+        }
+        self.assertEqual(config["publisher"].keys(), callers.keys())
+        for name, (branch, workflow) in callers.items():
+            with self.subTest(credential=name):
+                ref = f"refs/heads/{branch}"
+                subject = (
+                    f"repository_id:1157203560:environment:canonical-publication:"
+                    f"ref:{ref}:workflow_ref:{workflow_path}/{workflow}.yml@{ref}"
+                )
+                self.assertEqual(config["publisher"][name]["properties"], {
+                    "issuer": "https://token.actions.githubusercontent.com",
+                    "audiences": ["api://AzureADTokenExchange"],
+                    "claimsMatchingExpression": {
+                        "value": (
+                            f"claims['sub'] eq '{subject}' and "
+                            "claims['repository_id'] eq '1157203560' and "
+                            f"claims['job_workflow_ref'] eq '{callee}'"
+                        ),
+                        "languageVersion": 1,
+                    },
+                })
+                if name == "canonical-reconcile":
+                    self.assertEqual(
+                        config["reader"]["reconcile-main"]["properties"]["subject"], subject
+                    )
 
 
 if __name__ == "__main__":
