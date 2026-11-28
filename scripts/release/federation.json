@@ -1,0 +1,35 @@
+{
+  "subject_template": ["repository_id", "context", "ref", "workflow_ref"],
+  "publisher_api_version": "2025-01-31-preview",
+  "publisher": {
+    "canonical-develop": {
+      "properties": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "audiences": ["api://AzureADTokenExchange"],
+        "claimsMatchingExpression": {
+          "value": "claims['sub'] eq 'repository_id:1157203560:environment:canonical-publication:ref:refs/heads/develop:workflow_ref:nvawntien/astracode/.github/workflows/publish-canonical.yml@refs/heads/develop' and claims['repository_id'] eq '1157203560' and claims['job_workflow_ref'] eq 'nvawntien/astracode/.github/workflows/release-candidate.yml@refs/heads/main'",
+          "languageVersion": 1
+        }
+      }
+    },
+    "canonical-reconcile": {
+      "properties": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "audiences": ["api://AzureADTokenExchange"],
+        "claimsMatchingExpression": {
+          "value": "claims['sub'] eq 'repository_id:1157203560:environment:canonical-publication:ref:refs/heads/main:workflow_ref:nvawntien/astracode/.github/workflows/reconcile-releases.yml@refs/heads/main' and claims['repository_id'] eq '1157203560' and claims['job_workflow_ref'] eq 'nvawntien/astracode/.github/workflows/release-candidate.yml@refs/heads/main'",
+          "languageVersion": 1
+        }
+      }
+    }
+  },
+  "reader": {
+    "reconcile-main": {
+      "properties": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "audiences": ["api://AzureADTokenExchange"],
+        "subject": "repository_id:1157203560:environment:canonical-publication:ref:refs/heads/main:workflow_ref:nvawntien/astracode/.github/workflows/reconcile-releases.yml@refs/heads/main"
+      }
+    }
+  }
+}
