@@ -181,7 +181,7 @@ def run_poller(settings):
                 *args,
                 patch={
                     "metadata": {
-                        "resourceVersion": patch["metadata"]["resourceVersion"]
+                        "uid": patch["metadata"]["uid"]
                     },
                     "spec": {"suspend": False},
                 },

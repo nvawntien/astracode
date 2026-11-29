@@ -1,5 +1,6 @@
 """Exercise the Job coordinator's retry and fencing decisions."""
 
+import copy
 import unittest
 from unittest.mock import patch
 
@@ -58,13 +59,13 @@ class Jobs(unittest.TestCase):
         )
 
     def retire_migration(self, obj):
-        self.assertIs(obj, self.old)
+        self.assertEqual(obj["metadata"], self.old["metadata"])
         self.events.append(("delete", obj["metadata"]["uid"]))
         self.job = None
 
     def call(self, *args, patch=None, body=None):
         if args[0] == "get":
-            return self.job
+            return copy.deepcopy(self.job)
         if args[0] == "create":
             self.assertTrue(body["spec"]["suspend"])
             self.job = {
@@ -72,9 +73,13 @@ class Jobs(unittest.TestCase):
                 "spec": body["spec"],
             }
         if args[0] == "patch":
-            self.assertEqual(patch["metadata"]["resourceVersion"], "2")
+            metadata = patch["metadata"]
+            if "resourceVersion" in metadata and metadata["resourceVersion"] != self.job["metadata"]["resourceVersion"]:
+                raise RecoveryRequired("resourceVersion conflict")
+            if "uid" in metadata and metadata["uid"] != self.job["metadata"]["uid"]:
+                raise RecoveryRequired("Job UID changed")
             self.job["status"] = {"succeeded": 1}
-        return self.job
+        return copy.deepcopy(self.job)
 
     def test_stale_job_refuses_credentials(self):
         with self.assertRaises(RecoveryRequired):
@@ -133,6 +138,32 @@ class Jobs(unittest.TestCase):
                 self.adapter("attempt", {"auth": "synthetic"}, lambda: None)
         self.assertNotIn(("reference", "new"), self.events)
         self.assertNotIn(("credentials", {"auth": "synthetic"}), self.events)
+
+    def test_status_update_during_secret_delivery_does_not_block_unsuspend(self):
+        self.retired = True
+        deliver = self.adapter.deliver_secret
+        def delivery(attempt, values):
+            deliver(attempt, values)
+            if values is not None:
+                # The Job controller records Suspended status after creation.
+                self.job["metadata"]["resourceVersion"] = "3"
+        self.adapter.deliver_secret = delivery
+        with patch("migration_job.time.sleep"):
+            self.adapter("attempt", {"auth": "synthetic"}, lambda: None)
+        self.assertIn(("permit", ("pod", "new")), self.events)
+
+    def test_replaced_job_is_never_unsuspended_or_authorized(self):
+        self.retired = True
+        deliver = self.adapter.deliver_secret
+        def delivery(attempt, values):
+            deliver(attempt, values)
+            if values is not None:
+                self.job["metadata"].update(uid="replacement", resourceVersion="3")
+        self.adapter.deliver_secret = delivery
+        with self.assertRaises(RecoveryRequired):
+            self.adapter("attempt", {"auth": "synthetic"}, lambda: None)
+        self.assertFalse(any(name == "permit" for name, _ in self.events))
+        self.assertEqual(self.events[-2:], [("revoke", None), ("credentials", None)])
 
 
 if __name__ == "__main__":

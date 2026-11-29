@@ -84,16 +84,18 @@ class MigrationJob:
         try:
             renew()
             job = self.prepare(renew)
+            expected = job["metadata"]["uid"]
             self.deliver_secret(attempt, passwords)
+            # Status updates can change resourceVersion during delivery.
+            # Bind unsuspend to this immutable Job identity instead.
             job = self.rollout.call(
                 "patch",
                 "job/migrate",
                 patch={
-                    "metadata": {"resourceVersion": job["metadata"]["resourceVersion"]},
+                    "metadata": {"uid": expected},
                     "spec": {"suspend": False},
                 },
             )
-            expected = job["metadata"]["uid"]
             until = time.monotonic() + 590
             while time.monotonic() < until:
                 renew()
