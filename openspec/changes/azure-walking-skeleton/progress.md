@@ -15,7 +15,7 @@
 - Fixed Job-reference ordering allowed normal garbage collection without policy or finalizer bypass. The subsequent A attempt created a suspended Job but failed to unsuspend it before any migration started.
 - Live server dry runs reject stale resource versions, accept the exact Job UID and reject a wrong UID. The code retained the creation-time version across secret delivery, allowing controller status updates to conflict.
 - Changed only unsuspend identity binding and its RPC forwarding to use the immutable created Job UID. Existing fencing, admission, release verification and shutdown controls remain intact.
-- Focused regression reproduces status-update conflict and denies replacement Jobs. All 42 lifecycle tests and strict OpenSpec validation pass. Hosted checks for this follow-up remain pending.
+- Focused regression reproduces status-update conflict and denies replacement Jobs. All 42 lifecycle tests and strict OpenSpec validation pass. CI, rehearsal verification and OpenSpec all passed at `2eef6d6`.
 
 ## Broken or unverified
 
