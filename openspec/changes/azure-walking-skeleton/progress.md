@@ -5,21 +5,22 @@
 ## Verified state
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [PR #73](https://github.com/nvawntien/astracode/pull/73).
-- Tasks done — 9/15. Tasks 2.1 and 2.2 are complete. Task 2.3 planning has started.
-- Verification — The guarded S3 maintenance apply ended with Azure errors. The recovery plan was prepared from the 27 retained managed instances and passed review of its exact actions. [S3 recovery evidence](../../../docs/evidence/m0-13-phase-a.md#s3-recovery-plan-ed-01-ed-05-ed-08)
+- Tasks done — 9/15. Tasks 2.1 and 2.2 are complete. Task 2.3 preparation is verified.
+- Verification — The exact guarded S3 recovery apply made four additions. A follow-up preparation plan reported no changes. [S3 recovery evidence](../../../docs/evidence/m0-13-phase-a.md#s3-recovery-plan-ed-01-ed-05-ed-08)
 
 ## Last session
 
-- The NSG correction keeps platform DNS and App IMDS and explicitly denies Judge IMDS. In the guarded provisioning path, each native schedule now follows its VM and is verified before workload admission or delivery.
-- `make test`, strict OpenSpec validation, Terraform schema and graph checks, the retained-disk and mocked replacement scenarios, and 16 guarded-apply regressions passed.
-- Saved a compute-disabled S3 maintenance plan from `2a11a4151ee8`. It adds two NSGs and two subnet associations, with zero changes or destroys. Remote state matches the original post-failure snapshot. Both enable flags remain disabled and PR #73 remains draft.
+- Azure matched all 20 reviewed NSG rules and both subnet associations. Remote state has 31 managed instances with all 27 original IDs preserved. There are zero VMs, schedules or delivery grants.
+- Independent review and hosted checks passed at `8bed924`. Both pipeline enable flags are off and PR #73 remains draft. Local `make test-quick` and the guard passed.
+- The independent `.acc1` emergency principal and workload-scoped grant are verified. Select the S3 subscription for that profile in the attended compute session.
+- The protected compute preview from `8bed924` contains two VMs, two dependent schedules, the retained App disk attachment and one Terraform admission update. The 31-instance state matches its post-apply snapshot.
 
 ## Broken or unverified
 
-- The schedules, NSGs and both subnet associations are absent. Schedule creation, actual notifications, Azure deallocation and the emergency response during real VM provisioning remain unverified.
+- Schedule creation, actual notifications, Azure deallocation and the emergency response during real VM provisioning remain unverified.
 - The canonical `develop` exchange remains pending at Task 3.1 before activation.
-- Budget notification delivery and the S2 App receipt grant remain later-stage work. S2 has no provisioned resources in this change, and S3 preparation is partial.
+- Budget notification delivery and the S2 App receipt grant remain later-stage work.
 
 ## Next action
 
-- Obtain owner approval for the exact four-addition recovery plan. Verify preparation after apply before preparing a separate attended compute plan. [S3 provisioning procedure](../../../infra/azure/README.md#s3-provision-and-deploy)
+- Save a fresh compute plan after 07:00 UTC and bind it to a short exact-pair startup grant. Use an expiry no later than 17:40 UTC to leave time for emergency reconciliation plus 30 minutes before native shutdown at 18:30 UTC. Obtain approval of the fresh digest and use an attended terminal with the separate emergency profile. [S3 provisioning procedure](../../../infra/azure/README.md#s3-provision-and-deploy)
