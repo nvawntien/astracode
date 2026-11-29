@@ -1,14 +1,20 @@
 """Protected App rollout participant. The local activation service issues workload permits."""
 
 from datetime import datetime, timezone
+import json
 import ipaddress
+import os
 from pathlib import Path
+import stat
 import subprocess
 import time
 
 from activation import activate
 from kube_rollout import APP, Cluster
 from smoke import smoke
+from node_state import RecoveryRequired
+
+BOOTSTRAP_FIXTURE = Path("/etc/astracode/smoke-fixture.json")
 
 
 class Rollout:
@@ -149,6 +155,7 @@ class Rollout:
             time.sleep(1)
 
     def problem_contract(self, release):
+        self.bind_bootstrap_fixture()
         ip = ipaddress.ip_address(self.settings["problem_ip"])
         probe = self.settings["problem_probe"]
         subprocess.run(
@@ -161,6 +168,52 @@ class Rollout:
             timeout=10,
             check=True,
         )
+
+    def bind_bootstrap_fixture(self):
+        # Initial S3 fixtures are installed by the protected operator after the
+        # approved migrations and application startup. The poller gets no DML
+        # privilege and never provisions data to make a smoke check pass.
+        if self.settings.get("bootstrap_fixture") is not True:
+            return
+        if self.request["environment"] != "s3":
+            raise RecoveryRequired("operator fixture binding is S3-only")
+        until = time.monotonic() + 120
+        while True:
+            now = datetime.now(timezone.utc)
+            if (now >= self.request["deadline"] or not self.lease_current(self.request, now)
+                    or not self.epochs_match(self.request) or self.contest_frozen()):
+                raise RecoveryRequired("fixture binding lost current activation authority")
+            for role in self.sides:
+                self.authority.refresh_permits(self.request, role)
+            try:
+                fd = os.open(BOOTSTRAP_FIXTURE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            except FileNotFoundError:
+                if time.monotonic() >= until:
+                    raise RecoveryRequired("operator fixture binding timed out")
+                time.sleep(1)
+                continue
+            with os.fdopen(fd, "rb") as source:
+                info = os.fstat(source.fileno())
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+                        or info.st_mode & 0o027):
+                    raise RecoveryRequired("fixture binding must be protected and root-owned")
+                raw = source.read(65537)
+            if len(raw) > 65536:
+                raise RecoveryRequired("oversized fixture binding")
+            fixture = json.loads(raw)
+            expected = json.loads(json.dumps(self.settings["smoke_fixture"]))
+            selected = json.loads(json.dumps(fixture))
+            ident = selected["submission"]["problem_id"]
+            if (type(ident) is not int or ident <= 0
+                    or expected["submission"]["problem_id"] not in (None, ident)):
+                raise RecoveryRequired("observed positive fixture problem ID required")
+            selected["submission"]["problem_id"] = None
+            expected["submission"]["problem_id"] = None
+            if selected != expected:
+                raise RecoveryRequired("fixture binding differs from approved synthetic inputs")
+            self.settings["smoke_fixture"] = fixture
+            self.settings["problem_probe"]["id"] = ident
+            return
 
     def smoke(self, release, check):
         # CI smoke mTLS is a separate identity available while tester access is closed.
