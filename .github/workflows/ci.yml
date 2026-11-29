@@ -500,7 +500,18 @@ jobs:
 
   release-evidence:
     name: Record exact release verification
-    if: inputs.git_ref != ''
+    # Explicit-source builds skip image-scope. Check the required jobs directly
+    # so that skip does not propagate through images to the release record.
+    if: >-
+      !cancelled() && inputs.git_ref != '' &&
+      needs.go.result == 'success' &&
+      needs.postgres-integration.result == 'success' &&
+      needs.frontend.result == 'success' &&
+      needs.edge.result == 'success' &&
+      needs.compose.result == 'success' &&
+      needs.deployment-scripts.result == 'success' &&
+      needs.judge-benchmark.result == 'success' &&
+      needs.images.result == 'success'
     needs: [go, postgres-integration, frontend, edge, compose, deployment-scripts, judge-benchmark, images]
     runs-on: ubuntu-24.04
     steps:

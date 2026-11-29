@@ -129,6 +129,16 @@ class Publication(unittest.TestCase):
                 rehearsal_evidence(altered, jobs, "a" * 40, "fixture/repo")
         with self.assertRaises(Refused):
             rehearsal_evidence(run, jobs[:-1], "a" * 40, "fixture/repo")
+        for outcome in ("skipped", "failure", "cancelled"):
+            with self.subTest(release_record=outcome):
+                altered_jobs = [
+                    dict(job, conclusion=outcome)
+                    if job["name"].endswith(" / Record exact release verification")
+                    else job
+                    for job in jobs
+                ]
+                with self.assertRaisesRegex(Refused, "Record exact release verification"):
+                    rehearsal_evidence(run, altered_jobs, "a" * 40, "fixture/repo")
 
     def test_distinct_passing_merges_and_same_revision_retry(self):
         store = Store()
