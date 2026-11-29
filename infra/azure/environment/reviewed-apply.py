@@ -179,6 +179,27 @@ def retained_readback_only(row, rows):
         old, new = before.get(key), after.get(key)
         if old == new or (key in EMPTY_READBACK[kind] and old is None and new in ({}, [])):
             continue
+        if kind == "azurerm_linux_virtual_machine":
+            if key == "os_managed_disk_id" and same_disk_id(old, new):
+                continue
+            if (key == "os_disk" and isinstance(old, list) and isinstance(new, list)
+                    and len(old) == len(new) == 1
+                    and same_disk_id(old[0].get("id"), new[0].get("id"))
+                    and {k: v for k, v in old[0].items() if k != "id"}
+                    == {k: v for k, v in new[0].items() if k != "id"}):
+                continue
+        if (kind == "azurerm_network_interface" and key == "internal_domain_name_suffix"
+                and old in (None, "") and new in (None, "")):
+            continue
+        if (kind == "azurerm_network_interface" and key == "internal_domain_name_suffix"
+                and new in (None, "") and isinstance(old, str)
+                and re.fullmatch(r"[a-z0-9]+(?:[.][a-z0-9]+)*[.]internal[.]cloudapp[.]net", old)
+                and not before.get("internal_dns_name_label")
+                and not after.get("internal_dns_name_label")
+                and check_nic_readback(row["address"], after, rows)):
+            # Azure clears this computed suffix when the orphan VM is detached.
+            # Preserve the configured label, actual VM binding and all addresses.
+            continue
         if (
             kind == "azurerm_virtual_network"
             and key == "subnet"
@@ -194,6 +215,15 @@ def retained_readback_only(row, rows):
             continue
         return False
     return True
+
+
+def same_disk_id(old, new):
+    # Azure can normalize ARM ID casing after a VM starts. No disk identity,
+    # name, size, attachment or other disk property may change through this rule.
+    pattern = r"/subscriptions/[a-f0-9-]{36}/resourceGroups/[^/]+/providers/Microsoft[.]Compute/disks/[^/]+"
+    return (isinstance(old, str) and isinstance(new, str)
+            and re.fullmatch(pattern, old, re.I) is not None
+            and old.lower() == new.lower())
 
 
 def check_nic_readback(address, nic, rows):

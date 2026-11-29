@@ -366,6 +366,65 @@ class ReviewedApply(unittest.TestCase):
         with self.assertRaisesRegex(Refused,"protected drift"):
             self.check()
 
+    def test_started_vm_accepts_only_os_disk_id_casing_readback(self):
+        before = deepcopy(self.change(NODES["app"])["before"])
+        disk = self.ids["app"].split("/providers/")[0] + "/providers/Microsoft.Compute/disks/app-os"
+        before.update(os_managed_disk_id=disk,
+                      os_disk=[dict(id=disk, name="app-os", disk_size_gb=32, caching="ReadWrite")])
+        after = deepcopy(before)
+        after["os_managed_disk_id"] = disk.upper()
+        after["os_disk"][0]["id"] = disk.upper()
+        drift = dict(type="azurerm_linux_virtual_machine", address=NODES["app"],
+                     change=dict(actions=["update"], before=before, after=after))
+        self.plan["resource_drift"] = [drift]
+        self.check()
+        for changed in ("identity", "name", "size", "caching", "empty"):
+            bad = deepcopy(after)
+            if changed == "identity":
+                bad["os_managed_disk_id"] += "-other"
+                bad["os_disk"][0]["id"] += "-other"
+            if changed == "name": bad["os_disk"][0]["name"] = "another-disk"
+            if changed == "size": bad["os_disk"][0]["disk_size_gb"] = 64
+            if changed == "caching": bad["os_disk"][0]["caching"] = "ReadOnly"
+            if changed == "empty": bad["os_managed_disk_id"] = ""
+            drift["change"]["after"] = bad
+            with self.subTest(changed=changed), self.assertRaisesRegex(Refused, "protected drift"):
+                self.check()
+
+    def test_nic_dns_readback_accepts_only_empty_equivalence(self):
+        address = 'azurerm_network_interface.node["judge"]'
+        before = deepcopy(self.change(address)["before"])
+        drift = dict(type="azurerm_network_interface", address=address,
+                     change=dict(actions=["update"], before=before, after=deepcopy(before)))
+        self.plan["resource_drift"] = [drift]
+        for old, new in ((None, ""), ("", None)):
+            drift["change"]["before"]["internal_domain_name_suffix"] = old
+            drift["change"]["after"]["internal_domain_name_suffix"] = new
+            self.check()
+        drift["change"]["after"]["internal_domain_name_suffix"] = "unreviewed.internal"
+        with self.assertRaisesRegex(Refused, "protected drift"):
+            self.check()
+
+    def test_cleared_computed_dns_suffix_requires_unchanged_vm_and_no_configured_label(self):
+        address = 'azurerm_network_interface.node["judge"]'
+        before = deepcopy(self.change(address)["before"])
+        before.update(internal_domain_name_suffix="generated.region.internal.cloudapp.net",
+                      internal_dns_name_label=None, virtual_machine_id=self.ids["judge"],
+                      mac_address="00-11-22-33-44-55")
+        after = dict(before, internal_domain_name_suffix="")
+        drift = dict(type="azurerm_network_interface", address=address,
+                     change=dict(actions=["update"], before=before, after=after))
+        self.plan["resource_drift"] = [drift]
+        self.check()
+        for changed in ("label", "binding", "suffix"):
+            bad = deepcopy(after)
+            if changed == "label": bad["internal_dns_name_label"] = "configured-name"
+            if changed == "binding": bad["virtual_machine_id"] = self.ids["app"]
+            if changed == "suffix": bad["internal_domain_name_suffix"] = "another.internal.cloudapp.net"
+            drift["change"]["after"] = bad
+            with self.subTest(changed=changed), self.assertRaisesRegex(Refused, "protected drift"):
+                self.check()
+
     def test_recovery_network_exception_is_not_available_to_s2(self):
         self.consolidated_recovery()
         self.target["slot"] = "S2"
