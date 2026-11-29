@@ -13,7 +13,17 @@ import tempfile
 
 import yaml
 
-from policy import APPLICATIONS, Refused, canonical, digest, envelope, evidence
+from policy import (
+    APPLICATIONS,
+    Refused,
+    SHA,
+    canonical,
+    digest,
+    envelope,
+    evidence,
+    rehearsal_executor,
+)
+from transport import Registry
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
@@ -58,7 +68,7 @@ def source_tree(root, sha, destination):
     return sealed
 
 
-def build(root, kind, ci, merge, registry, temporary):
+def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, executor_source=None):
     sha = output("git", "rev-parse", "HEAD", cwd=root)
     evidence(ci, sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
     if output("git", "status", "--porcelain", "--untracked-files=no", cwd=root):
@@ -67,9 +77,34 @@ def build(root, kind, ci, merge, registry, temporary):
         raise Refused("merge differs from source")
     epoch = output("git", "show", "-s", "--format=%ct", sha, cwd=root)
     timestamp = output("git", "show", "-s", "--format=%cI", sha, cwd=root)
+    executor = None
+    if executor_record is not None or executor_source is not None:
+        if (
+            kind != "rehearsal"
+            or executor_record is None
+            or not SHA.fullmatch(executor_source or "")
+        ):
+            raise Refused("executor reuse requires a reviewed rehearsal receipt and source")
+        previous = subprocess.check_output(
+            ["git", "show", executor_source + ":build/sandbox/Dockerfile"], cwd=root
+        )
+        current = subprocess.check_output(
+            ["git", "show", sha + ":build/sandbox/Dockerfile"], cwd=root
+        )
+        repository = os.environ["GITHUB_REPOSITORY"].lower()
+        executor = rehearsal_executor(
+            executor_record, executor_source, previous, current, repository
+        )
+        Registry(
+            repository + "/rehearsal/release",
+            os.environ["GITHUB_ACTOR"], os.environ["GH_TOKEN"],
+        ).verify(executor_record)
     root = source_tree(root, sha, temporary)
     images = {}
     for name, (context, dockerfile) in DOCKERFILES.items():
+        if name == "go-judge" and executor is not None:
+            images[name] = executor
+            continue
         path = temporary / (name + ".metadata.json")
         tag = f"ghcr.io/{registry}/{name}:sha-{sha}"
         subprocess.run(

@@ -27,8 +27,9 @@ from policy import (
     rehearsal_evidence,
     REQUIRED,
     mapped_release,
+    rehearsal_executor,
 )
-from transport import Blob
+from transport import Blob, Registry
 import catalog
 
 
@@ -104,6 +105,85 @@ class Store:
 
 
 class Publication(unittest.TestCase):
+    def test_registry_upload_accepts_ghcr_paths_and_preserves_credential_scope(self):
+        client = object.__new__(Registry)
+        client.base = "https://ghcr.io/v2/fixture/repo/rehearsal/release"
+        client.headers = {"Authorization": "Bearer fixture-only"}
+        for location in (
+            "/v2/fixture/repo/rehearsal/release/blobs/upload/2.fixture-id",
+            client.base + "/blobs/uploads/fixture-id?_state=fixture",
+        ):
+            with self.subTest(location=location):
+                with patch("transport.request", side_effect=[
+                    (404, {}, b""),
+                    (202, {"Location": location}, b""),
+                    (201, {}, b""),
+                ]) as request:
+                    client.blob(b"{}")
+                call = request.call_args_list[2]
+                self.assertTrue(call.args[0].startswith(client.base + "/blobs/upload"))
+                self.assertIn("digest=sha256%3A", call.args[0])
+                self.assertEqual(call.args[3]["Authorization"], "Bearer fixture-only")
+                if "_state=" in location:
+                    self.assertIn("_state=fixture&digest=", call.args[0])
+        for location in (
+            "https://other.invalid/v2/fixture/repo/rehearsal/release/blobs/upload/id",
+            "/v2/fixture/repo/canonical/release/blobs/upload/id",
+            "//other.invalid/v2/fixture/repo/rehearsal/release/blobs/upload/id",
+            client.base + "/blobs/upload/..",
+            client.base + "/blobs/upload/id/../../other",
+            client.base + "/blobs/upload/id%2fother",
+            client.base + "/blobs/upload/id#fragment",
+        ):
+            with self.subTest(refused_location=location):
+                with patch("transport.request", side_effect=[
+                    (404, {}, b""), (202, {"Location": location}, b""),
+                ]) as request:
+                    with self.assertRaisesRegex(Refused, "unexpected upload"):
+                        client.blob(b"{}")
+                    self.assertEqual(request.call_count, 2)
+
+    def test_rehearsal_executor_requires_identical_inputs_and_verified_source(self):
+        payload = fixture()
+        payload["kind"] = "rehearsal"
+        reference = "ghcr.io/fixture/repo/rehearsal/go-judge@" + digest(b"executor")
+        payload["images"]["go-judge"] = reference
+        record = envelope(payload)
+        source = payload["source"]
+        dockerfile = (
+            b"FROM fixture/executor@sha256:" + b"1" * 64
+            + b"\nRUN echo fixed-build\n"
+        )
+        self.assertEqual(
+            rehearsal_executor(record, source, dockerfile, dockerfile, "fixture/repo"),
+            reference,
+        )
+        for previous, current in (
+            (dockerfile, dockerfile + b"ENV CHANGED=1\n"),
+            (dockerfile + b"COPY compiler /compiler\n", dockerfile + b"COPY compiler /compiler\n"),
+            (dockerfile + b"ADD compiler /compiler\n", dockerfile + b"ADD compiler /compiler\n"),
+            (dockerfile + b"ARG VERSION\n", dockerfile + b"ARG VERSION\n"),
+            (dockerfile + b"RUN --mount=type=bind echo input\n", dockerfile + b"RUN --mount=type=bind echo input\n"),
+            (b"FROM fixture/executor:latest\n", b"FROM fixture/executor:latest\n"),
+        ):
+            with self.subTest(inputs=current):
+                with self.assertRaises(Refused):
+                    rehearsal_executor(record, source, previous, current, "fixture/repo")
+        for wrong_source in ("", "b" * 40):
+            with self.assertRaises(Refused):
+                rehearsal_executor(record, wrong_source, dockerfile, dockerfile, "fixture/repo")
+        for kind, image in (
+            ("canonical", reference),
+            ("rehearsal", "ghcr.io/other/rehearsal/go-judge@" + digest(b"executor")),
+        ):
+            altered = copy.deepcopy(payload)
+            altered.update(kind=kind)
+            altered["images"]["go-judge"] = image
+            with self.assertRaises(Refused):
+                rehearsal_executor(envelope(altered), source, dockerfile, dockerfile, "fixture/repo")
+        with self.assertRaises(Refused):
+            rehearsal_executor(dict(record, bundle=digest(b"tampered")), source, dockerfile, dockerfile, "fixture/repo")
+
     def test_premerge_rehearsal_requires_every_exact_head_check(self):
         run = dict(
             head_sha="a" * 40,

@@ -20,7 +20,16 @@ The operator sets `GITHUB_REPOSITORY=nvawntien/astracode`, `GITHUB_ACTOR` and a 
 
 Before publication, verify the publisher's GitHub identity, token scopes and effective permissions on every rehearsal package. A `write:packages` scope alone provides no namespace restriction. Use the approved package access settings and stop for owner provisioning if initial package creation requires broader permission. Use a private `DOCKER_CONFIG` for the publisher and keep its credential on the operator machine. Verify the separate runtime pull identity has read access and lacks write access. Preserve the exact source check and require a successful release-verification record, including when upstream classification jobs were skipped.
 
-For the S3 deployment and rollback pair, compare the owning SQL, packaged catalog fingerprints, configuration and executor digest. The host accepts one approved executor digest. The current builder labels every built image with its source revision, so rebuilding the executor for a second revision can produce a different digest. Resolve that platform compatibility requirement before approving the second rehearsal receipt.
+For the S3 deployment and rollback pair, compare the owning SQL, packaged catalog fingerprints, configuration and executor digest. The host accepts one approved executor digest. Build Release A through the protected rehearsal command. For an approved Release B whose executor inputs match A, supply A's verified receipt and exact reviewed source.
+
+```bash
+python3 scripts/release/rehearsal.py --source "$RELEASE_B_SOURCE" \
+  --reviewed-source "$RELEASE_B_SHA" --run "$RELEASE_B_CHECKS_RUN" \
+  --executor-receipt "$RELEASE_A_RECEIPT" --reviewed-executor-source "$RELEASE_A_SHA" \
+  --output "$RELEASE_B_RECEIPT"
+```
+
+The packager verifies A's receipt against its published OCI bytes and checks the exact executor Dockerfile from both Git revisions. It requires the same pinned base and rejects context-dependent inputs such as COPY, ADD, build arguments and bind mounts. It then carries A's exact executor image reference into B. All other B images and its release payload come from B's verified revision. Executor reuse is restricted to rehearsal packaging. The host's executor-pin and sandbox checks still apply to both releases.
 
 `staging-deploy.yml` freezes slot, action, full source revision, immutable release digest and compatible fallback before native Environment review. The S2 and S3 environments use separate scoped federated principals. Execution serializes per slot, requires a new run with fresh approval for a retry and invokes only the fixed App rollout command through Azure Action Run Command. The App validates actual authorization and immutable receipts, then performs migration, rollout and smoke. Publish sanitized per-run evidence with the observed image, config and schema digests. The workflow has no startup, S4 state or publishing role.
 

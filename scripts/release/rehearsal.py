@@ -1,6 +1,7 @@
 """Protected operator's pre-merge S3 packager. No Azure or canonical catalog access."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -27,6 +28,9 @@ def main(args):
     ci = rehearsal_evidence(
         run, jobs, args.reviewed_source, os.environ["GITHUB_REPOSITORY"]
     )
+    executor_record = (
+        json.loads(args.executor_receipt.read_text()) if args.executor_receipt else None
+    )
     os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"] = (
         ci["run"],
         ci["attempt"],
@@ -39,6 +43,8 @@ def main(args):
             dict(source=args.reviewed_source, rehearsal=True),
             os.environ["GITHUB_REPOSITORY"].lower() + "/rehearsal",
             Path(tmp),
+            executor_record=executor_record,
+            executor_source=args.reviewed_executor_source,
         )
         registry("rehearsal").publish(record)
         args.output.write_bytes(canonical(record))
@@ -51,4 +57,6 @@ if __name__ == "__main__":
     parser.add_argument("--reviewed-source", required=True)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--executor-receipt", type=Path)
+    parser.add_argument("--reviewed-executor-source")
     main(parser.parse_args())

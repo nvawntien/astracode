@@ -125,11 +125,19 @@ class Registry:
                 self.base + "/blobs/uploads/", "POST", b"", self.headers, (202,)
             )
             location = headers["Location"]
-            if location.startswith("/"):
+            if location.startswith("/") and not location.startswith("//"):
                 location = "https://ghcr.io" + location
-            if not location.startswith(self.base + "/blobs/uploads/"):
+            target = urlsplit(location)
+            upload_path = re.escape(urlsplit(self.base).path) + r"/blobs/uploads?/[A-Za-z0-9][A-Za-z0-9._-]*"
+            if (
+                target.scheme != "https"
+                or target.netloc != "ghcr.io"
+                or target.fragment
+                or not re.fullmatch(upload_path, target.path)
+            ):
                 raise Refused("unexpected upload destination")
-            location += ("&" if "?" in location else "?") + urlencode(dict(digest=sha))
+            query = target.query + ("&" if target.query else "") + urlencode(dict(digest=sha))
+            location = target._replace(query=query).geturl()
             request(
                 location,
                 "PUT",

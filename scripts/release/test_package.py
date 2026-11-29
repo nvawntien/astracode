@@ -1,5 +1,7 @@
 """Offline packaging/consumer integration with real renders and extracted SQL; no publication."""
 
+import base64
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -8,7 +10,7 @@ import tempfile
 import yaml
 
 from build import DOCKERFILES, ROOT, assemble, source_tree
-from policy import CHECKS, Refused, verify_record
+from policy import CHECKS, Refused, envelope, verify_record
 
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
 sys.path.insert(0, str(ROOT / "infra/postgres/managed"))
@@ -80,6 +82,24 @@ def main(package):
 
     catalog = Catalog(Controller(), images["go-judge"].split("@")[1])
     release = catalog.verified_bundle(record["bundle"], "s3")
+    payload = json.loads(base64.b64decode(record["payload"]))
+    payload["source"] = payload["configuration_revision"] = "b" * 40
+    payload["ci"]["source"] = payload["merge"]["source"] = "b" * 40
+    payload["images"]["website"] = "ghcr.io/fixture/website@sha256:" + "2" * 64
+    successor = envelope(payload)
+
+    class SuccessorController:
+        operation = "offline-successor"
+
+        def call(self, *args, **kwargs):
+            return successor
+
+    next_release = Catalog(
+        SuccessorController(), images["go-judge"].split("@")[1]
+    ).verified_bundle(successor["bundle"], "s3")
+    assert next_release["images"]["go-judge"] == release["images"]["go-judge"]
+    assert next_release["versions"] == release["versions"]
+    assert next_release["migration_package"] == release["migration_package"]
     with tempfile.TemporaryDirectory() as tmp:
         unpack_migrations(release, tmp)
         prefixes = inspect_package(Path(tmp), release["migration_files"])
