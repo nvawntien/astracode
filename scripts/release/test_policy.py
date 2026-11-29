@@ -4,7 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import json
 from pathlib import Path
-import re
 import threading
 import tempfile
 from types import SimpleNamespace
@@ -31,7 +30,6 @@ from policy import (
 )
 from transport import Blob
 import catalog
-import verify_receipts
 
 
 def fixture():
@@ -313,59 +311,6 @@ class Publication(unittest.TestCase):
         self.assertNotIn("packages: write", promotion)
         self.assertNotIn("docker", promotion)
         self.assertNotIn("RECEIPT_PUBLISHER", promotion)
-
-    def test_receipt_probe_uses_one_non_release_blob_and_requires_real_denials(self):
-        def response(status, error=None, body=b""):
-            return status, {"x-ms-error-code": error}, body
-
-        results = [
-            response(201),
-            response(412, "ConditionNotMet"),
-            response(409, "BlobImmutableDueToPolicy"),
-            response(403, "AuthorizationPermissionMismatch"),
-            response(200, body=verify_receipts.PAYLOAD),
-            response(200, body=verify_receipts.PAYLOAD),
-            response(403, "AuthorizationPermissionMismatch"),
-        ]
-        with patch.object(verify_receipts, "request", side_effect=results) as http:
-            verify_receipts.verify_publisher("publisher-fixture")
-            verify_receipts.verify_reader("reader-fixture")
-        for call in http.call_args_list:
-            self.assertIsNone(re.fullmatch(r"[a-f0-9]{40}[.]json", call.args[0].rsplit("/", 1)[1]))
-            self.assertEqual(call.args[0], verify_receipts.PROBE_URL)
-        self.assertEqual(
-            [call.args[1] for call in http.call_args_list],
-            ["PUT", "PUT", "PUT", "DELETE", "GET", "GET", "PUT"],
-        )
-        self.assertEqual(
-            [call.args[3].get("If-None-Match") for call in http.call_args_list],
-            ["*", "*", None, None, None, None, "*"],
-        )
-        with patch.object(verify_receipts, "request", side_effect=[
-            response(200, body=verify_receipts.PAYLOAD),
-            response(403, "AuthorizationFailure"),
-        ]), self.assertRaises(Refused):
-            verify_receipts.verify_reader("reader-fixture")
-
-    def test_receipt_probe_rejects_wrong_context_only_on_a_federation_denial(self):
-        client = "00000000-0000-0000-0000-000000000001"
-        tenant = "00000000-0000-0000-0000-000000000002"
-        with patch.dict("os.environ", S4_TENANT_ID=tenant):
-            for status, answer in (
-                (200, b'{"access_token":"unexpected-fixture"}'),
-                (400, b'{"error_codes":[70011]}'),
-            ):
-                with patch.object(verify_receipts, "request", return_value=(status, {}, answer)):
-                    with self.assertRaises(Refused):
-                        verify_receipts.exchange("fixture", client, reject_wrong_context=True)
-            for status, code in ((400, 700213), (401, 7002131)):
-                with self.subTest(status=status, code=code), patch.object(
-                    verify_receipts, "request",
-                    return_value=(status, {}, json.dumps({"error_codes": [code]}).encode()),
-                ):
-                    self.assertIsNone(
-                        verify_receipts.exchange("fixture", client, reject_wrong_context=True)
-                    )
 
     def test_publisher_federation_requires_the_reviewed_reusable_workflow(self):
         config = json.loads(Path(__file__).with_name("federation.json").read_text())

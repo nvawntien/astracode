@@ -6,12 +6,12 @@
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [PR #73](https://github.com/nvawntien/astracode/pull/73).
 - Tasks done — 8/15. Task 2.1 is complete. Task 2.2 is in progress.
-- Verification — The targeted federation-denial regression and strict OpenSpec passed. Protected run `46214022370` reported failure because its reader job did not recognize the Entra denial code.
+- Verification — Eight sanitized GitHub and Azure replays passed locally, including the original 401 and the existing-receipt retry. The 401 replay reproduced the failure against the old classifier. `make test-quick`, `make test`, `actionlint` and strict OpenSpec passed.
 
 ## Last session
 
 - S4 scoped grants, state and backup checks are verified. The publisher now has the two reviewed expressions and the reader credential is unchanged. [S4 evidence](../../../docs/evidence/m0-13-phase-a.md#incremental-s4-access-verification-ed-01-ed-03)
-- PR #76 merged. The [protected probe](https://github.com/nvawntien/astracode/actions/runs/46214022370) created one synthetic receipt and verified both identities and the storage denials. Entra denied the direct publisher exchange with HTTP 401 `AADSTS7002131`. [Draft PR #77](https://github.com/nvawntien/astracode/pull/77) adds that exact denial code. Both enable flags remain disabled.
+- The [protected probe](https://github.com/nvawntien/astracode/actions/runs/46214022370) created one synthetic receipt and verified both identities and the storage denials. Entra denied the direct publisher exchange with HTTP 401 `AADSTS7002131`. [PR #77](https://github.com/nvawntien/astracode/pull/77) recognizes that denial. Both PRs contain the same probe and replay suite, wired into the existing Deployment script checks job. Both enable flags remain disabled.
 
 ## Broken or unverified
 
@@ -20,4 +20,4 @@
 
 ## Next action
 
-- Review [the denial-code fix](https://github.com/nvawntien/astracode/pull/77) for protected `main`. Prepare the S3 plan after Task 2.2 passes.
+- Verify the replay step on both PR heads. After [PR #77](https://github.com/nvawntien/astracode/pull/77) merges, dispatch a fresh protected `main` probe against the existing synthetic receipt with both flags off. Prepare the S3 plan after Task 2.2 passes.
