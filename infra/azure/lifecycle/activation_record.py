@@ -425,8 +425,8 @@ class Journal:
             ):
                 raise RecoveryRequired("fallback has no separately reviewed history")
             views = self.observe()
-            now = self.clock()
             self.observe_current(**views)
+            now = self.clock()
             state = self.read()
             if (
                 not self._live(state, now)

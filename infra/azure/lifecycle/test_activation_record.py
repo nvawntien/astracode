@@ -204,6 +204,26 @@ class LocalJournal(unittest.TestCase):
         with self.assertRaises(RecoveryRequired):
             self.journal.act("authorization", operation=operation)
 
+    def test_submit_with_advancing_clock_uses_the_refreshed_observation_time(self):
+        def advancing():
+            self.now += timedelta(microseconds=1)
+            return self.now
+        self.journal.clock = advancing
+        self.journal.initialize()
+        self.open()
+        ticket = self.submit()
+        self.assertEqual(self.journal.read()["operation"]["request"]["id"], ticket)
+        self.assertLessEqual(self.journal.observed_at, self.now)
+
+    def test_refresh_during_submit_still_rejects_changed_epoch(self):
+        self.journal.initialize()
+        self.open()
+        self.journal.observe = lambda: dict(self.views, judge=dict(self.views["judge"], epoch="changed"))
+        with self.assertRaisesRegex(RecoveryRequired, "window changed"):
+            self.submit()
+        self.assertIsNone(self.journal.read()["operation"])
+        self.assertEqual(self.journal.read()["phase"], "draining")
+
     def test_reboot_preserves_retained_migration_and_requires_exact_recovery(self):
         self.journal.initialize()
         self.open()
