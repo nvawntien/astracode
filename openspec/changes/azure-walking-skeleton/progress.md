@@ -5,19 +5,21 @@
 ## Verified state
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [PR #73](https://github.com/nvawntien/astracode/pull/73).
-- Tasks done — 8/15. Task 2.1 is complete. Task 2.2 is in progress.
-- Verification — Eight sanitized GitHub and Azure replays passed locally, including the original 401 and the existing-receipt retry. The 401 replay reproduced the failure against the old classifier. `make test-quick`, `make test`, `actionlint` and strict OpenSpec passed.
+- Tasks done — 9/15. Tasks 2.1 and 2.2 are complete. Task 2.3 planning has started.
+- Verification — The fresh protected `main` probe passed both jobs. It reused the original receipt and confirmed the storage and identity denials. [Hosted evidence](https://github.com/nvawntien/astracode/actions/runs/46216147993)
 
 ## Last session
 
 - S4 scoped grants, state and backup checks are verified. The publisher now has the two reviewed expressions and the reader credential is unchanged. [S4 evidence](../../../docs/evidence/m0-13-phase-a.md#incremental-s4-access-verification-ed-01-ed-03)
-- The [protected probe](https://github.com/nvawntien/astracode/actions/runs/46214022370) created one synthetic receipt and verified both identities and the storage denials. Entra denied the direct publisher exchange with HTTP 401 `AADSTS7002131`. [PR #77](https://github.com/nvawntien/astracode/pull/77) recognizes that denial. Both PRs contain the same probe and replay suite, wired into the existing Deployment script checks job. Both enable flags remain disabled.
+- [PR #77](https://github.com/nvawntien/astracode/pull/77) merged. The successful fresh dispatch closes Task 2.2 with the first-write evidence from the original run. Both enable flags remain disabled and PR #73 remains draft.
+- Staged private S3 preparation inputs and the pinned Terraform provider. The preparation uses Korea Central, the S3 state scope, compute disabled, delivery authorization inactive and a USD 20 budget.
 
 ## Broken or unverified
 
-- Task 2.2 remains open until the protected probe can report the observed denial as a pass. The canonical `develop` exchange remains pending at Task 3.1 before activation.
+- The saved S3 preparation plan awaits the owner-selected storage prefix, VNet CIDR, UTC window and reference, emergency principal, shutdown recipient, and budget start and recipient.
+- The canonical `develop` exchange remains pending at Task 3.1 before activation.
 - Budget notification delivery and the S2 App receipt grant remain later-stage work. S2 and S3 were not provisioned.
 
 ## Next action
 
-- Verify the replay step on both PR heads. After [PR #77](https://github.com/nvawntien/astracode/pull/77) merges, dispatch a fresh protected `main` probe against the existing synthetic receipt with both flags off. Prepare the S3 plan after Task 2.2 passes.
+- Review the compute-disabled S3 preparation plan for network, retained App disk, private Key Vault, budget, scoped roles and native shutdown schedules. Compute requires a separate saved plan after both schedules are verified and a fresh startup window is approved. [S3 provisioning procedure](../../../infra/azure/README.md#s3-provision-and-deploy)
