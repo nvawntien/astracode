@@ -14,7 +14,8 @@ from policy import Refused, digest
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
-        raise Refused("unexpected authenticated HTTP redirect")
+        # Return the response to the caller for explicit status validation.
+        return None
 
 
 def request(url, method="GET", body=None, headers=None, expected=(200,)):

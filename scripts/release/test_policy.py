@@ -3,12 +3,15 @@ import copy
 from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 import json
+import io
 from pathlib import Path
 import threading
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request
 
 from policy import (
     APPLICATIONS,
@@ -29,7 +32,7 @@ from policy import (
     mapped_release,
     rehearsal_executor,
 )
-from transport import Blob, Registry
+from transport import Blob, NoRedirect, Registry, request as https_request
 import catalog
 
 
@@ -105,6 +108,54 @@ class Store:
 
 
 class Publication(unittest.TestCase):
+    def test_registry_signed_blob_download_omits_registry_credential(self):
+        record = envelope(fixture())
+        client = object.__new__(Registry)
+        client.base = "https://ghcr.io/v2/fixture/release"
+        client.headers = {"Authorization": "Bearer fixture-only"}
+        location = "https://pkg-containers.githubusercontent.com/fixture?signature=fixture"
+        with patch("transport.request", side_effect=[
+            (200, {}, base64.b64decode(record["manifest"])),
+            (307, {"Location": location}, b""),
+            (200, {}, b"{}"),
+            RuntimeError("fixture complete"),
+        ]) as request:
+            with self.assertRaisesRegex(RuntimeError, "fixture complete"):
+                client.verify(record)
+            self.assertEqual(request.call_args_list[2].args, (location,))
+            self.assertEqual(request.call_args_list[2].kwargs, {})
+        with patch("transport.request", side_effect=[
+            (200, {}, base64.b64decode(record["manifest"])),
+            (307, {"Location": "https://other.invalid/blob"}, b""),
+        ]) as request:
+            with self.assertRaisesRegex(Refused, "unexpected public artifact"):
+                client.verify(record)
+            self.assertEqual(request.call_count, 2)
+
+    def test_registry_download_redirect_requires_explicit_handling(self):
+        headers = {"Location": "https://pkg-containers.githubusercontent.com/fixture"}
+        req = Request("https://ghcr.io/v2/fixture/blobs/sha256:fixture",
+                      headers={"Authorization": "Bearer fixture-only"})
+        self.assertIsNone(NoRedirect().redirect_request(
+            req, None, 307, "Temporary Redirect", headers, headers["Location"]
+        ))
+        for expected in ((200,), (200, 307)):
+            with self.subTest(expected=expected):
+                error = HTTPError(req.full_url, 307, "Temporary Redirect", headers, io.BytesIO(b""))
+                with patch("transport.build_opener") as opener:
+                    opener.return_value.open.side_effect = error
+                    if 307 in expected:
+                        code, actual, body = https_request(
+                            req.full_url, headers={"Authorization":"Bearer fixture-only"},
+                            expected=expected,
+                        )
+                        self.assertEqual(code, 307)
+                        self.assertEqual(actual["Location"], headers["Location"])
+                    else:
+                        with self.assertRaisesRegex(Refused, "HTTP 307"):
+                            https_request(req.full_url, headers={"Authorization":"Bearer fixture-only"})
+                    opener.return_value.open.assert_called_once()
+
     def test_registry_upload_accepts_ghcr_paths_and_preserves_credential_scope(self):
         client = object.__new__(Registry)
         client.base = "https://ghcr.io/v2/fixture/repo/rehearsal/release"
