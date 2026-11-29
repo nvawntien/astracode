@@ -11,6 +11,19 @@ Load reviewed packages and configuration during infrastructure bootstrap. Use pr
 - S2 config contains `receipt_account` and `receipt_client_id` for the scoped S4 receipt reader. S3 config contains `rehearsal_sources`, a digest-to-source map approved for the experiment. Place the exact verified receipts in `/etc/astracode/rehearsal/<digest-hex>.json`. Keep them root-owned. The issuer independently checks origin, full source, digest, payload, configuration, executor pin and migration inventory.
 - The operator installs root-owned `daily-window.json` with `earliest_start` and `shutdown` as UTC HHMM values matching the approved native schedule. Configure `secret-loader.json` with `loader_client_id` and `vault_host`. The approved window approval command records the date and reference after both actual VM states, mount and k3s readiness are verified. Start with a single explicit `initialize` on the freshly verified retained mount before live activation. Recovery or replacement reuses its journal.
 
+For an S3 receipt containing `rehearsal_preload`, deliver its approved MinIO archive as a root-owned regular file without group or other write access. Keep admission closed. After the reviewed host package and App k3s are installed, use the protected operator guest path:
+
+```bash
+sudo python3 -B /usr/local/libexec/astra/app/transport.py preload \
+  --receipt "$REVIEWED_REHEARSAL_RECEIPT" --archive "$REVIEWED_MINIO_ARCHIVE"
+```
+
+The command requires S3 App root, verifies the receipt-bound archive and imports only linux/amd64 into the existing k3s `k8s.io` namespace. It reads back and hashes every required content blob and requires CRI to resolve the exact original image reference before writing a root-owned proof. The issuer requires that proof for the current App boot, including on cached receipt reads. Repeat protected preload after reboot or replacement; preserve the original digest and image pull policy. A missing image or failed readiness still closes admission. This grants the issuer no containerd permissions and changes no canonical registry verification. [K3s image imports](https://docs.k3s.io/add-ons/import-images)
+
+Prepare private HTTPS origins matching the existing S3 routes, `testing.invalid` and `smoke.testing.invalid`, with host resolution to App's private address. Use separate server, tester and smoke CAs; verify the server SAN and the correct client CA on each ingress. Keep CA private keys on the operator machine. Install only the existing `tester-tls`, `smoke-tls`, `tester-ca` and `smoke-ca` Secrets and the protected smoke client files. Never disable certificate verification.
+
+For the synthetic fixture, use the existing managed Auth bootstrap identity gate and schema before the guarded, Auth-owned fixture DML. Create the deterministic Problem through its moderator API, upload the four-pair ZIP and publish it. Bind the smoke fixture only after real moderator and public responses agree on its positive problem ID, expected slug, visibility, testcase count and version. Do not substitute a guessed ID or treat local fixture checks as application smoke. Protect runtime values through the existing loader and keep the publisher credential off both VMs.
+
 ## Managed rollout and recovery
 
 The host journal on the App data disk binds each run to one operation before mutation. The deployment closes ingress, verifies prior Submission termination, and serializes migrations using per-owner locks and short-lived per-attempt credentials. Old Pod/Job objects cannot authorize work. Each process permit binds the owner window generation, operation, both node epochs, Pod and PID namespace, release and configuration digests and expiry. Losing a validated node observation or reaching cutoff closes access and execution. The operator verifies deallocation through Azure separately. [Accepted ADR-0012](../../../docs/architecture/adr/0012-judge-executor-trust-boundary.md)

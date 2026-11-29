@@ -5,7 +5,9 @@ from fnmatch import fnmatchcase
 import json
 import io
 from pathlib import Path
+import subprocess
 import threading
+import tarfile
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -32,7 +34,8 @@ from policy import (
     mapped_release,
     rehearsal_executor,
 )
-from transport import Blob, NoRedirect, Registry, request as https_request
+from transport import (Blob, NoRedirect, Registry, request as https_request,
+                       verify_archive, preload_archive, require_preload)
 import catalog
 
 
@@ -108,6 +111,174 @@ class Store:
 
 
 class Publication(unittest.TestCase):
+    def test_rehearsal_archive_integrity_and_platform(self):
+        config = canonical(dict(os="linux", architecture="amd64"))
+        layer = b"fixture layer"
+        blobs = {digest(config): config, digest(layer): layer}
+        def descriptor(raw):
+            return dict(digest=digest(raw), size=len(raw))
+        manifest = canonical(dict(config=descriptor(config), layers=[descriptor(layer)]))
+        blobs[digest(manifest)] = manifest
+        root = canonical(dict(manifests=[dict(descriptor(manifest),
+                          platform=dict(os="linux", architecture="amd64"))]))
+        blobs[digest(root)] = root
+        reference = "docker.io/minio/minio@" + digest(root)
+        members = {"blobs/sha256/" + sha[7:]: raw for sha, raw in blobs.items()}
+        members.update({"oci-layout": canonical(dict(imageLayoutVersion="1.0.0")),
+                        "index.json": canonical(dict(schemaVersion=2, manifests=[descriptor(root)]))})
+        with tempfile.TemporaryDirectory() as tmp, patch("transport.REHEARSAL_MINIO", reference):
+            path = Path(tmp) / "image.tar"
+            def write(values, extra=None):
+                with tarfile.open(path, "w") as tar:
+                    for name, raw in values.items():
+                        info = tarfile.TarInfo(name)
+                        info.size = len(raw)
+                        tar.addfile(info, io.BytesIO(raw))
+                    if extra:
+                        tar.addfile(extra)
+            write(members)
+            proof = verify_archive(path, reference)
+            self.assertEqual(proof["blobs"], {sha: len(raw) for sha, raw in blobs.items()})
+            self.assertEqual(proof["archive_sha256"], digest(path.read_bytes())[7:])
+            for target in (config, layer, manifest, root):
+                corrupt = dict(members)
+                corrupt["blobs/sha256/" + digest(target)[7:]] = b"x" * len(target)
+                write(corrupt)
+                with self.subTest(blob=digest(target)), self.assertRaises(Refused):
+                    verify_archive(path, reference)
+            for bad in ("../escape", "/absolute", "blobs/sha256/not-a-digest"):
+                write(dict(members, **{bad: b"bad"}))
+                with self.subTest(member=bad), self.assertRaises(Refused):
+                    verify_archive(path, reference)
+            link = tarfile.TarInfo("link")
+            link.type, link.linkname = tarfile.SYMTYPE, "/etc/passwd"
+            write(members, link)
+            with self.assertRaises(Refused):
+                verify_archive(path, reference)
+            missing = dict(members)
+            del missing["blobs/sha256/" + digest(layer)[7:]]
+            write(missing)
+            with self.assertRaises(KeyError):
+                verify_archive(path, reference)
+            for extra in ({"manifest.json": b'[{"RepoTags":["other:latest"]}]'},
+                          {"blobs/sha256/" + digest(b"extra")[7:]: b"extra"}):
+                write(dict(members, **extra))
+                with self.assertRaises(Refused):
+                    verify_archive(path, reference)
+            # A correctly hashed root that selects only arm64 is still refused.
+            arm = canonical(dict(manifests=[dict(descriptor(manifest),
+                            platform=dict(os="linux", architecture="arm64"))]))
+            arm_ref = "docker.io/minio/minio@" + digest(arm)
+            altered = dict(members)
+            del altered["blobs/sha256/" + digest(root)[7:]]
+            altered["blobs/sha256/" + digest(arm)[7:]] = arm
+            altered["index.json"] = canonical(dict(schemaVersion=2, manifests=[descriptor(arm)]))
+            write(altered)
+            with patch("transport.REHEARSAL_MINIO", arm_ref), self.assertRaises(Refused):
+                verify_archive(path, arm_ref)
+
+    def test_archive_never_relaxes_canonical_or_ordinary_registry_checks(self):
+        from policy import REHEARSAL_MINIO
+        payload = fixture()
+        payload["images"]["minio"] = REHEARSAL_MINIO
+        proof = dict(image=REHEARSAL_MINIO, archive_sha256="a" * 64,
+                     platform="linux/amd64", blobs={REHEARSAL_MINIO.split("@")[1]: 1})
+        payload["rehearsal_preload"] = proof
+        with self.assertRaisesRegex(Refused, "invalid rehearsal preload"):
+            envelope(payload)
+        payload["kind"] = "rehearsal"
+        record = envelope(payload)
+        client = object.__new__(Registry)
+        for archive, observed in ((None, proof), ("fixture.tar", dict(proof, archive_sha256="b" * 64))):
+            with patch("transport.verify_archive", return_value=observed), patch("transport.request") as remote:
+                with self.assertRaises(Refused):
+                    client.verify(record, archive=archive)
+                remote.assert_not_called()
+        with self.assertRaises(Refused):
+            client.verify(envelope(fixture()), archive="fixture.tar")
+        # Only MinIO uses the explicit archive; every other descriptor is still
+        # fetched and checked. There is no implicit offline fallback.
+        payload["images"].update({n: "registry.invalid/fixture/" + n + "@" + digest(n.encode())
+                                  for n in WORKLOADS if n != "minio"})
+        record = envelope(payload)
+        client.base, client.headers = "https://ghcr.io/v2/fixture/rehearsal/release", {}
+        responses = [(200, {}, base64.b64decode(record["manifest"])),
+                     (200, {}, b"{}"), (200, {}, base64.b64decode(record["payload"]))]
+        with patch("transport.verify_archive", return_value=proof), \
+             patch("transport.request", side_effect=responses), \
+             patch("transport.subprocess.check_output", side_effect=lambda args, **kw:
+                   args[-1].split("/fixture/")[1].split("@")[0].encode()) as inspect:
+            client.verify(record, archive="fixture.tar")
+            self.assertEqual(inspect.call_count, len(WORKLOADS) - 1)
+            self.assertTrue(all("minio@" not in call.args[0][-1] for call in inspect.call_args_list))
+
+    def test_protected_preload_attests_only_observed_content_in_current_boot(self):
+        from policy import REHEARSAL_MINIO
+        import transport
+        payload = fixture()
+        payload.update(kind="rehearsal")
+        payload["images"]["minio"] = REHEARSAL_MINIO
+        raw = b"verified content"
+        sha = REHEARSAL_MINIO.split("@")[1]
+        proof = dict(image=REHEARSAL_MINIO, archive_sha256="a" * 64,
+                     platform="linux/amd64", blobs={sha: len(raw)})
+        payload["rehearsal_preload"] = proof
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp)
+            (config / "node-role").write_text("app")
+            (config / "slot").write_text("s3")
+            boot = config / "boot"
+            boot.write_text("current-boot")
+            receipt, archive = config / "receipt.json", config / "image.tar"
+            receipt.write_bytes(canonical(envelope(payload)))
+            archive.write_bytes(b"archive")
+            info = SimpleNamespace(st_uid=0, st_mode=0o100600)
+            def execute(args, **kwargs):
+                if "content" in args:
+                    kwargs["stdout"].write(raw)
+            with patch("transport.CONFIG", config), patch("transport.BOOT", boot), \
+                 patch("transport.os.geteuid", return_value=0), \
+                 patch("transport.Path.lstat", return_value=info), \
+                 patch("transport.verify_archive", return_value=proof), \
+                 patch("transport.subprocess.run", side_effect=execute) as run, \
+                 patch("transport.subprocess.check_output", return_value=canonical(
+                     dict(status=dict(repoDigests=[REHEARSAL_MINIO])))), \
+                 patch("transport.hashlib.file_digest") as file_digest:
+                file_digest.return_value.hexdigest.return_value = sha[7:]
+                preload_archive(receipt, archive)
+                self.assertIn("--platform", run.call_args_list[0].args[0])
+                self.assertNotIn("--all-platforms", run.call_args_list[0].args[0])
+                with patch("transport.os.fstat", return_value=info):
+                    require_preload(payload, config / "rehearsal", boot)
+                    boot.write_text("replacement-boot")
+                    with self.assertRaises(Refused):
+                        require_preload(payload, config / "rehearsal", boot)
+                for unsafe in (SimpleNamespace(st_uid=1000, st_mode=0o100644),
+                               SimpleNamespace(st_uid=0, st_mode=0o100666)):
+                    with patch("transport.os.fstat", return_value=unsafe), self.assertRaises(Refused):
+                        require_preload(payload, config / "rehearsal", boot)
+                target = config / "rehearsal" / (proof["archive_sha256"] + ".preload.json")
+                target.unlink()
+                for failure in (subprocess.CalledProcessError(1, "import"), RuntimeError("interrupted")):
+                    target.write_bytes(canonical(dict(proof, boot_id=boot.read_text())))
+                    run.side_effect = failure
+                    with self.assertRaises(type(failure)):
+                        preload_archive(receipt, archive)
+                    self.assertFalse(target.exists())
+                run.side_effect = execute
+                file_digest.return_value.hexdigest.return_value = "b" * 64
+                with self.assertRaisesRegex(Refused, "content hash"):
+                    preload_archive(receipt, archive)
+                self.assertFalse(target.exists())
+                with patch("transport.os.geteuid", return_value=1000), self.assertRaises(Refused):
+                    preload_archive(receipt, archive)
+                for name, value in (("slot", "s2"), ("node-role", "judge")):
+                    original = (config / name).read_text()
+                    (config / name).write_text(value)
+                    with self.assertRaises(Refused):
+                        preload_archive(receipt, archive)
+                    (config / name).write_text(original)
+
     def test_registry_signed_blob_download_omits_registry_credential(self):
         record = envelope(fixture())
         client = object.__new__(Registry)

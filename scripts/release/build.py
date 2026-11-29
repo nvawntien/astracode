@@ -23,7 +23,7 @@ from policy import (
     evidence,
     rehearsal_executor,
 )
-from transport import Registry
+from transport import Registry, verify_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
@@ -68,13 +68,19 @@ def source_tree(root, sha, destination):
     return sealed
 
 
-def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, executor_source=None):
+def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, executor_source=None, archive=None):
     sha = output("git", "rev-parse", "HEAD", cwd=root)
     evidence(ci, sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
     if output("git", "status", "--porcelain", "--untracked-files=no", cwd=root):
         raise Refused("source tree differs from checked revision")
     if kind == "canonical" and merge["source"] != sha:
         raise Refused("merge differs from source")
+    preload = None
+    if archive is not None:
+        if kind != "rehearsal":
+            raise Refused("archive verification is rehearsal-only")
+        from policy import REHEARSAL_MINIO
+        preload = verify_archive(archive, REHEARSAL_MINIO)
     epoch = output("git", "show", "-s", "--format=%ct", sha, cwd=root)
     timestamp = output("git", "show", "-s", "--format=%cI", sha, cwd=root)
     executor = None
@@ -98,7 +104,7 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
         Registry(
             repository + "/rehearsal/release",
             os.environ["GITHUB_ACTOR"], os.environ["GH_TOKEN"],
-        ).verify(executor_record)
+        ).verify(executor_record, archive=archive)
     root = source_tree(root, sha, temporary)
     images = {}
     for name, (context, dockerfile) in DOCKERFILES.items():
@@ -154,7 +160,12 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
         )
     finally:
         subprocess.run(["docker", "rm", donor], check=True, stdout=subprocess.DEVNULL)
-    return assemble(root, kind, ci, merge, sha, images, package)
+    record = assemble(root, kind, ci, merge, sha, images, package)
+    if preload is not None:
+        payload = json.loads(base64.b64decode(record["payload"], validate=True))
+        payload["rehearsal_preload"] = preload
+        record = envelope(payload)
+    return record
 
 
 def assemble(root, kind, ci, merge, sha, images, package):

@@ -45,8 +45,9 @@ def main(args):
             Path(tmp),
             executor_record=executor_record,
             executor_source=args.reviewed_executor_source,
+            archive=args.minio_archive,
         )
-        registry("rehearsal").publish(record)
+        registry("rehearsal").publish(record, archive=args.minio_archive)
         args.output.write_bytes(canonical(record))
     print("Verified rehearsal-only bundle " + record["bundle"])
 
@@ -59,4 +60,5 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--executor-receipt", type=Path)
     parser.add_argument("--reviewed-executor-source")
+    parser.add_argument("--minio-archive", type=Path)
     main(parser.parse_args())

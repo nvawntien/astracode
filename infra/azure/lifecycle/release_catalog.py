@@ -124,6 +124,8 @@ class ReceiptCatalog:
             raise RecoveryRequired("invalid digest or source")
         key = (requested, source)
         if key in self.cache:
+            from transport import require_preload
+            require_preload(json.loads(base64.b64decode(self.cache[key]["payload"], validate=True)))
             return self.cache[key]
         if self.slot == "s2":
             blob = Blob(
@@ -150,6 +152,8 @@ class ReceiptCatalog:
             or verify_record(record, source)["kind"] != kind
         ):
             raise RecoveryRequired("immutable receipt differs from approved release")
+        from transport import require_preload
+        require_preload(verify_record(record, source))
         if len(self.cache) >= 4:
             self.cache.clear()
         self.cache[key] = record
