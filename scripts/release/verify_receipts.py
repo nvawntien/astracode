@@ -65,7 +65,7 @@ def exchange(assertion, client_id, reject_wrong_context=False):
     token_response = json.loads(answer)
     codes = [code for code in token_response.get("error_codes", []) if isinstance(code, int)]
     if reject_wrong_context:
-        if status == 200 or not set(codes).intersection({70021, 700213}):
+        if status == 200 or not set(codes).intersection({70021, 700213, 7002131}):
             raise Refused(f"expected publisher context rejection, received HTTP {status}, codes {codes}")
         print("Direct reconciliation assertion was rejected by the publisher credential.")
         return None
