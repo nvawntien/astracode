@@ -15,6 +15,8 @@ class MigrationJob:
         approved_template,
         retired_job,
         observation,
+        *,
+        prepare_template=lambda: None,
     ):
         self.rollout = rollout
         self.deliver_secret = deliver_secret
@@ -23,6 +25,7 @@ class MigrationJob:
         self.approved_template = approved_template
         self.retired_job = retired_job
         self.observation = observation
+        self.prepare_template = prepare_template
 
     def prepare(self, renew):
         current = self.rollout.call("get", "job/migrate", "--ignore-not-found")
@@ -41,6 +44,10 @@ class MigrationJob:
                 if time.monotonic() >= until:
                     raise RecoveryRequired("previous Job deletion unconfirmed")
                 time.sleep(0.25)
+        # Keep the old reference valid for controller finalizer updates until
+        # foreground deletion has actually completed.
+        renew()
+        self.prepare_template()
         template = self.approved_template()
         metadata = template["metadata"]
         labels = metadata["labels"]

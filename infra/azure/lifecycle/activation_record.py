@@ -491,13 +491,24 @@ class Journal:
                 # The new-boot and exact interrupted-operation checks above
                 # still apply. Replace only the matching old sealed proof;
                 # the new recovery must reconcile and seal its own epochs.
+                sealed = (
+                    old["phase"] == "forward-required"
+                    and old["request"]["action"] == "recover"
+                    and forward["recovery"] == previous
+                    and forward["versions"] == recovery["versions"]
+                    and forward["versions"] == old["migration"]["observed_versions"]
+                )
+                # Older journals kept the proof after forward admission. It
+                # has already served its purpose only when that exact forward
+                # operation records it as its termination proof.
+                consumed = (
+                    old["request"]["action"] == "deploy"
+                    and old["termination"].get("sealed_recovery") == forward["recovery"]
+                    and old["before"]["in_flight"] is None
+                )
                 if (
-                    old["phase"] != "forward-required"
-                    or old["request"]["action"] != "recover"
-                    or forward["recovery"] != previous
+                    not (sealed or consumed)
                     or forward["release"] != digest
-                    or forward["versions"] != recovery["versions"]
-                    or forward["versions"] != old["migration"]["observed_versions"]
                     or forward["epochs"] != {r: old["request"][r + "_epoch"] for r in ("app", "judge")}
                 ):
                     raise RecoveryRequired("recovery does not match the retained sealed proof")
@@ -558,6 +569,8 @@ class Journal:
                 run=run,
             )
             state["tester_open"] = False
+            if action == "deploy":
+                state.pop("forward_required", None)
             state["runs"][run] = ticket
             self.save(state)
             return {"ticket": ticket}

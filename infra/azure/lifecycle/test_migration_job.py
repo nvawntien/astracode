@@ -113,6 +113,27 @@ class Jobs(unittest.TestCase):
         self.assertEqual(self.events[-2:], [("revoke", None), ("credentials", None)])
         self.assertFalse(any(name == "permit" for name, _ in self.events))
 
+    def test_reference_advance_follows_confirmed_old_job_deletion(self):
+        self.retired = True
+        def advance():
+            self.assertIsNone(self.job)
+            self.events.append(("reference", "new"))
+        self.adapter.prepare_template = advance
+        with patch("migration_job.time.sleep"):
+            self.adapter("attempt", {"auth": "synthetic"}, lambda: None)
+        self.assertLess(self.events.index(("delete", "old")), self.events.index(("reference", "new")))
+        self.assertLess(self.events.index(("reference", "new")), self.events.index(("credentials", {"auth": "synthetic"})))
+
+    def test_unconfirmed_deletion_never_advances_the_reference(self):
+        self.retired = True
+        self.adapter.prepare_template = lambda: self.events.append(("reference", "new"))
+        self.retire_migration = lambda obj: self.events.append(("delete", "old"))
+        with patch("migration_job.time.monotonic", side_effect=[0, 31]):
+            with self.assertRaisesRegex(RecoveryRequired, "deletion unconfirmed"):
+                self.adapter("attempt", {"auth": "synthetic"}, lambda: None)
+        self.assertNotIn(("reference", "new"), self.events)
+        self.assertNotIn(("credentials", {"auth": "synthetic"}), self.events)
+
 
 if __name__ == "__main__":
     unittest.main()

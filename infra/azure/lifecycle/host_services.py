@@ -306,7 +306,6 @@ def run_issuer(settings):
 
             def run_job(attempt, passwords, renew):
                 fresh()
-                app.prepare_template("migrate", release["images"], True)
                 job = MigrationJob(
                     JobEffects(req["id"]),
                     deliver,
@@ -315,6 +314,9 @@ def run_issuer(settings):
                     lambda: app.call("get", "podtemplate/approved-migrate")["template"],
                     exited,
                     app.observation,
+                    prepare_template=lambda: app.prepare_template(
+                        "migrate", release["images"], True
+                    ),
                 )
                 job(attempt, passwords, renew)
 

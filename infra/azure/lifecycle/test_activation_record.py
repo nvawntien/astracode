@@ -285,6 +285,7 @@ class LocalJournal(unittest.TestCase):
         state = self.journal.read()
         self.assertNotEqual(forward, recovered)
         self.assertEqual(state["operation"]["termination"]["sealed_recovery"], recovered)
+        self.assertIsNone(state.get("forward_required"))
         self.assertFalse(state["tester_open"])
 
     def test_reopen_requires_recovery_when_sealed_epochs_or_binding_change(self):
@@ -344,6 +345,46 @@ class LocalJournal(unittest.TestCase):
                 with self.assertRaises(RecoveryRequired):
                     self.submit("recover", "125", dict(operation=recovered, versions=dict(auth=0, problem=0, submission=0)))
                 self.assertEqual(self.journal.read(), before)
+
+    def failed_forward(self, legacy=False):
+        self.sealed_recovery()
+        self.open()
+        proof = self.journal.read()["forward_required"]
+        forward = self.submit(run="125")
+        self.journal.act("begin", operation=forward, release=self.digest)
+        self.journal.act("recovery-required", operation=forward)
+        self.journal.close()
+        if legacy:
+            state = self.journal.read()
+            state["forward_required"] = proof
+            self.journal.save(state)
+        self.journal.generation = None
+        self.views["app"] = dict(self.views["app"], epoch="next", boot="next")
+        self.open()
+        return forward
+
+    def test_failed_forward_can_be_recovered_after_a_new_boot(self):
+        forward = self.failed_forward()
+        self.assertIsNone(self.journal.read().get("forward_required"))
+        recovered = self.submit("recover", "126", dict(operation=forward, versions=dict(auth=0, problem=0, submission=0)))
+        self.assertEqual(self.journal.read()["operation"]["migration"]["reconcile_attempt"], forward)
+        self.assertNotEqual(recovered, forward)
+
+    def test_legacy_consumed_proof_requires_its_exact_forward_binding(self):
+        import copy
+        forward = self.failed_forward(legacy=True)
+        original = self.journal.read()
+        for field in ("recovery", "release", "epochs"):
+            with self.subTest(field=field):
+                state = copy.deepcopy(original)
+                state["forward_required"][field] = "changed"
+                self.journal.save(state)
+                with self.assertRaises(RecoveryRequired):
+                    self.submit("recover", "126", dict(operation=forward, versions=dict(auth=0, problem=0, submission=0)))
+                self.assertEqual(self.journal.read(), state)
+        self.journal.save(original)
+        self.submit("recover", "126", dict(operation=forward, versions=dict(auth=0, problem=0, submission=0)))
+        self.assertIsNone(self.journal.read().get("forward_required"))
 
     def test_verified_run_does_not_open_access_without_exact_handoff(self):
         from activation_record import APP, JUDGE
