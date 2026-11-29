@@ -19,7 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'AstraCode',
-  description: 'Solve algorithm problems, submit to the judge, and track your progress.',
+  description: 'Practice algorithms, review judge verdicts, and track your progress.',
 };
 
 export const viewport: Viewport = {
