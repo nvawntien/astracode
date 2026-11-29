@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -28,6 +29,13 @@ KEEP_NETWORK = {
     "azurerm_nat_gateway",
     "azurerm_virtual_network",
     "azurerm_subnet",
+}
+EMPTY_READBACK = {
+    "azurerm_managed_disk": {"tags"},
+    "azurerm_network_interface": {"dns_servers", "tags"},
+    "azurerm_public_ip": {"ip_tags", "tags", "zones"},
+    "azurerm_subnet": {"service_endpoint_policy_ids", "service_endpoints"},
+    "azurerm_virtual_network": {"tags"},
 }
 
 
@@ -112,6 +120,94 @@ def check_schedule_plan(plan, schedules, changing_vms, *, recovering):
         )
 
 
+def check_subnet_readback(vnet, refreshed, rows):
+    # Azure also lists the separately managed subnets inside the VNet readback.
+    # Match every child and its association to the reviewed, retained resources.
+    children = {}
+    for address, row in rows.items():
+        change = row["change"]
+        child = change.get("before") or {}
+        if row["type"] != "azurerm_subnet" or (
+            child.get("virtual_network_name"), child.get("resource_group_name")
+        ) != (vnet["name"], vnet["resource_group_name"]):
+            continue
+        if change["actions"] != ["no-op"]:
+            return False
+        association = rows.get(
+            address.replace("azurerm_subnet.network", "azurerm_subnet_network_security_group_association.node")
+        )
+        binding = (association["change"].get("before") or {}) if association else {}
+        children[child["id"].lower()] = (child, binding.get("network_security_group_id", ""))
+    if len(refreshed) != len(children) or {s["id"].lower() for s in refreshed} != children.keys():
+        return False
+    for subnet in refreshed:
+        child, nsg = children[subnet["id"].lower()]
+        if (
+            (subnet.get("security_group") or "").lower() != nsg.lower()
+            or subnet.get("route_table_id")
+            or any(
+                (subnet.get(key) or []) != (child.get(key) or [])
+                for key in ("delegation", "service_endpoint_policy_ids", "service_endpoints")
+            )
+            or any(
+                subnet.get(key) != child.get(key)
+                for key in (
+                    "name", "address_prefixes", "default_outbound_access_enabled",
+                    "private_endpoint_network_policies", "private_link_service_network_policies_enabled",
+                )
+            )
+        ):
+            return False
+    return True
+
+
+def retained_readback_only(row, rows):
+    change = row["change"]
+    planned = rows.get(row["address"])
+    kind = row["type"]
+    if (
+        kind not in EMPTY_READBACK
+        or change["actions"] != ["update"]
+        or not planned
+        or planned["change"]["actions"] != ["no-op"]
+    ):
+        return False
+    before, after = change["before"], change["after"]
+    for key in before.keys() | after.keys():
+        old, new = before.get(key), after.get(key)
+        if old == new or (key in EMPTY_READBACK[kind] and old is None and new in ({}, [])):
+            continue
+        if (
+            kind == "azurerm_virtual_network"
+            and key == "subnet"
+            and isinstance(new, list)
+            and check_subnet_readback(after, new, rows)
+        ):
+            continue
+        if (
+            kind == "azurerm_network_interface"
+            and key in {"virtual_machine_id", "mac_address"}
+            and check_nic_readback(row["address"], after, rows)
+        ):
+            continue
+        return False
+    return True
+
+
+def check_nic_readback(address, nic, rows):
+    vm = rows.get(address.replace("azurerm_network_interface", "azurerm_linux_virtual_machine"))
+    observed_vm = vm["change"]["before"] if vm else None
+    observed_binding = (nic.get("virtual_machine_id") or "").lower()
+    mac = nic.get("mac_address") or ""
+    if not observed_vm:
+        return not observed_binding and not mac
+    return (
+        observed_binding == observed_vm["id"].lower()
+        and observed_vm["network_interface_ids"] == [nic["id"]]
+        and (not mac or re.fullmatch(r"[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}", mac, re.I))
+    )
+
+
 def classify(plan):
     rows = {
         row["address"]: row
@@ -188,6 +284,7 @@ def classify(plan):
                 row["address"] in permitted_drift
                 and row["change"]["actions"] == ["delete"]
             )
+            and not retained_readback_only(row, rows)
             for row in plan.get("resource_drift", [])
         ),
         "reconcile protected drift before applying; only the exact missing recovery target may be recreated",

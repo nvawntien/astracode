@@ -90,6 +90,7 @@ class ReviewedApply(unittest.TestCase):
             self.row(
                 address,
                 dict(
+                    id=self.ids[role],
                     name=name,
                     size=self.sizes[role],
                     resource_group_name="astra-s2",
@@ -320,6 +321,47 @@ class ReviewedApply(unittest.TestCase):
         ]
         self.plan["variables"]["compute"]["value"]["enabled"] = False
         self.check()
+
+    def test_readback_accepts_managed_children_but_rejects_changed_network(self):
+        vnet_address = "azurerm_virtual_network.environment"
+        subnet_address = 'azurerm_subnet.network["app"]'
+        subnet = dict(
+            id="retained/subnet/app", name="app",
+            virtual_network_name="astra-s2-vnet", resource_group_name="astra-s2",
+            address_prefixes=["10.72.0.0/27"], default_outbound_access_enabled=False,
+        )
+        vnet = dict(name="astra-s2-vnet", resource_group_name="astra-s2")
+        binding = 'azurerm_subnet_network_security_group_association.node["app"]'
+        self.row(subnet_address, subnet)
+        self.row(binding, dict(network_security_group_id="approved/nsg"))
+        self.row(vnet_address, dict(vnet, subnet=[]))
+        child_readback = dict(subnet, security_group="approved/nsg")
+        self.plan["resource_drift"] = [dict(
+            type="azurerm_virtual_network", address=vnet_address,
+            change=dict(actions=["update"], before=dict(vnet, subnet=[]),
+                        after=dict(vnet, subnet=[child_readback])),
+        )]
+        self.check()
+        child_readback["security_group"] = "other/nsg"
+        with self.assertRaisesRegex(Refused, "protected drift"):
+            self.check()
+        child_readback["security_group"] = "approved/nsg"
+        child_readback["route_table_id"] = "unexpected/route"
+        with self.assertRaisesRegex(Refused, "protected drift"):
+            self.check()
+
+    def test_retained_nic_readback_must_match_its_actual_vm(self):
+        address = 'azurerm_network_interface.node["app"]'
+        before = self.change(address)["before"]
+        after = dict(before, virtual_machine_id=self.ids["app"], mac_address="00-11-22-33-44-55")
+        self.plan["resource_drift"] = [dict(
+            type="azurerm_network_interface", address=address,
+            change=dict(actions=["update"], before=before, after=after),
+        )]
+        self.check()
+        after["virtual_machine_id"] = self.ids["judge"]
+        with self.assertRaisesRegex(Refused, "protected drift"):
+            self.check()
 
     def test_approval_must_preserve_cutoff_and_digest(self):
         self.provision("app", "judge")
