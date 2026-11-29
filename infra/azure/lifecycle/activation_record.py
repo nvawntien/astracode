@@ -303,7 +303,21 @@ class Journal:
                 raise RecoveryRequired("close the existing operating window first")
             views = self.observe()
             op = state["operation"]
-            if op and not state["clean_drain"] and not state["in_flight"]:
+            forward = state.get("forward_required")
+            # A sealed recovery has already reconciled its interrupted work.
+            # Reopening on those exact epochs must preserve the separate
+            # forward step; a changed boot or proof still requires recovery.
+            sealed = bool(
+                op and forward
+                and op["phase"] == "forward-required"
+                and op["request"]["action"] == "recover"
+                and forward["recovery"] == op["request"]["id"]
+                and forward["release"] == op["request"]["release"]
+                and forward["versions"] == op["migration"]["observed_versions"]
+                and forward["epochs"] == state["epochs"]
+                and forward["epochs"] == {r: views[r]["epoch"] for r in ("app", "judge")}
+            )
+            if op and not sealed and not state["clean_drain"] and not state["in_flight"]:
                 state["in_flight"] = op["request"]["id"]
             generation = str(uuid.uuid4())
             state.update(

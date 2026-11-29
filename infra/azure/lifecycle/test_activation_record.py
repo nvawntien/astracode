@@ -261,6 +261,56 @@ class LocalJournal(unittest.TestCase):
             self.journal.act("authorization", operation=ticket)["allowed_workloads"],
         )
 
+    def sealed_recovery(self):
+        self.journal.initialize()
+        self.open()
+        failed = self.submit()
+        self.journal.act("begin", operation=failed, release=self.digest)
+        self.views["app"] = dict(self.views["app"], epoch="fresh", boot="fresh")
+        self.journal.generation = None
+        self.open()
+        versions = dict(auth=0, problem=0, submission=0)
+        recovered = self.submit("recover", "124", dict(operation=failed, versions=versions))
+        self.journal.act("begin", operation=recovered, release=self.digest)
+        self.journal.act("sealed-recovery", operation=recovered, versions=versions)
+        self.journal.close()
+        self.journal.generation = None
+        return recovered
+
+    def test_reopened_window_preserves_sealed_recovery_for_separate_forward(self):
+        recovered = self.sealed_recovery()
+        self.open()
+        self.assertIsNone(self.journal.read()["in_flight"])
+        forward = self.submit(run="125")
+        state = self.journal.read()
+        self.assertNotEqual(forward, recovered)
+        self.assertEqual(state["operation"]["termination"]["sealed_recovery"], recovered)
+        self.assertFalse(state["tester_open"])
+
+    def test_reopen_requires_recovery_when_sealed_epochs_or_binding_change(self):
+        import copy
+        recovered = self.sealed_recovery()
+        original = self.journal.read()
+        for changed in ("epoch", "operation", "release", "versions", "action", "phase"):
+            with self.subTest(changed=changed):
+                state = copy.deepcopy(original)
+                self.views["app"]["epoch"] = "fresh"
+                if changed == "epoch":
+                    self.views["app"]["epoch"] = "another-boot"
+                elif changed in {"operation", "release", "versions"}:
+                    key = "recovery" if changed == "operation" else changed
+                    state["forward_required"][key] = "changed"
+                elif changed == "action":
+                    state["operation"]["request"]["action"] = "deploy"
+                else:
+                    state["operation"]["phase"] = "recovery-required"
+                self.journal.save(state)
+                self.journal.generation = None
+                self.open()
+                self.assertEqual(self.journal.read()["in_flight"], recovered)
+                with self.assertRaisesRegex(RecoveryRequired, "explicit recovery"):
+                    self.submit(run="125")
+
     def test_verified_run_does_not_open_access_without_exact_handoff(self):
         from activation_record import APP, JUDGE
 
