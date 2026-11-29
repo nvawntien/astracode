@@ -358,12 +358,14 @@ class Publication(unittest.TestCase):
                 with patch.object(verify_receipts, "request", return_value=(status, {}, answer)):
                     with self.assertRaises(Refused):
                         verify_receipts.exchange("fixture", client, reject_wrong_context=True)
-            with patch.object(verify_receipts, "request", return_value=(
-                400, {}, b'{"error_codes":[700213]}'
-            )):
-                self.assertIsNone(
-                    verify_receipts.exchange("fixture", client, reject_wrong_context=True)
-                )
+            for status, code in ((400, 700213), (401, 7002131)):
+                with self.subTest(status=status, code=code), patch.object(
+                    verify_receipts, "request",
+                    return_value=(status, {}, json.dumps({"error_codes": [code]}).encode()),
+                ):
+                    self.assertIsNone(
+                        verify_receipts.exchange("fixture", client, reject_wrong_context=True)
+                    )
 
     def test_publisher_federation_requires_the_reviewed_reusable_workflow(self):
         config = json.loads(Path(__file__).with_name("federation.json").read_text())
