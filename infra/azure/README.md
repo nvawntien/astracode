@@ -335,6 +335,7 @@ The initial App mount fails closed until the authorized operator initializes the
 Before subsequent manual starts, require both schedules to match the current approved settings. Verify both actual deallocated states and at least 12 hours of observed off-time, then start within the approved UTC window. Use the current approved variables file if the window has since changed.
 
 ```bash
+set -euo pipefail
 for vm_id in "$APP_ID" "$JUDGE_ID"; do
   az resource show --resource-group astra-s3 --resource-type Microsoft.DevTestLab/schedules \
     --name "shutdown-computevm-${vm_id##*/}" -o json |

@@ -6,20 +6,20 @@
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [PR #73](https://github.com/nvawntien/astracode/pull/73).
 - Tasks done — 9/15. Tasks 2.1 and 2.2 are complete. Task 2.3 planning has started.
-- Verification — The guarded S3 maintenance apply ended with Azure errors. Remote state and live inventory confirm the partial outcome. [S3 apply evidence](../../../docs/evidence/m0-13-phase-a.md#s3-preparation-apply-ed-01-ed-05-ed-08)
+- Verification — The guarded S3 maintenance apply ended with Azure errors. The recovery plan was prepared from the 27 retained managed instances and passed review of its exact actions. [S3 recovery evidence](../../../docs/evidence/m0-13-phase-a.md#s3-recovery-plan-ed-01-ed-05-ed-08)
 
 ## Last session
 
-- S4 scoped grants, state and backup checks are verified. The publisher now has the two reviewed expressions and the reader credential is unchanged. [S4 evidence](../../../docs/evidence/m0-13-phase-a.md#incremental-s4-access-verification-ed-01-ed-03)
-- [PR #77](https://github.com/nvawntien/astracode/pull/77) merged. The successful fresh dispatch closes Task 2.2 with the first-write evidence from the original run. Both enable flags remain disabled and PR #73 remains draft.
-- Applied the approved S3 maintenance plan once through `reviewed-apply.py`. Remote state contains 27 of 33 planned instances and zero unplanned instances. Azure confirmed zero VMs, the scoped emergency grant, the staged delivery identity and the USD 20 budget. Delivery has zero Azure role assignments.
+- The NSG correction keeps platform DNS and App IMDS and explicitly denies Judge IMDS. In the guarded provisioning path, each native schedule now follows its VM and is verified before workload admission or delivery.
+- `make test`, strict OpenSpec validation, Terraform schema and graph checks, the retained-disk and mocked replacement scenarios, and 16 guarded-apply regressions passed.
+- Saved a compute-disabled S3 maintenance plan from `2a11a4151ee8`. It adds two NSGs and two subnet associations, with zero changes or destroys. Remote state matches the original post-failure snapshot. Both enable flags remain disabled and PR #73 remains draft.
 
 ## Broken or unverified
 
-- Azure returned HTTP 400 `ComputeVmNotFound` for both native schedules and HTTP 400 `SecurityRuleInvalidAccessType` for both NSGs. The schedules, NSGs and both subnet associations are absent.
+- The schedules, NSGs and both subnet associations are absent. Schedule creation, actual notifications, Azure deallocation and the emergency response during real VM provisioning remain unverified.
 - The canonical `develop` exchange remains pending at Task 3.1 before activation.
 - Budget notification delivery and the S2 App receipt grant remain later-stage work. S2 has no provisioned resources in this change, and S3 preparation is partial.
 
 ## Next action
 
-- Review the Azure errors and retained S3 state before any recovery work. The follow-up and compute plans remain pending. [S3 provisioning procedure](../../../infra/azure/README.md#s3-provision-and-deploy)
+- Obtain owner approval for the exact four-addition recovery plan. Verify preparation after apply before preparing a separate attended compute plan. [S3 provisioning procedure](../../../infra/azure/README.md#s3-provision-and-deploy)
