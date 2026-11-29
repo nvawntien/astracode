@@ -139,6 +139,8 @@ The Orchestrator verified that `astra-s4-shared` is absent and all three approve
 
 The S4 operator's current public IPv4 is available as `S4_OPERATOR_IPV4` in the operator's session. Confirm that the distinct state operators and approved backup operator use that authorized path. Confirm the expected scope and tenant for each principal. Use Task 2.2 to prove state locking, unapproved network denial for state and backup, and Entra-only receipt access from the publisher and reader. S3 uses its protected rehearsal receipts and needs no S4 canonical receipt reader grant.
 
+When a separately authorized operator-IP change affects state access alone, set the private `access.state_operator_ipv4` override. Keep `access.operator_ipv4` for backup at its existing approved values. Without the override, state uses the shared operator ranges. Verify the current source and existing allowlist before changing a state rule, preserve every other network setting, and reconcile the private Terraform inputs with a read-only plan after the change. Keep original saved plans and their reviewed input snapshots intact.
+
 The Orchestrator found no budgets in S2, S3 or S4 and confirms the five subscriptions were registered on 2026-11-27 with USD 100 credit and one-year validity. Carry this owner-provided evidence forward. Use the proposed budgets of USD 80, USD 20 and USD 10 for S2, S3 and S4, with 50/80/100 actual-spend alerts. Check actual budget and notification behavior in the authorized live tasks. The following read-only command remains available if the budget evidence changes. [Azure budgets API](https://learn.microsoft.com/en-us/rest/api/consumption/budgets/list) · [Student credit balance and expiration](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/azurestudents-subscription-disabled)
 
 ```bash
@@ -297,6 +299,8 @@ For interrupted VM provisioning, add `--reconcile-creation` so the emergency pat
 ## S3 provision and deploy
 
 Run only following Task 2.1 clearance and separate authorization. Set the protected S3 CLI profile and verify its subscription and tenant. Keep the reviewed S3 variables, plans and approval files in a private operator directory. `S3_PREP_VARS` has compute and delivery disabled and creates neither VMs nor schedules. `S3_COMPUTE_VARS` binds the approved compute window, pinned image, operator public key and App disk filesystem UUID. The compute plan adds each VM and its dependent native schedule. Configure the S3 environment and repository workflow in the separately authorized registration step before live automated delivery. S4 bootstrap must already be verified. [Release workflow registration](../../scripts/release/README.md#separately-reviewed-default-branch-transition)
+
+For an already verified preparation, use its initialized private Terraform root and skip the preparation apply. Save a fresh compute plan inside the approved UTC window with an exact-pair startup reference and expiry within 30 minutes. Reserve time for the bounded emergency reconciliation and at least 30 minutes before native shutdown. After final approval of that digest, open an attended terminal with the S3 infrastructure CLI profile and select S3 in the independently signed-in emergency profile. The guard checks both profiles and the approved emergency principal. Keep the App disk attachment, native schedules and both VM readbacks in the initial handoff before running any protected guest setup.
 
 ```bash
 set -euo pipefail

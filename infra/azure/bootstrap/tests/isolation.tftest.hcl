@@ -54,6 +54,38 @@ run "separate_storage_and_principals" {
   }
 }
 
+run "state_operator_move_preserves_backup_and_receipts" {
+  command = plan
+
+  variables {
+    access = merge(var.access, { state_operator_ipv4 = ["198.51.100.71/32"] })
+  }
+
+  assert {
+    condition = (
+      toset(one(azurerm_storage_account.shared["state"].network_rules).ip_rules) == toset(["198.51.100.71"]) &&
+      one(azurerm_storage_account.shared["state"].network_rules).default_action == "Deny" &&
+      toset(one(azurerm_storage_account.shared["backup"].network_rules).ip_rules) ==
+      toset([for cidr in var.access.operator_ipv4 : trimsuffix(cidr, "/32")]) &&
+      one(azurerm_storage_account.shared["backup"].network_rules).default_action == "Deny" &&
+      one(azurerm_storage_account.shared["receipts"].network_rules).default_action == "Allow" &&
+      length(one(azurerm_storage_account.shared["receipts"].network_rules).ip_rules) == 0 &&
+      alltrue([for account in azurerm_storage_account.shared :
+        !account.shared_access_key_enabled && !account.allow_nested_items_to_be_public
+      ])
+    )
+    error_message = "Moving the state operator must preserve backup and receipt network and authentication policies."
+  }
+}
+
+run "reject_unrestricted_state_override" {
+  command = plan
+  variables {
+    access = merge(var.access, { state_operator_ipv4 = ["0.0.0.0/0"] })
+  }
+  expect_failures = [var.access]
+}
+
 run "reject_wrong_subscription" {
   command = plan
 

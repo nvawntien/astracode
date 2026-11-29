@@ -2,6 +2,10 @@ locals {
   subscription_scope = "/subscriptions/${var.target.subscription_id}"
   slots              = ["S1", "S2", "S3", "S4", "S5"]
   operator_ipv4      = toset([for cidr in var.access.operator_ipv4 : trimsuffix(cidr, "/32")])
+  state_operator_ipv4 = toset([
+    for cidr in coalesce(var.access.state_operator_ipv4, var.access.operator_ipv4) :
+    trimsuffix(cidr, "/32")
+  ])
 
 }
 
@@ -66,7 +70,7 @@ resource "azurerm_storage_account" "shared" {
   network_rules {
     default_action             = each.key == "receipts" ? "Allow" : "Deny"
     bypass                     = ["None"]
-    ip_rules                   = each.key == "receipts" ? [] : local.operator_ipv4
+    ip_rules                   = each.key == "receipts" ? [] : each.key == "state" ? local.state_operator_ipv4 : local.operator_ipv4
     virtual_network_subnet_ids = []
   }
 
