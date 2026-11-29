@@ -48,7 +48,8 @@ Run the bootstrap checks from the repository root after backend-disabled initial
 ## Scope and activation
 
 - Start S4 bootstrap with an isolated local backend, then migrate to its dedicated Blob state. Keep state, backups and write-once canonical receipts separate. [S4 procedure](#task-22-first-time-s4-bootstrap)
-- S2 and S3 have distinct approved subscriptions and state scopes. Prepare the network, retained disk, Key Vault, budget, daily shutdown schedules and emergency authority before enabling compute. The reviewed-plan runner binds the current planning and apply scopes. Routine shutdown deallocates the pair and keeps the declared resources.
+- S2 and S3 have distinct approved subscriptions and state scopes. Prepare the network, retained disk, Key Vault, budget and emergency authority with compute disabled. Azure requires each VM to exist before accepting its native shutdown schedule. The guarded compute apply creates and verifies both schedules before workload admission or delivery activation. Routine shutdown deallocates the pair and keeps the declared resources.
+- Platform DNS and App IMDS use Azure's default platform connectivity. The Judge NSG explicitly denies the IMDS service tag, with the existing host firewall restrictions still in force. [Azure platform traffic and NSGs](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview#azure-platform-considerations)
 - Each node has a static IPv4 for egress, with no unsolicited external Judge ingress. App permits HTTPS only from approved CIDRs. The scoped App identity reads the S4 receipt container over the authenticated HTTPS endpoint. The Kubernetes API and SSH remain private.
 - The workload RG permits only the expected App/Judge VM names under Azure Policy. An emergency principal can read and deallocate only that pair. The delivery role has VM read and Action Run Command on App only.
 
@@ -81,7 +82,7 @@ check_account() {
 }
 ```
 
-On S2/S3, confirm `Microsoft.DevTestLab` reports `Registered`, inspect its `schedules` catalog, and check the Compute operation catalog for the exact Action Run Command action. Catalog metadata proves the API is advertised. The separately authorized S3 preparation must show that the offer and policy permit both schedule resources before VM creation. Tasks 2.3–2.4 verify actual authorization, notifications, deallocation and recovery with VMs. A location or registration issue stays open until resolved by the authorized operator.
+On S2/S3, confirm `Microsoft.DevTestLab` reports `Registered`, inspect its `schedules` catalog, and check the Compute operation catalog for the exact Action Run Command action. Catalog metadata proves the API is advertised. Tasks 2.3–2.4 verify schedule creation, actual authorization, notifications, deallocation and recovery with VMs. A location or registration issue stays open until resolved by the authorized operator.
 
 ```bash
 for slot in S2 S3; do
@@ -154,7 +155,7 @@ done
 
 Before requesting Task 2.2 authorization, account for existing S4 resources or confirm the target is empty. Prepare `S4_VARS` with the recorded S4 tenant, subscription and location, available prefix, distinct principals, approved source networks, receipt retention, budget date and recipients. Confirm the private identity and budget inputs and the protected directory for local state and plans. Terraform 1.13.5 on Linux amd64 is owner-verified. Keep the AzureRM provider lock pinned. After authorization, use the [S4 bootstrap procedure](#task-22-first-time-s4-bootstrap).
 
-Before S3 allocation, complete S4 state migration and access checks, obtain separate S3 authorization, register the protected workflow and review the S3 candidate SHA and two isolated rehearsal receipts. Prepare the exact approved window in UTC, shutdown margin and emergency/notification paths, pinned Ubuntu image with VM Agent, App LUN 0 filesystem UUID, private ingress and Key Vault/registry access. Review the preparation and compute plans separately and verify the two native schedules before enabling compute. Keep S3 deployment and power-state proof in Tasks 2.3–2.4. [S3 procedure](#s3-provision-and-deploy)
+Before S3 allocation, complete S4 state migration and access checks, obtain separate S3 authorization, register the protected workflow and review the S3 candidate SHA and two isolated rehearsal receipts. Prepare the exact approved window in UTC, shutdown margin and emergency/notification paths, pinned Ubuntu image with VM Agent, App LUN 0 filesystem UUID, private ingress and Key Vault/registry access. Review preparation separately from compute, then verify both newly created schedules before workload admission. Keep S3 deployment and power-state proof in Tasks 2.3–2.4. [S3 procedure](#s3-provision-and-deploy)
 
 ## Provisioning privileges
 
@@ -278,9 +279,11 @@ Verify each assignment using the actual distinct state principals and stable net
 
 Configure `operations.earliest_start` and `operations.shutdown` from the recorded owner approval in UTC, with at least 12 hours off and a shutdown delay margin. No Azure auto-start. Verify that exact native schedules are enabled for both nodes, record measured deallocation times and wait for the minimum off interval before the next start. After a fresh owner approval for a window change, use a reviewed schedule-only plan while compute is closed and align the protected App host window configuration before startup.
 
-Plan VM creation, replacement or recovery from the same checked, initialized Terraform scope. For power-on plans set `compute.startup` to the exact pair, short UTC expiry and approval reference. The protected approval JSON binds `plan_sha256`, `target` from `plan_target`, `backend_account`, `operation`, `role` for single-VM actions, `expires_at`, `approval_ref`, `startup_approval_ref` and `window_ref`. Initial creation needs no prior off-time record. All existing VMs must be observed deallocated before a power-on plan.
+Plan VM creation, replacement or recovery from the same checked, initialized Terraform scope. For power-on plans set `compute.startup` to the exact pair, short UTC expiry and approval reference. The protected approval JSON binds `plan_sha256`, `target` from `plan_target`, `backend_account`, `operation`, `role` for single-VM actions, `expires_at`, `approval_ref`, `startup_approval_ref` and `window_ref`. Run the apply in an attended terminal with `--emergency-cli` pointing to the separate scoped operator profile. Keep deployment activation and workload admission closed. The guard reserves two minutes in the approved window for Azure readback or a graceful stop. Initial creation needs no prior off-time record. Observe all existing VMs deallocated before a power-on plan.
 
-For one replacement, use an isolated reviewed root with an override allowing replacement of `azurerm_linux_virtual_machine.node` and, for App only, `azurerm_virtual_machine_data_disk_attachment.app`. Leave `azurerm_managed_disk.app` protected. Save a plan with `-replace='azurerm_linux_virtual_machine.node["app"]'` plus `-replace='azurerm_virtual_machine_data_disk_attachment.app[0]'` for App, or use only the Judge VM address for Judge. Verify one delete-before-create, same size, names, NIC/IP and original disk at LUN 0. Remove the override after the apply and check the clean plan. After a failed replace, reconcile the actual Azure inventory and Terraform state, verify the surviving VM is deallocated and the native schedules remain enabled, and review a new `recover` plan with the exact absent role. Keep original NIC/IP and disk in state. Use no spare VM or IP. Verify App's actual LUN and UUID before workloads or testers return. If schedule, disk or state evidence is missing, stop for protected infrastructure recovery before resuming.
+For one replacement, use an isolated reviewed root with an override allowing replacement of `azurerm_linux_virtual_machine.node` and, for App only, `azurerm_virtual_machine_data_disk_attachment.app`. Leave `azurerm_managed_disk.app` protected. Save a plan with `-replace='azurerm_linux_virtual_machine.node["app"]'` plus `-replace='azurerm_virtual_machine_data_disk_attachment.app[0]'` for App, or use only the Judge VM address for Judge. Verify one delete-before-create VM, the same size, names, NIC/IP and original disk at LUN 0. Plan to replace that VM's existing schedule or create its missing schedule. The other VM and schedule stay in place. Remove the override after the apply and check the clean plan. Keep the original NICs, IPs and App disk in state.
+
+If Terraform, native schedule creation or Azure readback fails or is interrupted, the guard stops Terraform and polls both exact VM targets using the independent emergency profile. It deallocates a visible VM once its provisioning operation settles, even if the other VM is pending or absent. Keep admission closed and inspect the Azure Activity Log, actual VM provisioning and power states, and remote state. An absent VM during an in-flight operation is uncertain. If the guard cannot resolve the state within its bounded reconciliation, resume the independent emergency check and record the observed result before any new apply. Once reconciled, review a fresh plan for the exact missing VM and required schedules, or an isolated maintenance plan to repair missing schedules and the App attachment on the existing deallocated pair. Verify the active schedules and the App LUN and UUID before workloads or testers return.
 
 Use the deallocate-only emergency profile when an early or scheduled stop leaves either state uncertain. The script checks both Azure instance views and exits nonzero unless both are deallocated.
 
@@ -289,9 +292,11 @@ AZURE_CONFIG_DIR="$EMERGENCY_CLI" python3 infra/azure/lifecycle/emergency.py \
   --slot s3 --subscription "$S3_SUB"
 ```
 
+For interrupted VM provisioning, add `--reconcile-creation` so the emergency path also checks Azure provisioning state before treating an instance view as settled.
+
 ## S3 provision and deploy
 
-Run only following Task 2.1 clearance and separate authorization. Set the protected S3 CLI profile and verify its subscription and tenant. Keep the reviewed S3 variables, plans and approval files in a private operator directory. `S3_PREP_VARS` has compute disabled. `S3_COMPUTE_VARS` binds the approved compute window, pinned image, operator public key and App disk filesystem UUID. Configure the S3 environment and repository workflow in the separately authorized registration step before live automated delivery. S4 bootstrap must already be verified. [Release workflow registration](../../scripts/release/README.md#separately-reviewed-default-branch-transition)
+Run only following Task 2.1 clearance and separate authorization. Set the protected S3 CLI profile and verify its subscription and tenant. Keep the reviewed S3 variables, plans and approval files in a private operator directory. `S3_PREP_VARS` has compute and delivery disabled and creates neither VMs nor schedules. `S3_COMPUTE_VARS` binds the approved compute window, pinned image, operator public key and App disk filesystem UUID. The compute plan adds each VM and its dependent native schedule. Configure the S3 environment and repository workflow in the separately authorized registration step before live automated delivery. S4 bootstrap must already be verified. [Release workflow registration](../../scripts/release/README.md#separately-reviewed-default-branch-transition)
 
 ```bash
 set -euo pipefail
@@ -316,7 +321,8 @@ terraform -chdir="$s3root" show -no-color "$S3_PRIVATE/compute.tfplan" > "$S3_PR
 sha256sum "$S3_PRIVATE/compute.tfplan"
 # After fresh owner approval of the exact compute plan within its active window:
 python3 "$s3root/reviewed-apply.py" --check "$S3_PRIVATE/compute.tfplan" "$S3_COMPUTE_APPROVAL"
-python3 "$s3root/reviewed-apply.py" "$S3_PRIVATE/compute.tfplan" "$S3_COMPUTE_APPROVAL"
+python3 "$s3root/reviewed-apply.py" --emergency-cli "$EMERGENCY_CLI" \
+  "$S3_PRIVATE/compute.tfplan" "$S3_COMPUTE_APPROVAL"
 terraform -chdir="$s3root" output -json vm_ids > "$S3_PRIVATE/vm-ids.json"
 APP_ID=$(jq -er .app "$S3_PRIVATE/vm-ids.json")
 JUDGE_ID=$(jq -er .judge "$S3_PRIVATE/vm-ids.json")
@@ -324,7 +330,25 @@ az vm get-instance-view --ids "$APP_ID" --query "instanceView.statuses[?starts_w
 az vm get-instance-view --ids "$JUDGE_ID" --query "instanceView.statuses[?starts_with(code,'PowerState/')].code" -o tsv
 ```
 
-The initial App mount fails closed until the authorized operator initializes the new blank LUN 0 as ext4 with the previously approved UUID. Verify the target disk and blank state before formatting. Never format a retained disk. Complete protected host bootstrap, per-role credentials, backing services and installation of the exact reviewed rehearsal receipts under the [activation procedure](lifecycle/README.md#host-configuration-and-authority). Run the App mount check and `/usr/local/bin/k3s kubectl get nodes` through the approved private guest path. Keep workload admission closed until that verification and the separate deployment approval. On subsequent windows, verify both states and off-time before `az vm start --ids "$APP_ID" "$JUDGE_ID"`.
+The initial App mount fails closed until the authorized operator initializes the new blank LUN 0 as ext4 with the previously approved UUID. Verify the target disk and blank state before formatting. Never format a retained disk. Complete protected host bootstrap, per-role credentials, backing services and installation of the exact reviewed rehearsal receipts under the [activation procedure](lifecycle/README.md#host-configuration-and-authority). Run the App mount check and `/usr/local/bin/k3s kubectl get nodes` through the approved private guest path. Keep workload admission closed until that verification and the separate deployment approval.
+
+Before subsequent manual starts, require both schedules to match the current approved settings. Verify both actual deallocated states and at least 12 hours of observed off-time, then start within the approved UTC window. Use the current approved variables file if the window has since changed.
+
+```bash
+for vm_id in "$APP_ID" "$JUDGE_ID"; do
+  az resource show --resource-group astra-s3 --resource-type Microsoft.DevTestLab/schedules \
+    --name "shutdown-computevm-${vm_id##*/}" -o json |
+    jq -e --arg id "$vm_id" --slurpfile approved "$S3_PREP_VARS" '
+      $approved[0].operations as $ops |
+      .tags.owner_approval == $ops.approved and
+      (.properties | .status == "Enabled" and .taskType == "ComputeVmShutdownTask" and
+        (.targetResourceId | ascii_downcase) == ($id | ascii_downcase) and
+        .timeZoneId == "UTC" and .dailyRecurrence.time == $ops.shutdown and
+        (.notificationSettings | .status == "Enabled" and .timeInMinutes == 30 and
+          .emailRecipient == $ops.alert_email and (.webhookUrl // "") == ""))
+    '
+done
+```
 
 After actual readiness, set `WINDOW_APPROVAL` to the recorded current owner approval reference. Send only this non-secret reference and UTC date through Azure Action Run Command. Initialize the journal only on the first new S3 setup. The routine workflow must remain disabled until the scoped role, federation and other live gates pass.
 

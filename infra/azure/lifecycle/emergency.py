@@ -9,7 +9,9 @@ import time
 
 def cli(*args, timeout=35):
     return json.loads(
-        subprocess.check_output(["az", *args, "-o", "json"], timeout=timeout)
+        subprocess.check_output(
+            ["az", *args, "-o", "json"], timeout=timeout, stderr=subprocess.PIPE
+        )
     )
 
 
@@ -35,7 +37,10 @@ def vm_pair(slot, subscription):
     }
 
 
-def run(slot, subscription, observe_only, *, clock=time.monotonic, wait=time.sleep):
+def run(
+    slot, subscription, observe_only, *, reconcile_creation=False,
+    clock=time.monotonic, wait=time.sleep
+):
     account = cli("account", "show")
     if account["id"].lower() != subscription or account["state"] != "Enabled":
         raise ValueError("emergency CLI is on another target")
@@ -43,11 +48,22 @@ def run(slot, subscription, observe_only, *, clock=time.monotonic, wait=time.sle
     deadline = clock() + 15 * 60
     while True:
         states = {}
+        pending = set()
         for role, vm_id in ids.items():
             try:
+                if reconcile_creation:
+                    # An absent VM can still be in flight. Wait for ARM provisioning
+                    # to settle before treating its instance view as authoritative.
+                    vm = cli("vm", "show", "--ids", vm_id)
+                    if vm["provisioningState"] not in ("Succeeded", "Failed", "Canceled"):
+                        states[role] = "provisioning"
+                        pending.add(role)
+                        continue
                 states[role] = observed(vm_id)
             except (ValueError, KeyError, subprocess.SubprocessError):
                 states[role] = "unknown"
+                if reconcile_creation:
+                    pending.add(role)
         if observe_only or all(
             state == "PowerState/deallocated" for state in states.values()
         ):
@@ -55,7 +71,9 @@ def run(slot, subscription, observe_only, *, clock=time.monotonic, wait=time.sle
         if clock() >= deadline:
             return states
         for role, vm_id in ids.items():
-            if states[role] in ("PowerState/deallocated", "PowerState/deallocating"):
+            if role in pending or states[role] in (
+                "PowerState/deallocated", "PowerState/deallocating"
+            ):
                 continue
             try:
                 subprocess.run(
@@ -82,8 +100,12 @@ if __name__ == "__main__":
     parser.add_argument("--slot", choices=("s2", "s3"), required=True)
     parser.add_argument("--subscription", required=True)
     parser.add_argument("--observe", action="store_true")
+    parser.add_argument("--reconcile-creation", action="store_true")
     args = parser.parse_args()
-    states = run(args.slot, args.subscription, args.observe)
+    states = run(
+        args.slot, args.subscription, args.observe,
+        reconcile_creation=args.reconcile_creation,
+    )
     print(json.dumps(states, sort_keys=True))
     if not all(state == "PowerState/deallocated" for state in states.values()):
         raise SystemExit(1)

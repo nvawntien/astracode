@@ -4,8 +4,6 @@ locals {
   node_ips       = { for role in keys(local.vm_names) : role => cidrhost(local.subnet_cidrs[role], 4) }
 
   common_egress = [
-    { name = "DNS-UDP", protocol = "Udp", port = "53", prefixes = ["AzurePlatformDNS"] },
-    { name = "DNS-TCP", protocol = "Tcp", port = "53", prefixes = ["AzurePlatformDNS"] },
     { name = "NTP", protocol = "Udp", port = "123", prefixes = ["Internet"] },
     { name = "HTTPS", protocol = "Tcp", port = "443", prefixes = ["Internet"] },
   ]
@@ -24,7 +22,6 @@ locals {
   node_egress = {
     app = concat(local.common_egress, local.peer_rules.app, [
       { name = "Private-HTTPS", protocol = "Tcp", port = "443", prefixes = [local.subnet_cidrs["private-endpoints"]] },
-      { name = "App-Host-Identity", protocol = "Tcp", port = "80", prefixes = ["AzurePlatformIMDS"] },
     ])
     judge = concat(local.common_egress, local.peer_rules.judge, [
       { name = "Kubernetes-API", protocol = "Tcp", port = "6443", prefixes = [local.node_ips.app] },
@@ -84,6 +81,22 @@ resource "azurerm_network_security_group" "node" {
       destination_port_range     = security_rule.value.port
       source_address_prefix      = "*"
       destination_address_prefix = security_rule.value.prefixes[0]
+    }
+  }
+
+  dynamic "security_rule" {
+    # Platform DNS and IMDS bypass the catch-all NSG rule unless explicitly denied.
+    for_each = each.key == "judge" ? [1] : []
+    content {
+      name                       = "Deny-Judge-IMDS"
+      priority                   = 4000
+      direction                  = "Outbound"
+      access                     = "Deny"
+      protocol                   = "*"
+      source_port_range          = "*"
+      destination_port_range     = "*"
+      source_address_prefix      = "*"
+      destination_address_prefix = "AzurePlatformIMDS"
     }
   }
 

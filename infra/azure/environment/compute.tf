@@ -114,7 +114,6 @@ resource "azurerm_linux_virtual_machine" "node" {
 
   depends_on = [
     terraform_data.compute_admission,
-    azurerm_dev_test_global_vm_shutdown_schedule.node,
     azurerm_resource_group_policy_assignment.vm_names,
     azurerm_role_assignment.emergency,
     azurerm_subnet_network_security_group_association.node,

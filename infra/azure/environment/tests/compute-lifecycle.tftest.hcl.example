@@ -79,6 +79,15 @@ mock_provider "azurerm" {
   }
 }
 
+run "seed_preparation" {
+  command = apply
+
+  assert {
+    condition     = length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 0
+    error_message = "Preparation must never create native schedules."
+  }
+}
+
 run "seed_existing_compute" {
   command = apply
 
@@ -104,6 +113,25 @@ run "seed_existing_compute" {
     }
   }
 
+  override_resource {
+    target = azurerm_linux_virtual_machine.node["judge"]
+    values = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/astra-s2/providers/Microsoft.Compute/virtualMachines/astra-s2-judge"
+    }
+  }
+
+  assert {
+    condition = alltrue([for role, schedule in azurerm_dev_test_global_vm_shutdown_schedule.node :
+      schedule.virtual_machine_id == azurerm_linux_virtual_machine.node[role].id &&
+      schedule.virtual_machine_id == output.vm_ids[role] &&
+      schedule.enabled && schedule.timezone == "UTC" &&
+      schedule.daily_recurrence_time == var.operations.shutdown &&
+      one(schedule.notification_settings).enabled &&
+      one(schedule.notification_settings).time_in_minutes == 30 &&
+      one(schedule.notification_settings).email == var.operations.alert_email
+    ]) && length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 2
+    error_message = "Both shutdown schedules must use their real VM outputs and the approved notification settings."
+  }
 }
 run "reconcile_existing_pair_without_startup_approval" {
   command = plan
@@ -158,5 +186,30 @@ run "forbid_compute_flag_shutdown" {
   command = plan
   variables {
     compute    = {}
+  }
+}
+
+run "replace_app_and_its_schedule" {
+  command = plan
+
+  plan_options {
+    replace = [
+      azurerm_linux_virtual_machine.node["app"],
+      azurerm_virtual_machine_data_disk_attachment.app[0]
+    ]
+  }
+
+  variables {
+    compute = {
+      enabled        = true
+      app_data_uuid  = "00000000-0000-4000-8000-000000000001"
+      ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      os_image = {
+        publisher = "Canonical"
+        offer     = "ubuntu-24_04-lts"
+        sku       = "server"
+        version   = "24.04.1"
+      }
+    }
   }
 }

@@ -12,7 +12,7 @@ mock_provider "azurerm" {
   }
 }
 
-run "prepare_native_shutdown_before_compute" {
+run "prepare_without_compute_or_schedules" {
   command = plan
 
   assert {
@@ -21,11 +21,30 @@ run "prepare_native_shutdown_before_compute" {
       length(azurerm_virtual_machine_data_disk_attachment.app) == 0 &&
       azurerm_managed_disk.app.disk_size_gb == 64 &&
       !azurerm_managed_disk.app.public_network_access_enabled &&
-      length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 2 &&
-      alltrue([for schedule in azurerm_dev_test_global_vm_shutdown_schedule.node :
-      schedule.enabled && schedule.timezone == "UTC" && schedule.daily_recurrence_time == var.operations.shutdown])
+      length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 0 &&
+      length(azurerm_role_assignment.delivery) == 0
     )
-    error_message = "Prepare the retained disk and exact pair's native schedules before creating VMs."
+    error_message = "Prepare the retained disk with compute, native schedules and delivery inactive."
+  }
+
+  assert {
+    condition = (
+      alltrue(flatten([for nsg in azurerm_network_security_group.node : [
+        for rule in nsg.security_rule : rule.destination_address_prefix != "AzurePlatformDNS"
+      ]])) &&
+      alltrue([for rule in azurerm_network_security_group.node["app"].security_rule :
+        rule.destination_address_prefix != "AzurePlatformIMDS"
+      ]) &&
+      length([for rule in azurerm_network_security_group.node["judge"].security_rule :
+        rule if rule.destination_address_prefix == "AzurePlatformIMDS"
+      ]) == 1 &&
+      alltrue([for rule in azurerm_network_security_group.node["judge"].security_rule :
+        rule.access == "Deny" && rule.direction == "Outbound" && rule.protocol == "*" &&
+        rule.destination_port_range == "*" && rule.priority < 4096
+        if rule.destination_address_prefix == "AzurePlatformIMDS"
+      ])
+    )
+    error_message = "Keep platform DNS and App IMDS by default and explicitly deny Judge IMDS."
   }
 
   assert {
@@ -72,10 +91,10 @@ run "s3_stays_in_separate_state" {
   assert {
     condition = (
       output.plan_target.state_container == "s3-tfstate" &&
-      azurerm_dev_test_global_vm_shutdown_schedule.node["app"].virtual_machine_id == output.vm_ids.app &&
+      length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 0 &&
       length(azurerm_role_assignment.delivery) == 0
     )
-    error_message = "S3 must target its own state and schedules with federated delivery inactive by default."
+    error_message = "S3 must target its own state with native schedules and federated delivery absent during preparation."
   }
 }
 

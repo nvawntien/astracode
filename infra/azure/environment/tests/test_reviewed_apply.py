@@ -4,13 +4,20 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import runpy
+import signal
+import subprocess
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 runner = runpy.run_path(Path(__file__).resolve().parents[1] / "reviewed-apply.py")
 verify = runner["verify"]
 live = runner["check_azure_compute"]
+post = runner["check_azure_schedules"]
+apply_compute = runner["apply_compute"]
+emergency = runpy.run_path(
+    Path(__file__).resolve().parents[2] / "lifecycle" / "emergency.py"
+)["run"]
 Refused = runner["Refused"]
 NODES, ATTACHMENT, DISK, SCHEDULES = (
     runner[name] for name in ("NODES", "ATTACHMENT", "DISK", "SCHEDULES")
@@ -46,6 +53,7 @@ class ReviewedApply(unittest.TestCase):
             complete=True,
             resource_changes=[],
             variables={
+                "target": {"value": {"location": "koreacentral"}},
                 "compute": {
                     "value": dict(
                         enabled=True,
@@ -55,7 +63,8 @@ class ReviewedApply(unittest.TestCase):
                 },
                 "operations": {
                     "value": dict(
-                        approved="window", earliest_start="0700", shutdown="1800"
+                        approved="window", earliest_start="0700", shutdown="1800",
+                        alert_email="example@example.invalid", deployment_active=False,
                     )
                 },
             },
@@ -97,10 +106,17 @@ class ReviewedApply(unittest.TestCase):
                 ),
             )
             self.row(f'azurerm_public_ip.node["{role}"]', dict(id=ip))
-            self.row(SCHEDULES[role], dict(enabled=True, timezone="UTC"))
+            self.row(SCHEDULES[role], dict(
+                enabled=True, timezone="UTC", daily_recurrence_time="1800",
+                tags={"owner_approval": "window"}, virtual_machine_id=self.ids[role],
+                location="koreacentral",
+                notification_settings=[dict(
+                    enabled=True, email="example@example.invalid", time_in_minutes=30,
+                )],
+            ))
         disk = scope + "/providers/Microsoft.Compute/disks/astra-s2-app-data"
         self.row(DISK, dict(id=disk))
-        self.row(ATTACHMENT, dict(managed_disk_id=disk, lun=0))
+        self.row(ATTACHMENT, dict(managed_disk_id=disk, lun=0, virtual_machine_id=self.ids["app"]))
 
     def row(self, addr, value):
         self.plan["resource_changes"].append(
@@ -138,15 +154,29 @@ class ReviewedApply(unittest.TestCase):
     def check(self):
         return verify(self.plan, self.approval, self.sha, self.now)
 
+    def provision(self, *roles):
+        for role in roles:
+            self.change(NODES[role], ["create"])
+            schedule = self.change(SCHEDULES[role], ["create"])
+            del schedule["after"]["virtual_machine_id"]
+            schedule["after_unknown"] = {"virtual_machine_id": True}
+        if "app" in roles:
+            self.change(ATTACHMENT, ["create"])
+
     def cloud(
-        self, existing, bad_schedule=False, existing_power="PowerState/deallocated"
+        self, existing, schedules, *, after=False, bad_schedule=False,
+        existing_power="PowerState/deallocated"
     ):
         def query(*args):
             if args[:2] == ("vm", "list"):
                 return [dict(id=self.ids[r]) for r in existing]
             if args[:2] == ("vm", "get-instance-view"):
                 return {"instanceView": {"statuses": [{"code": existing_power}]}}
+            if args[:2] == ("resource", "list"):
+                return [dict(name="shutdown-computevm-astra-s2-" + role) for role in schedules]
             role = args[-1].split("-")[-1]
+            if role not in schedules:
+                raise subprocess.CalledProcessError(1, "az")
             return {
                 "tags": {"owner_approval": "window"},
                 "properties": {
@@ -155,37 +185,65 @@ class ReviewedApply(unittest.TestCase):
                     "taskType": "ComputeVmShutdownTask",
                     "timeZoneId": "UTC",
                     "dailyRecurrence": {"time": "1800"},
+                    "notificationSettings": {
+                        "status": "Enabled",
+                        "timeInMinutes": 30,
+                        "emailRecipient": "example@example.invalid",
+                    },
                 },
             }
 
         with patch.dict(live.__globals__, azure_json=query):
-            live(self.plan, self.approval, self.target)
+            if after:
+                post(self.plan, self.target)
+            else:
+                live(self.plan, self.approval, self.target)
 
     def test_initial_create_has_no_off_history_and_uses_exact_native_schedules(self):
-        for addr in (*NODES.values(), ATTACHMENT):
-            self.change(addr, ["create"])
+        self.provision("app", "judge")
         with self.assertRaises(Refused):
             self.check()
         self.approve("create")
         self.check()
-        self.cloud(set())
+        self.cloud(set(), set())
+        with self.assertRaisesRegex(Refused, "existence differs"):
+            self.cloud(set(), {"judge"})
+        self.cloud(set(NODES), set(NODES), after=True)
         with self.assertRaisesRegex(Refused, "native automatic shutdown"):
-            self.cloud(set(), bad_schedule=True)
+            self.cloud(set(NODES), set(NODES), after=True, bad_schedule=True)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.cloud(set(NODES), {"app"}, after=True)
         with self.assertRaisesRegex(Refused, "actual absent VMs"):
-            self.cloud({"judge"})
+            self.cloud({"judge"}, set())
+
+    def test_initial_compute_refuses_other_resources_and_bad_schedule_fields(self):
+        self.provision("app", "judge")
+        self.approve("create")
+        operations = self.plan["variables"]["operations"]["value"]
+        operations["deployment_active"] = True
+        with self.assertRaisesRegex(Refused, "keep delivery inactive"):
+            self.check()
+        operations["deployment_active"] = False
+        notification = self.change(SCHEDULES["app"])["after"]["notification_settings"][0]
+        notification["time_in_minutes"] = 15
+        with self.assertRaisesRegex(Refused, "UTC cutoff or notification"):
+            self.check()
+        notification["time_in_minutes"] = 30
+        self.change(SCHEDULES["app"])["after"]["virtual_machine_id"] = self.ids["judge"]
+        with self.assertRaisesRegex(Refused, "reviewed VM"):
+            self.check()
 
     def test_failed_app_replacement_can_recreate_only_missing_app(self):
-        self.change(NODES["app"], ["create"])
-        self.change(ATTACHMENT, ["create"])
+        self.provision("app")
         self.plan["resource_drift"] = [
             dict(address=addr, type=addr.split(".")[0], change=dict(actions=["delete"]))
-            for addr in (NODES["app"], ATTACHMENT)
+            for addr in (NODES["app"], ATTACHMENT, SCHEDULES["app"])
         ]
         self.approve("recover", "app")
         self.check()
-        self.cloud({"judge"})
+        self.cloud({"judge"}, {"judge"})
         with self.assertRaisesRegex(Refused, "verify existing VM deallocation"):
-            self.cloud({"judge"}, existing_power="PowerState/running")
+            self.cloud({"judge"}, {"judge"}, existing_power="PowerState/running")
         self.approval["role"] = "judge"
         with self.assertRaisesRegex(Refused, "approved operation"):
             self.check()
@@ -195,10 +253,10 @@ class ReviewedApply(unittest.TestCase):
             self.check()
 
     def test_failed_judge_replacement_reuses_existing_network_and_app_disk(self):
-        self.change(NODES["judge"], ["create"])
+        self.provision("judge")
         self.approve("recover", "judge")
         self.check()
-        self.cloud({"app"})
+        self.cloud({"app"}, {"app"})
         self.change(NODES["judge"])["after"]["network_interface_ids"] = ["another-nic"]
         with self.assertRaisesRegex(Refused, "exact reviewed NIC"):
             self.check()
@@ -206,9 +264,15 @@ class ReviewedApply(unittest.TestCase):
     def test_delete_before_create_is_one_exact_target(self):
         self.change(NODES["app"], ["delete", "create"])
         self.change(ATTACHMENT, ["delete", "create"])
+        self.change(SCHEDULES["app"], ["delete", "create"])
         self.approve("replace", "app")
         self.check()
-        self.cloud({"app", "judge"})
+        self.cloud(set(NODES), set(NODES))
+        with self.assertRaisesRegex(Refused, "app native schedule existence"):
+            self.cloud(set(NODES), {"judge"})
+        self.change(SCHEDULES["app"], ["create"])
+        self.check()
+        self.cloud(set(NODES), {"judge"})
         self.change(NODES["judge"], ["delete", "create"])
         with self.assertRaisesRegex(Refused, "one delete-before-create"):
             self.check()
@@ -219,17 +283,145 @@ class ReviewedApply(unittest.TestCase):
         with self.assertRaisesRegex(Refused, "unapproved destructive"):
             self.check()
 
+    def test_missing_vm_recovery_replaces_only_its_existing_schedule(self):
+        self.change(NODES["judge"], ["create"])
+        self.change(SCHEDULES["judge"], ["delete", "create"])
+        self.approve("recover", "judge")
+        self.check()
+        self.cloud({"app"}, set(NODES))
+        self.change(SCHEDULES["app"], ["delete", "create"])
+        with self.assertRaisesRegex(Refused, "unexpected native schedule action"):
+            self.check()
+
+    def test_schedule_failure_with_both_vms_uses_isolated_maintenance(self):
+        self.change(SCHEDULES["judge"], ["create"])
+        self.change(ATTACHMENT, ["create"])
+        self.check()
+        self.row(runner["DELIVERY"], {})
+        self.change(runner["DELIVERY"], ["create"])
+        with self.assertRaisesRegex(Refused, "before granting delivery"):
+            self.check()
+
+    def test_recover_from_partial_initial_creation_without_survivor_schedule(self):
+        self.provision("judge")
+        self.change(SCHEDULES["app"], ["create"])
+        self.change(ATTACHMENT, ["create"])
+        self.approve("recover", "judge")
+        self.check()
+        self.cloud({"app"}, set())
+        self.change(ATTACHMENT)["after"]["virtual_machine_id"] = self.ids["judge"]
+        with self.assertRaisesRegex(Refused, "only attach to the reviewed App"):
+            self.check()
+
+    def test_compute_disabled_preparation_has_no_vm_or_schedule_changes(self):
+        absent = {*NODES.values(), *SCHEDULES.values(), ATTACHMENT}
+        self.plan["resource_changes"] = [
+            row for row in self.plan["resource_changes"] if row["address"] not in absent
+        ]
+        self.plan["variables"]["compute"]["value"]["enabled"] = False
+        self.check()
+
     def test_approval_must_preserve_cutoff_and_digest(self):
-        for addr in (*NODES.values(), ATTACHMENT):
-            self.change(addr, ["create"])
+        self.provision("app", "judge")
         self.approve("create")
         self.approval["plan_sha256"] = "a" * 64
         with self.assertRaisesRegex(Refused, "does not bind"):
             self.check()
         self.approval["plan_sha256"] = self.sha
         self.plan["variables"]["operations"]["value"]["shutdown"] = "1215"
+        for addr in SCHEDULES.values():
+            self.change(addr)["after"]["daily_recurrence_time"] = "1215"
         with self.assertRaisesRegex(Refused, "shutdown margin"):
             self.check()
+
+    def test_apply_checks_cloud_before_handoff_and_compensates_all_failure_paths(self):
+        for failure in ("none", "partial", "schedule", "interrupt", "timeout", "observed_off"):
+            with self.subTest(failure=failure):
+                proc = Mock()
+                proc.wait.return_value = 1 if failure in ("partial", "observed_off") else 0
+                if failure == "interrupt":
+                    proc.wait.side_effect = KeyboardInterrupt
+                elif failure == "timeout":
+                    proc.wait.side_effect = subprocess.TimeoutExpired("terraform", 30)
+                check_vms, check_native = Mock(), Mock()
+                if failure == "schedule":
+                    check_native.side_effect = Refused("schedule unreadable")
+                cleanup = Mock(return_value=Mock(returncode=0 if failure == "observed_off" else 1))
+                stop = Mock()
+                with (
+                    patch.dict(
+                        apply_compute.__globals__, check_azure_vms=check_vms,
+                        check_azure_schedules=check_native, stop_apply=stop,
+                    ),
+                    patch.object(subprocess, "Popen", return_value=proc),
+                    patch.object(subprocess, "run", cleanup),
+                ):
+                    args = (
+                        ["terraform"], (["emergency"], {"AZURE_CONFIG_DIR": "/emergency"}),
+                        self.plan, self.target, datetime.now(timezone.utc) + timedelta(minutes=5),
+                    )
+                    if failure == "none":
+                        apply_compute(*args)
+                        check_vms.assert_called_once()
+                        check_native.assert_called_once()
+                        cleanup.assert_not_called()
+                    else:
+                        outcome = (
+                            "both VMs observed deallocated" if failure == "observed_off"
+                            else "power state remains uncertain"
+                        )
+                        with self.assertRaisesRegex(Refused, outcome):
+                            apply_compute(*args)
+                        stop.assert_called_once_with(proc)
+                        self.assertEqual(cleanup.call_args.kwargs["env"]["AZURE_CONFIG_DIR"], "/emergency")
+
+    def test_interrupt_requests_graceful_terraform_stop(self):
+        process = Mock(pid=123)
+        process.poll.return_value = None
+        with patch.object(runner["os"], "killpg") as kill:
+            runner["stop_apply"](process)
+        kill.assert_called_once_with(123, signal.SIGINT)
+        process.wait.assert_called_once_with(timeout=60)
+
+    def test_emergency_deallocates_visible_vm_and_watches_for_late_creation(self):
+        for later in (False, True):
+            with self.subTest(later=later):
+                elapsed = 0
+                deallocated = set()
+                requested = []
+
+                def wait(seconds):
+                    nonlocal elapsed
+                    elapsed += seconds
+
+                def cli(*args):
+                    if args[:2] == ("account", "show"):
+                        return dict(id=self.target["subscription_id"], state="Enabled")
+                    if args[-1] == self.ids["judge"]:
+                        if elapsed < 15 or not later:
+                            raise subprocess.CalledProcessError(1, "az")
+                        if elapsed < 30:
+                            return {"provisioningState": "Creating"}
+                    return {"provisioningState": "Succeeded"}
+
+                def stop(args, **_):
+                    vm_id = args[args.index("--ids") + 1]
+                    deallocated.add(vm_id)
+                    requested.append(vm_id)
+
+                with (
+                    patch.dict(emergency.__globals__, cli=cli, observed=lambda vm: (
+                        "PowerState/deallocated" if vm in deallocated else "PowerState/running"
+                    )),
+                    patch.object(subprocess, "run", side_effect=stop),
+                ):
+                    states = emergency(
+                        "s2", self.target["subscription_id"], False, reconcile_creation=True,
+                        clock=lambda: elapsed, wait=wait,
+                    )
+                self.assertEqual(requested, [self.ids["app"], self.ids["judge"]] if later else [self.ids["app"]])
+                self.assertEqual(states["app"], "PowerState/deallocated")
+                self.assertEqual(states["judge"], "PowerState/deallocated" if later else "unknown")
 
 
 if __name__ == "__main__":

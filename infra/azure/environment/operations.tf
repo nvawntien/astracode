@@ -8,9 +8,9 @@ locals {
 }
 
 resource "azurerm_dev_test_global_vm_shutdown_schedule" "node" {
-  for_each              = local.vm_ids
+  for_each              = azurerm_linux_virtual_machine.node
   location              = azurerm_resource_group.workload.location
-  virtual_machine_id    = each.value
+  virtual_machine_id    = each.value.id
   enabled               = true
   daily_recurrence_time = var.operations.shutdown
   timezone              = "UTC"
@@ -20,6 +20,11 @@ resource "azurerm_dev_test_global_vm_shutdown_schedule" "node" {
     enabled         = true
     time_in_minutes = 30
     email           = var.operations.alert_email
+  }
+
+  lifecycle {
+    # A replacement reuses the ARM ID but is a new VM. Recreate its schedule after it.
+    replace_triggered_by = [azurerm_linux_virtual_machine.node[each.key]]
   }
 }
 

@@ -6,7 +6,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
+import sys
 import tempfile
 
 
@@ -19,6 +21,7 @@ SCHEDULES = {
     role: f'azurerm_dev_test_global_vm_shutdown_schedule.node["{role}"]'
     for role in NODES
 }
+DELIVERY = "azurerm_role_assignment.delivery[0]"
 KEEP_NETWORK = {
     "azurerm_network_interface",
     "azurerm_public_ip",
@@ -41,6 +44,72 @@ def expires_at(value):
     deadline = datetime.fromisoformat(value)
     require(deadline.tzinfo is not None, "approval deadline requires a timezone")
     return deadline
+
+
+def schedule_inputs(plan):
+    return plan["variables"]["operations"]["value"]
+
+
+def planned_schedules(plan):
+    return {
+        role: row["change"]
+        for role, address in SCHEDULES.items()
+        for row in plan["resource_changes"]
+        if row["address"] == address and row["mode"] == "managed"
+    }
+
+
+def check_schedule_plan(plan, schedules, changing_vms, *, recovering):
+    ids = plan["planned_values"]["outputs"]["vm_ids"]["value"]
+    settings = schedule_inputs(plan)
+    region = plan["variables"]["target"]["value"]["location"]
+    require(
+        schedules.keys() == NODES.keys(),
+        "the exact pair of native schedules is required",
+    )
+    for role, change in schedules.items():
+        actions = change["actions"]
+        before, after = change["before"], change["after"]
+        notifications = after["notification_settings"]
+        replacement = actions == ["delete", "create"]
+        allowed = [["no-op"]]
+        if role in changing_vms:
+            allowed = [["create"], ["delete", "create"]]
+        elif recovering:
+            allowed.append(["create"])
+        elif not changing_vms:
+            allowed.extend((["create"], ["update"]))
+        require(
+            actions in allowed
+            and (before is None) == (actions == ["create"])
+            and (
+                before is None
+                or before["virtual_machine_id"].lower() == ids[role].lower()
+            ),
+            "unexpected native schedule action or previous target",
+        )
+        require(
+            after["enabled"] is True
+            and after["timezone"] == "UTC"
+            and after["daily_recurrence_time"] == settings["shutdown"]
+            and after["tags"]["owner_approval"] == settings["approved"]
+            and len(notifications) == 1
+            and not notifications[0].get("webhook_url")
+            and notifications[0]["enabled"] is True
+            and notifications[0]["time_in_minutes"] == 30
+            and notifications[0]["email"] == settings["alert_email"]
+            and (
+                (after.get("virtual_machine_id") or "").lower() == ids[role].lower()
+                or (
+                    role in changing_vms
+                    and after.get("virtual_machine_id") is None
+                    and change.get("after_unknown", {}).get("virtual_machine_id") is True
+                )
+            )
+            and after["location"] == region
+            and (not replacement or before["location"] == region),
+            "native schedule plan differs from the reviewed VM, UTC cutoff or notification",
+        )
 
 
 def classify(plan):
@@ -71,9 +140,42 @@ def classify(plan):
         ),
         "only initial pair creation or one delete-before-create VM replacement is supported",
     )
+    changing_vms = creating | replacing
+    schedules = planned_schedules(plan)
+    changing_schedules = any(
+        change["actions"] != ["no-op"] for change in schedules.values()
+    )
+    repairing_attachment = "app" not in changing_vms and (
+        changes.get(ATTACHMENT, {}).get("actions") == ["create"]
+    )
+    delivery_change = changes.get(DELIVERY, {}).get("actions") == ["create"]
+    if changing_vms or changing_schedules or repairing_attachment or delivery_change:
+        check_schedule_plan(
+            plan, schedules, changing_vms, recovering=len(creating) == 1
+        )
+    if changing_vms:
+        require(
+            not schedule_inputs(plan)["deployment_active"]
+            and DELIVERY not in changes,
+            "keep delivery inactive during VM creation, recovery and replacement",
+        )
+    require(
+        not (delivery_change and (changing_schedules or repairing_attachment)),
+        "verify both native shutdown schedules before granting delivery access",
+    )
+    if creating == NODES.keys():
+        require(
+            all(change["actions"] == ["create"] for change in schedules.values()),
+            "initial provisioning can only create both absent native schedules",
+        )
     missing_role = next(iter(creating)) if len(creating) == 1 else None
     permitted_drift = {NODES[missing_role]} if missing_role else set()
-    if missing_role == "app":
+    permitted_drift.update(
+        SCHEDULES[role]
+        for role, change in schedules.items()
+        if change["actions"] == ["create"]
+    )
+    if missing_role == "app" or repairing_attachment:
         permitted_drift.add(ATTACHMENT)
     require(
         not any(
@@ -101,7 +203,11 @@ def classify(plan):
             and nic["ip_configuration"][0]["public_ip_address_id"] == ip["id"],
             "VM creation must reuse the exact reviewed NIC, public IP and capacity",
         )
-    approved_deletes = set()
+    approved_deletes = {
+        SCHEDULES[role]
+        for role in changing_vms
+        if schedules[role]["actions"] == ["delete", "create"]
+    }
     if replacing:
         role = next(iter(replacing))
         address = NODES[role]
@@ -141,34 +247,44 @@ def classify(plan):
                 actions
                 == (
                     ["create"]
-                    if "app" in creating
+                    if "app" in creating or (repairing_attachment and not replacing)
                     else ["delete", "create"]
                     if address in approved_deletes
                     else ["no-op"]
                 ),
                 "unexpected App disk attachment change",
             )
-        if (creating or replacing) and address not in {
+        if changing_vms and address not in {
             *NODES.values(),
+            *SCHEDULES.values(),
             ATTACHMENT,
             "terraform_data.compute_admission",
         }:
             require(
                 actions == ["no-op"], "prepare and arm dependencies before touching VMs"
             )
-    if creating or replacing:
+    if (changing_schedules or repairing_attachment) and not changing_vms:
+        require(
+            all(changes.get(address, {}).get("before") for address in NODES.values())
+            and all(
+                change["actions"] == ["no-op"] or address in (*SCHEDULES.values(), ATTACHMENT)
+                for address, change in changes.items()
+            ),
+            "dependent-resource maintenance must be isolated on the existing VM pair",
+        )
+    if changing_vms or repairing_attachment:
+        attachment = changes[ATTACHMENT]["after"]
+        app_id = plan["planned_values"]["outputs"]["vm_ids"]["value"]["app"]
         require(
             set(NODES.values()) <= changes.keys()
-            and all(
-                changes[address]["before"]["enabled"] is True
-                and changes[address]["before"]["timezone"] == "UTC"
-                for address in SCHEDULES.values()
-            )
             and changes[DISK]["before"]["id"]
-            and changes[ATTACHMENT]["after"]["managed_disk_id"]
-            == changes[DISK]["before"]["id"]
-            and changes[ATTACHMENT]["after"]["lun"] == 0,
-            "native shutdown schedules and the retained App disk must already exist",
+            and attachment["managed_disk_id"] == changes[DISK]["before"]["id"]
+            and attachment["lun"] == 0
+            and (
+                not repairing_attachment
+                or attachment["virtual_machine_id"].lower() == app_id.lower()
+            ),
+            "the retained App disk must already exist and only attach to the reviewed App",
         )
     if replacing:
         return "replace", role
@@ -275,51 +391,175 @@ def azure_json(*args):
     return json.loads(subprocess.check_output(["az", *args, "-o", "json"], timeout=30))
 
 
-def check_azure_compute(plan, approval, target):
+def check_azure_vms(plan, target, missing, *, require_off):
     ids = plan["planned_values"]["outputs"]["vm_ids"]["value"]
-    schedule = plan["variables"]["operations"]["value"]
-    approval_tag = schedule["approved"]
     present = {
         vm["id"].lower()
         for vm in azure_json("vm", "list", "--resource-group", target["resource_group"])
     }
-    missing = {role for role, vm_id in ids.items() if vm_id.lower() not in present}
-    expected = {
+    require(
+        present == {vm_id.lower() for role, vm_id in ids.items() if role not in missing},
+        "actual absent VMs or extra VMs differ from the reviewed operation",
+    )
+    for role, vm_id in ids.items():
+        if require_off and role not in missing:
+            view = azure_json("vm", "get-instance-view", "--ids", vm_id)
+            require(
+                [
+                    s["code"] for s in view["instanceView"]["statuses"]
+                    if s["code"].startswith("PowerState/")
+                ] == ["PowerState/deallocated"],
+                "verify existing VM deallocation before compute apply",
+            )
+
+
+def check_azure_schedules(plan, target, *, before=False):
+    ids = plan["planned_values"]["outputs"]["vm_ids"]["value"]
+    schedules = planned_schedules(plan)
+    if before:
+        present = {
+            row["name"].lower()
+            for row in azure_json(
+                "resource", "list", "--resource-type", "Microsoft.DevTestLab/schedules",
+                "--resource-group", target["resource_group"],
+            )
+        }
+    for role, vm_id in ids.items():
+        name = "shutdown-computevm-" + vm_id.split("/")[-1]
+        change = schedules[role]
+        expected = change["before" if before else "after"]
+        if before:
+            require(
+                (name.lower() in present) == (expected is not None),
+                f"{role} native schedule existence differs from the reviewed plan",
+            )
+        if expected is None:
+            continue
+        native = azure_json(
+            "resource", "show", "--resource-type", "Microsoft.DevTestLab/schedules",
+            "--resource-group", target["resource_group"], "--name", name,
+        )
+        props = native.get("properties", {})
+        notification = props.get("notificationSettings") or {}
+        expected_notification = expected["notification_settings"][0]
+        require(
+            (native.get("tags") or {}).get("owner_approval")
+            == (expected.get("tags") or {}).get("owner_approval")
+            and props.get("status") == ("Enabled" if expected["enabled"] else "Disabled")
+            and props.get("targetResourceId", "").lower() == vm_id.lower()
+            and props.get("taskType") == "ComputeVmShutdownTask"
+            and props.get("timeZoneId") == expected["timezone"]
+            and (props.get("dailyRecurrence") or {}).get("time") == expected["daily_recurrence_time"]
+            and notification.get("status") == ("Enabled" if expected_notification["enabled"] else "Disabled")
+            and notification.get("timeInMinutes") == expected_notification["time_in_minutes"]
+            and (notification.get("emailRecipient") or "") == (expected_notification.get("email") or "")
+            and (notification.get("webhookUrl") or "") == (expected_notification.get("webhook_url") or ""),
+            f"{role} native automatic shutdown differs from the approved cutoff or notification",
+        )
+
+
+def check_azure_compute(plan, approval, target):
+    missing = {
         "create": {"app", "judge"},
         "recover": {approval.get("role")},
         "replace": set(),
     }[approval["operation"]]
-    require(missing == expected, "actual absent VMs differ from the reviewed operation")
-    for role, vm_id in ids.items():
-        if role not in missing:
-            view = azure_json("vm", "get-instance-view", "--ids", vm_id)
-            require(
-                any(
-                    s["code"] == "PowerState/deallocated"
-                    for s in view["instanceView"]["statuses"]
-                ),
-                "verify existing VM deallocation before compute apply",
+    check_azure_vms(plan, target, missing, require_off=True)
+    check_azure_schedules(plan, target, before=True)
+
+
+def emergency_command(root, plan, target, profile):
+    emergency_script = root.parent / "lifecycle" / "emergency.py"
+    require(
+        sys.stdin.isatty() and sys.stderr.isatty(),
+        "VM provisioning must be attended in an operator terminal",
+    )
+    require(
+        profile is not None
+        and profile.is_dir()
+        and profile.resolve()
+        != Path(os.environ.get("AZURE_CONFIG_DIR", Path.home() / ".azure")).resolve()
+        and emergency_script.is_file(),
+        "use the separate scoped emergency CLI profile from the reviewed root",
+    )
+    env = {**os.environ, "AZURE_CONFIG_DIR": str(profile.resolve())}
+    account = json.loads(subprocess.check_output(
+        ["az", "account", "show", "-o", "json"], env=env, timeout=30
+    ))
+    principal = json.loads(subprocess.check_output(
+        ["az", "ad", "signed-in-user", "show", "--query", "id", "-o", "json"],
+        env=env, timeout=30,
+    ))
+    require(
+        account["id"].lower() == target["subscription_id"]
+        and account["tenantId"].lower() == target["tenant_id"]
+        and account["state"] == "Enabled"
+        and principal.lower() == schedule_inputs(plan)["emergency_id"].lower(),
+        "separate CLI profile must be the approved emergency principal on the exact target",
+    )
+    return [
+        sys.executable, str(emergency_script),
+        "--slot", target["slot"].lower(),
+        "--subscription", target["subscription_id"], "--reconcile-creation",
+    ], env
+
+
+def stop_apply(process):
+    if process is None or process.poll() is not None:
+        return
+    try:
+        os.killpg(process.pid, signal.SIGINT)
+        process.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=10)
+    except ProcessLookupError:
+        process.wait(timeout=10)
+
+
+def apply_compute(command, emergency, plan, target, deadline):
+    # Reserve time in the approved window for the immediate Azure checks or a graceful stop.
+    budget = (deadline - datetime.now(timezone.utc)).total_seconds() - 120
+    require(budget > 0, "need two minutes for verification or shutdown before the approval expires")
+
+    def interrupt(_signum, _frame):
+        raise KeyboardInterrupt
+
+    signals = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+    handlers = {signum: signal.signal(signum, interrupt) for signum in signals}
+    process = None
+    try:
+        try:
+            process = subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL)
+            require(process.wait(timeout=budget) == 0, "Terraform compute apply failed")
+            check_azure_vms(plan, target, set(), require_off=False)
+            check_azure_schedules(plan, target)
+            require(datetime.now(timezone.utc) < deadline, "compute verification exceeded approval")
+        except (Exception, KeyboardInterrupt) as exc:
+            for signum in signals:
+                signal.signal(signum, signal.SIG_IGN)
+            try:
+                stop_apply(process)
+            except (OSError, subprocess.SubprocessError):
+                print("Terraform process termination is uncertain.", file=sys.stderr)
+            emergency_cli, env = emergency
+            try:
+                cleanup = subprocess.run(emergency_cli, env=env, check=False, timeout=1050)
+                observed_off = cleanup.returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                observed_off = False
+            observation = (
+                "both VMs observed deallocated" if observed_off
+                else "VM creation or power state remains uncertain"
             )
-        native = azure_json(
-            "resource",
-            "show",
-            "--resource-type",
-            "Microsoft.DevTestLab/schedules",
-            "--resource-group",
-            target["resource_group"],
-            "--name",
-            "shutdown-computevm-" + vm_id.split("/")[-1],
-        )
-        props = native["properties"]
-        require(
-            native["tags"]["owner_approval"] == approval_tag
-            and props["status"] == "Enabled"
-            and props["targetResourceId"].lower() == vm_id.lower()
-            and props["taskType"] == "ComputeVmShutdownTask"
-            and props["timeZoneId"] == "UTC"
-            and props["dailyRecurrence"]["time"] == schedule["shutdown"],
-            "native automatic shutdown must be active for the reviewed VM and cutoff",
-        )
+            reason = str(exc) if isinstance(exc, Refused) else type(exc).__name__
+            raise Refused(
+                f"{reason}; emergency reconciliation: {observation}. "
+                "Keep admission closed and reconcile Azure operations and Terraform state."
+            ) from exc
+    finally:
+        for signum, handler in handlers.items():
+            signal.signal(signum, handler)
 
 
 def main():
@@ -329,6 +569,10 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument(
         "--check", action="store_true", help="verify offline without executing apply"
+    )
+    parser.add_argument(
+        "--emergency-cli", type=Path,
+        help="separate CLI directory for attended compute apply",
     )
     args = parser.parse_args()
     try:
@@ -353,16 +597,29 @@ def main():
             )
             if not args.check:
                 check_execution_scope(root, approval, target)
+                command = [*tf, "apply", "-input=false", "-lock-timeout=0s", str(saved)]
                 if approval["operation"] != "maintenance":
+                    emergency = emergency_command(root, plan, target, args.emergency_cli)
                     check_azure_compute(plan, approval, target)
-                require(
-                    datetime.now(timezone.utc) < deadline,
-                    "approval expired before apply",
-                )
-                subprocess.run(
-                    [*tf, "apply", "-input=false", "-lock-timeout=0s", str(saved)],
-                    check=True,
-                )
+                    apply_compute(command, emergency, plan, target, deadline)
+                else:
+                    schedules = planned_schedules(plan)
+                    repair = any(change["actions"] != ["no-op"] for change in schedules.values())
+                    repair |= any(
+                        row["address"] == ATTACHMENT and row["change"]["actions"] == ["create"]
+                        for row in plan["resource_changes"] if row["mode"] == "managed"
+                    )
+                    activation = any(
+                        row["address"] == DELIVERY and row["change"]["actions"] == ["create"]
+                        for row in plan["resource_changes"] if row["mode"] == "managed"
+                    )
+                    if repair or activation:
+                        check_azure_vms(plan, target, set(), require_off=repair)
+                        check_azure_schedules(plan, target, before=True)
+                    require(datetime.now(timezone.utc) < deadline, "approval expired before apply")
+                    subprocess.run(command, check=True)
+                    if repair:
+                        check_azure_schedules(plan, target)
     except (
         Refused,
         OSError,
@@ -370,6 +627,7 @@ def main():
         TypeError,
         ValueError,
         subprocess.CalledProcessError,
+        subprocess.TimeoutExpired,
     ) as exc:
         # Terraform plan JSON and backend settings can include sensitive inputs.
         parser.exit(
