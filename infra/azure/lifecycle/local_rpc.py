@@ -8,6 +8,7 @@ import pwd
 import socket
 import struct
 import threading
+import traceback
 
 from node_state import RecoveryRequired
 
@@ -62,13 +63,25 @@ def serve(path, peer, dispatch):
                 )
                 if actual != uid:
                     return
+                method = None
                 try:
                     method, params = receive(conn)
                     if method not in dispatch or not isinstance(params, dict):
                         raise ValueError("unknown operation")
                     result = dispatch[method](**params)
                     send(conn, [True, result])
-                except Exception:
+                except Exception as error:
+                    site = traceback.extract_tb(error.__traceback__)[-1]
+                    # Record only code metadata. Exception messages, arguments
+                    # and request bodies can contain credentials or fixtures.
+                    method_name = (
+                        method if isinstance(method, str) and method in dispatch else "unknown"
+                    )
+                    print(
+                        f"Protected RPC refused {method_name}: {type(error).__name__} "
+                        f"at {Path(site.filename).name}:{site.lineno}",
+                        flush=True,
+                    )
                     send(conn, [False, None])
         finally:
             slots.release()
