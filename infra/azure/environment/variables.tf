@@ -36,8 +36,9 @@ variable "approved_subscription_ids" {
 variable "network" {
   description = "VNet address space and approved IPv4 sources for App HTTPS."
   type = object({
-    vnet_cidr   = string
-    tester_ipv4 = optional(set(string), [])
+    vnet_cidr       = string
+    tester_ipv4     = optional(set(string), [])
+    smtp_submission = optional(bool, false)
   })
 
   validation {

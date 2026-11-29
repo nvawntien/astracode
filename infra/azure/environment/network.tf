@@ -22,7 +22,9 @@ locals {
   node_egress = {
     app = concat(local.common_egress, local.peer_rules.app, [
       { name = "Private-HTTPS", protocol = "Tcp", port = "443", prefixes = [local.subnet_cidrs["private-endpoints"]] },
-    ])
+      ], var.network.smtp_submission ? [
+      { name = "Gmail-Submission", protocol = "Tcp", port = "587", prefixes = ["Internet"] },
+    ] : [])
     judge = concat(local.common_egress, local.peer_rules.judge, [
       { name = "Kubernetes-API", protocol = "Tcp", port = "6443", prefixes = [local.node_ips.app] },
     ])
@@ -79,26 +81,14 @@ resource "azurerm_network_security_group" "node" {
       protocol                   = security_rule.value.protocol
       source_port_range          = "*"
       destination_port_range     = security_rule.value.port
-      source_address_prefix      = "*"
+      source_address_prefix      = security_rule.value.name == "Gmail-Submission" ? local.node_ips.app : "*"
       destination_address_prefix = security_rule.value.prefixes[0]
     }
   }
 
-  dynamic "security_rule" {
-    # Platform DNS and IMDS bypass the catch-all NSG rule unless explicitly denied.
-    for_each = each.key == "judge" ? [1] : []
-    content {
-      name                       = "Deny-Judge-IMDS"
-      priority                   = 4000
-      direction                  = "Outbound"
-      access                     = "Deny"
-      protocol                   = "*"
-      source_port_range          = "*"
-      destination_port_range     = "*"
-      source_address_prefix      = "*"
-      destination_address_prefix = "AzurePlatformIMDS"
-    }
-  }
+  # Azure cloud-init needs IMDS before cloud-final can install the host guard.
+  # Keep platform defaults here. The required host firewall denies metadata
+  # before k3s starts, and Pod/sandbox metadata isolation remains unchanged.
 
   dynamic "security_rule" {
     for_each = toset(["Inbound", "Outbound"])

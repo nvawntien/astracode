@@ -22,7 +22,10 @@ run "prepare_without_compute_or_schedules" {
       azurerm_managed_disk.app.disk_size_gb == 64 &&
       !azurerm_managed_disk.app.public_network_access_enabled &&
       length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 0 &&
-      length(azurerm_role_assignment.delivery) == 0
+      length(azurerm_role_assignment.delivery) == 0 &&
+      alltrue(flatten([for nsg in azurerm_network_security_group.node : [
+        for rule in nsg.security_rule : rule.destination_port_range != "587"
+      ]]))
     )
     error_message = "Prepare the retained disk with compute, native schedules and delivery inactive."
   }
@@ -32,19 +35,11 @@ run "prepare_without_compute_or_schedules" {
       alltrue(flatten([for nsg in azurerm_network_security_group.node : [
         for rule in nsg.security_rule : rule.destination_address_prefix != "AzurePlatformDNS"
       ]])) &&
-      alltrue([for rule in azurerm_network_security_group.node["app"].security_rule :
+      alltrue(flatten([for nsg in azurerm_network_security_group.node : [for rule in nsg.security_rule :
         rule.destination_address_prefix != "AzurePlatformIMDS"
-      ]) &&
-      length([for rule in azurerm_network_security_group.node["judge"].security_rule :
-        rule if rule.destination_address_prefix == "AzurePlatformIMDS"
-      ]) == 1 &&
-      alltrue([for rule in azurerm_network_security_group.node["judge"].security_rule :
-        rule.access == "Deny" && rule.direction == "Outbound" && rule.protocol == "*" &&
-        rule.destination_port_range == "*" && rule.priority < 4096
-        if rule.destination_address_prefix == "AzurePlatformIMDS"
-      ])
+      ]]))
     )
-    error_message = "Keep platform DNS and App IMDS by default and explicitly deny Judge IMDS."
+    error_message = "Preserve the platform provisioning path; required host and workload guards deny metadata before admission."
   }
 
   assert {
@@ -66,6 +61,30 @@ run "prepare_without_compute_or_schedules" {
       azurerm_resource_group_policy_assignment.vm_names.enforce
     )
     error_message = "Emergency permissions are pair-scoped and deallocate-only."
+  }
+}
+
+run "smtp_is_opt_in_app_only" {
+  command = plan
+
+  variables {
+    network = merge(var.network, { smtp_submission = true })
+  }
+
+  assert {
+    condition = (
+      length([for rule in azurerm_network_security_group.node["app"].security_rule : rule
+        if rule.name == "Egress-Gmail-Submission" && rule.access == "Allow" &&
+        rule.direction == "Outbound" && rule.protocol == "Tcp" &&
+        rule.destination_port_range == "587" && rule.source_port_range == "*" &&
+        rule.source_address_prefix == cidrhost(cidrsubnet(var.network.vnet_cidr, 3, 0), 4) &&
+        rule.destination_address_prefix == "Internet" && rule.priority == 105
+      ]) == 1 &&
+      alltrue([for rule in azurerm_network_security_group.node["judge"].security_rule :
+        rule.destination_port_range != "587"
+      ])
+    )
+    error_message = "SMTP must be the exact App-source Internet TCP 587 exception and never reach Judge."
   }
 }
 
@@ -202,7 +221,10 @@ run "plan_only_the_approved_vm_pair" {
       azurerm_linux_virtual_machine.node["judge"].size == "Standard_B2ls_v2" &&
       length(azurerm_virtual_machine_data_disk_attachment.app) == 1 &&
       length(azurerm_linux_virtual_machine.node["app"].identity) == 1 &&
-      length(azurerm_linux_virtual_machine.node["judge"].identity) == 0
+      length(azurerm_linux_virtual_machine.node["judge"].identity) == 0 &&
+      alltrue([for vm in azurerm_linux_virtual_machine.node :
+        length(vm.boot_diagnostics) == 1 && one(vm.boot_diagnostics).storage_account_uri == null
+      ])
     )
     error_message = "An approved compute plan must provision the exact App/Judge pair and attach storage and runtime identities to App only."
   }

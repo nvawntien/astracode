@@ -79,6 +79,8 @@ resource "azurerm_linux_virtual_machine" "node" {
   network_interface_ids           = [azurerm_network_interface.node[each.key].id]
   custom_data                     = base64encode(local.cloud_config[each.key])
 
+  boot_diagnostics {}
+
   admin_ssh_key {
     username   = "astraops"
     public_key = var.compute.ssh_public_key

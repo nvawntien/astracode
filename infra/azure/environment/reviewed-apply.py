@@ -31,6 +31,7 @@ KEEP_NETWORK = {
     "azurerm_subnet",
 }
 EMPTY_READBACK = {
+    "azurerm_linux_virtual_machine": {"tags"},
     "azurerm_managed_disk": {"tags"},
     "azurerm_network_interface": {"dns_servers", "tags"},
     "azurerm_public_ip": {"ip_tags", "tags", "zones"},
@@ -169,7 +170,8 @@ def retained_readback_only(row, rows):
         kind not in EMPTY_READBACK
         or change["actions"] != ["update"]
         or not planned
-        or planned["change"]["actions"] != ["no-op"]
+        or (planned["change"]["actions"] != ["no-op"]
+            and not (kind == "azurerm_linux_virtual_machine" and diagnostics_only(planned["change"])))
     ):
         return False
     before, after = change["before"], change["after"]
@@ -200,12 +202,78 @@ def check_nic_readback(address, nic, rows):
     observed_binding = (nic.get("virtual_machine_id") or "").lower()
     mac = nic.get("mac_address") or ""
     if not observed_vm:
+        # A failed S3 create can leave Judge in Azure but outside state. The
+        # refreshed NIC may describe that exact orphan. Live apply still requires
+        # Judge absent and the same NIC detached after separately approved cleanup.
+        future = vm["change"].get("after") if vm else None
+        if (address == 'azurerm_network_interface.node["judge"]'
+                and vm is not None and future
+                and vm["change"]["actions"] == ["create"]
+                and future.get("name") == "astra-s3-judge"):
+            expected = nic["id"].split("/providers/")[0] + "/providers/Microsoft.Compute/virtualMachines/astra-s3-judge"
+            return (observed_binding in ("", expected.lower()) and
+                    (not mac or re.fullmatch(r"[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}", mac, re.I)))
         return not observed_binding and not mac
     return (
         observed_binding == observed_vm["id"].lower()
         and observed_vm["network_interface_ids"] == [nic["id"]]
         and (not mac or re.fullmatch(r"[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}", mac, re.I))
     )
+
+
+def diagnostics_only(change):
+    before, after = change.get("before"), change.get("after")
+    return (
+        change["actions"] == ["update"] and before and after
+        and {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)} == {"boot_diagnostics"}
+        and not before.get("boot_diagnostics")
+        and after["boot_diagnostics"] in ([{"storage_account_uri": None}], [{"storage_account_uri": ""}])
+    )
+
+
+def recovery_network_updates(plan, changes, creating):
+    addresses = {role: f'azurerm_network_security_group.node["{role}"]' for role in NODES}
+    updated = {role for role, address in addresses.items()
+               if changes.get(address, {}).get("actions") != ["no-op"] and address in changes}
+    if not updated:
+        return set()
+    require(
+        creating == {"judge"} and updated == set(NODES)
+        and plan["planned_values"]["outputs"]["plan_target"]["value"]["slot"] == "S3"
+        and plan["variables"]["network"]["value"].get("smtp_submission") is True
+        and all(planned_schedules(plan)[r]["actions"] == ["create"] for r in NODES),
+        "only the consolidated S3 Judge provisioning and App SMTP correction may accompany recovery",
+    )
+    source = changes['azurerm_network_interface.node["app"]']["before"]["ip_configuration"][0]["private_ip_address"]
+    for role, address in addresses.items():
+        change = changes[address]
+        before, after = change["before"], change["after"]
+        require(change["actions"] == ["update"] and before and after
+                and {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)} == {"security_rule"},
+                "recovery must retain the exact NSG and all non-rule properties")
+        def rules(values):
+            # AzureRM normalizes an omitted empty description from null to "".
+            return {r["name"]: {k: v for k, v in r.items()
+                                if k != "description" or v not in (None, "")} for r in values}
+        old = rules(before["security_rule"])
+        new = rules(after["security_rule"])
+        require(len(old) == len(before["security_rule"]) and len(new) == len(after["security_rule"]),
+                "duplicate NSG rules require review")
+        expected = dict(direction="Outbound", source_port_range="*",
+                        destination_address_prefix="Internet", source_address_prefix=source,
+                        name="Egress-Gmail-Submission", priority=105, access="Allow",
+                        protocol="Tcp", destination_port_range="587")
+        if role == "app":
+            rule = new.pop("Egress-Gmail-Submission", {})
+        else:
+            rule = old.pop("Deny-Judge-IMDS", {})
+            expected.update(name="Deny-Judge-IMDS", priority=4000, access="Deny", protocol="*",
+                            source_address_prefix="*", destination_address_prefix="AzurePlatformIMDS",
+                            destination_port_range="*")
+        require(old == new and all(rule.get(k) == v for k, v in expected.items())
+                and all(not v for k, v in rule.items() if k not in expected),
+                "recovery NSG delta exceeds the exact IMDS removal and App-only TCP 587 approval")
+    return set(addresses.values())
 
 
 def classify(plan):
@@ -227,16 +295,24 @@ def classify(plan):
     replacing = {
         role for role, actions in vm_actions.items() if actions == ["delete", "create"]
     }
+    diagnostic_updates = {role for role, actions in vm_actions.items()
+                          if actions == ["update"] and diagnostics_only(changes[NODES[role]])}
     require(
         (not creating or not replacing)
         and len(replacing) <= 1
+        and (not diagnostic_updates or (
+            diagnostic_updates == {"app"} and creating == {"judge"}
+            and plan["planned_values"]["outputs"]["plan_target"]["value"]["slot"] == "S3"
+        ))
         and all(
             actions in (["no-op"], ["create"], ["delete", "create"])
-            for actions in vm_actions.values()
+            or role in diagnostic_updates
+            for role, actions in vm_actions.items()
         ),
         "only initial pair creation or one delete-before-create VM replacement is supported",
     )
     changing_vms = creating | replacing
+    dependency_updates = recovery_network_updates(plan, changes, creating) if changing_vms else set()
     schedules = planned_schedules(plan)
     changing_schedules = any(
         change["actions"] != ["no-op"] for change in schedules.values()
@@ -356,6 +432,7 @@ def classify(plan):
             *SCHEDULES.values(),
             ATTACHMENT,
             "terraform_data.compute_admission",
+            *dependency_updates,
         }:
             require(
                 actions == ["no-op"], "prepare and arm dependencies before touching VMs"
@@ -390,6 +467,20 @@ def classify(plan):
     return ("create", None) if creating else ("maintenance", None)
 
 
+def scope_sha256(plan):
+    """Bind a reviewed preview across only the required short-lived grant refresh."""
+    variables = json.loads(json.dumps(plan["variables"]))
+    variables["compute"]["value"].pop("startup", None)
+    scope = dict(
+        variables=variables,
+        configuration=plan.get("configuration"),
+        outputs=plan["planned_values"]["outputs"],
+        resources=sorted(plan["resource_changes"], key=lambda row: row["address"]),
+        drift=sorted(plan.get("resource_drift", []), key=lambda row: row["address"]),
+    )
+    return hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def verify(plan, approval, plan_sha, now):
     outputs = plan["planned_values"]["outputs"]
     target = outputs["plan_target"]["value"]
@@ -406,6 +497,9 @@ def verify(plan, approval, plan_sha, now):
     )
     deadline = expires_at(approval["expires_at"])
     require(now < deadline, "reviewed plan approval expired")
+    if "scope_sha256" in approval:
+        require(approval["scope_sha256"] == scope_sha256(plan),
+                "fresh plan scope differs from the consolidated recovery approval")
     mode, role = classify(plan)
     require(
         (mode, role) == (approval["operation"], approval.get("role")),
@@ -447,7 +541,8 @@ def verify(plan, approval, plan_sha, now):
         require(
             approval["window_ref"] == schedule["approved"]
             and earliest <= now
-            and expires_at(startup["expires_at"]) + timedelta(minutes=10) <= cutoff,
+            # Reserve bounded emergency reconciliation plus 30 minutes before cutoff.
+            and expires_at(startup["expires_at"]) + timedelta(minutes=50) <= cutoff,
             "approved infrastructure window or shutdown margin differs",
         )
     return target, deadline
@@ -563,6 +658,23 @@ def check_azure_compute(plan, approval, target):
     }[approval["operation"]]
     check_azure_vms(plan, target, missing, require_off=True)
     check_azure_schedules(plan, target, before=True)
+    if approval["operation"] == "recover" and approval.get("role") == "judge" and target["slot"] == "S3":
+        row = next(r for r in plan["resource_changes"] if r["address"] == 'azurerm_network_interface.node["judge"]')
+        expected = row["change"]["before"]
+        actual = azure_json("network", "nic", "show", "--ids", expected["id"])
+        require(not actual.get("virtualMachine") and actual["id"].lower() == expected["id"].lower()
+                and len(actual["ipConfigurations"]) == 1
+                and actual["ipConfigurations"][0]["privateIPAddress"] == expected["ip_configuration"][0]["private_ip_address"]
+                and actual["ipConfigurations"][0]["publicIPAddress"]["id"].lower() == expected["ip_configuration"][0]["public_ip_address_id"].lower(),
+                "reviewed orphan cleanup must leave the exact Judge NIC detached with unchanged addresses")
+
+
+def check_survivors_off(plan):
+    for row in plan["resource_changes"]:
+        if row["address"] in NODES.values() and row["change"]["actions"] in (["no-op"], ["update"]):
+            view = azure_json("vm", "get-instance-view", "--ids", row["change"]["before"]["id"])
+            require([s["code"] for s in view["instanceView"]["statuses"] if s["code"].startswith("PowerState/")]
+                    == ["PowerState/deallocated"], "retained VM unexpectedly started during recovery")
 
 
 def emergency_command(root, plan, target, profile):
@@ -631,6 +743,7 @@ def apply_compute(command, emergency, plan, target, deadline):
             require(process.wait(timeout=budget) == 0, "Terraform compute apply failed")
             check_azure_vms(plan, target, set(), require_off=False)
             check_azure_schedules(plan, target)
+            check_survivors_off(plan)
             require(datetime.now(timezone.utc) < deadline, "compute verification exceeded approval")
         except (Exception, KeyboardInterrupt) as exc:
             for signum in signals:

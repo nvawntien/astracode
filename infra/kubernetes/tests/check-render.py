@@ -79,6 +79,22 @@ def verify(path, validators, slot):
             prefix = "smoke." if obj["metadata"]["name"] == "smoke" else ""
             assert obj["spec"]["routes"][0]["match"] == f"Host(`{prefix}{expected}.invalid`)"
     assert len(images) == 13
+    smtp = []
+    for obj in resources:
+        if obj["kind"] != "NetworkPolicy":
+            continue
+        for rule in obj["spec"].get("egress", []):
+            if any(p.get("port") == 587 for p in rule.get("ports", [])):
+                smtp.append(obj)
+                assert obj["metadata"]["namespace"] == "astracode-app"
+                assert obj["metadata"]["name"] == "auth-service"
+                assert obj["spec"]["podSelector"] == {"matchLabels": {"app.kubernetes.io/name": "auth-service"}}
+                assert rule == {
+                    "to": [{"ipBlock": {"cidr": "0.0.0.0/0", "except": [
+                        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "127.0.0.0/8"
+                    ]}}], "ports": [{"protocol": "TCP", "port": 587}]
+                }
+    assert len(smtp) == (1 if slot == "s3" else 0), "SMTP must be S3 Auth-only; preserve Judge and S2 isolation"
     print(f"{slot}: {len(resources)} resources passed strict schemas, {len(images)} pinned containers")
     return images
 

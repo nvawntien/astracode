@@ -284,6 +284,152 @@ class ReviewedApply(unittest.TestCase):
         with self.assertRaisesRegex(Refused, "unapproved destructive"):
             self.check()
 
+    def consolidated_recovery(self):
+        def s3(value):
+            if isinstance(value, str):
+                return value.replace("astra-s2", "astra-s3").replace("s2-tfstate", "s3-tfstate")
+            if isinstance(value, list):
+                return [s3(v) for v in value]
+            if isinstance(value, dict):
+                return {k: s3(v) for k, v in value.items()}
+            return value
+        self.plan = s3(self.plan)
+        self.target = s3(self.target)
+        self.target["slot"] = "S3"
+        self.plan["planned_values"]["outputs"]["plan_target"]["value"] = self.target
+        self.approval["target"] = self.target
+        self.ids = s3(self.ids)
+        self.plan["variables"]["network"] = {"value": {"smtp_submission": True}}
+        self.provision("judge")
+        self.change(SCHEDULES["app"], ["create"])
+        app = self.change(NODES["app"], ["update"])
+        app["before"]["boot_diagnostics"] = []
+        app["after"]["boot_diagnostics"] = [{"storage_account_uri": None}]
+        for role in NODES:
+            address = f'azurerm_network_interface.node["{role}"]'
+            self.change(address)["before"]["ip_configuration"][0]["private_ip_address"] = "10.73.0.4" if role == "app" else "10.73.0.36"
+            self.change(address)["after"] = deepcopy(self.change(address)["before"])
+            common = dict(name="Deny-Remaining-Outbound", description=None, priority=4096,
+                          access="Deny", protocol="*", direction="Outbound", source_address_prefix="*",
+                          destination_address_prefix="*", source_port_range="*", destination_port_range="*")
+            rules = [common]
+            if role == "judge":
+                rules.append(dict(name="Deny-Judge-IMDS", priority=4000, direction="Outbound", access="Deny",
+                              protocol="*", source_port_range="*", destination_port_range="*",
+                              source_address_prefix="*", destination_address_prefix="AzurePlatformIMDS"))
+            nsg = f'azurerm_network_security_group.node["{role}"]'
+            self.row(nsg, dict(name="astra-s3-" + role + "-nsg", security_rule=rules))
+            change = self.change(nsg, ["update"])
+            common = dict(common, description="")
+            change["after"]["security_rule"] = [common] if role == "judge" else [common, dict(
+                name="Egress-Gmail-Submission", priority=105, direction="Outbound", access="Allow",
+                protocol="Tcp", source_port_range="*", destination_port_range="587",
+                source_address_prefix="10.73.0.4", destination_address_prefix="Internet")]
+        self.approve("recover", "judge")
+
+    def test_consolidated_s3_recovery_preserves_app_and_retained_resources(self):
+        self.consolidated_recovery()
+        self.check()
+        self.change(NODES["app"])["after"]["size"] = "Standard_B8s_v2"
+        with self.assertRaisesRegex(Refused, "only initial pair creation"):
+            self.check()
+
+    def test_recovery_rejects_broader_smtp_or_additional_nsg_changes(self):
+        self.consolidated_recovery()
+        app = self.change('azurerm_network_security_group.node["app"]')["after"]["security_rule"][1]
+        for field, value in (("source_address_prefix", "*"), ("destination_port_range", "25"),
+                             ("destination_address_prefix", "*"), ("priority", 99)):
+            original = app[field]
+            app[field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(Refused, "NSG delta"):
+                self.check()
+            app[field] = original
+        self.change('azurerm_network_security_group.node["judge"]')["after"]["security_rule"].append(deepcopy(app))
+        with self.assertRaisesRegex(Refused, "NSG delta"):
+            self.check()
+
+    def test_recovery_diagnostics_cannot_select_public_storage_or_change_other_vm_fields(self):
+        self.consolidated_recovery()
+        self.change(NODES["app"])["after"]["boot_diagnostics"] = [{"storage_account_uri": "https://other.invalid/"}]
+        with self.assertRaisesRegex(Refused, "only initial pair creation"):
+            self.check()
+
+    def test_recovery_accepts_only_empty_vm_tag_readback(self):
+        self.consolidated_recovery()
+        before = deepcopy(self.change(NODES["app"])["before"])
+        before["tags"] = None
+        after = dict(before, tags={})
+        self.plan["resource_drift"] = [dict(type="azurerm_linux_virtual_machine",address=NODES["app"],
+            change=dict(actions=["update"],before=before,after=after))]
+        self.check()
+        after["tags"] = {"unreviewed":"change"}
+        with self.assertRaisesRegex(Refused,"protected drift"):
+            self.check()
+
+    def test_recovery_network_exception_is_not_available_to_s2(self):
+        self.consolidated_recovery()
+        self.target["slot"] = "S2"
+        with self.assertRaises(Refused):
+            self.check()
+
+    def test_orphan_nic_readback_binds_only_exact_judge_and_live_cleanup(self):
+        self.consolidated_recovery()
+        address = 'azurerm_network_interface.node["judge"]'
+        nic = self.change(address)["before"]
+        # Use the real ARM NIC form so the orphan ID can be derived independently.
+        nic["id"] = self.ids["judge"].split("/providers/")[0] + "/providers/Microsoft.Network/networkInterfaces/astra-s3-judge-nic"
+        self.change(address)["after"] = deepcopy(nic)
+        self.change(NODES["judge"])["after"]["network_interface_ids"] = [nic["id"]]
+        drift = dict(nic, virtual_machine_id=self.ids["judge"], mac_address="00-11-22-33-44-55")
+        self.plan["resource_drift"] = [dict(type="azurerm_network_interface",address=address,
+            change=dict(actions=["update"], before=dict(nic, virtual_machine_id=None, mac_address=None), after=drift))]
+        self.check()
+        drift["virtual_machine_id"] = self.ids["app"]
+        with self.assertRaisesRegex(Refused, "protected drift"):
+            self.check()
+        actual = dict(id=nic["id"], virtualMachine=None,
+                      ipConfigurations=[dict(privateIPAddress=nic["ip_configuration"][0]["private_ip_address"],
+                                             publicIPAddress=dict(id=nic["ip_configuration"][0]["public_ip_address_id"]))])
+        with patch.dict(live.__globals__, check_azure_vms=Mock(), check_azure_schedules=Mock(),
+                        azure_json=Mock(return_value=actual)):
+            live(self.plan, self.approval, self.target)
+            actual["virtualMachine"] = {"id":self.ids["judge"]}
+            with self.assertRaisesRegex(Refused, "orphan cleanup"):
+                live(self.plan, self.approval, self.target)
+
+    def test_retained_app_must_stay_deallocated_after_recovery(self):
+        observe = runner["check_survivors_off"]
+        self.consolidated_recovery()
+        with patch.dict(observe.__globals__, azure_json=Mock(return_value={
+                "instanceView":{"statuses":[{"code":"PowerState/running"}]}})):
+            with self.assertRaisesRegex(Refused,"unexpectedly started"):
+                observe(self.plan)
+
+    def test_grant_reserves_emergency_reconciliation_and_shutdown_margin(self):
+        self.consolidated_recovery()
+        self.now = self.now.replace(hour=16, minute=50)
+        self.deadline = self.now.replace(hour=17, minute=10).isoformat()
+        self.approval["expires_at"] = self.deadline
+        self.approve("recover", "judge")
+        self.check()
+        self.deadline = self.now.replace(hour=17, minute=11).isoformat()
+        self.approval["expires_at"] = self.deadline
+        self.approve("recover", "judge")
+        with self.assertRaisesRegex(Refused, "shutdown margin"):
+            self.check()
+
+    def test_scope_binding_allows_only_the_time_bound_startup_grant_refresh(self):
+        self.consolidated_recovery()
+        scope = runner["scope_sha256"]
+        self.approval["scope_sha256"] = scope(self.plan)
+        self.check()
+        self.plan["variables"]["compute"]["value"]["startup"]["approval_ref"] = "fresh-bounded"
+        self.approval["startup_approval_ref"] = "fresh-bounded"
+        self.check()
+        self.plan["variables"]["network"]["value"]["unreviewed"] = "change"
+        with self.assertRaisesRegex(Refused, "scope differs"):
+            self.check()
+
     def test_missing_vm_recovery_replaces_only_its_existing_schedule(self):
         self.change(NODES["judge"], ["create"])
         self.change(SCHEDULES["judge"], ["delete", "create"])
@@ -377,7 +523,7 @@ class ReviewedApply(unittest.TestCase):
             self.check()
 
     def test_apply_checks_cloud_before_handoff_and_compensates_all_failure_paths(self):
-        for failure in ("none", "partial", "schedule", "interrupt", "timeout", "observed_off"):
+        for failure in ("none", "partial", "schedule", "survivor", "interrupt", "timeout", "observed_off"):
             with self.subTest(failure=failure):
                 proc = Mock()
                 proc.wait.return_value = 1 if failure in ("partial", "observed_off") else 0
@@ -388,12 +534,13 @@ class ReviewedApply(unittest.TestCase):
                 check_vms, check_native = Mock(), Mock()
                 if failure == "schedule":
                     check_native.side_effect = Refused("schedule unreadable")
+                check_survivors = Mock(side_effect=Refused("retained VM started") if failure == "survivor" else None)
                 cleanup = Mock(return_value=Mock(returncode=0 if failure == "observed_off" else 1))
                 stop = Mock()
                 with (
                     patch.dict(
                         apply_compute.__globals__, check_azure_vms=check_vms,
-                        check_azure_schedules=check_native, stop_apply=stop,
+                        check_azure_schedules=check_native, check_survivors_off=check_survivors, stop_apply=stop,
                     ),
                     patch.object(subprocess, "Popen", return_value=proc),
                     patch.object(subprocess, "run", cleanup),
