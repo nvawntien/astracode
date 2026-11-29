@@ -311,6 +311,40 @@ class LocalJournal(unittest.TestCase):
                 with self.assertRaisesRegex(RecoveryRequired, "explicit recovery"):
                     self.submit(run="125")
 
+    def test_new_boot_reconciles_the_sealed_recovery_before_a_new_forward(self):
+        recovered = self.sealed_recovery()
+        self.views["app"] = dict(self.views["app"], epoch="next", boot="next")
+        self.open()
+        self.assertEqual(self.journal.read()["in_flight"], recovered)
+        versions = dict(auth=0, problem=0, submission=0)
+        renewed = self.submit("recover", "125", dict(operation=recovered, versions=versions))
+        self.assertIsNone(self.journal.read().get("forward_required"))
+        self.journal.act("begin", operation=renewed, release=self.digest)
+        self.journal.act("sealed-recovery", operation=renewed, versions=versions)
+        self.journal.close()
+        self.journal.generation = None
+        self.open()
+        self.assertIsNone(self.journal.read()["in_flight"])
+        self.submit(run="126")
+        self.assertEqual(self.journal.read()["operation"]["termination"]["sealed_recovery"], renewed)
+
+    def test_new_boot_does_not_discard_a_mismatched_sealed_recovery(self):
+        import copy
+        recovered = self.sealed_recovery()
+        original = self.journal.read()
+        for field in ("recovery", "release", "versions", "epochs"):
+            with self.subTest(field=field):
+                state = copy.deepcopy(original)
+                state["forward_required"][field] = "changed"
+                self.journal.save(state)
+                self.views["app"] = dict(self.views["app"], epoch="next", boot="next")
+                self.journal.generation = None
+                self.open()
+                before = self.journal.read()
+                with self.assertRaises(RecoveryRequired):
+                    self.submit("recover", "125", dict(operation=recovered, versions=dict(auth=0, problem=0, submission=0)))
+                self.assertEqual(self.journal.read(), before)
+
     def test_verified_run_does_not_open_access_without_exact_handoff(self):
         from activation_record import APP, JUDGE
 

@@ -487,6 +487,22 @@ class Journal:
                 confirmed_retired_jobs=sorted(retired),
             )
             forward = state.get("forward_required")
+            if forward and action == "recover":
+                # The new-boot and exact interrupted-operation checks above
+                # still apply. Replace only the matching old sealed proof;
+                # the new recovery must reconcile and seal its own epochs.
+                if (
+                    old["phase"] != "forward-required"
+                    or old["request"]["action"] != "recover"
+                    or forward["recovery"] != previous
+                    or forward["release"] != digest
+                    or forward["versions"] != recovery["versions"]
+                    or forward["versions"] != old["migration"]["observed_versions"]
+                    or forward["epochs"] != {r: old["request"][r + "_epoch"] for r in ("app", "judge")}
+                ):
+                    raise RecoveryRequired("recovery does not match the retained sealed proof")
+                state.pop("forward_required")
+                forward = None
             if forward and (
                 action != "deploy"
                 or forward["release"] != digest

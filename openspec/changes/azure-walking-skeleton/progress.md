@@ -8,7 +8,7 @@
 - Authorized recovery applied: 3 additions / 3 updates / zero Terraform destroys, preserving original resource IDs and lineage. Both native UTC 18:30 schedules and 30-minute notifications verified; follow-up recovery plan had no changes.
 - Authorized runtime/delivery maintenance applied: six exact role grants / zero updates or destroys. State has 42 managed instances. Actual loader reads passed for all five secrets and populated the seven runtime Secrets; protected S3 variables configured.
 - App mount, both nodes, unchanged A/B receipts, exact MinIO current-boot preload and four backing services passed. Judge host IMDS denial passed. AstraCode application readiness and smoke have not passed.
-- Validation — independently accepted `205513e` has passing hosted checks. The focused fix at `12752c5` passes all 34 local host tests, both complete hosted suites and strict OpenSpec validation. [Evidence](../../../docs/evidence/m0-13-phase-a.md#live-consolidated-s3-recovery-ed-01-ed-02-ed-04-ed-05-ed-06-ed-08)
+- Validation — independently accepted `205513e` has passing hosted checks. The focused fix at `12752c5` passes all 34 local host tests and both complete hosted suites. The new-boot sealed-proof follow-up passes all 36 local tests and strict OpenSpec validation; hosted verification is pending. [Evidence](../../../docs/evidence/m0-13-phase-a.md#live-consolidated-s3-recovery-ed-01-ed-02-ed-04-ed-05-ed-06-ed-08)
 
 ## Last session
 
@@ -20,12 +20,12 @@
 
 ## Broken or unverified
 
-- The checked `12752c5` host package is installed and both gated k3s services started after a fresh attended grant. Live sealed-recovery/forward execution remains unverified.
-- A private search exposed an encoded runtime GHCR pull credential in tool output. It differs from the publisher credential. Owner revocation/replacement is required before further registry authentication. A second no-migration checkpoint and independent actual pair deallocation both passed.
+- Both VMs are running under a fresh attended grant; both nodes are Ready. The `12752c5` package is installed, but its old sealed proof blocks the next explicit new-boot recovery before migration. The 36-test follow-up retains all prior new-boot and exact-proof checks; hosted/live verification is pending.
+- The exposed pull credential now returns GitHub HTTP 401. Its replacement matches the approved identity, has only read:packages, reads both exact releases and cannot upload to any of the eight packages. A temporary native protected-parameter command staged the credential without script/argument values, then was removed. Both existing pull Secrets were updated and verified; broad searches exclude private inputs.
 - Actual A readiness/smoke, B/rollback, native protected delivery, sandbox, interruption, retained-data recovery, sizing, cost/alert and shutdown acceptance remain open. Skipped native deployment jobs are not automated-delivery evidence.
 - Both pipeline flags remain off. Temporary S3 delivery enablement is authorized only after operator A readiness/smoke, with actual protected approvals for native runs and restoration to false before pausing/Gate 2.
 - Canonical publication stays disabled and S2 untouched. Gate 2 merge, canonical S2 acceptance and archive remain later boundaries.
 
 ## Next action
 
-- Await owner revocation/replacement of the runtime pull token; keep both VMs off meanwhile. Verify the replacement scope and package access, update only existing protected pull inputs, then resume attended recovery with fresh startup authority and actual A readiness/smoke before native S3 activation. Preserve all retained state and exact artifacts.
+- Finish the focused hosted checks, install the checked host follow-up without resetting the journal, and complete exact recovery then separate A forward/readiness/smoke. Keep admission closed until verified. Activate native S3 only under the existing approval after operator A passes; deallocate independently if useful execution becomes blocked.
