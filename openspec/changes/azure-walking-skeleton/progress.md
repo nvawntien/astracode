@@ -6,7 +6,7 @@
 
 - Branch / worktree — `feature/azure-walking-skeleton`, [draft PR #73](https://github.com/nvawntien/astracode/pull/73).
 - Tasks done — 9/15. S3 preparation is accepted. Task 2.3 remains open.
-- Verification — All 30 host tests passed, including initial S3 fixture binding and its safety gates. Prior Terraform, guarded-apply, bootstrap, release and repository checks are retained. [Evidence](../../../docs/evidence/m0-13-phase-a.md#authorized-s3-recovery-bootstrap-checks-ed-01-ed-04-ed-06)
+- Verification — At `1b8eee3`, all 30 host tests, both hosted deployment-check jobs, reproducible host packaging and strict OpenSpec passed. Prior Terraform, guarded-apply, bootstrap, release and repository checks are retained. [Evidence](../../../docs/evidence/m0-13-phase-a.md#authorized-s3-recovery-bootstrap-checks-ed-01-ed-04-ed-06)
 
 ## Last session
 
