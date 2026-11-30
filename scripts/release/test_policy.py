@@ -674,7 +674,12 @@ class Publication(unittest.TestCase):
     def test_workflow_credentials_and_entry_points(self):
         root = Path(__file__).resolve().parents[2]
         workflow = (root / ".github/workflows/publish-canonical.yml").read_text()
-        self.assertNotIn("workflow_dispatch", workflow)
+        self.assertIn("  workflow_dispatch:\n    inputs:\n      verify_receipts:", workflow)
+        self.assertIn("        type: boolean\n        required: true\n        default: true", workflow)
+        self.assertNotIn("source:", workflow.partition("\njobs:")[0])
+        self.assertIn("if: github.ref == 'refs/heads/develop' && (github.event_name == 'push' || inputs.verify_receipts)", workflow)
+        self.assertIn("uses: nvawntien/astracode/.github/workflows/release-candidate.yml@main", workflow)
+        self.assertIn("verify_receipts: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_receipts }}", workflow)
         self.assertNotIn("tags:", workflow)
         self.assertIn("publish-canonical-${{ github.sha }}", workflow)
         legacy_publish = (root / ".github/workflows/release-images.yml").read_text()
