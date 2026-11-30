@@ -182,13 +182,19 @@ Acceptance SHALL require recorded real-cloud evidence for a fresh environment re
 - **AND** any missing real-cloud evidence leaves the corresponding acceptance criterion open
 
 #### Scenario: Owner-approved bounded M0-13 S3 acceptance
-- **WHEN** the owner explicitly approves the November 30, 2026 Task 2.3 acceptance reduction after reviewing the actual S3 results
+- **WHEN** the owner explicitly approves the November 30, 2026 bounded Task 2.3 and Task 2.4 acceptance reductions after reviewing the actual S3 results
 - **THEN** that checkpoint accepts verified post-migration interruption recovery, the recovered Judge VM with retained resource identities, and App reboot persistence as its recovery evidence
 - **AND** forced interruption during SQL DDL and destructive App VM replacement remain explicitly deferred follow-up acceptance items, without a passing result
 - **AND** the measured recreation interval and failed two-hour target remain recorded as failed, without claiming the ED-01 timing requirement passed
 - **AND** all other Task 2.3 requirements still need real passing evidence, including protected native delivery, both reviewed releases, compatible rollback, sandbox isolation and loss of authorization
 - **AND** checkpoint closure requires normal operating policy restored, publication and delivery disabled, tester access closed and independently observed deallocation of both S3 VMs
-- **AND** Task 2.4, canonical S2 acceptance and production remain outside this approval
+- **AND** Task 2.4 accepts the recorded real inventory, historical platform metrics, costs and credits, configured budget thresholds and native schedules, measured 13-hour-18-minute off-time, early shutdown, scoped emergency authority, independent deallocation and preserved state and data as its bounded S3 evidence
+- **AND** detailed guest filesystem usage, node allocatable resources, Pod consumption and OOM/eviction history remain DEFERRED, NOT PASSED
+- **AND** actual native scheduled pair shutdown and actual native shutdown notification delivery remain separately DEFERRED, NOT PASSED
+- **AND** active-work closure and clean-drain verification at scheduled cutoff, controlled partial shutdown with independent cleanup, and additional retained-data verification requiring another startup remain separately DEFERRED, NOT PASSED
+- **AND** actual budget notification delivery remains DEFERRED, NOT PASSED and does not block this bounded S3 checkpoint; configured recipients are not proof of delivery
+- **AND** the unused December 1 and December 2 S3 verification sessions and their operational authority are cancelled, their USD 1 incremental allowance is withdrawn, and no new startup or delivery activation is authorized
+- **AND** these exceptions change only S3 acceptance evidence, preserving the general ED implementation requirements, accepted ADRs/NFRs, security and lifecycle controls, corresponding post-merge S2 requirements and final M0-13 acceptance
 
 #### Scenario: Staging capability or budget is unverified
 - **WHEN** a required staging capability is unsupported or the projected recurring cost cannot be shown to fit the approved budget
