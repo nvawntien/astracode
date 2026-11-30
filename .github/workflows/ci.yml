@@ -150,7 +150,9 @@ jobs:
           ref: ${{ inputs.git_ref || github.sha }}
 
       - name: Verify S4 receipt probe regressions
-        run: python3 -B scripts/release/test_verify_receipts.py -v
+        run: |
+          python3 -B scripts/release/test_verify_receipts.py -v
+          python3 -B scripts/release/test_policy.py
 
       - name: Validate deployment and Kafka initialization scripts
         run: |

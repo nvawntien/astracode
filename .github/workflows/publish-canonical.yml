@@ -3,6 +3,13 @@ name: Publish canonical container release
 on:
   push:
     branches: [develop]
+  workflow_dispatch:
+    inputs:
+      verify_receipts:
+        description: Verify the existing synthetic receipt without publication
+        type: boolean
+        required: true
+        default: true
 
 permissions:
   contents: read
@@ -13,10 +20,12 @@ concurrency:
 
 jobs:
   candidate:
+    if: github.ref == 'refs/heads/develop' && (github.event_name == 'push' || inputs.verify_receipts)
     uses: nvawntien/astracode/.github/workflows/release-candidate.yml@main
     with:
       source: ${{ github.sha }}
       kind: canonical
+      verify_receipts: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_receipts }}
     permissions:
       contents: read
       actions: read

@@ -13,7 +13,17 @@ import tempfile
 
 import yaml
 
-from policy import APPLICATIONS, Refused, canonical, digest, envelope, evidence
+from policy import (
+    APPLICATIONS,
+    Refused,
+    SHA,
+    canonical,
+    digest,
+    envelope,
+    evidence,
+    reusable_executor,
+)
+from transport import Registry
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
@@ -58,7 +68,7 @@ def source_tree(root, sha, destination):
     return sealed
 
 
-def build(root, kind, ci, merge, registry, temporary):
+def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, executor_source=None, executor_digest=None):
     sha = output("git", "rev-parse", "HEAD", cwd=root)
     evidence(ci, sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
     if output("git", "status", "--porcelain", "--untracked-files=no", cwd=root):
@@ -67,9 +77,35 @@ def build(root, kind, ci, merge, registry, temporary):
         raise Refused("merge differs from source")
     epoch = output("git", "show", "-s", "--format=%ct", sha, cwd=root)
     timestamp = output("git", "show", "-s", "--format=%cI", sha, cwd=root)
+    executor = None
+    if executor_record is not None or executor_source is not None or executor_digest is not None:
+        if (
+            executor_record is None
+            or not SHA.fullmatch(executor_source or "")
+        ):
+            raise Refused("executor reuse requires a reviewed receipt and source")
+        previous = subprocess.check_output(
+            ["git", "show", executor_source + ":build/sandbox/Dockerfile"], cwd=root
+        )
+        current = subprocess.check_output(
+            ["git", "show", sha + ":build/sandbox/Dockerfile"], cwd=root
+        )
+        repository = os.environ["GITHUB_REPOSITORY"].lower()
+        executor = reusable_executor(
+            executor_record, executor_source, previous, current, repository, kind
+        )
+        if kind == "canonical" and executor.partition("@")[2] != executor_digest:
+            raise Refused("canonical executor differs from reviewed platform digest")
+        Registry(
+            repository + ("/rehearsal" if kind == "rehearsal" else "") + "/release",
+            os.environ["GITHUB_ACTOR"], os.environ["GH_TOKEN"],
+        ).verify(executor_record)
     root = source_tree(root, sha, temporary)
     images = {}
     for name, (context, dockerfile) in DOCKERFILES.items():
+        if name == "go-judge" and executor is not None:
+            images[name] = executor
+            continue
         path = temporary / (name + ".metadata.json")
         tag = f"ghcr.io/{registry}/{name}:sha-{sha}"
         subprocess.run(
@@ -119,7 +155,8 @@ def build(root, kind, ci, merge, registry, temporary):
         )
     finally:
         subprocess.run(["docker", "rm", donor], check=True, stdout=subprocess.DEVNULL)
-    return assemble(root, kind, ci, merge, sha, images, package)
+    record = assemble(root, kind, ci, merge, sha, images, package)
+    return record
 
 
 def assemble(root, kind, ci, merge, sha, images, package):
@@ -221,6 +258,16 @@ if __name__ == "__main__":
     registry = os.environ["GITHUB_REPOSITORY"].lower() + (
         "/rehearsal" if args.kind == "rehearsal" else ""
     )
+    executor_record = executor_source = executor_digest = None
+    if args.kind == "canonical":
+        executor_source = os.environ.get("CANONICAL_EXECUTOR_SOURCE") or None
+        executor_digest = os.environ.get("CANONICAL_EXECUTOR_DIGEST") or None
+        if executor_source or executor_digest:
+            from policy import DIGEST
+            if not SHA.fullmatch(executor_source or "") or not DIGEST.fullmatch(executor_digest or ""):
+                raise Refused("complete reviewed canonical executor binding required")
+            from catalog import store
+            executor_record = json.loads(store().read(executor_source + ".json"))
     with tempfile.TemporaryDirectory() as temporary:
         record = build(
             args.source,
@@ -229,5 +276,7 @@ if __name__ == "__main__":
             json.loads(args.merge.read_text()),
             registry,
             Path(temporary),
+            executor_record=executor_record, executor_source=executor_source,
+            executor_digest=executor_digest,
         )
         args.output.write_bytes(canonical(record))

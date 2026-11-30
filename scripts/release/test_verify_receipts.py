@@ -42,7 +42,7 @@ def json_response(status, **fields):
     return response(status, body=json.dumps(fields).encode())
 
 
-def github_assertion(mode):
+def github_assertion(mode, overrides=None):
     config = json.loads(Path(probe.__file__).with_name("federation.json").read_text())
     claims = {
         "sub": config["reader"]["reconcile-main"]["properties"]["subject"],
@@ -51,8 +51,13 @@ def github_assertion(mode):
         "repository_id": "1157203560",
         "workflow_ref": probe.CALLER,
     }
-    if mode == "publisher":
+    if mode == "publisher-develop":
+        claims["workflow_ref"] = probe.DEVELOP_CALLER
+        claims["sub"] = ("repository_id:1157203560:environment:canonical-publication:"
+                         "ref:refs/heads/develop:workflow_ref:" + probe.DEVELOP_CALLER)
+    if mode in {"publisher", "publisher-develop"}:
         claims["job_workflow_ref"] = probe.PUBLISHER_WORKFLOW
+    claims.update(overrides or {})
     payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
     return f"header.{payload}.signature"
 
@@ -90,6 +95,47 @@ class ReceiptProbe(unittest.TestCase):
             "client_assertion_type": ["urn:ietf:params:oauth:client-assertion-type:jwt-bearer"],
             "client_assertion": [assertion],
         })
+
+    def test_develop_publisher_exchange_reads_existing_receipt_without_writes(self):
+        assertion = github_assertion("publisher-develop")
+        self.http.side_effect = [
+            json_response(200, value=assertion),
+            json_response(200, access_token="publisher-token"),
+            response(200, body=probe.PAYLOAD),
+        ]
+        self.run_probe("publisher-develop")
+        _, exchange, read = self.requests()
+        self.assert_exchange(exchange, PUBLISHER, assertion)
+        self.assert_blob_requests([read], ["GET"], [None])
+
+    def test_develop_probe_rejects_wrong_context_before_exchange(self):
+        for override in (
+            {"workflow_ref": probe.CALLER},
+            {"job_workflow_ref": None},
+            {"job_workflow_ref": probe.PUBLISHER_WORKFLOW.replace("@refs/heads/main", "@refs/heads/develop")},
+            {"repository_id": "other"},
+            {"aud": "wrong"},
+            {"sub": "repository_id:1157203560:environment:other"},
+        ):
+            with self.subTest(claim=override):
+                self.http.reset_mock()
+                self.http.side_effect = [json_response(200, value=github_assertion("publisher-develop", override))]
+                with self.assertRaisesRegex(Refused, "reviewed probe context"):
+                    self.run_probe("publisher-develop")
+                self.assertEqual(len(self.requests()), 1)
+
+    def test_develop_probe_failure_never_creates_or_replaces_receipt(self):
+        for status, body in ((200, b"different"), (404, b"missing")):
+            with self.subTest(status=status):
+                self.http.reset_mock()
+                self.http.side_effect = [
+                    json_response(200, value=github_assertion("publisher-develop")),
+                    json_response(200, access_token="publisher-token"),
+                    response(status, body=body),
+                ]
+                with self.assertRaises((Refused, HTTPError)):
+                    self.run_probe("publisher-develop")
+                self.assertEqual([r.get_method() for r in self.requests()], ["GET", "POST", "GET"])
 
     def test_replay_publisher_first_write_and_denials(self):
         assertion = github_assertion("publisher")
