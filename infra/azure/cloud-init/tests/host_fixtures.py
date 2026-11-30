@@ -125,5 +125,39 @@ class CredentialFixtures(unittest.TestCase):
                     write_secret.assert_not_called()
 
 
+class InstallerFixtures(unittest.TestCase):
+    def test_existing_curl_nft_still_use_https_for_missing_postgres_client(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "sources.list").write_text("deb http://azure.archive.ubuntu.com/ubuntu noble main\n")
+            (root / "release").write_text("v1.33.0+k3s1 " + "a" * 64 + "\n")
+            (root / "role").write_text("app\n")
+            script = (Path(__file__).resolve().parents[1] / "install-k3s.sh").read_text()
+            for source, target in {
+                "/etc/apt/sources.list.d/ubuntu.sources": "missing.sources",
+                "/etc/apt/sources.list": "sources.list",
+                "/etc/astracode/k3s-release": "release",
+                "/etc/astracode/node-role": "role",
+            }.items():
+                script = script.replace(source, str(root / target))
+            (root / "install.sh").write_text(script)
+            (root / "stubs.sh").write_text("""uname() { echo x86_64; }
+command() { if [[ "$2" == psql ]]; then return 1; else return 0; fi; }
+sha256sum() { return 0; }
+systemctl() { return 0; }
+apt-get() {
+  ! grep -q 'http://' "$TEST_APT_SOURCE" || return 73
+  echo "$*" >> "$TEST_APT_CALLS"
+}
+""")
+            result = subprocess.run(["bash", str(root / "install.sh")],
+                env={**os.environ, "BASH_ENV": str(root / "stubs.sh"),
+                     "TEST_APT_SOURCE": str(root / "sources.list"),
+                     "TEST_APT_CALLS": str(root / "calls")}, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertIn("postgresql-client", (root / "calls").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()
