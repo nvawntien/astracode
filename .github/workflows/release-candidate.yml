@@ -161,6 +161,7 @@ jobs:
     environment: canonical-publication
     permissions:
       contents: read
+      packages: read
       id-token: write
     env:
       RECEIPT_PUBLISHER_CLIENT_ID: ${{ vars.RECEIPT_PUBLISHER_CLIENT_ID }}
@@ -174,3 +175,27 @@ jobs:
         env:
           PROBE_MODE: ${{ github.ref == 'refs/heads/develop' && 'publisher-develop' || 'publisher' }}
         run: python3 -B scripts/release/verify_receipts.py "$PROBE_MODE"
+      - name: Pull the approved MinIO dependency with the workflow token
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKER_CONFIG: ${{ runner.temp }}/minio-probe-docker
+          MINIO_IMAGE: ghcr.io/nvawntien/astracode/dependencies/minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          mkdir -p "$DOCKER_CONFIG"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          docker pull --platform=linux/amd64 "$MINIO_IMAGE"
+          docker image inspect "$MINIO_IMAGE" > "$RUNNER_TEMP/minio-probe-image.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          image, = json.loads((Path(os.environ['RUNNER_TEMP']) / 'minio-probe-image.json').read_text())
+          assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
+          assert os.environ['MINIO_IMAGE'] in image['RepoDigests']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('PASS: actual workflow GITHUB_TOKEN pulled the approved immutable linux/amd64 MinIO manifest and layers. No publication or container execution.\n')
+          PY
