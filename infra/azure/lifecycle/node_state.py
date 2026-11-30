@@ -1,6 +1,7 @@
 """Trusted host observations for activation and confirmed Submission termination."""
 
 from dataclasses import dataclass
+from datetime import datetime
 import json
 from pathlib import Path
 import subprocess
@@ -18,7 +19,21 @@ def cri(*args):
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     ).stdout
-    return json.loads(raw)
+    data = json.loads(raw)
+    if args and args[0] == "inspect":
+        status = data.get("status", {})
+        value = status.get("finishedAt")
+        if isinstance(value, str):
+            # crictl formats CRI timestamps as RFC3339; consumers require a
+            # numeric exit marker for observation and termination checks.
+            if value.isdecimal():
+                status["finishedAt"] = int(value)
+            else:
+                instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if instant.tzinfo is None:
+                    raise ValueError("CRI exit timestamp requires a timezone")
+                status["finishedAt"] = int(instant.timestamp() * 1_000_000_000)
+    return data
 
 
 def epoch():

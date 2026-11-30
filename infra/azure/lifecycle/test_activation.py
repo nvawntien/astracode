@@ -5,9 +5,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from activation import activate
-from node_state import prior_submission, RecoveryRequired, stopped
+from node_state import cri, prior_submission, RecoveryRequired, stopped
 from permits import install, sign
 
 
@@ -176,6 +177,46 @@ class Lifecycle(unittest.TestCase):
         self.assertFalse(stopped(prior, current, inspect))
         with self.assertRaises(RecoveryRequired):
             stopped(prior, lambda: "rebooted", inspect)
+
+    def test_crictl_formatted_exit_keeps_node_observation_and_exit_evidence(self):
+        import node_agent
+
+        row = dict(
+            metadata={"name": "migrate"},
+            id="cid",
+            podSandboxId="sandbox",
+            state="CONTAINER_EXITED",
+            image={"userSpecifiedImage": "approved"},
+            labels={
+                "io.kubernetes.pod.uid": "uid",
+                "io.kubernetes.pod.namespace": "astracode-app",
+            },
+        )
+        detail = dict(row, finishedAt="2026-11-30T06:18:27.123456789Z", exitCode=0)
+
+        def command(argv, **_):
+            if argv[2] == "ps":
+                response = {"containers": [row]}
+            elif argv[2] == "inspectp":
+                response = {"status": {"labels": {"batch.kubernetes.io/controller-uid": "job"}}}
+            else:
+                response = {"status": detail}
+            return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(response).encode())
+
+        with patch("node_state.subprocess.run", side_effect=command), patch(
+            "node_agent.Path.read_text", return_value="current"
+        ):
+            view = node_agent.observe("app")
+            self.assertEqual(view["exited"][0]["job_uid"], "job")
+            self.assertEqual(view["exited"][0]["exit_code"], 0)
+            self.assertGreater(view["exited"][0]["finished_at"], 0)
+            normalized = cri("inspect", "-o", "json", "cid")["status"]["finishedAt"]
+            self.assertIsInstance(normalized, int)
+
+        for value in (0, "3", "0001-01-01T00:00:00Z"):
+            detail["finishedAt"] = value
+            with patch("node_state.subprocess.run", side_effect=command):
+                self.assertLessEqual(cri("inspect", "cid")["status"]["finishedAt"], 3)
 
     def test_host_permit_binding(self):
         with tempfile.TemporaryDirectory() as tmp:
