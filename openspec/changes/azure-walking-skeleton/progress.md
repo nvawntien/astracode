@@ -4,27 +4,27 @@
 
 ## Verified state
 
-- Task 2.3 complete under the explicit November 30 owner-approved acceptance reduction; overall **10/15**. PR #73 remains draft. Task 2.4, S2, production and M0-14 were not started.
-- S3 remote state retains 42 managed instances, original lineage and initial resource IDs. App disk, PostgreSQL identity and persisted data survived the observed recovery/reboots. All owning Goose versions are 1.
-- Exact unchanged A `55b6170` and B `d3bf44a` passed real protected native delivery and six-path functional smoke. Native runs: A `46368643456`, B recovery `46372139907`, rollback A `46372924994`. Their artifacts match every approved image/configuration/version; actual HTML changed to B and returned to A.
-- Compatible rollback readiness/smoke took **110.8 seconds** from protected approval. Actual executor OCI/cgroup checks, both official and interactive sandbox limits, network/IMDS/credential denial, admission/RBAC/replay and missing/stale authorization checks passed.
-- The exact approved HTTPS plan applied 0 additions, 1 App NSG update, 0 destroys. External operator /32 HTTPS, verified TLS/mTLS, sign-in/catalogue and public management-port denials passed; follow-up plan showed no drift.
-- Normal UTC 07:00–18:30 host policy restored; native 18:30 schedules unchanged. Both pipeline flags explicitly false. Tester access closed, no in-flight mutation or active migration; journal retained in draining state.
-- Independent `.acc1` cleanup exited 0: **both VMs PowerState/deallocated at 2026-11-30 08:11:38 UTC**. No retained resource deleted. [Actual acceptance evidence](../../../docs/evidence/m0-13-phase-a.md#november-30-task-23-acceptance)
+- Task 2.3 remains complete under the explicit November 30 acceptance boundary; overall **10/15**. Task 2.4 read-only reconciliation is in progress, unchecked. Branch `feature/azure-walking-skeleton`, draft PR #73; reviewed baseline `7ea7749`.
+- Exact A `55b6170`, B `d3bf44a`, six smoke paths, protected native runs `46368643456` / `46372139907` / `46372924994`, **110.8-second rollback**, sandbox/IMDS/admission/RBAC and stale-authorization results are unchanged. [Task 2.3 evidence](../../../docs/evidence/m0-13-phase-a.md#november-30-task-23-acceptance)
+- Independent `.acc1` pair-off proof **2026-11-30T08:11:38.169498Z**, reconfirmed at 08:28 UTC. State has **42 managed instances**, same lineage and every resource ID; retained App disk unchanged. Read-only reviewed-source plan returned **0 / no changes**.
+- Native schedules remain enabled at **18:30 UTC** with approved 30-minute notifications. Normal policy 07:00–18:30; tester closed; both flags false; recent deliveries terminal and all retained grants expired. Last guest journal was `draining`, with no active migration/in-flight mutation; not a clean-drain pass.
+- Historical Azure Monitor CPU/RAM/credits/disk observations and versioned workload bounds are recorded. Actual S3 cost **USD 1.649103**; queried ledger **USD 100**, estimated after pending **USD 98.35**, credit expiry **2027-11-26T11:33:57Z**. Budget USD 20, actual-spend 50/80/100%, approved recipient; **zero** alert records.
+- `.acc1` actual prior deallocation and read-only effective-permission negatives verified; separate subscription Reader disclosed. No startup, apply, IAM, guest mutation, pipeline activation or S2/production action in Task 2.4.
 
 ## Last session
 
-- Installed verified `2eef6d6`, enabled the existing Judge observer, completed real migration and fixture provisioning, then passed actual A readiness/smoke.
-- Fixed two observed compatibility blockers only: RFC3339 CRI exit timestamps (`98f111f`) and Kafka membership expiry after Worker exit (`fba4373`). Current checked host package SHA-256: 19bd7902a6956ecc015159b9bbfb113f552dcf59a0c23c555f38e8b6d6762cf7.
-- `make test` passed, including 620 website tests and production build. All 46 lifecycle tests, strict OpenSpec and diff checks passed. CI, rehearsal and OpenSpec passed at `fba4373`; final documentation uses the existing PR checks.
-- The authorized state-only operator IP correction restored S3 backend access; current S4 source/private inputs plan no changes, with backup ranges, default-deny, Entra/HTTPS and RBAC preserved.
+- Added the [Task 2.4 acceptance matrix and actual observations](../../../docs/evidence/m0-13-phase-a.md#november-30-task-24-read-only-acceptance), existing runbook reproduction commands and task blocker note. No architecture or business logic change.
+- `make test-quick` and full `make test` passed, including 620 website tests/build and all 11 OpenSpec items. Terraform format/validation and 11 mocked tests, 28 guarded-apply and 46 lifecycle regressions passed. Strict change validation, relative-link checks and `git diff --check` passed.
+- Hosted baseline `7ea7749`: CI `46379944874` (18 jobs), rehearsal `46379944929` (19), OpenSpec `46379945070` passed; skipped historical deployment jobs were not counted as live delivery evidence.
 
-## Failed or deferred acceptance
+## Failed, deferred or blocked
 
-- **FAILED:** recreation took **27.812 hours**, including failures/pauses, against the two-hour target. It is not marked passed or silently waived.
-- **DEFERRED, NOT PASSED:** forced mid-DDL interruption and destructive App VM replacement. Owner accepted actual post-migration recovery, recovered Judge identities and App reboot persistence for this checkpoint. [Tracked follow-ups](design.md#deferred-acceptance-follow-ups)
-- No S2/canonical publication, full lifecycle/cost/budget acceptance or clean-drain completion is claimed by Task 2.3.
+- **FAILED:** recreation **27.812 hours** against two hours; phase-only clocks incomplete. **DEFERRED, NOT PASSED:** forced mid-DDL interruption and destructive App replacement, unchanged [follow-ups](design.md#deferred-acceptance-follow-ups).
+- **BLOCKED:** actual native pair shutdown/active-work closure, notification receipt and controlled partial-cleanup drill require new owner authorization. Guest filesystem/allocatable/Pod consumption and complete OOM/eviction observations are missing. Actual budget alert delivery has no supporting record.
+- Twelve hours from the accepted pair-off observation reaches November 30 20:11 UTC, after cutoff; next normal eligible start **December 1 07:00 UTC**, subject to fresh authorization and observed history. Prior Task 2.3 exceptions/grants cannot be reused.
+- Estimated standing resources **USD 29.30/month** continue while off; S2 at 2–4 pair-hours/day estimates USD 44.90–60.50/month, full window daily USD 119. These are estimates, not spending or S2 authorization.
 
 ## Next action
 
-- Stop after Task 2.3; final hosted check results remain visible on PR #73. Do not merge, archive, restart compute or begin Task 2.4/S2 without separate authorization.
+- Request one consolidated approval for exact existing S3 pair: December 1 17:00–18:45 UTC native cutoff/measurements, December 2 07:00–07:45 partial early shutdown/recovery, fresh 25-minute grants and independent `.acc1` cleanup; proposed incremental allowance USD 1. Private request SHA-256 `261c1451e86c7f9d8b64f2d2391fb453707d384d3073ea46140e8c26d4aec22f` is **not approved**.
+- Obtain actual budget delivery evidence or an explicit owner decision; approval of live windows alone does not close that gap. Keep Task 2.4 unchecked and Gate 2 blocked; stop at Task 2.4. Do not merge, archive, apply Terraform, mutate IAM, start S2/production or begin M0-14.

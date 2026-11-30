@@ -388,3 +388,41 @@ The maintainer reviews the frozen request in `s3-delivery`. Record the precise r
 ## Environment retirement
 
 Close tester access before an early stop with the protected App guest command `host_services.py delivery close`. Observe the drain and deallocate both VMs. Retain the required data, state and receipts. Budget credits and expenses can continue while VMs are off. Review any disk, network, schedule or other resource removal separately after measuring final inventory and cost.
+
+## Operational acceptance while compute is off
+
+Reconcile the [Task 2.4 matrix](../../docs/evidence/m0-13-phase-a.md#november-30-task-24-read-only-acceptance) before proposing another live drill. Reuse actual prior early shutdown and emergency deallocation evidence. A configured native schedule does not prove a scheduled stop occurred, and configured budget recipients do not prove delivery. Preserve the original failed recreation clock; do not rebuild an environment to replace that result.
+
+Use the approved private S3 binding and initialized Terraform root. Store raw responses under the protected operator directory with mode 0600; billing responses contain private identifiers and recipients. These Bash commands are read-only. The Cost Management query is a POST for retrieval, with an existing private request body containing `ActualCost`, the observation interval, daily `PreTaxCost` sum and `ResourceId`/`ServiceName` grouping.
+
+```bash
+set -euo pipefail
+set +x
+umask 077
+export AZURE_CONFIG_DIR="$HOME/.acc3"
+az monitor metrics list --resource "$APP_ID" --subscription "$S3_SUB" \
+  --metric 'Percentage CPU' 'Available Memory Bytes' 'CPU Credits Remaining' \
+  'OS Disk IOPS Consumed Percentage' 'Data Disk IOPS Consumed Percentage' \
+  --start-time "$OBSERVATION_START" --end-time "$OBSERVATION_END" \
+  --interval PT1M --aggregation Average -o json > "$S3_PRIVATE/app-metrics.json"
+# Repeat for the exact Judge ID; retain null/zero samples and sampling intervals.
+az rest --method post --url "https://management.azure.com/subscriptions/$S3_SUB/providers/Microsoft.CostManagement/query?api-version=2025-03-01" \
+  --body "@$S3_PRIVATE/cost-query-input.json" -o json > "$S3_PRIVATE/actual-cost.json"
+az rest --method get --url "https://management.azure.com/subscriptions/$S3_SUB/providers/Microsoft.Consumption/budgets?api-version=2024-08-01" \
+  -o json > "$S3_PRIVATE/budgets.json"
+az rest --method get --url "https://management.azure.com/subscriptions/$S3_SUB/providers/Microsoft.CostManagement/alerts?api-version=2025-03-01" \
+  -o json > "$S3_PRIVATE/budget-alerts.json"
+# First verify this private billing profile's subscription association is S3.
+az rest --method get --url "https://management.azure.com$BILLING_PROFILE_ID/providers/Microsoft.Consumption/credits/balanceSummary?api-version=2024-08-01" \
+  -o json > "$S3_PRIVATE/credit-balance.json"
+az rest --method get --url "https://management.azure.com$BILLING_PROFILE_ID/providers/Microsoft.Consumption/lots?api-version=2024-08-01" \
+  -o json > "$S3_PRIVATE/credit-lots.json"
+terraform -chdir="$S3_REVIEWED_ROOT" state pull > "$S3_PRIVATE/acceptance-state.json"
+terraform -chdir="$S3_REVIEWED_ROOT" plan -input=false -lock-timeout=30s \
+  -detailed-exitcode -var-file="$S3_CURRENT_VARS" \
+  -out="$S3_PRIVATE/acceptance-drift.tfplan" > "$S3_PRIVATE/acceptance-drift.log"
+```
+
+Compare state lineage, every managed resource ID, disk identity/attachment and native schedule targets with the accepted snapshot. Query `Microsoft.Authorization/permissions` at both exact VM scopes and outside the workload RG with `.acc1` to assess effective emergency rights without attempting forbidden mutations. Record subscription Reader separately from the deallocate-only custom role. Use independently authenticated `.acc1` instance views for terminal power-state confirmation; a successful submitted power command alone is insufficient.
+
+If live evidence is missing, obtain one bounded owner approval for the exact pair, fresh startup grants, protected release context, cost allowance, off-time, cutoff and independent cleanup. Do not reuse the Task 2.3 exception. Check actual off-time and intervening Azure activity again at execution. Native-shutdown and controlled partial-cleanup drills must preserve normal policy and retained data; never interrupt an active migration or Terraform apply. Re-enable delivery only if explicitly authorized, require the real Environment approval, then restore both flags false. Keep tester admission closed at the final checkpoint. Do not lower budget thresholds or generate artificial spend to manufacture a notification; retain the delivery gap until actual supported evidence or an explicit owner decision exists.
