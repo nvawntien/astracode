@@ -181,6 +181,15 @@ Acceptance SHALL require recorded real-cloud evidence for a fresh environment re
 - **THEN** the record identifies the tested release, sanitized target, timings, workload and cluster footprint, costs, budget alerts and outcomes for required drills
 - **AND** any missing real-cloud evidence leaves the corresponding acceptance criterion open
 
+#### Scenario: Owner-approved bounded M0-13 S3 acceptance
+- **WHEN** the owner explicitly approves the November 30, 2026 Task 2.3 acceptance reduction after reviewing the actual S3 results
+- **THEN** that checkpoint accepts verified post-migration interruption recovery, the recovered Judge VM with retained resource identities, and App reboot persistence as its recovery evidence
+- **AND** forced interruption during SQL DDL and destructive App VM replacement remain explicitly deferred follow-up acceptance items, without a passing result
+- **AND** the measured recreation interval and failed two-hour target remain recorded as failed, without claiming the ED-01 timing requirement passed
+- **AND** all other Task 2.3 requirements still need real passing evidence, including protected native delivery, both reviewed releases, compatible rollback, sandbox isolation and loss of authorization
+- **AND** checkpoint closure requires normal operating policy restored, publication and delivery disabled, tester access closed and independently observed deallocation of both S3 VMs
+- **AND** Task 2.4, canonical S2 acceptance and production remain outside this approval
+
 #### Scenario: Staging capability or budget is unverified
 - **WHEN** a required staging capability is unsupported or the projected recurring cost cannot be shown to fit the approved budget
 - **THEN** operators pause staging provisioning and record the unresolved decision for owner review

@@ -4,26 +4,27 @@
 
 ## Verified state
 
-- Scope — Task 2.3 only, draft PR #73. Overall 9/15; no Task 2.4, S2, production or M0-14.
-- S3 retains 42 managed instances, App data, NICs and IPs. Existing runtime IAM, secrets and exact A/B artifacts are reused.
-- November 30 startup independently verified both VMs deallocated for 13.3 hours, unchanged identities and no intervening power changes. Both native 18:30 UTC schedules and notifications passed.
-- The owner then authorized immediate early startup and fresh short grants as needed. Both VMs are running. The temporary host workload window is 06:00–17:30 UTC; normal 07:00–18:30 policy is backed up for restoration. Native shutdown is unchanged. This exception is not normal daily lifecycle acceptance.
-- Checked `2eef6d6` host package installed; both k3s nodes Ready, retained PostgreSQL identity and current-boot MinIO proof passed. The existing Judge observer was enabled and its fresh actual report verified.
-- Exact new-boot recovery sealed zero histories. A migration completed with exit 0; actual Goose versions are now Auth 1, Problem 1 and Submission 1. [Evidence](../../../docs/evidence/m0-13-phase-a.md#live-consolidated-s3-recovery-ed-01-ed-02-ed-04-ed-05-ed-06-ed-08)
+- Task 2.3 complete under the explicit November 30 owner-approved acceptance reduction; overall **10/15**. PR #73 remains draft. Task 2.4, S2, production and M0-14 were not started.
+- S3 remote state retains 42 managed instances, original lineage and initial resource IDs. App disk, PostgreSQL identity and persisted data survived the observed recovery/reboots. All owning Goose versions are 1.
+- Exact unchanged A `55b6170` and B `d3bf44a` passed real protected native delivery and six-path functional smoke. Native runs: A `46368643456`, B recovery `46372139907`, rollback A `46372924994`. Their artifacts match every approved image/configuration/version; actual HTML changed to B and returned to A.
+- Compatible rollback readiness/smoke took **110.8 seconds** from protected approval. Actual executor OCI/cgroup checks, both official and interactive sandbox limits, network/IMDS/credential denial, admission/RBAC/replay and missing/stale authorization checks passed.
+- The exact approved HTTPS plan applied 0 additions, 1 App NSG update, 0 destroys. External operator /32 HTTPS, verified TLS/mTLS, sign-in/catalogue and public management-port denials passed; follow-up plan showed no drift.
+- Normal UTC 07:00–18:30 host policy restored; native 18:30 schedules unchanged. Both pipeline flags explicitly false. Tester access closed, no in-flight mutation or active migration; journal retained in draining state.
+- Independent `.acc1` cleanup exited 0: **both VMs PowerState/deallocated at 2026-11-30 08:11:38 UTC**. No retained resource deleted. [Actual acceptance evidence](../../../docs/evidence/m0-13-phase-a.md#november-30-task-23-acceptance)
 
 ## Last session
 
-- The CRI timestamp correction passed all hosted checks at `98f111f`; its checked package is installed. Exact operator A run `46368064640` passed all six functional smoke paths at UTC 06:42:27.853267.
-- Native A `46368643456` passed real Environment approval, UAMI federation, deployment, smoke, artifact and tester handoff. All artifact image/configuration/version bindings and rendered A HTML passed. Real executor OCI/cgroup isolation and ordinary Judge Pod IMDS-connect denial passed.
-- Native B stopped during Worker drain: Kafka removed the old member six seconds after the recorded failure. Keep the existing 45-second bound while waiting for actual Kafka emptiness. All 46 lifecycle regressions pass; hosted verification of this focused correction is pending.
+- Installed verified `2eef6d6`, enabled the existing Judge observer, completed real migration and fixture provisioning, then passed actual A readiness/smoke.
+- Fixed two observed compatibility blockers only: RFC3339 CRI exit timestamps (`98f111f`) and Kafka membership expiry after Worker exit (`fba4373`). Current checked host package SHA-256: 19bd7902a6956ecc015159b9bbfb113f552dcf59a0c23c555f38e8b6d6762cf7.
+- `make test` passed, including 620 website tests and production build. All 46 lifecycle tests, strict OpenSpec and diff checks passed. CI, rehearsal and OpenSpec passed at `fba4373`; final documentation CI is pending.
+- The authorized state-only operator IP correction restored S3 backend access; current S4 source/private inputs plan no changes, with backup ranges, default-deny, Entra/HTTPS and RBAC preserved.
 
-## Broken or unverified
+## Failed or deferred acceptance
 
-- B readiness/HTML, compatible rollback and remaining submitted-code, activation and retained-data recovery acceptance are pending. Task 2.3 remains unchecked.
-- Preserve failed B run `46369303228` and actual histories 1/1/1 for exact recovery. No schema downgrade, journal clearing or release rebuild.
-- Recreation timing includes the missed two-hour target; no timing success is claimed.
-- Both pipeline flags remain disabled. Native S3 activation is authorized only after operator A readiness/smoke, with actual protected approvals and restoration to false before finishing.
+- **FAILED:** recreation took **27.812 hours**, including failures/pauses, against the two-hour target. It is not marked passed or silently waived.
+- **DEFERRED, NOT PASSED:** forced mid-DDL interruption and destructive App VM replacement. Owner accepted actual post-migration recovery, recovered Judge identities and App reboot persistence for this checkpoint. [Tracked follow-ups](design.md#deferred-acceptance-follow-ups)
+- No S2/canonical publication, full lifecycle/cost/budget acceptance or clean-drain completion is claimed by Task 2.3.
 
 ## Next action
 
-- Install the checked Worker-drain correction, recover exact B and continue protected B/rollback and remaining Task 2.3 acceptance. Restore normal policy and safe flags, independently deallocate at finish, and stop after Task 2.3.
+- Finish final documentation checks and hosted verification on PR #73, then stop. Do not merge, archive, restart compute or begin Task 2.4/S2 without separate authorization.
