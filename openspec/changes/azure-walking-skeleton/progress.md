@@ -15,13 +15,13 @@
 
 - Added the [Task 2.4 acceptance matrix and actual observations](../../../docs/evidence/m0-13-phase-a.md#november-30-task-24-read-only-acceptance), existing runbook reproduction commands and task blocker note. No architecture or business logic change.
 - `make test-quick` and full `make test` passed, including 620 website tests/build and all 11 OpenSpec items. Terraform format/validation and 11 mocked tests, 28 guarded-apply and 46 lifecycle regressions passed. Strict change validation, relative-link checks and `git diff --check` passed.
-- Hosted baseline `7ea7749`: CI `46379944874` (18 jobs), rehearsal `46379944929` (19), OpenSpec `46379945070` passed; skipped historical deployment jobs were not counted as live delivery evidence.
+- Hosted `fbbf403`: CI `46385638397` (18 passed, exact-release recording skipped), rehearsal `46385638497` (19 passed, image classifier skipped), OpenSpec `46385638480` passed. Skipped jobs are not live delivery evidence; final-head results belong to the session summary.
 
 ## Failed, deferred or blocked
 
 - **FAILED:** recreation **27.812 hours** against two hours; phase-only clocks incomplete. **DEFERRED, NOT PASSED:** forced mid-DDL interruption and destructive App replacement, unchanged [follow-ups](design.md#deferred-acceptance-follow-ups).
 - **NOT RUN:** actual native pair shutdown/active-work closure, notification receipt, controlled partial cleanup and guest measurements await the approved December 1–2 sessions. **BLOCKED:** owner confirms no actual budget delivery record; no threshold changes or artificial spending authorized.
-- Twelve hours from the accepted pair-off observation reaches November 30 20:11 UTC, after cutoff; next normal eligible start **December 1 07:00 UTC**, subject to fresh authorization and observed history. Prior Task 2.3 exceptions/grants cannot be reused.
+- Reused actual prior off-time **13 h 18 min**, November 29 16:39 → November 30 05:57 UTC, with both states/identities and no intervening power change verified. Current interval reaches 12 h at November 30 20:11 UTC, after cutoff; next normal eligible start **December 1 07:00 UTC**, subject to current history. No exception/grant reused.
 - Estimated standing resources **USD 29.30/month** continue while off; S2 at 2–4 pair-hours/day estimates USD 44.90–60.50/month, full window daily USD 119. These are estimates, not spending or S2 authorization.
 
 ## Next action
