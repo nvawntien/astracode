@@ -29,4 +29,5 @@
 ## Gate 2 and next action
 
 - Record the owner's completed-merge exception separately from the ChatGPT reviewer substitution; neither authorizes future bypasses. Synchronize the already-reviewed develop caller byte-for-byte from main through the protected PR process. No new technical review of unchanged code or S3 work is required.
+- PR #79 CI exposed the old test forbidding every manual dispatch. Correct only that assertion to verify the approved constrained probe; caller bytes remain identical to main. Local 17 release-policy tests, receipt tests and actionlint pass. The owner’s separate #79 bypass requires passing checks; initial skipped rehearsal jobs are not acceptance evidence.
 - After synchronization, execute the authorized non-publishing develop federation/MinIO probe with native Environment approval and both flags false. Actual workflow-token retrieval remains mandatory before compute. Prepare the consolidated S2 compute, scoped IAM, protected runtime, DNS/TLS and activation proposal; no additional apply, IAM/DNS change, startup or activation is authorized. Tasks 3.1–3.4 remain unchecked.
