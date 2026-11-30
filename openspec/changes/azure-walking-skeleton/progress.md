@@ -13,12 +13,12 @@
 
 ## Last session
 
-- Independent ChatGPT Gate 2 review of `acb7d43` returned **REQUEST CHANGES** under the owner's one-time substitution; bounded S3 acceptance remains accepted. Corrected checkpoint requires independent re-review and normal human merge approval.
-- P1-01: extended exact executor reuse to canonical receipts with protected reviewed source/digest, identical inputs and registry verification; single-pin host checks unchanged. Offline A→B→A and negative regressions pass.
-- P1-02: existing operator-only fixture helper and rollout checkpoint now support the installed S2 slot and private origin. Exact operation, provenance, schema/API identity, TLS and closed admission remain required. Original-checkpoint S2 regressions fail; corrected tests pass.
-- P2-01/P2-02 tracked in Task 3.1: verify canonical MinIO before compute; use different designated approvers for promotion-eligible S2 and eligibility runs while retaining allowed self-approved staging.
-- Baseline `make test-quick`, full `make test` (620 website tests/build, 11 OpenSpec items), strict change validation, pinned actionlint, 17 publication, 3 delivery and 50 lifecycle tests passed. Existing hosted deployment-script jobs run the focused suites; exact-head hosted results are recorded in the PR, not inferred as live acceptance.
-- No Azure operations, S3 restart, deferred drill, release rebuild, settings mutation or S2 provisioning. Both flags remain unchanged; PR #73 stays draft.
+- Independent ChatGPT **APPROVE — Technical Review** at `3898bec` resolved P1-01/P1-02. This was risk-focused static review and targeted re-review, not an exhaustive audit. PR #73 is ready for human review; the owner-authorized MinIO correction requires targeted review of its new SHA before merge.
+- Published only the original linux/amd64 MinIO manifest `sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2` to the approved GHCR dependency package. All 11 manifest/config/layer blobs verified, registry readback and separate read-only runtime pull passed; exact MinIO/mc source archives retained. No rebuild or canonical preload exception.
+- Changed only the MinIO workload image and matching admission template; A/B artifacts, historical evidence and production Compose remain unchanged. The corrected first implementation merge stays included in `M013_FIRST_MERGE`; no source evidence is rewritten.
+- Full `make test`, strict OpenSpec, 17 release-policy tests and both pinned Kustomize renders passed. Both environments' complete MinIO workload/admission Pod specs match. New-head hosted results are recorded in PR #73.
+- Main transition PR #78 at `abcf546` has owner-provided ChatGPT technical approval; human review requested. Hosted CI passed; main's OpenSpec job correctly skips absent specs. It includes the protected read-only develop probe and promotion registration; develop caller synchronization still needs the protected process.
+- Confirmed S2 inputs staged privately; isolated fixture credentials and smoke TLS verified, live source/release/database bindings unset. S2 preparation plan: 31 additions, 0 changes/destroys, compute/tester ingress/delivery closed; **not applied**. No IAM, DNS, VM power or pipeline activation changes. Progress remains 11/15.
 
 ## Failed and deferred acceptance
 
@@ -28,5 +28,5 @@
 
 ## Gate 2 and next action
 
-- Owner approved a **one-time independent ChatGPT technical review instead of Claude Code** for M0-13 Gate 2. The received independent ChatGPT review requests changes; P1 corrections are ready for re-review after validation. No Claude review or approval is claimed. Required human review, last-push approval, required CI and merge authorization are unchanged.
-- Gate 2 preparation continues under the approved two-stage sequence; Tasks 3.1–3.4 remain unchecked. Obtain the independent technical result, then normal human Gate 2/merge approval. No merge, default-branch maintenance, S2 provisioning/startup, canonical activation, production deployment or archive is authorized yet.
+- Owner's one-time independent ChatGPT substitution is recorded transparently. P1 findings are accepted at `3898bec`; obtain targeted review of the approved MinIO-only correction, plus required GitHub human review/protected checks before merging PR #73. PR #78 separately awaits required human review. No Claude review is claimed.
+- Continue Task 3.1 only within authorization: register both protected workflow definitions before the authorized non-publishing develop probe, preserve different reviewers for promotion-eligible runs, and present the concrete S2 plans for approval. No infrastructure/IAM apply, DNS mutation, startup or pipeline activation is authorized. Tasks 3.1–3.4 remain unchecked.
