@@ -96,6 +96,44 @@ class Issuer:
 
 
 class RolloutIntegration(unittest.TestCase):
+    def test_worker_exit_waits_for_kafka_membership_to_expire(self):
+        rollout = self.fixture_rollout()
+        rollout.settings["kafka_ip"] = "10.1.0.5"
+        rollout.authority.running_digests.return_value = {}
+        active = SimpleNamespace(returncode=1, stderr=b"Worker group status ambiguous\n")
+        empty = SimpleNamespace(returncode=0, stderr=b"")
+        with patch("app_rollout.subprocess.run", side_effect=[active, empty]) as probe, \
+             patch("app_rollout.time.sleep"):
+            self.assertTrue(rollout.group_empty())
+        self.assertEqual(probe.call_count, 2)
+
+    def test_worker_group_wait_stops_on_epoch_loss_or_unrelated_error(self):
+        for failure in ("epoch", "broker"):
+            with self.subTest(failure=failure):
+                rollout = self.fixture_rollout()
+                rollout.settings["kafka_ip"] = "10.1.0.5"
+                rollout.authority.running_digests.return_value = {}
+                if failure == "epoch":
+                    rollout.epochs_match.side_effect = [True, False]
+                message = b"Worker group status ambiguous\n" if failure == "epoch" else b"could not connect to Kafka\n"
+                with patch("app_rollout.subprocess.run", return_value=SimpleNamespace(returncode=1, stderr=message)) as probe, \
+                     patch("app_rollout.time.sleep"):
+                    self.assertFalse(rollout.group_empty())
+                self.assertEqual(probe.call_count, 1)
+
+    def test_worker_group_wait_retains_existing_deadline(self):
+        rollout = self.fixture_rollout()
+        rollout.settings["kafka_ip"] = "10.1.0.5"
+        rollout.authority.running_digests.return_value = {}
+        clock = [0.0]
+        def advance(seconds):
+            clock[0] += seconds
+        with patch("app_rollout.time.monotonic", side_effect=lambda: clock[0]), \
+             patch("app_rollout.time.sleep", side_effect=advance), \
+             patch("app_rollout.subprocess.run", return_value=SimpleNamespace(returncode=1, stderr=b"Worker group is not empty\n")):
+            self.assertFalse(rollout.group_empty())
+        self.assertLessEqual(clock[0], 45.25)
+
     def fixture_rollout(self):
         fixture = dict(tester={"identifier":"synthetic-user","password":"fixture-only"},
                        moderator={"identifier":"synthetic-moderator","password":"fixture-only"},

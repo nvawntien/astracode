@@ -9,6 +9,7 @@ from pathlib import Path
 import tempfile
 import threading
 import time
+import traceback
 from urllib.parse import urlencode
 import uuid
 
@@ -243,9 +244,14 @@ def run_poller(settings):
                 with lock:
                     current["ticket"] = str(uuid.UUID(ticket))
                     Rollout(c, RemoteAuthority(ticket), settings).run(ticket)
-        except Exception:
-            # Report only a fixed error in the host log. Never log a token, payload or fixture.
-            print("Protected rollout waiting for verified state", flush=True)
+        except Exception as error:
+            # Code metadata diagnoses a failed live step without disclosing
+            # exception messages, command arguments, tokens or fixtures.
+            site = traceback.extract_tb(error.__traceback__)[-1]
+            print(
+                f"Protected rollout waiting for verified state: {type(error).__name__} "
+                f"at {Path(site.filename).name}:{site.lineno}", flush=True
+            )
         finally:
             current["ticket"] = None
         time.sleep(2)

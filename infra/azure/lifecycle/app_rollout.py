@@ -69,28 +69,40 @@ class Rollout:
         # An empty Kafka group alone cannot attest to interactive gRPC work.
         # Wait for a fresh CRI observation of both guarded Judge processes.
         check_until = time.monotonic() + 45
-        while self.authority.running_digests(self.request, "judge"):
+        broker = self.settings["kafka_ip"]
+        ipaddress.ip_address(broker)
+        while True:
             if (
                 time.monotonic() >= check_until
                 or not self.epochs_match(self.request)
                 or self.activation.lease(self.request) <= datetime.now(timezone.utc)
             ):
                 return False
+            if not self.authority.running_digests(self.request, "judge"):
+                remaining = check_until - time.monotonic()
+                if remaining <= 0:
+                    return False
+                result = subprocess.run(
+                    [
+                        "/usr/local/libexec/astra/judge-rollout-probe",
+                        "kafka-empty",
+                        broker + ":9092",
+                        "judge-worker-v1",
+                        "judge.submission.jobs",
+                    ],
+                    timeout=min(12, remaining),
+                    capture_output=True,
+                )
+                if result.returncode == 0:
+                    return True
+                # CRI termination can precede Kafka's session expiry. Wait
+                # inside the existing drain deadline, without accepting a
+                # live member or retrying unrelated broker failures.
+                if result.stderr.strip() not in {
+                    b"Worker group status ambiguous", b"Worker group is not empty"
+                }:
+                    return False
             time.sleep(0.25)
-        broker = self.settings["kafka_ip"]
-        ipaddress.ip_address(broker)
-        result = subprocess.run(
-            [
-                "/usr/local/libexec/astra/judge-rollout-probe",
-                "kafka-empty",
-                broker + ":9092",
-                "judge-worker-v1",
-                "judge.submission.jobs",
-            ],
-            timeout=12,
-            capture_output=True,
-        )
-        return result.returncode == 0
 
     def prior_submission(self, uid):
         return self.authority.prior_submission(uid)

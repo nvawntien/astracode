@@ -13,17 +13,17 @@
 
 ## Last session
 
-- A rollout failed after migration because `crictl inspect` formats exit timestamps as RFC3339, while the observer expected integers. The captured completed migrator has exit 0 and a formatted timestamp; no application readiness is claimed.
-- A focused regression reproduces that actual observer failure. Normalize exit timestamps at the CRI read boundary for existing observation and termination consumers, preserving identity and positive-exit checks.
-- All 43 lifecycle tests, strict OpenSpec validation and the session `make test-quick` baseline pass. Hosted verification of the new fix is pending.
+- The CRI timestamp correction passed all hosted checks at `98f111f`; its checked package is installed. Exact operator A run `46368064640` passed all six functional smoke paths at UTC 06:42:27.853267.
+- Native A `46368643456` passed real Environment approval, UAMI federation, deployment, smoke, artifact and tester handoff. All artifact image/configuration/version bindings and rendered A HTML passed. Real executor OCI/cgroup isolation and ordinary Judge Pod IMDS-connect denial passed.
+- Native B stopped during Worker drain: Kafka removed the old member six seconds after the recorded failure. Keep the existing 45-second bound while waiting for actual Kafka emptiness. All 46 lifecycle regressions pass; hosted verification of this focused correction is pending.
 
 ## Broken or unverified
 
-- Actual A readiness and functional smoke, native protected delivery, B/rollback and remaining mandatory Task 2.3 security/recovery acceptance are pending.
-- Retained failed A operation and fully applied histories need exact authorized recovery. No schema downgrade, journal clearing or release rebuild.
+- B readiness/HTML, compatible rollback and remaining submitted-code, activation and retained-data recovery acceptance are pending. Task 2.3 remains unchecked.
+- Preserve failed B run `46369303228` and actual histories 1/1/1 for exact recovery. No schema downgrade, journal clearing or release rebuild.
 - Recreation timing includes the missed two-hour target; no timing success is claimed.
 - Both pipeline flags remain disabled. Native S3 activation is authorized only after operator A readiness/smoke, with actual protected approvals and restoration to false before finishing.
 
 ## Next action
 
-- Install the checked timestamp fix, reconcile the exact completed migration under fresh recovery authority, and finish A readiness/smoke. Continue the remaining Task 2.3 scenarios, restore normal policy and safe flags, independently deallocate at finish, and stop after Task 2.3.
+- Install the checked Worker-drain correction, recover exact B and continue protected B/rollback and remaining Task 2.3 acceptance. Restore normal policy and safe flags, independently deallocate at finish, and stop after Task 2.3.
