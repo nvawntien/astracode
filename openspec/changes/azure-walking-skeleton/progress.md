@@ -6,7 +6,7 @@
 
 - Task 2.3 remains complete under the explicit November 30 acceptance boundary; overall **10/15**. Task 2.4 read-only reconciliation is in progress, unchecked. Branch `feature/azure-walking-skeleton`, draft PR #73; reviewed baseline `7ea7749`.
 - Exact A `55b6170`, B `d3bf44a`, six smoke paths, protected native runs `46368643456` / `46372139907` / `46372924994`, **110.8-second rollback**, sandbox/IMDS/admission/RBAC and stale-authorization results are unchanged. [Task 2.3 evidence](../../../docs/evidence/m0-13-phase-a.md#november-30-task-23-acceptance)
-- Independent `.acc1` pair-off proof **2026-11-30T08:11:38.169498Z**, reconfirmed at 08:28 UTC. State has **42 managed instances**, same lineage and every resource ID; retained App disk unchanged. Read-only reviewed-source plan returned **0 / no changes**.
+- Independent `.acc1` pair-off proof **2026-11-30T08:11:38.169498Z**, reconfirmed at 08:28 and 08:51 UTC. State has **42 managed instances**, same lineage and every resource ID; retained App disk unchanged. Read-only reviewed-source plan returned **0 / no changes**.
 - Native schedules remain enabled at **18:30 UTC** with approved 30-minute notifications. Normal policy 07:00–18:30; tester closed; both flags false; recent deliveries terminal and all retained grants expired. Last guest journal was `draining`, with no active migration/in-flight mutation; not a clean-drain pass.
 - Historical Azure Monitor CPU/RAM/credits/disk observations and versioned workload bounds are recorded. Actual S3 cost **USD 1.649103**; queried ledger **USD 100**, estimated after pending **USD 98.35**, credit expiry **2027-11-26T11:33:57Z**. Budget USD 20, actual-spend 50/80/100%, approved recipient; **zero** alert records.
 - `.acc1` actual prior deallocation and read-only effective-permission negatives verified; separate subscription Reader disclosed. No startup, apply, IAM, guest mutation, pipeline activation or S2/production action in Task 2.4.
@@ -20,11 +20,11 @@
 ## Failed, deferred or blocked
 
 - **FAILED:** recreation **27.812 hours** against two hours; phase-only clocks incomplete. **DEFERRED, NOT PASSED:** forced mid-DDL interruption and destructive App replacement, unchanged [follow-ups](design.md#deferred-acceptance-follow-ups).
-- **BLOCKED:** actual native pair shutdown/active-work closure, notification receipt and controlled partial-cleanup drill require new owner authorization. Guest filesystem/allocatable/Pod consumption and complete OOM/eviction observations are missing. Actual budget alert delivery has no supporting record.
+- **NOT RUN:** actual native pair shutdown/active-work closure, notification receipt, controlled partial cleanup and guest measurements await the approved December 1–2 sessions. **BLOCKED:** owner confirms no actual budget delivery record; no threshold changes or artificial spending authorized.
 - Twelve hours from the accepted pair-off observation reaches November 30 20:11 UTC, after cutoff; next normal eligible start **December 1 07:00 UTC**, subject to fresh authorization and observed history. Prior Task 2.3 exceptions/grants cannot be reused.
 - Estimated standing resources **USD 29.30/month** continue while off; S2 at 2–4 pair-hours/day estimates USD 44.90–60.50/month, full window daily USD 119. These are estimates, not spending or S2 authorization.
 
 ## Next action
 
-- Request one consolidated approval for exact existing S3 pair: December 1 17:00–18:45 UTC native cutoff/measurements, December 2 07:00–07:45 partial early shutdown/recovery, fresh 25-minute grants and independent `.acc1` cleanup; proposed incremental allowance USD 1. Private request SHA-256 `261c1451e86c7f9d8b64f2d2391fb453707d384d3073ea46140e8c26d4aec22f` is **not approved**.
-- Obtain actual budget delivery evidence or an explicit owner decision; approval of live windows alone does not close that gap. Keep Task 2.4 unchecked and Gate 2 blocked; stop at Task 2.4. Do not merge, archive, apply Terraform, mutate IAM, start S2/production or begin M0-14.
+- Owner **approved both bounded sessions**, ref `M013-S3-T24-OWNER-20261130`, request SHA-256 `261c1451e86c7f9d8b64f2d2391fb453707d384d3073ea46140e8c26d4aec22f`: December 1 17:00–18:45 UTC native cutoff/measurements; December 2 07:00–07:45 partial early shutdown/recovery. Fresh 25-minute grants only at execution, independent `.acc1` cleanup, incremental allowance USD 1. No startup authority issued early.
+- Budget delivery remains explicitly **BLOCKED** by owner instruction; approval of the VM drills does not close it. Keep Task 2.4 unchecked and Gate 2 blocked; stop at Task 2.4. Do not merge, archive, apply Terraform, mutate IAM, start S2/production or begin M0-14.
