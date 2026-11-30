@@ -15,6 +15,7 @@ from transport import request
 
 AUDIENCE = "api://AzureADTokenExchange"
 CALLER = "nvawntien/astracode/.github/workflows/reconcile-releases.yml@refs/heads/main"
+DEVELOP_CALLER = "nvawntien/astracode/.github/workflows/publish-canonical.yml@refs/heads/develop"
 PUBLISHER_WORKFLOW = (
     "nvawntien/astracode/.github/workflows/release-candidate.yml@refs/heads/main"
 )
@@ -36,13 +37,18 @@ def assertion_for(mode):
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     policy = json.loads(Path(__file__).with_name("federation.json").read_text())
     subject = policy["reader"]["reconcile-main"]["properties"]["subject"]
+    caller = CALLER
+    if mode == "publisher-develop":
+        caller = DEVELOP_CALLER
+        subject = ("repository_id:1157203560:environment:canonical-publication:"
+                   "ref:refs/heads/develop:workflow_ref:" + caller)
     if (
         claims.get("iss") != "https://token.actions.githubusercontent.com"
         or claims.get("aud") != AUDIENCE
         or claims.get("repository_id") != "1157203560"
-        or claims.get("workflow_ref") != CALLER
+        or claims.get("workflow_ref") != caller
         or claims.get("sub") != subject
-        or (claims.get("job_workflow_ref") == PUBLISHER_WORKFLOW) != (mode == "publisher")
+        or (claims.get("job_workflow_ref") == PUBLISHER_WORKFLOW) != (mode in {"publisher", "publisher-develop"})
     ):
         raise Refused("GitHub assertion differs from the reviewed probe context")
     return assertion
@@ -136,11 +142,16 @@ def verify_reader(token):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("publisher", "reader"))
+    parser.add_argument("mode", choices=("publisher", "reader", "publisher-develop"))
     mode = parser.parse_args().mode
     assertion = assertion_for(mode)
     publisher_id = os.environ["RECEIPT_PUBLISHER_CLIENT_ID"]
-    if mode == "publisher":
+    if mode == "publisher-develop":
+        token = exchange(assertion, publisher_id)
+        if blob_request(token, "GET")[2] != PAYLOAD:
+            raise Refused("existing synthetic probe differs")
+        print("Protected develop publisher exchange and existing receipt read passed; no writes.")
+    elif mode == "publisher":
         verify_publisher(exchange(assertion, publisher_id))
     else:
         reader_id = os.environ["RECEIPT_READER_CLIENT_ID"]

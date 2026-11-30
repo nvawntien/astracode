@@ -8,6 +8,7 @@ import re
 SHA = re.compile(r"[a-f0-9]{40}")
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
 ARTIFACT = "application/vnd.astracode.release.v1+json"
+REHEARSAL_MINIO = "docker.io/minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e"
 APPLICATIONS = {
     "website",
     "auth-service",
@@ -102,6 +103,24 @@ def publication_context(event, ref, kind):
         raise Refused("unapproved publication entry point")
 
 
+def rehearsal_preload(payload):
+    requirement = payload.get("rehearsal_preload")
+    if requirement is not None and (
+        payload["kind"] != "rehearsal"
+        or set(requirement) != {"image", "archive_sha256", "platform", "blobs"}
+        or requirement["image"] != REHEARSAL_MINIO
+        or payload["images"]["minio"] != REHEARSAL_MINIO
+        or requirement["platform"] != "linux/amd64"
+        or not re.fullmatch("[a-f0-9]{64}", requirement["archive_sha256"])
+        or not requirement["blobs"]
+        or REHEARSAL_MINIO.split("@")[1] not in requirement["blobs"]
+        or any(not DIGEST.fullmatch(sha) or type(size) is not int or size < 0
+               for sha, size in requirement["blobs"].items())
+    ):
+        raise Refused("invalid rehearsal preload requirement")
+    return requirement
+
+
 def validate_payload(payload):
     if payload.get("kind") not in {"canonical", "rehearsal"} or not SHA.fullmatch(
         payload.get("source", "")
@@ -115,6 +134,7 @@ def validate_payload(payload):
         for p in payload["images"].values()
     ):
         raise Refused("incomplete image digest set")
+    rehearsal_preload(payload)
     if set(payload.get("versions", {})) != OWNERS or any(
         type(v) is not int or v < 1 for v in payload["versions"].values()
     ):
@@ -225,6 +245,33 @@ def verify_record(record, source=None):
     ):
         raise Refused("receipt or bundle differs")
     return payload
+
+
+def reusable_executor(record, source, previous_dockerfile, current_dockerfile, repository, kind):
+    """Reuse the exact verified executor when both reviewed builds have identical inputs."""
+    if not SHA.fullmatch(source or ""):
+        raise Refused("an approved executor source is required")
+    payload = verify_record(record, source)
+    reference = payload["images"]["go-judge"]
+    base_images = re.findall(rb"(?im)^FROM\s+([^\s]+)", current_dockerfile)
+    if (
+        kind not in {"canonical", "rehearsal"}
+        or payload["kind"] != kind
+        or not reference.startswith(f"ghcr.io/{repository}" + ("/rehearsal" if kind == "rehearsal" else "") + "/go-judge@sha256:")
+        or previous_dockerfile != current_dockerfile
+        or len(base_images) != 1
+        or not re.fullmatch(rb"[^\s]+@sha256:[a-f0-9]{64}", base_images[0])
+        or re.search(
+            rb"(?im)^\s*(?:COPY|ADD|ONBUILD|ARG)\b|--mount(?:=|\s)",
+            current_dockerfile,
+        )
+    ):
+        raise Refused("executor inputs or approved registry differ")
+    return reference
+
+
+def rehearsal_executor(record, source, previous_dockerfile, current_dockerfile, repository):
+    return reusable_executor(record, source, previous_dockerfile, current_dockerfile, repository, "rehearsal")
 
 
 def publish_once(store, record):

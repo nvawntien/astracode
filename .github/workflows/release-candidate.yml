@@ -45,14 +45,14 @@ jobs:
           PY
   verify:
     needs: context
-    uses: nvawntien/astracode/.github/workflows/ci.yml@fe7c521f57b2918d55a29e5831e3fcc8a7810c89
+    uses: nvawntien/astracode/.github/workflows/ci.yml@3898bec94914f4ac3fb91e555cbb956081625b50
     with:
       git_ref: ${{ inputs.source }}
     permissions:
       contents: read
   strict:
     needs: context
-    uses: nvawntien/astracode/.github/workflows/openspec.yml@fe7c521f57b2918d55a29e5831e3fcc8a7810c89
+    uses: nvawntien/astracode/.github/workflows/openspec.yml@3898bec94914f4ac3fb91e555cbb956081625b50
     with:
       git_ref: ${{ inputs.source }}
     permissions:
@@ -72,6 +72,8 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_RECORDS_ACCOUNT: ${{ vars.RELEASE_RECORDS_ACCOUNT }}
+      CANONICAL_EXECUTOR_SOURCE: ${{ vars.CANONICAL_EXECUTOR_SOURCE }}
+      CANONICAL_EXECUTOR_DIGEST: ${{ vars.CANONICAL_EXECUTOR_DIGEST }}
       M013_FIRST_MERGE: ${{ vars.M013_FIRST_MERGE }}
       SOURCE: ${{ inputs.source }}
       KIND: ${{ inputs.kind }}
@@ -86,6 +88,7 @@ jobs:
         with:
           ref: ${{ inputs.source }}
           path: candidate
+          fetch-depth: 0
           persist-credentials: false
       - name: Install pinned public tooling
         run: |
@@ -146,8 +149,11 @@ jobs:
   probe-receipt:
     if: >-
       inputs.verify_receipts && inputs.kind == 'canonical' && inputs.source == github.sha &&
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      github.workflow_ref == 'nvawntien/astracode/.github/workflows/reconcile-releases.yml@refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      ((github.ref == 'refs/heads/main' &&
+        github.workflow_ref == 'nvawntien/astracode/.github/workflows/reconcile-releases.yml@refs/heads/main') ||
+       (github.ref == 'refs/heads/develop' &&
+        github.workflow_ref == 'nvawntien/astracode/.github/workflows/publish-canonical.yml@refs/heads/develop')) &&
       github.actor == 'nvawntien' && github.triggering_actor == 'nvawntien' &&
       vars.M013_PUBLICATION_ENABLED != 'true' && vars.M013_DELIVERY_ENABLED != 'true'
     runs-on: ubuntu-24.04
@@ -162,6 +168,9 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.sha }}
+          ref: main
           persist-credentials: false
-      - run: python3 -B scripts/release/verify_receipts.py publisher
+      - name: Verify only the approved receipt context
+        env:
+          PROBE_MODE: ${{ github.ref == 'refs/heads/develop' && 'publisher-develop' || 'publisher' }}
+        run: python3 -B scripts/release/verify_receipts.py "$PROBE_MODE"

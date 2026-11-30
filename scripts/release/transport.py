@@ -9,12 +9,12 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-from policy import Refused, digest
+from policy import Refused, digest, verify_record
 
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
-        raise Refused("unexpected authenticated HTTP redirect")
+        return None
 
 
 def request(url, method="GET", body=None, headers=None, expected=(200,)):
@@ -125,11 +125,19 @@ class Registry:
                 self.base + "/blobs/uploads/", "POST", b"", self.headers, (202,)
             )
             location = headers["Location"]
-            if location.startswith("/"):
+            if location.startswith("/") and not location.startswith("//"):
                 location = "https://ghcr.io" + location
-            if not location.startswith(self.base + "/blobs/uploads/"):
+            target = urlsplit(location)
+            upload_path = re.escape(urlsplit(self.base).path) + r"/blobs/uploads?/[A-Za-z0-9][A-Za-z0-9._-]*"
+            if (
+                target.scheme != "https"
+                or target.netloc != "ghcr.io"
+                or target.fragment
+                or not re.fullmatch(upload_path, target.path)
+            ):
                 raise Refused("unexpected upload destination")
-            location += ("&" if "?" in location else "?") + urlencode(dict(digest=sha))
+            query = target.query + ("&" if target.query else "") + urlencode(dict(digest=sha))
+            location = target._replace(query=query).geturl()
             request(
                 location,
                 "PUT",
@@ -156,6 +164,7 @@ class Registry:
         self.verify(record)
 
     def verify(self, record):
+        verify_record(record, record["source"])
         _, _, raw = request(
             self.base + "/manifests/" + record["bundle"],
             headers=dict(
