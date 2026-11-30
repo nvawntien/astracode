@@ -13,10 +13,12 @@
 
 ## Last session
 
-- Extended only the existing bounded ED-10 scenario; reconciled proposal/design/tasks/evidence and tracked all deferred risks/future verification in the existing design. General ED requirements, accepted ADRs/NFRs and runtime controls unchanged.
-- `make test-quick` and full `make test` passed, including 620 website tests/build and all 11 OpenSpec items; strict change validation passed. Reuse unchanged implementation's prior 11 Terraform mocks, 28 guarded-apply and 46 lifecycle regressions.
-- Hosted baseline `2030210`: CI `46386227491` (18 passed), rehearsal `46386227535` (19 passed), OpenSpec `46386227450` passed; exact-release recording/image classifier skips are not live acceptance. Final-head hosted results belong to the session summary.
-- Prepared the [Task 3.1 execution handoff](../../../scripts/release/README.md#task-31-execution-handoff) from read-only GitHub/S2 observations. PRs #74–77 merged, legacy workflow IDs disabled and repository SSH secret names absent. S2 `.acc4` account enabled; no S2 resource groups/budget or delivery Environment. Current canonical CI pin omits the later release-record fix; required transition is not implemented or authorized.
+- Independent ChatGPT Gate 2 review of `acb7d43` returned **REQUEST CHANGES** under the owner's one-time substitution; bounded S3 acceptance remains accepted. Corrected checkpoint requires independent re-review and normal human merge approval.
+- P1-01: extended exact executor reuse to canonical receipts with protected reviewed source/digest, identical inputs and registry verification; single-pin host checks unchanged. Offline A→B→A and negative regressions pass.
+- P1-02: existing operator-only fixture helper and rollout checkpoint now support the installed S2 slot and private origin. Exact operation, provenance, schema/API identity, TLS and closed admission remain required. Original-checkpoint S2 regressions fail; corrected tests pass.
+- P2-01/P2-02 tracked in Task 3.1: verify canonical MinIO before compute; use different designated approvers for promotion-eligible S2 and eligibility runs while retaining allowed self-approved staging.
+- Baseline `make test-quick`, full `make test` (620 website tests/build, 11 OpenSpec items), strict change validation, pinned actionlint, 17 publication, 3 delivery and 50 lifecycle tests passed. Existing hosted deployment-script jobs run the focused suites; exact-head hosted results are recorded in the PR, not inferred as live acceptance.
+- No Azure operations, S3 restart, deferred drill, release rebuild, settings mutation or S2 provisioning. Both flags remain unchanged; PR #73 stays draft.
 
 ## Failed and deferred acceptance
 
@@ -26,5 +28,5 @@
 
 ## Gate 2 and next action
 
-- Owner approved a **one-time independent ChatGPT technical review instead of Claude Code** for M0-13 Gate 2. No Claude review or independent approval is claimed. Freeze this checkpoint for that review; resolve valid findings and rerun affected checks. Required human review, last-push approval, required CI and merge authorization are unchanged.
+- Owner approved a **one-time independent ChatGPT technical review instead of Claude Code** for M0-13 Gate 2. The received independent ChatGPT review requests changes; P1 corrections are ready for re-review after validation. No Claude review or approval is claimed. Required human review, last-push approval, required CI and merge authorization are unchanged.
 - Gate 2 preparation continues under the approved two-stage sequence; Tasks 3.1–3.4 remain unchecked. Obtain the independent technical result, then normal human Gate 2/merge approval. No merge, default-branch maintenance, S2 provisioning/startup, canonical activation, production deployment or archive is authorized yet.

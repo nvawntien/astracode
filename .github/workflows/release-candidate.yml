@@ -72,6 +72,8 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_RECORDS_ACCOUNT: ${{ vars.RELEASE_RECORDS_ACCOUNT }}
+      CANONICAL_EXECUTOR_SOURCE: ${{ vars.CANONICAL_EXECUTOR_SOURCE }}
+      CANONICAL_EXECUTOR_DIGEST: ${{ vars.CANONICAL_EXECUTOR_DIGEST }}
       M013_FIRST_MERGE: ${{ vars.M013_FIRST_MERGE }}
       SOURCE: ${{ inputs.source }}
       KIND: ${{ inputs.kind }}
@@ -86,6 +88,7 @@ jobs:
         with:
           ref: ${{ inputs.source }}
           path: candidate
+          fetch-depth: 0
           persist-credentials: false
       - name: Install pinned public tooling
         run: |

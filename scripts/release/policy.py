@@ -247,7 +247,7 @@ def verify_record(record, source=None):
     return payload
 
 
-def rehearsal_executor(record, source, previous_dockerfile, current_dockerfile, repository):
+def reusable_executor(record, source, previous_dockerfile, current_dockerfile, repository, kind):
     """Reuse the exact verified executor when both reviewed builds have identical inputs."""
     if not SHA.fullmatch(source or ""):
         raise Refused("an approved executor source is required")
@@ -255,8 +255,9 @@ def rehearsal_executor(record, source, previous_dockerfile, current_dockerfile, 
     reference = payload["images"]["go-judge"]
     base_images = re.findall(rb"(?im)^FROM\s+([^\s]+)", current_dockerfile)
     if (
-        payload["kind"] != "rehearsal"
-        or not reference.startswith(f"ghcr.io/{repository}/rehearsal/go-judge@sha256:")
+        kind not in {"canonical", "rehearsal"}
+        or payload["kind"] != kind
+        or not reference.startswith(f"ghcr.io/{repository}" + ("/rehearsal" if kind == "rehearsal" else "") + "/go-judge@sha256:")
         or previous_dockerfile != current_dockerfile
         or len(base_images) != 1
         or not re.fullmatch(rb"[^\s]+@sha256:[a-f0-9]{64}", base_images[0])
@@ -265,8 +266,12 @@ def rehearsal_executor(record, source, previous_dockerfile, current_dockerfile, 
             current_dockerfile,
         )
     ):
-        raise Refused("rehearsal executor inputs or approved registry differ")
+        raise Refused("executor inputs or approved registry differ")
     return reference
+
+
+def rehearsal_executor(record, source, previous_dockerfile, current_dockerfile, repository):
+    return reusable_executor(record, source, previous_dockerfile, current_dockerfile, repository, "rehearsal")
 
 
 def publish_once(store, record):

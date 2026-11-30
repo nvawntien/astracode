@@ -1,4 +1,4 @@
-"""One-shot protected S3 fixture provisioning; not part of smoke verification."""
+"""One-shot protected staging fixture provisioning; not part of smoke verification."""
 
 import argparse
 from datetime import datetime, timezone
@@ -33,25 +33,28 @@ def protected(path):
     return raw
 
 
-def current(config, run):
+def current(config, run, slot="s3"):
+    if slot not in {"s2", "s3"}:
+        raise RecoveryRequired("staging slot required")
     state = json.loads(JOURNAL.read_text())
     op = state["operation"]
     now = datetime.now(timezone.utc)
-    if (state["phase"] not in {"starting", "ready"}
+    if (state.get("tester_open") is not False
+            or state["phase"] not in {"starting", "ready"}
             or now >= datetime.fromisoformat(state["expires"])):
-        raise RecoveryRequired("fixture bootstrap requires an open S3 owner window")
+        raise RecoveryRequired("fixture bootstrap requires an open staging owner window")
     if not op or op["run"] != run:
         if state["in_flight"]:
             raise RecoveryRequired("another operation owns the environment")
         return False
     if op["phase"] == "approved" and state["in_flight"] is None:
         return False
-    if (op["request"]["environment"] != "s3" or op["phase"] != "running"
+    if (op["request"]["environment"] != slot or op["phase"] != "running"
             or op["request"]["release"] != config["release"]
             or op["sources"].get(config["release"]) != config["source"]
             or state["in_flight"] != op["request"]["id"]
             or now >= datetime.fromisoformat(op["request"]["deadline"])):
-        raise RecoveryRequired("fixture bootstrap requires its current approved S3 operation")
+        raise RecoveryRequired("fixture bootstrap requires its current approved staging operation")
     return True
 
 
@@ -62,12 +65,12 @@ class APIStatus(RecoveryRequired):
 
 
 class Client:
-    def __init__(self, origin, tls, check):
+    def __init__(self, origin, tls, check, slot="s3"):
         url = urlsplit(origin)
-        if (url.scheme != "https" or url.hostname != "smoke.testing.invalid"
+        if (url.scheme != "https" or url.hostname != {"s3": "smoke.testing.invalid", "s2": "smoke.staging.invalid"}.get(slot)
                 or url.username or url.password or url.path not in {"", "/"}
                 or url.query or url.fragment or url.port not in (None, 443)):
-            raise RecoveryRequired("existing private S3 smoke origin required")
+            raise RecoveryRequired("existing private staging smoke origin required")
         self.host, self.check = url.hostname, check
         self.context = ssl.create_default_context(cafile=tls["ca"])
         self.context.load_cert_chain(tls["cert"], tls["key"])
@@ -110,11 +113,12 @@ def bind_fixture(config, fixture, admin, public):
 
 
 def provision(config, run):
-    if (os.geteuid() != 0 or (CONFIG / "slot").read_text().strip() != "s3"
+    slot = (CONFIG / "slot").read_text().strip()
+    if (os.geteuid() != 0 or slot not in {"s2", "s3"}
             or (CONFIG / "node-role").read_text().strip() != "app"
             or not re.fullmatch(r"[1-9][0-9]{0,19}", run)):
-        raise RecoveryRequired("protected S3 App operator required")
-    root = CONFIG / "s3-fixture"
+        raise RecoveryRequired("protected staging App operator required")
+    root = CONFIG / (slot + "-fixture")
     sql = protected(root / "auth-fixtures.sql")
     archive = protected(root / "testcases.zip")
     fixture = json.loads(protected(root / "smoke-fixture.pending-binding.json"))
@@ -127,7 +131,7 @@ def provision(config, run):
     def pending():
         if time.monotonic() >= until:
             raise RecoveryRequired("fixture bootstrap deadline exceeded")
-        return current(config, run)
+        return current(config, run, slot)
     while not pending():
         time.sleep(1)
     def check():
@@ -146,7 +150,7 @@ def provision(config, run):
         time.sleep(1)
     subprocess.run(psql + ["-v", "expected_system_id=" + config["system_id"], "-f", str(root / "auth-fixtures.sql")],
                    env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=65)
-    client = Client(config["origin"], config["tls"], check)
+    client = Client(config["origin"], config["tls"], check, slot)
     while True:
         check()
         try:
@@ -206,7 +210,7 @@ def provision(config, run):
             os.replace(temporary, CONFIG / "smoke-fixture.json")
         finally:
             temporary.unlink(missing_ok=True)
-    print("Synthetic S3 fixture bound to observed API results; application smoke remains pending")
+    print("Synthetic staging fixture bound to observed API results; application smoke remains pending")
 
 
 if __name__ == "__main__":
@@ -214,6 +218,9 @@ if __name__ == "__main__":
     parser.add_argument("--run", required=True)
     args = parser.parse_args()
     try:
-        provision(json.loads(protected(CONFIG / "s3-fixture/config.json")), args.run)
+        slot = (CONFIG / "slot").read_text().strip()
+        if slot not in {"s2", "s3"}:
+            raise RecoveryRequired("staging slot required")
+        provision(json.loads(protected(CONFIG / (slot + "-fixture") / "config.json")), args.run)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError):
-        parser.exit(1, "Protected S3 fixture bootstrap refused or requires operator recovery\n")
+        parser.exit(1, "Protected staging fixture bootstrap refused or requires operator recovery\n")

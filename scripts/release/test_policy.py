@@ -33,6 +33,7 @@ from policy import (
     REQUIRED,
     mapped_release,
     rehearsal_executor,
+    reusable_executor,
 )
 from transport import (Blob, NoRedirect, Registry, request as https_request,
                        verify_archive, preload_archive, require_preload)
@@ -364,6 +365,91 @@ class Publication(unittest.TestCase):
                     with self.assertRaisesRegex(Refused, "unexpected upload"):
                         client.blob(b"{}")
                     self.assertEqual(request.call_count, 2)
+
+    def test_canonical_builder_reuses_verified_pin_without_executor_build(self):
+        import build
+        a = fixture()
+        pin = digest(b"approved executor")
+        a["images"]["go-judge"] = "ghcr.io/fixture/repo/go-judge@" + pin
+        dockerfile = b"FROM fixture/base@sha256:" + b"1" * 64 + b"\nRUN echo fixed\n"
+        b = copy.deepcopy(a)
+        b["source"] = b["ci"]["source"] = b["merge"]["source"] = "b" * 40
+        record = envelope(a)
+        for approved_pin in (pin, digest(b"unapproved")):
+            with self.subTest(pin=approved_pin), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                descriptor = b'{"synthetic":"migrator"}'
+                (root / "migrate.metadata.json").write_text(json.dumps({"containerimage.digest": digest(descriptor)}))
+                with patch.dict("os.environ", dict(GITHUB_RUN_ID="42", GITHUB_RUN_ATTEMPT="1",
+                                GITHUB_REPOSITORY="fixture/repo", GITHUB_ACTOR="fixture", GH_TOKEN="synthetic")), \
+                     patch.object(build, "output", side_effect=[b["source"], "", "1", "timestamp", "donor"]), \
+                     patch.object(build.subprocess, "check_output", side_effect=lambda args, **kw: dockerfile if args[0] == "git" else descriptor), \
+                     patch.object(build.subprocess, "run") as command, \
+                     patch.object(build, "source_tree", return_value=root), \
+                     patch.object(build, "Registry") as registry, \
+                     patch.dict(build.DOCKERFILES, {"go-judge": (".", "build/sandbox/Dockerfile"), "migrate": (".", "infra/postgres/managed/Dockerfile")}, clear=True), \
+                     patch.object(build, "assemble") as assemble:
+                    if approved_pin != pin:
+                        with self.assertRaisesRegex(Refused, "reviewed platform digest"):
+                            build.build(root, "canonical", b["ci"], b["merge"], "fixture/repo", root,
+                                        executor_record=record, executor_source=a["source"], executor_digest=approved_pin)
+                        command.assert_not_called()
+                        assemble.assert_not_called()
+                    else:
+                        build.build(root, "canonical", b["ci"], b["merge"], "fixture/repo", root,
+                                    executor_record=record, executor_source=a["source"], executor_digest=approved_pin)
+                        registry.return_value.verify.assert_called_once_with(record, archive=None)
+                        self.assertEqual(assemble.call_args.args[5]["go-judge"], a["images"]["go-judge"])
+                        self.assertFalse(any("build/sandbox/Dockerfile" in call.args[0] for call in command.call_args_list))
+
+    def test_canonical_executor_reuse_deploy_successor_and_rollback(self):
+        import build  # installs the existing host catalog import path
+        from release_catalog import Catalog
+        from node_state import RecoveryRequired
+
+        a = fixture()
+        pin = digest(b"approved executor")
+        a["images"]["go-judge"] = "ghcr.io/fixture/repo/go-judge@" + pin
+        dockerfile = b"FROM fixture/base@sha256:" + b"1" * 64 + b"\nRUN echo fixed\n"
+        approved = envelope(a)
+        b = copy.deepcopy(a)
+        b["source"] = b["configuration_revision"] = b["ci"]["source"] = b["merge"]["source"] = "b" * 40
+        b["images"]["website"] = "ghcr.io/fixture/website@" + digest(b"successor")
+        b["images"]["go-judge"] = reusable_executor(
+            approved, a["source"], dockerfile, dockerfile, "fixture/repo", "canonical")
+        successor = envelope(b)
+        verify_record(approved, a["source"])
+        verify_record(successor, b["source"])
+        self.assertNotEqual(approved["bundle"], successor["bundle"])
+        control = SimpleNamespace(operation="offline-deploy", call=lambda *args, **kwargs: approved)
+        catalog = Catalog(control, pin)
+        self.assertEqual(catalog.verified_bundle(approved["bundle"], "s2")["images"]["go-judge"], a["images"]["go-judge"])
+        control.operation = "offline-successor"
+        control.call = lambda *args, **kwargs: successor
+        catalog.verified_bundle(successor["bundle"], "s2")
+        control.operation = "offline-rollback"
+        control.call = lambda *args, **kwargs: approved
+        catalog.verified_bundle(approved["bundle"], "s2")
+        # Reproduce the old source-labelled rebuild: a different digest is refused.
+        wrong = copy.deepcopy(b)
+        wrong["images"]["go-judge"] = "ghcr.io/fixture/repo/go-judge@" + digest(b"rebuilt with B revision")
+        control.call = lambda *args, **kwargs: envelope(wrong)
+        with self.assertRaises(RecoveryRequired):
+            catalog.verified_bundle(envelope(wrong)["bundle"], "s2")
+        for changed in (dockerfile + b"RUN echo changed\n",
+                        dockerfile + b"COPY compiler /compiler\n"):
+            with self.assertRaises(Refused):
+                reusable_executor(approved, a["source"], dockerfile, changed, "fixture/repo", "canonical")
+        for change in ("kind", "registry", "source", "tamper"):
+            bad = copy.deepcopy(a)
+            source = a["source"]
+            if change == "kind": bad["kind"] = "rehearsal"
+            if change == "registry": bad["images"]["go-judge"] = "ghcr.io/other/go-judge@" + pin
+            if change == "source": source = "c" * 40
+            record = envelope(bad)
+            if change == "tamper": record["bundle"] = digest(b"tamper")
+            with self.subTest(change=change), self.assertRaises(Refused):
+                reusable_executor(record, source, dockerfile, dockerfile, "fixture/repo", "canonical")
 
     def test_rehearsal_executor_requires_identical_inputs_and_verified_source(self):
         payload = fixture()

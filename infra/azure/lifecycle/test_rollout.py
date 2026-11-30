@@ -149,8 +149,15 @@ class RolloutIntegration(unittest.TestCase):
         rollout.epochs_match = Mock(return_value=True)
         return rollout
 
+    def test_s2_operator_binding_precedes_probe(self):
+        self.binding_slot("s2")
+
     def test_operator_binding_precedes_probe_and_preserves_exact_fixture(self):
+        self.binding_slot("s3")
+
+    def binding_slot(self, slot):
         rollout = self.fixture_rollout()
+        rollout.request["environment"] = slot
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"fixture.json"
             fixture = copy.deepcopy(rollout.settings["smoke_fixture"])
@@ -194,14 +201,14 @@ class RolloutIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp,patch("app_rollout.BOOTSTRAP_FIXTURE",Path(tmp)/"absent"), \
              patch("app_rollout.time.monotonic",side_effect=[0,121]):
             with self.assertRaisesRegex(RecoveryRequired,"timed out"):rollout.bind_bootstrap_fixture()
-        for lost in ("lease","epoch","contest","deadline","s2"):
+        for lost in ("lease","epoch","contest","deadline","s1"):
             with self.subTest(lost=lost):
                 rollout = self.fixture_rollout()
                 if lost=="lease":rollout.activation.lease.return_value=datetime.now(timezone.utc)-timedelta(seconds=1)
                 if lost=="epoch":rollout.epochs_match.return_value=False
                 if lost=="contest":rollout.activation.contest_frozen.return_value=True
                 if lost=="deadline":rollout.request["deadline"]=datetime.now(timezone.utc)-timedelta(seconds=1)
-                if lost=="s2":rollout.request["environment"]="s2"
+                if lost=="s1":rollout.request["environment"]="s1"
                 with patch("app_rollout.os.open") as open_file:
                     with self.assertRaises(RecoveryRequired):rollout.bind_bootstrap_fixture()
                     open_file.assert_not_called()
@@ -344,7 +351,7 @@ class OperatorFixture(unittest.TestCase):
     def state(self):
         config = dict(release="sha256:"+"a"*64,source="b"*40)
         future = (datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()
-        state = dict(phase="starting",expires=future,in_flight="ticket",operation=dict(
+        state = dict(phase="starting",expires=future,tester_open=False,in_flight="ticket",operation=dict(
             run="42",phase="running",sources={config["release"]:config["source"]},
             request=dict(id="ticket",environment="s3",release=config["release"],deadline=future)))
         return config,state
@@ -362,13 +369,14 @@ class OperatorFixture(unittest.TestCase):
                 self.assertFalse(check(pending))
                 pending=copy.deepcopy(state);pending["operation"]["phase"]="approved";pending["in_flight"]=None
                 self.assertFalse(check(pending))
-                for changed in ("source","run","environment","deadline","closed"):
+                for changed in ("source","run","environment","deadline","closed","tester-open"):
                     bad=copy.deepcopy(state)
                     if changed=="source":bad["operation"]["sources"][config["release"]]="c"*40
                     if changed=="run":bad["operation"]["run"]="43"
                     if changed=="environment":bad["operation"]["request"]["environment"]="s2"
                     if changed=="deadline":bad["operation"]["request"]["deadline"]="2000-01-01T00:00:00+00:00"
                     if changed=="closed":bad["phase"]="closed"
+                    if changed=="tester-open":bad["tester_open"]=True
                     with self.subTest(changed=changed),self.assertRaises(RecoveryRequired):check(bad)
 
     def inputs(self):
@@ -394,11 +402,17 @@ class OperatorFixture(unittest.TestCase):
             with self.subTest(key=key),self.assertRaises(RecoveryRequired):
                 fixture_bootstrap.bind_fixture(config,fixture,bad,public)
 
+    def test_s2_operator_provisions_before_binding_and_refuses_wrong_provenance(self):
+        self.provision_slot("s2")
+
     def test_operator_provisions_before_binding_and_refuses_wrong_provenance(self):
+        self.provision_slot("s3")
+
+    def provision_slot(self, slot):
         config,fixture,admin=self.inputs()
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);data=root/"s3-fixture";data.mkdir()
-            (root/"slot").write_text("s3");(root/"node-role").write_text("app")
+            root=Path(tmp);data=root/(slot+"-fixture");data.mkdir()
+            (root/"slot").write_text(slot);(root/"node-role").write_text("app")
             (data/"auth-fixtures.sql").write_bytes(b"fixture approved SQL")
             (data/"testcases.zip").write_bytes(b"fixture approved ZIP")
             (data/"smoke-fixture.pending-binding.json").write_text(json.dumps(fixture))
@@ -421,6 +435,33 @@ class OperatorFixture(unittest.TestCase):
                 with self.assertRaises(RecoveryRequired):
                     fixture_bootstrap.provision(dict(config,auth_sql_sha256="0"*64),"42")
                 sql.assert_not_called()
+
+    def test_s2_exact_operation_binding_rejects_cross_slot_or_expired_authority(self):
+        config, state = self.state()
+        state["operation"]["request"]["environment"] = "s2"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "journal.json"
+            path.write_text(json.dumps(state))
+            with patch("bootstrap_fixture.JOURNAL", path):
+                self.assertTrue(fixture_bootstrap.current(config, "42", "s2"))
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.current(config, "42", "s3")
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.current(config, "43", "s2")
+                state["operation"]["request"]["deadline"] = "2000-01-01T00:00:00+00:00"
+                path.write_text(json.dumps(state))
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.current(config, "42", "s2")
+
+    def test_slot_specific_private_tls_origin(self):
+        for slot, host in (("s2", "smoke.staging.invalid"), ("s3", "smoke.testing.invalid")):
+            with patch("bootstrap_fixture.ssl.create_default_context") as tls:
+                fixture_bootstrap.Client("https://" + host, dict(ca="ca", cert="cert", key="key"), lambda: None, slot)
+                tls.assert_called_once_with(cafile="ca")
+                tls.return_value.load_cert_chain.assert_called_once_with("cert", "key")
+            wrong = "smoke.testing.invalid" if slot == "s2" else "smoke.staging.invalid"
+            with self.assertRaises(RecoveryRequired):
+                fixture_bootstrap.Client("https://" + wrong, {}, lambda: None, slot)
 
     def test_fixture_transport_accepts_only_existing_private_https_origin(self):
         for origin in ("http://smoke.testing.invalid","https://other.invalid","https://smoke.staging.invalid",

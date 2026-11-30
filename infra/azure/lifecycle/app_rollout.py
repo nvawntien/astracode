@@ -182,13 +182,13 @@ class Rollout:
         )
 
     def bind_bootstrap_fixture(self):
-        # Initial S3 fixtures are installed by the protected operator after the
+        # Initial staging fixtures are installed by the protected operator after the
         # approved migrations and application startup. The poller gets no DML
         # privilege and never provisions data to make a smoke check pass.
         if self.settings.get("bootstrap_fixture") is not True:
             return
-        if self.request["environment"] != "s3":
-            raise RecoveryRequired("operator fixture binding is S3-only")
+        if self.request["environment"] not in {"s2", "s3"}:
+            raise RecoveryRequired("operator fixture binding is staging-only")
         until = time.monotonic() + 120
         while True:
             now = datetime.now(timezone.utc)
