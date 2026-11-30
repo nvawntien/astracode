@@ -16,7 +16,7 @@
 
 - Installed verified `2eef6d6`, enabled the existing Judge observer, completed real migration and fixture provisioning, then passed actual A readiness/smoke.
 - Fixed two observed compatibility blockers only: RFC3339 CRI exit timestamps (`98f111f`) and Kafka membership expiry after Worker exit (`fba4373`). Current checked host package SHA-256: 19bd7902a6956ecc015159b9bbfb113f552dcf59a0c23c555f38e8b6d6762cf7.
-- `make test` passed, including 620 website tests and production build. All 46 lifecycle tests, strict OpenSpec and diff checks passed. CI, rehearsal and OpenSpec passed at `fba4373`; final documentation CI is pending.
+- `make test` passed, including 620 website tests and production build. All 46 lifecycle tests, strict OpenSpec and diff checks passed. CI, rehearsal and OpenSpec passed at `fba4373`; final documentation uses the existing PR checks.
 - The authorized state-only operator IP correction restored S3 backend access; current S4 source/private inputs plan no changes, with backup ranges, default-deny, Entra/HTTPS and RBAC preserved.
 
 ## Failed or deferred acceptance
@@ -27,4 +27,4 @@
 
 ## Next action
 
-- Finish final documentation checks and hosted verification on PR #73, then stop. Do not merge, archive, restart compute or begin Task 2.4/S2 without separate authorization.
+- Stop after Task 2.3; final hosted check results remain visible on PR #73. Do not merge, archive, restart compute or begin Task 2.4/S2 without separate authorization.
