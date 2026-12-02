@@ -348,6 +348,25 @@ class RolloutIntegration(unittest.TestCase):
 
 
 class OperatorFixture(unittest.TestCase):
+    def test_rejected_fixture_http_response_reports_status_without_secrets(self):
+        import contextlib
+        import io
+        response = Mock(status=401)
+        response.read.return_value = b'{"message":"private-response-body"}'
+        output = io.StringIO()
+        with patch("bootstrap_fixture.ssl.create_default_context"), \
+             patch("bootstrap_fixture.http.client.HTTPSConnection") as connection, \
+             contextlib.redirect_stdout(output):
+            connection.return_value.getresponse.return_value = response
+            client = fixture_bootstrap.Client("https://smoke.staging.invalid",
+                dict(ca="ca", cert="cert", key="key"), lambda: None, "s2")
+            with self.assertRaises(fixture_bootstrap.APIStatus) as failure:
+                client.request("POST", "/api/v1/auth/login?private-query",
+                    {"password": "private-password"}, token="private-token")
+        self.assertEqual(failure.exception.code, 401)
+        self.assertEqual(output.getvalue(), "Protected fixture API POST /api/v1/auth/login: HTTP 401\n")
+        connection.return_value.close.assert_called_once()
+
     def test_launcher_waits_read_only_for_recovery_run_before_authorization(self):
         config, state = self.state()
         old = copy.deepcopy(state)

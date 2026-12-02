@@ -87,6 +87,9 @@ class Client:
             conn.request(method, path, payload, headers)
             response = conn.getresponse()
             raw = response.read(1024 * 1024 + 1)
+            # Record the actual fixture step without bodies, credentials, query
+            # strings or authorization headers, including rejected responses.
+            print(f"Protected fixture API {method} {urlsplit(path).path}: HTTP {response.status}", flush=True)
             if len(raw) > 1024 * 1024:
                 raise RecoveryRequired("oversized fixture API response")
             if response.status not in expected:
@@ -246,7 +249,8 @@ if __name__ == "__main__":
                   wait_for_run=args.wait_for_run)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         site = traceback.extract_tb(error.__traceback__)[-1]
+        status = f" HTTP {error.code}" if isinstance(error, APIStatus) else ""
         # Match the host poller's non-disclosing diagnostics: never log values,
         # SQL, command arguments, API bodies or credentials.
-        parser.exit(1, f"Protected staging fixture refused: {type(error).__name__} "
+        parser.exit(1, f"Protected staging fixture refused: {type(error).__name__}{status} "
                     f"at {Path(site.filename).name}:{site.lineno}\n")
