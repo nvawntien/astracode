@@ -98,7 +98,7 @@ class Client:
                 lower = raw.lower()
                 print("Protected fixture rejection: " + json.dumps({
                     "json_response": raw.lstrip().startswith(b"{"),
-                    "invalid_credentials": b"invalid credentials" in lower,
+                    "invalid_credentials": (b"invalid credentials" in lower or b"invalid username or password" in lower),
                     "jwt_rejected": b"jwt" in lower,
                     "missing_identity": b"missing identity" in lower,
                 }), flush=True)

@@ -11,24 +11,20 @@
 - Public-CA HTTPS for `staging.astracode.app` verified with operator mTLS: admission-closed HTTP 403, valid server trust; missing client certificate rejected. This is **not application readiness**.
 - Both VMs independently observed **deallocated** after the expired session. Azure records both deallocation successes at **2026-12-02T13:00:34Z**. Both pipeline flags read back **false**.
 
-## Current failure
+## December 2 evening recovery
 
-- Native `46866288223` failed fixture binding: a new approved recovery still had its predecessor as in-flight owner. The helper now waits for its exact run to be running and own the operation; authorization remains strict.
-- Native `46869968089` also **FAILED**. Its installed helper hash was `6cf02a76…`; the service ran from **11:19:19 to 11:20:45 UTC**, then raised `APIStatus` at `bootstrap_fixture.py:93` before either fixture output file existed. `app_rollout.py:204` and the missing guest result are downstream failures.
-- The rejected HTTP status was not retained by the old diagnostic. Captured Envoy extraction returned no matching API observations; this does not prove which HTTP layer rejected the request. Do not claim a specific status or completed fix.
-- Added non-disclosing method/path/status logging and numeric HTTP error reporting to the existing helper. These diagnostics are **not yet installed/live-verified**. No timeout, validation, migration or admission relaxation.
+- WARP was the backend connectivity blocker. After owner disabled it, verified the changed public egress, replaced only the existing S4 state operator rule, preserved backup/default-deny/RBAC, and confirmed the S2 Blob exists.
+- Completed outstanding guarded cleanup: App temporary HTTPS removed, both schedules restored to 11:00 UTC, independently verified both VMs off with unchanged identities, remote state still **42 managed instances**.
+- Owner then authorized one bounded fixture-only session: 14:30–17:00 UTC policy, cleanup by 16:30, USD 0.60 additional compute, explicit off-time exception. Exact schedule-only and App operator `/32` plans applied; both VM agents became Ready. mTLS retained.
+- Native `46908052058` failed at `activation.py:49`: retained Submission candidate prevented termination proof with no previously verified UID. Quiesced that candidate, verified no active migration, and used the existing new-App-boot recovery requirement. No histories replayed.
+- Native `46910976580` and `46914241822` reached fixture login: transient HTTP 503 followed by **HTTP 401**. Safe guest diagnostics proved the fixture identifier matched a username containing `@`, while Auth selects email lookup for such identifiers. Actual stored password, role and active flags were correct.
+- Corrected only protected tester/moderator login identifiers to their actual stored email fields in fixture and matching poller inputs; private local inputs reconciled. Actual follow-up lookup/password/role/account checks passed. Account IDs, passwords, SQL provenance, release and executor unchanged.
+- Fresh native `46917430387` is queued at GitHub; no runner assigned or pending Environment approval yet. **Deployment and six smoke tests remain unverified.** Preserve that run rather than creating duplicates.
 
 ## Validation and safety
 
-- Local **55 lifecycle tests**, full `make test`, and prior 11 host/rendered/mock-Terraform checks passed. Exact-head CI/rehearsal/OpenSpec for `1840b46` passed; the newer diagnostic checkpoint needs its own hosted results.
-- Owner authorized the December 2 window and one intra-session restart after premature operator CLI-timeout cleanup. That exception is **not normal off-time acceptance**.
-- The **12:30 cleanup deadline was missed**. Session work resumed after the cutoff; actual deallocation was 13:00:34. The incremental compute cap is not claimed verified.
-- Final restoration is blocked by backend HTTP 403. The changed operator egress was verified and only the S4 state-account operator rule replaced under existing authorization; backup/default-deny/Entra/RBAC preserved. Both approved operator identities match the S4 tenant and configured state principals, but data-plane access still fails.
-- Temporary App operator `/32` HTTPS and 13:00 Azure schedules have **not yet been restored**. Guarded restoration plans failed before apply. Guest temporary window is expired; failed operation remains retained, with no clean-drain claim.
-
-## Next action
-
-- Restore operator state connectivity, then complete the already-authorized access/schedule restoration and verify retained state/no drift.
-- Keep S2 off until cleanup is verified. The owner now authorizes one fresh December 2 fixture-only session with an explicit off-time exception: 17:00 cutoff, cleanup by 16:30, USD 0.60 additional-compute cap. Preserve 12 hours off after its final deallocation.
-- Install the helper diagnostics, inspect the actual rejected HTTP step, correct only that proven fixture failure, then recover the exact retained operation through native approval and pass six smoke paths. Do not repeat migrations or clear the journal.
-- Keep both flags false, PR #80 draft, S3 and production untouched. [Actual commands and failures](../../../docs/evidence/m0-13-phase-a.md#december-2-fixture-recovery-correction).
+- **55 lifecycle tests and full `make test` passed.** Hosted CI, rehearsal and OpenSpec for `b092a00` passed. The final public-error classification assertion has local coverage; no authentication policy changed.
+- The earlier **12:30 cleanup deadline was missed**; Azure recorded deallocation at 13:00:34. Do not claim the earlier incremental cap or normal off-time acceptance passed.
+- Tonight both existing VMs are running under the owner exception, automatic shutdown 17:00. Guest admission is closed. Publication stays false; delivery is enabled only around the authorized native handoff and restored false afterward.
+- Finish actual native smoke and authorized HTTPS verification, then close admission/operator HTTPS, restore both flags false, independently deallocate, restore normal 07:00–11:00 policy, preserve state/resources and enforce 12 hours off.
+- Keep **11/15**, draft PR #80, S3 and production untouched. [Evidence](../../../docs/evidence/m0-13-phase-a.md#december-2-fixture-recovery-correction).

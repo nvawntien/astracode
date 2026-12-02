@@ -352,7 +352,7 @@ class OperatorFixture(unittest.TestCase):
         import contextlib
         import io
         response = Mock(status=401)
-        response.read.return_value = b'{"message":"private-response-body"}'
+        response.read.return_value = b'{"msg":"invalid username or password","private":"private-response-body"}'
         output = io.StringIO()
         with patch("bootstrap_fixture.ssl.create_default_context"), \
              patch("bootstrap_fixture.http.client.HTTPSConnection") as connection, \
@@ -366,6 +366,7 @@ class OperatorFixture(unittest.TestCase):
         self.assertEqual(failure.exception.code, 401)
         self.assertTrue(output.getvalue().startswith("Protected fixture API POST /api/v1/auth/login: HTTP 401\n"))
         self.assertIn('"json_response": true', output.getvalue())
+        self.assertIn('"invalid_credentials": true', output.getvalue())
         for private in ("private-response-body", "private-query", "private-password", "private-token"):
             self.assertNotIn(private, output.getvalue())
         connection.return_value.close.assert_called_once()
