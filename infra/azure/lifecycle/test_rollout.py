@@ -348,6 +348,44 @@ class RolloutIntegration(unittest.TestCase):
 
 
 class OperatorFixture(unittest.TestCase):
+    def test_launcher_waits_read_only_for_recovery_run_before_authorization(self):
+        config, state = self.state()
+        old = copy.deepcopy(state)
+        old["operation"]["run"] = "41"
+        old["operation"]["phase"] = "recovery-required"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "journal.json"
+            path.write_text(json.dumps(old))
+            with patch("bootstrap_fixture.JOURNAL", path), \
+                 patch("bootstrap_fixture.time.sleep", side_effect=lambda _: path.write_text(json.dumps(state))) as sleep, \
+                 patch("bootstrap_fixture.subprocess.run") as sql, patch("bootstrap_fixture.Client") as api:
+                # The captured failure: strict authorization rejects the retained
+                # previous run. Waiting must not change that authorization rule.
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.current(config, "42")
+                fixture_bootstrap.wait_for_operation("42")
+                sleep.assert_called_once_with(1)
+                sql.assert_not_called()
+                api.assert_not_called()
+                self.assertTrue(fixture_bootstrap.current(config, "42"))
+
+    def test_launcher_wait_is_bounded_and_never_authorizes_wrong_run(self):
+        _, state = self.state()
+        with patch("bootstrap_fixture.JOURNAL", Mock(read_text=Mock(return_value=json.dumps(state)))), \
+             patch("bootstrap_fixture.time.monotonic", side_effect=[0, 0, 91]), \
+             patch("bootstrap_fixture.time.sleep"), patch("bootstrap_fixture.subprocess.run") as sql:
+            with self.assertRaisesRegex(RecoveryRequired, "requested delivery run"):
+                fixture_bootstrap.wait_for_operation("43")
+            sql.assert_not_called()
+
+    def test_launcher_run_arrival_does_not_replace_authorization(self):
+        config, state = self.state()
+        state["operation"]["sources"][config["release"]] = "c" * 40
+        with patch("bootstrap_fixture.JOURNAL", Mock(read_text=Mock(return_value=json.dumps(state)))):
+            fixture_bootstrap.wait_for_operation("42")
+            with self.assertRaises(RecoveryRequired):
+                fixture_bootstrap.current(config, "42")
+
     def state(self):
         config = dict(release="sha256:"+"a"*64,source="b"*40)
         future = (datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()
@@ -423,10 +461,12 @@ class OperatorFixture(unittest.TestCase):
                 dict(admin,is_hidden=True,testcase={"has_testcase":False}),{}, {},admin,{"id":7,"slug":fixture["slug"]}]
             with patch("bootstrap_fixture.CONFIG",root),patch("bootstrap_fixture.os.geteuid",return_value=0), \
                  patch("bootstrap_fixture.protected",side_effect=lambda p:Path(p).read_bytes()), \
+                 patch("bootstrap_fixture.wait_for_operation") as wait, \
                  patch("bootstrap_fixture.current",return_value=True),patch("bootstrap_fixture.Client",return_value=client), \
                  patch("bootstrap_fixture.subprocess.run",return_value=SimpleNamespace(returncode=0,stdout="1\n")) as sql, \
                  patch("bootstrap_fixture.os.fchown"),patch("bootstrap_fixture.pwd.getpwnam",return_value=SimpleNamespace(pw_gid=1000)):
-                fixture_bootstrap.provision(config,"42")
+                fixture_bootstrap.provision(config,"42",wait_for_run=True)
+                wait.assert_called_once_with("42")
                 self.assertEqual(sql.call_count,2)
                 self.assertIn("expected_system_id=123",sql.call_args.args[0])
                 self.assertEqual(json.loads((root/"smoke-fixture.json").read_text())["submission"]["problem_id"],7)
@@ -435,6 +475,12 @@ class OperatorFixture(unittest.TestCase):
                 with self.assertRaises(RecoveryRequired):
                     fixture_bootstrap.provision(dict(config,auth_sql_sha256="0"*64),"42")
                 sql.assert_not_called()
+                wait.side_effect = RecoveryRequired("requested delivery run did not arrive")
+                client.reset_mock()
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.provision(config,"42",wait_for_run=True)
+                sql.assert_not_called()
+                client.request.assert_not_called()
 
     def test_s2_exact_operation_binding_rejects_cross_slot_or_expired_authority(self):
         config, state = self.state()

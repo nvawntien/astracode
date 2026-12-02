@@ -112,7 +112,20 @@ def bind_fixture(config, fixture, admin, public):
     return result
 
 
-def provision(config, run):
+def wait_for_operation(run):
+    # Arm the one-shot helper before native approval frees the App Run Command
+    # slot. A retained failed operation is expected until recovery takes over.
+    # This read-only wait grants no authority; current() still gates every write.
+    until = time.monotonic() + 90
+    while time.monotonic() < until:
+        operation = json.loads(JOURNAL.read_text()).get("operation")
+        if operation and operation.get("run") == run:
+            return
+        time.sleep(1)
+    raise RecoveryRequired("requested delivery run did not arrive before fixture deadline")
+
+
+def provision(config, run, *, wait_for_run=False):
     slot = (CONFIG / "slot").read_text().strip()
     if (os.geteuid() != 0 or slot not in {"s2", "s3"}
             or (CONFIG / "node-role").read_text().strip() != "app"
@@ -128,6 +141,8 @@ def provision(config, run):
             or type(config["auth_version"]) is not int or config["auth_version"] < 1):
         raise RecoveryRequired("fixture provenance or observed database binding differs")
     until = time.monotonic() + 300
+    if wait_for_run:
+        wait_for_operation(run)
     def pending():
         if time.monotonic() >= until:
             raise RecoveryRequired("fixture bootstrap deadline exceeded")
@@ -216,11 +231,14 @@ def provision(config, run):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True)
+    parser.add_argument("--wait-for-run", action="store_true",
+                        help="wait up to 90 seconds for this exact native run before authorization checks")
     args = parser.parse_args()
     try:
         slot = (CONFIG / "slot").read_text().strip()
         if slot not in {"s2", "s3"}:
             raise RecoveryRequired("staging slot required")
-        provision(json.loads(protected(CONFIG / (slot + "-fixture") / "config.json")), args.run)
+        provision(json.loads(protected(CONFIG / (slot + "-fixture") / "config.json")), args.run,
+                  wait_for_run=args.wait_for_run)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError):
         parser.exit(1, "Protected staging fixture bootstrap refused or requires operator recovery\n")

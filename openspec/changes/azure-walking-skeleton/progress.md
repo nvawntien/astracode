@@ -18,7 +18,7 @@
 - Hosted CI `46451530945`, rehearsal `46451530906` and OpenSpec `46451532108` passed at `03befbd`; logs confirm 17 release-policy, 3 delivery, 50 lifecycle and 10 host fixtures executed.
 - Fixed actual private bootstrap inputs: server-CA trust, private GHCR runtime pull configuration, Kafka Secret/topic initialization and advertised-host resolution. PostgreSQL identity and verified pre-migration dumps were retained.
 - The initial Judge transfer's empty response was incorrectly treated as installation evidence. The smaller transfer subsequently verified the actual executable and exact approved hash; no publisher credential went to a VM.
-- Native `46460662296` sealed version-0 recovery; `46466102327` reconciled version 1 but failed fixture binding. The helper correctly rejected an older in-flight operation before its new run owned the journal. The operator launcher must wait for that exact binding; live validation is pending.
+- Native `46460662296` sealed version-0 recovery; `46466102327` reconciled version 1 but failed fixture binding. The helper correctly rejected an older in-flight operation before its new run owned the journal. The helper now offers an explicit bounded read-only wait for that exact run before unchanged authorization checks; 53 lifecycle tests pass. Live validation remains pending.
 - December 2 found delivery still enabled after the paused approval. The run was cancelled and the flag corrected; **timely November 30 flag cleanup was missed**. Expired authority was not reused.
 - State access recovered by replacing only the changed operator IPv4 entry under existing owner authorization. Backup/default-deny/authentication preserved; current authorized S4 inputs plan zero changes. A stale preview proposing reader deletion was not applied.
 - Guarded normal-schedule restoration `88d26e55…` applied 0 additions/2 updates/0 destroys. Both deallocated, original retained inventory and no-drift follow-up verified. [Commands, outcomes and failed runs](../../../docs/evidence/m0-13-phase-a.md#november-30-s2-delivery-and-december-2-safe-checkpoint)
@@ -31,6 +31,6 @@
 
 ## Next action
 
-- Owner selected **December 3, 07:00–08:30 UTC (14:00–15:30 Vietnam)** for preparation only. **Keep S2 off.** No automatic startup, active grant or spending authorization exists for that session.
-- Obtain fresh bounded execution authority; verify intervening activity/off-time, renew only existing scoped client certificates, restore normal guest inputs, recover exact retained histories and run the same canonical release with the corrected operator fixture timing and native approval.
-- Preserve both flags false, draft PR #80, S3 outcomes, immutable artifacts and production boundaries. No new resources, broader IAM, public ingress, DNS changes or successor publication authorized.
+- Owner subsequently authorized December 2 **10:30–13:00 UTC**, cleanup by **12:30**, USD **0.60** compute cap, App-only operator `/32` HTTPS with mTLS, exact canonical recovery and native self-review. Both VMs remain off pending guarded execution; the combined schedule/NSG plan was refused before mutation because schedule updates must be isolated.
+- Execute only within the newly authorized window; verify activity/off-time, renew existing scoped certificates, align guest policy, preserve version-1 histories and use `--wait-for-run` for the explicit protected fixture helper.
+- Preserve both flags false, draft PR #80, S3 outcomes, immutable artifacts and production boundaries. No new resources, broader IAM or successor publication. Only approved operator HTTPS and staging ACME TXT verification are authorized.
