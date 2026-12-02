@@ -4,30 +4,33 @@
 
 ## Verified state
 
-- **11/15 complete.** Task 2.4 closes only under the explicit November 30 bounded S3 acceptance; Task 2.3 is unchanged. PR #73 merged into `develop`; continuation branch `feature/m013-s2-acceptance`. [Acceptance matrix](../../../docs/evidence/m0-13-phase-a.md#november-30-task-24-read-only-acceptance)
-- Exact A `55b6170`, B `d3bf44a`, six functional smoke paths, native runs `46368643456` / `46372139907` / `46372924994`, **110.8-second rollback**, sandbox/IMDS/admission/RBAC and stale-authorization results remain accepted. No artifact rebuilt.
-- Independent `.acc1` readback **2026-11-30 10:35 UTC**: both VMs deallocated, native 18:30 schedules enabled, original VM/NIC/App disk retained. Remote state **42 instances**, original lineage/IDs/serial; Blob lease available; existing no-drift evidence reused.
-- Both flags false, deliveries terminal, prior grants expired, no new grants or Task 2.4 guest execution. Retained 08:02:42 guest proof confirms tester closed, normal 07:00–18:30 policy and no active migration/in-flight mutation. Journal remains `draining`, not clean-drain proof.
-- Both December 1 17:00–18:45 UTC and December 2 07:00–07:45 UTC sessions **CANCELLED**, unused authority **REVOKED**, USD 1 allowance **WITHDRAWN**. Existing private approval record against digest `261c1451e86c7f9d8b64f2d2391fb453707d384d3073ea46140e8c26d4aec22f` records cancellation. No extra compute, Terraform apply, IAM change, deletion or S2/production mutation.
-- Reused actual 13 h 18 min off-time; Azure platform sizing, cost USD 1.649103, ledger USD 100 / estimated after pending USD 98.35, credit expiry 2027-11-26T11:33:57Z and correct USD 20 budget at 50/80/100%. Observations and billing delays are retained in evidence.
+- **11/15 complete.** Branch `feature/m013-s2-acceptance`, draft PR #80; PR #73 merged. S3 Tasks 2.3/2.4 retain their explicitly bounded acceptance and historical evidence.
+- S3 A/B, six smoke paths and **110.8-second rollback** remain accepted. Recreation remains **FAILED: 27.812 hours**; forced mid-DDL interruption, destructive App replacement and seven bounded Task 2.4 follow-ups remain **DEFERRED, NOT PASSED**.
+- Canonical source `a72fb5b`, bundle `7c6b2602…`, executor `203df472…` are unchanged and owner-approved. No successor publication or release rebuild occurred.
+- S2 native run `46462026603` completed actual migrations: **Auth=1, Problem=1, Submission=1**. Backing services and the corrected on-VM Judge guard hash passed. Complete native readiness and six-path smoke **have not passed**.
+- December 2 independent `.acc1` readbacks: both S2 VMs **deallocated**. Azure records November 30 deallocation successes at **17:09:35 UTC App / 17:09:49 UTC Judge**, with no later startup in the bounded activity query. Do not attribute these to the native cutoff or a verified clean drain.
+- Both flags are now **false**; pending native run `46468191914` is cancelled. Normal Azure schedules are **11:00 UTC**, notifications configured at 30 minutes. State has **42 managed instances**, original lineage/all prior resource IDs, and a no-change normal-input plan.
 
 ## Last session
 
-- Owner merged PRs #73/#78/#79 using explicit bounded exceptions after ChatGPT technical review. No independent GitHub human approval is claimed. Original first merge is `a72fb5b`; no source was skipped.
-- First canonical push `46426095499` attempt 3 passed after attempt 2's upstream Go download failure. Exact receipt bundle `7c6b2602…`, executor `203df472…`, and protected source/digest variables received explicit owner platform approval. Both pipeline flags remain false; no successor or delivery activation authorized.
-- Exact S4 reader + five S2 loader plans applied without changes/destroys; private runtime secrets provisioned. Initial S2 preparation and IAM state remained intact. [Canonical evidence](../../../docs/evidence/m0-13-phase-a.md#november-30-controlled-first-canonical-publication)
-- Owner separately authorized November 30 **15:00–18:30 UTC** compute. Fresh guarded plan `139c3d52…` applied **5 additions / 1 admission update / 0 destroys**, with independent `.acc1` emergency profile. Both 18:30 native schedules and notifications verified; state **41 instances**, original lineage/IDs, retained disk attached, follow-up no-change.
-- App bootstrap hit HTTP Ubuntu mirrors blocked by existing HTTPS-only egress. Converting existing mirrors to HTTPS and rerunning the installer succeeded without network changes. Minimal source fix and regression reproduce that preinstalled curl/nftables must not skip conversion for PostgreSQL client installation; **10 host fixtures**, full `make test`, strict OpenSpec and diff checks pass.
-- Verified the new App LUN blank before approved UUID initialization. Both k3s nodes observed **Ready**, Judge taint retained; mount correct, zero application Pods, activation/poller inactive. Actual loader reads of all five private secrets and exact canonical receipt readback passed. Host package prepared, not installed; application migration/readiness/smoke remain unverified.
-- Both VMs independently observed **deallocated 15:17:09 UTC**; startup authority consumed/closed, flags false. Guarded restoration applied 0 additions/2 schedule updates/0 destroys. Final 15:19:43 UTC readback verifies both normal 11:00 schedules/notifications, both deallocated, 41 retained instances/lineage and no drift. [Temporary-window evidence](../../../docs/evidence/m0-13-phase-a.md#november-30-temporary-s2-compute-window)
+- Owner manifest `3c81422e…` authorized November 30 only, including the off-time exception and native `nvawntien` self-review. This is not independent promotion approval or normal off-time acceptance.
+- The unchanged guard required schedule-before-delivery ordering. Exact approved changes applied as two schedule updates then one App-only delivery assignment; no extra IAM, network scope or destroys.
+- Hosted CI `46451530945`, rehearsal `46451530906` and OpenSpec `46451532108` passed at `03befbd`; logs confirm 17 release-policy, 3 delivery, 50 lifecycle and 10 host fixtures executed.
+- Fixed actual private bootstrap inputs: server-CA trust, private GHCR runtime pull configuration, Kafka Secret/topic initialization and advertised-host resolution. PostgreSQL identity and verified pre-migration dumps were retained.
+- The initial Judge transfer's empty response was incorrectly treated as installation evidence. The smaller transfer subsequently verified the actual executable and exact approved hash; no publisher credential went to a VM.
+- Native `46460662296` sealed version-0 recovery; `46466102327` reconciled version 1 but failed fixture binding. The helper correctly rejected an older in-flight operation before its new run owned the journal. The operator launcher must wait for that exact binding; live validation is pending.
+- December 2 found delivery still enabled after the paused approval. The run was cancelled and the flag corrected; **timely November 30 flag cleanup was missed**. Expired authority was not reused.
+- State access recovered by replacing only the changed operator IPv4 entry under existing owner authorization. Backup/default-deny/authentication preserved; current authorized S4 inputs plan zero changes. A stale preview proposing reader deletion was not applied.
+- Guarded normal-schedule restoration `88d26e55…` applied 0 additions/2 updates/0 destroys. Both deallocated, original retained inventory and no-drift follow-up verified. [Commands, outcomes and failed runs](../../../docs/evidence/m0-13-phase-a.md#november-30-s2-delivery-and-december-2-safe-checkpoint)
 
-## Failed and deferred acceptance
+## Broken or unverified
 
-- Recreation **FAILED: 27.812 hours** against two hours. Forced mid-DDL interruption and destructive App replacement remain **DEFERRED, NOT PASSED**; Task 2.3 is not reopened.
-- Seven Task 2.4 items are **DEFERRED, NOT PASSED**: guest metrics; actual native cutoff; native notification receipt; active-work clean drain at cutoff; controlled partial cleanup; additional retained-data startup; actual budget notification delivery. [Risks and required future checks](design.md#deferred-acceptance-follow-ups)
-- These seven no longer block bounded S3 closure. Corresponding S2 and final M0-13 acceptance remain required. Provisional S2 sizes/concurrency 1 are not production-capacity or benchmark acceptance; standing resources still estimate USD 29.30/month while off.
+- No successful S2 six-path smoke, independent promotion eligibility, canonical rollback or complete S2 operational/cost/alert acceptance. Task 3.1 remains open; no additional task is claimed complete.
+- Guest daily-window inputs still require normal-policy restoration before the next owner window opens. Same-scope Kubernetes client certificates need renewal; no VM was started merely to edit them.
+- Last guest tester admission was closed; the retained failed operation still requires reconciliation. No clean-drain result, public HTTPS/TLS activation or normal off-time acceptance is claimed.
 
-## Gate 2 and next action
+## Next action
 
-- Progress remains **11/15**. Complete the scoped protected host/runtime bootstrap and obtain the existing S2 delivery/activation approval before application admission. No successor publication, public DNS or ingress change authorized.
-- Preserve at least 12 actual hours off from independently observed deallocation. After normal schedule restoration, next eligible normal window is December 1 **07:00–11:00 UTC** with fresh bounded startup authority; do not reuse the temporary grant.
+- Owner selected **December 3, 07:00–08:30 UTC (14:00–15:30 Vietnam)** for preparation only. **Keep S2 off.** No automatic startup, active grant or spending authorization exists for that session.
+- Obtain fresh bounded execution authority; verify intervening activity/off-time, renew only existing scoped client certificates, restore normal guest inputs, recover exact retained histories and run the same canonical release with the corrected operator fixture timing and native approval.
+- Preserve both flags false, draft PR #80, S3 outcomes, immutable artifacts and production boundaries. No new resources, broader IAM, public ingress, DNS changes or successor publication authorized.
