@@ -18,12 +18,12 @@
 - Hosted CI `46451530945`, rehearsal `46451530906` and OpenSpec `46451532108` passed at `03befbd`; logs confirm 17 release-policy, 3 delivery, 50 lifecycle and 10 host fixtures executed.
 - Fixed actual private bootstrap inputs: server-CA trust, private GHCR runtime pull configuration, Kafka Secret/topic initialization and advertised-host resolution. PostgreSQL identity and verified pre-migration dumps were retained.
 - The initial Judge transfer's empty response was incorrectly treated as installation evidence. The smaller transfer subsequently verified the actual executable and exact approved hash; no publisher credential went to a VM.
-- Native `46460662296` sealed version-0 recovery; `46466102327` reconciled version 1 but failed fixture binding. The helper correctly rejected an older in-flight operation before its new run owned the journal. The helper now offers an explicit bounded read-only wait for that exact run before unchanged authorization checks; 53 lifecycle tests pass. Live validation remains pending.
+- Native `46460662296` sealed version-0 recovery; `46466102327` reconciled version 1 but failed fixture binding. The helper correctly rejected an older in-flight operation before its new run owned the journal. The helper now offers an explicit bounded read-only wait for that exact run before unchanged authorization checks; 54 lifecycle tests pass. Live validation remains pending.
 - December 2 found delivery still enabled after the paused approval. The run was cancelled and the flag corrected; **timely November 30 flag cleanup was missed**. Expired authority was not reused.
 - State access recovered by replacing only the changed operator IPv4 entry under existing owner authorization. Backup/default-deny/authentication preserved; current authorized S4 inputs plan zero changes. A stale preview proposing reader deletion was not applied.
 - Guarded normal-schedule restoration `88d26e55…` applied 0 additions/2 updates/0 destroys. Both deallocated, original retained inventory and no-drift follow-up verified. [Commands, outcomes and failed runs](../../../docs/evidence/m0-13-phase-a.md#november-30-s2-delivery-and-december-2-safe-checkpoint)
 
-- Boot logs identified the multi-user/cloud-final dependency cycle that skipped K3s. Removed only cyclic edges; resumed the retained cluster. Actual unit verification, four backing stores and version-1 histories pass. Native recovery and smoke remain pending.
+- Boot logs identified the multi-user/cloud-final dependency cycle that skipped K3s. Removed only cyclic edges; resumed the retained cluster. Actual unit verification, four backing stores and version-1 histories pass. Native run `46866288223` failed fixture binding: the new run was approved but did not yet own in-flight recovery. The wait now requires exact running ownership; actual retry remains pending.
 
 ## Broken or unverified
 

@@ -14,6 +14,7 @@ import stat
 import subprocess
 import tempfile
 import time
+import traceback
 from urllib.parse import urlsplit
 
 from node_state import RecoveryRequired
@@ -118,8 +119,11 @@ def wait_for_operation(run):
     # This read-only wait grants no authority; current() still gates every write.
     until = time.monotonic() + 90
     while time.monotonic() < until:
-        operation = json.loads(JOURNAL.read_text()).get("operation")
-        if operation and operation.get("run") == run:
+        state = json.loads(JOURNAL.read_text())
+        operation = state.get("operation")
+        if (operation and operation.get("run") == run
+                and operation.get("phase") == "running"
+                and state.get("in_flight") == operation.get("request", {}).get("id")):
             return
         time.sleep(1)
     raise RecoveryRequired("requested delivery run did not arrive before fixture deadline")
@@ -232,7 +236,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True)
     parser.add_argument("--wait-for-run", action="store_true",
-                        help="wait up to 90 seconds for this exact native run before authorization checks")
+                        help="wait up to 90 seconds for this exact native run to own the running operation")
     args = parser.parse_args()
     try:
         slot = (CONFIG / "slot").read_text().strip()
@@ -240,5 +244,9 @@ if __name__ == "__main__":
             raise RecoveryRequired("staging slot required")
         provision(json.loads(protected(CONFIG / (slot + "-fixture") / "config.json")), args.run,
                   wait_for_run=args.wait_for_run)
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError):
-        parser.exit(1, "Protected staging fixture bootstrap refused or requires operator recovery\n")
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+        site = traceback.extract_tb(error.__traceback__)[-1]
+        # Match the host poller's non-disclosing diagnostics: never log values,
+        # SQL, command arguments, API bodies or credentials.
+        parser.exit(1, f"Protected staging fixture refused: {type(error).__name__} "
+                    f"at {Path(site.filename).name}:{site.lineno}\n")

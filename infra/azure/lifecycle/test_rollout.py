@@ -353,21 +353,37 @@ class OperatorFixture(unittest.TestCase):
         old = copy.deepcopy(state)
         old["operation"]["run"] = "41"
         old["operation"]["phase"] = "recovery-required"
+        approved = copy.deepcopy(state)
+        approved["operation"]["phase"] = "approved"
+        approved["in_flight"] = "previous-interrupted-operation"
+        transitions = iter([approved, state])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "journal.json"
             path.write_text(json.dumps(old))
             with patch("bootstrap_fixture.JOURNAL", path), \
-                 patch("bootstrap_fixture.time.sleep", side_effect=lambda _: path.write_text(json.dumps(state))) as sleep, \
+                 patch("bootstrap_fixture.time.sleep", side_effect=lambda _: path.write_text(json.dumps(next(transitions)))) as sleep, \
                  patch("bootstrap_fixture.subprocess.run") as sql, patch("bootstrap_fixture.Client") as api:
                 # The captured failure: strict authorization rejects the retained
                 # previous run. Waiting must not change that authorization rule.
                 with self.assertRaises(RecoveryRequired):
                     fixture_bootstrap.current(config, "42")
                 fixture_bootstrap.wait_for_operation("42")
-                sleep.assert_called_once_with(1)
+                self.assertEqual(sleep.call_args_list, [unittest.mock.call(1), unittest.mock.call(1)])
                 sql.assert_not_called()
                 api.assert_not_called()
                 self.assertTrue(fixture_bootstrap.current(config, "42"))
+
+    def test_matching_approved_recovery_is_not_yet_the_running_owner(self):
+        config, state = self.state()
+        state["operation"]["phase"] = "approved"
+        state["in_flight"] = "previous-interrupted-operation"
+        with patch("bootstrap_fixture.JOURNAL", Mock(read_text=Mock(return_value=json.dumps(state)))), \
+             patch("bootstrap_fixture.time.monotonic", side_effect=[0, 0, 91]), \
+             patch("bootstrap_fixture.time.sleep"):
+            with self.assertRaises(RecoveryRequired):
+                fixture_bootstrap.current(config, "42")
+            with self.assertRaisesRegex(RecoveryRequired, "requested delivery run"):
+                fixture_bootstrap.wait_for_operation("42")
 
     def test_launcher_wait_is_bounded_and_never_authorizes_wrong_run(self):
         _, state = self.state()
