@@ -364,7 +364,10 @@ class OperatorFixture(unittest.TestCase):
                 client.request("POST", "/api/v1/auth/login?private-query",
                     {"password": "private-password"}, token="private-token")
         self.assertEqual(failure.exception.code, 401)
-        self.assertEqual(output.getvalue(), "Protected fixture API POST /api/v1/auth/login: HTTP 401\n")
+        self.assertTrue(output.getvalue().startswith("Protected fixture API POST /api/v1/auth/login: HTTP 401\n"))
+        self.assertIn('"json_response": true', output.getvalue())
+        for private in ("private-response-body", "private-query", "private-password", "private-token"):
+            self.assertNotIn(private, output.getvalue())
         connection.return_value.close.assert_called_once()
 
     def test_launcher_waits_read_only_for_recovery_run_before_authorization(self):

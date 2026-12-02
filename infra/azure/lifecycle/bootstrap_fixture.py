@@ -93,6 +93,15 @@ class Client:
             if len(raw) > 1024 * 1024:
                 raise RecoveryRequired("oversized fixture API response")
             if response.status not in expected:
+                # Classify known public authentication failures without logging
+                # response bodies or values returned by the application.
+                lower = raw.lower()
+                print("Protected fixture rejection: " + json.dumps({
+                    "json_response": raw.lstrip().startswith(b"{"),
+                    "invalid_credentials": b"invalid credentials" in lower,
+                    "jwt_rejected": b"jwt" in lower,
+                    "missing_identity": b"missing identity" in lower,
+                }), flush=True)
                 raise APIStatus(response.status)
             return json.loads(raw)["data"]
         finally:
