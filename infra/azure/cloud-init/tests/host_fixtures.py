@@ -1,6 +1,7 @@
 """Offline checks for App mount identity and agent credential handling."""
 
 import importlib.util
+import graphlib
 import subprocess
 import tempfile
 import unittest
@@ -19,6 +20,29 @@ def load_script(name):
 disk = load_script("app-disk")
 credentials = load_script("k3s-credential")
 DISK_UUID = "00000000-0000-4000-8000-000000000001"
+
+
+class BootOrdering(unittest.TestCase):
+    def test_multi_user_start_does_not_cycle_through_cloud_final(self):
+        root = Path(__file__).resolve().parents[1]
+        graph = {"cloud-final.service": {"multi-user.target"},
+                 "multi-user.target": {"astra-k3s.service"}}
+        for unit, filename in (("astra-k3s.service", "astra-k3s.service.tftpl"),
+                               ("astra-host-firewall.service", "astra-host-firewall.service")):
+            graph.setdefault(unit, set())
+            for line in (root / filename).read_text().splitlines():
+                if line.startswith("After="):
+                    graph[unit].update(line.split("=", 1)[1].split())
+                elif line.startswith("Before="):
+                    for other in line.split("=", 1)[1].split():
+                        graph.setdefault(other, set()).add(unit)
+        self.assertIn("astra-host-firewall.service", graph["astra-k3s.service"])
+        list(graphlib.TopologicalSorter(graph).static_order())
+        # Reproduce the captured Ubuntu boot failure, including its indirect
+        # firewall edge: systemd deletes the K3s start job to break this cycle.
+        graph["astra-host-firewall.service"].add("cloud-final.service")
+        with self.assertRaises(graphlib.CycleError):
+            list(graphlib.TopologicalSorter(graph).static_order())
 
 
 class AppDiskFixtures(unittest.TestCase):

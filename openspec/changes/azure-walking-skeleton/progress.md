@@ -23,6 +23,8 @@
 - State access recovered by replacing only the changed operator IPv4 entry under existing owner authorization. Backup/default-deny/authentication preserved; current authorized S4 inputs plan zero changes. A stale preview proposing reader deletion was not applied.
 - Guarded normal-schedule restoration `88d26e55…` applied 0 additions/2 updates/0 destroys. Both deallocated, original retained inventory and no-drift follow-up verified. [Commands, outcomes and failed runs](../../../docs/evidence/m0-13-phase-a.md#november-30-s2-delivery-and-december-2-safe-checkpoint)
 
+- Boot logs identified the multi-user/cloud-final dependency cycle that skipped K3s. Removed only cyclic edges; resumed the retained cluster. Actual unit verification, four backing stores and version-1 histories pass. Native recovery and smoke remain pending.
+
 ## Broken or unverified
 
 - No successful S2 six-path smoke, independent promotion eligibility, canonical rollback or complete S2 operational/cost/alert acceptance. Task 3.1 remains open; no additional task is claimed complete.
@@ -31,6 +33,6 @@
 
 ## Next action
 
-- Owner subsequently authorized December 2 **10:30–13:00 UTC**, cleanup by **12:30**, USD **0.60** compute cap, App-only operator `/32` HTTPS with mTLS, exact canonical recovery and native self-review. Both VMs remain off pending guarded execution; the combined schedule/NSG plan was refused before mutation because schedule updates must be isolated.
+- Owner subsequently authorized December 2 **10:30–13:00 UTC**, cleanup by **12:30**, USD **0.60** compute cap, App-only operator `/32` HTTPS with mTLS, exact canonical recovery and native self-review. The owner-approved split applied exactly three updates. Both nodes are now Ready under the explicitly approved single restart exception after premature CLI-timeout cleanup; no normal off-time acceptance is claimed.
 - Execute only within the newly authorized window; verify activity/off-time, renew existing scoped certificates, align guest policy, preserve version-1 histories and use `--wait-for-run` for the explicit protected fixture helper.
 - Preserve both flags false, draft PR #80, S3 outcomes, immutable artifacts and production boundaries. No new resources, broader IAM or successor publication. Only approved operator HTTPS and staging ACME TXT verification are authorized.
