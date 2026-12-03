@@ -18,15 +18,16 @@
 - Backend route remains intermittent: actual GET/state pull succeeded, other reads/plan returned 403. Owner-terminal read confirmed **available/unlocked**, so no second orphan recovery. Working operator path completed guarded cleanup; no IAM/firewall expansion, lock bypass or durable network-fix claim.
 - App/Judge point samples: **2256/15982 MiB**, **695/3905 MiB**, App retained disk **1%**. Per-Pod measured metrics unavailable; no benchmark or Task 3.4 capacity claim. USD 1 session-cap compliance remains unverified pending actual billing; budget headroom is not credit.
 
-## Task 3.2 review boundary
+## Task 3.2 owner approval boundary
 
-- Actual policy replay rejected self-review: `native independent approval missing`. Owner authorized preparing the exact-run exception for protected review.
-- [PR #81](https://github.com/nvawntien/astracode/pull/81), head `8a1055cc10335a900485275ad0f1f29cbb58f63f`, binds run/source/bundle/actor/workflow/operation/tag; correction synchronized here. Required protected review/merge remains pending; no bypass authorized.
-- Separate eligibility run still requires a different designated reviewer. Eligibility **not run/passed**; no Git tag or production deployment. Once main is reviewed/merged, request `v0.0.0-m013-acceptance` with S2 run `47125861058`, then obtain `bmngxn` native approval. No VM restart needed.
-- Task 3.2 stays unchecked; Tasks 3.3/3.4 retain distinct canonical rollback-target, lifecycle/drain, sizing, costs/credits and actual notification gaps. No new S3 drill or acceptance waiver.
+- Owner reports independent ChatGPT approval/no blocking findings for PR #81 `8a1055cc…`; owner merged `a1af80c` at **16:08:26 UTC**, with empty native GitHub review list. Record explicit owner merge exception, not independent human approval.
+- [Eligibility 47147741726](https://github.com/nvawntien/astracode/actions/runs/47147741726) authenticated the read-only Azure identity but **FAILED** the former independent-review rule after requester nvawntien self-approved. Delivery restored/read back false **16:17:52 UTC**, before its 16:27 bound. No successful receipt evaluation or eligibility claim.
+- Owner subsequently issued standing **M0-13-only owner approval** for PR merges, S2 delivery and eligibility. No bmngxn approval or repeated authorization of this same exception is required. Actual approvals remain owner self-review; other milestones/unrelated releases retain independent review.
+- [PR #82](https://github.com/nvawntien/astracode/pull/82), exact head `bf39716f8b4b38e5d494fc974df5c272b7b575c6`, implements explicit tag/source/bundle/S2-run/operation/owner/workflow bindings in both review contexts. Synchronized here; awaits requested ChatGPT review and owner admin merge, then a **fresh** native eligibility run. No new infrastructure or safeguards weakened.
+- Task 3.2 remains unchecked until that real result passes. Tasks 3.3/3.4 retain rollback-target, lifecycle/drain, sizing, costs/credits and notification gaps. Both VMs remain off; no production, Git tag or successor publication.
 
 ## Validation
 
-- Baseline `make test-quick`, full `make test`, strict OpenSpec, 28 guarded-apply tests and diff checks passed. Feature: **20 policy, 3 delivery, 8 receipt tests** passed.
-- Main PR #81: 16 required statuses green; logs confirm **15 policy/11 receipt tests executed**. Its OpenSpec validation **SKIPPED** (no specs on main), not a strict pass. Proposed policy replay against real run/approval/artifact passed only as owner self-review.
-- Final feature hosted checks pending push; detailed commands, artifacts, failures and safe-state readbacks remain in [existing evidence](../../../docs/evidence/m0-13-phase-a.md#december-3-bounded-s2-native-recovery-and-proposed-eligibility-exception).
+- Prior full `make test`/strict OpenSpec and exact-head CI/OpenSpec/rehearsal passed at `ee824f1`; rehearsal's image classification intentionally skipped, all image builds ran. New policy: **22 feature policy/3 delivery tests**, **17 main policy/11 receipt tests** passed; strict delta validation/diff checks passed.
+- Replayed actual failed-run approval/artifact: proposed M0-13 owner path accepts; wrong digest/unrelated milestone deny. This is offline verification, not a live eligibility pass. Main PR #82 all 16 required statuses green; hosted logs confirm 17 policy/11 receipt tests executed. Main OpenSpec validation skips absent specs, not a strict pass.
+- Actual commands, artifacts, failures, owner decisions and safe-state readbacks remain in [existing evidence](../../../docs/evidence/m0-13-phase-a.md#december-3-protected-read-only-promotion-eligibility).
