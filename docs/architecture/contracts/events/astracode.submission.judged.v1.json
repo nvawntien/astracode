@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:astracode:event:astracode.submission.judged.v1",
+  "title": "astracode.submission.judged.v1",
+  "description": "The current attempt's final verdict committed.",
+  "type": "object",
+  "required": [
+    "user_id",
+    "submission_id",
+    "problem_id",
+    "attempt_id",
+    "submitted_at",
+    "verdict"
+  ],
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "submission_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "problem_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "contest_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "wrong_answer",
+        "time_limit_exceeded",
+        "memory_limit_exceeded",
+        "output_limit_exceeded",
+        "runtime_error",
+        "compilation_error",
+        "system_error"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

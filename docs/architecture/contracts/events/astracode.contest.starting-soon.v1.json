@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:astracode:event:astracode.contest.starting-soon.v1",
+  "title": "astracode.contest.starting-soon.v1",
+  "description": "A reminder for one registered recipient was recorded.",
+  "type": "object",
+  "required": [
+    "user_id",
+    "contest_id",
+    "starts_at"
+  ],
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "contest_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "additionalProperties": true
+}

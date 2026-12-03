@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:astracode:event:astracode.contest.finished.v1",
+  "title": "astracode.contest.finished.v1",
+  "description": "Final standings and ratings were recorded.",
+  "type": "object",
+  "required": [
+    "contest_id"
+  ],
+  "properties": {
+    "contest_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "additionalProperties": true
+}

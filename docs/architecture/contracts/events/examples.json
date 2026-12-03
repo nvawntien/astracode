@@ -1,0 +1,250 @@
+[
+  {
+    "topic": "astracode.problem.events",
+    "key": "17",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000001",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.content-submitted.v1",
+      "subject": "17",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000c8",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "fa9b767f-be10-48e4-9640-000000000067",
+        "content_kind": "problem",
+        "content_id": 17
+      }
+    }
+  },
+  {
+    "topic": "astracode.problem.events",
+    "key": "17",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000002",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.pre-check-completed.v1",
+      "subject": "17",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000c9",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "fa9b767f-be10-48e4-9640-000000000067",
+        "content_kind": "problem",
+        "content_id": 17,
+        "outcome": "passed"
+      }
+    }
+  },
+  {
+    "topic": "astracode.problem.events",
+    "key": "17",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000003",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.moderation-decided.v1",
+      "subject": "17",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000ca",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "fa9b767f-be10-48e4-9640-000000000067",
+        "content_kind": "problem",
+        "content_id": 17,
+        "decision_id": "fa9b767f-be10-48e4-9640-000000000069",
+        "decision": "rejected",
+        "reason_category": "quality"
+      }
+    }
+  },
+  {
+    "topic": "astracode.problem.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000068",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000004",
+      "source": "astracode/problem-service",
+      "type": "astracode.quiz.answered.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000068",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000cb",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "quiz_id": "fa9b767f-be10-48e4-9640-00000000006a",
+        "quiz_attempt_id": "fa9b767f-be10-48e4-9640-000000000068",
+        "correct": true
+      }
+    }
+  },
+  {
+    "topic": "astracode.submission.events",
+    "key": "81",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000005",
+      "source": "astracode/submission-service",
+      "type": "astracode.submission.judged.v1",
+      "subject": "81",
+      "time": "2026-12-06T02:01:08Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000cc",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "submission_id": 81,
+        "problem_id": 17,
+        "attempt_id": "fa9b767f-be10-48e4-9640-000000000068",
+        "submitted_at": "2026-12-06T02:01:00Z",
+        "contest_id": "fa9b767f-be10-48e4-9640-000000000066",
+        "verdict": "accepted"
+      }
+    }
+  },
+  {
+    "topic": "astracode.contest.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000066",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000006",
+      "source": "astracode/contest-service",
+      "type": "astracode.contest.registered.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000066",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000cd",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "contest_id": "fa9b767f-be10-48e4-9640-000000000066"
+      }
+    }
+  },
+  {
+    "topic": "astracode.contest.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000066",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000007",
+      "source": "astracode/contest-service",
+      "type": "astracode.contest.starting-soon.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000066",
+      "time": "2026-12-06T01:30:00Z",
+      "datacontenttype": "application/json",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "contest_id": "fa9b767f-be10-48e4-9640-000000000066",
+        "starts_at": "2026-12-06T02:00:00Z"
+      }
+    }
+  },
+  {
+    "topic": "astracode.contest.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000066",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000008",
+      "source": "astracode/contest-service",
+      "type": "astracode.contest.finished.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000066",
+      "time": "2026-12-06T04:00:00Z",
+      "datacontenttype": "application/json",
+      "data": {
+        "contest_id": "fa9b767f-be10-48e4-9640-000000000066"
+      }
+    }
+  },
+  {
+    "topic": "astracode.learning.events",
+    "key": "fa9b767f-be10-48e4-9640-00000000006b",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000009",
+      "source": "astracode/learning-service",
+      "type": "astracode.learning.node-completed.v1",
+      "subject": "fa9b767f-be10-48e4-9640-00000000006b",
+      "time": "2026-12-06T02:05:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000d0",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "node_id": "fa9b767f-be10-48e4-9640-00000000006b"
+      }
+    }
+  },
+  {
+    "topic": "astracode.auth.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000065",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-00000000000a",
+      "source": "astracode/auth-service",
+      "type": "astracode.auth.user-registered.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000065",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000d1",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065"
+      }
+    }
+  },
+  {
+    "topic": "astracode.auth.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000065",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-00000000000b",
+      "source": "astracode/auth-service",
+      "type": "astracode.auth.user-verified.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000065",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000d2",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065"
+      }
+    }
+  },
+  {
+    "topic": "astracode.auth.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000065",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-00000000000c",
+      "source": "astracode/auth-service",
+      "type": "astracode.auth.entitlement-changed.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000065",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000d3",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "change": "granted",
+        "premium_until": "2027-01-05T00:00:00Z"
+      }
+    }
+  },
+  {
+    "topic": "astracode.contest.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000066",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-00000000000d",
+      "source": "astracode/contest-service",
+      "type": "astracode.contest.starting-soon.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000066",
+      "time": "2026-12-06T01:30:00Z",
+      "datacontenttype": "application/json",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-00000000006c",
+        "contest_id": "fa9b767f-be10-48e4-9640-000000000066",
+        "starts_at": "2026-12-06T02:00:00Z"
+      }
+    }
+  }
+]
