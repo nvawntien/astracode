@@ -503,7 +503,7 @@ class Publication(unittest.TestCase):
 
 
 
-class M013OwnerReviewException(unittest.TestCase):
+class M013OwnerReviewPolicy(unittest.TestCase):
     def setUp(self):
         self.run = dict(
             id=47125861058,
@@ -526,6 +526,11 @@ class M013OwnerReviewException(unittest.TestCase):
         )
         self.ids = {"200005493", "173561157"}
         self.tag = "v0.0.0-m013-acceptance"
+        self.promotion = dict(
+            self.run, id=47147741726,
+            head_sha="a1af80c574c7ccea4abc4df1116739a3c39b1673",
+            path=".github/workflows/promotion-eligibility.yml", conclusion=None,
+        )
 
     def test_exact_owner_authorized_run_and_real_native_approval(self):
         check_run(self.run, "nvawntien/astracode", "staging-deploy.yml", True)
@@ -566,13 +571,51 @@ class M013OwnerReviewException(unittest.TestCase):
                 check_run(dict(self.run, **change), "nvawntien/astracode",
                           "staging-deploy.yml", True)
 
-    def test_promotion_workflow_still_requires_independent_review(self):
+    def test_m013_owner_may_approve_bound_eligibility_with_real_native_review(self):
         row = dict(self.approved, environments=[dict(name="promotion-eligibility")])
-        with self.assertRaisesRegex(Refused, "native independent approval missing"):
-            review(self.run, [row], "promotion-eligibility", self.ids,
-                   self.staged, self.tag)
-        self.assertEqual(review(self.run, [dict(row, user=dict(id=173561157))],
-                                "promotion-eligibility", self.ids), "173561157")
+        check_run(self.promotion, "nvawntien/astracode", "promotion-eligibility.yml", False)
+        self.assertEqual(review(self.promotion, [row], "promotion-eligibility",
+                                self.ids, self.staged, self.tag), "200005493")
+        for key in self.staged:
+            with self.subTest(binding=key), self.assertRaises(Refused):
+                review(self.promotion, [row], "promotion-eligibility", self.ids,
+                       dict(self.staged, **{key: "changed"}), self.tag)
+        for change in (
+            {"head_branch": "develop"}, {"event": "push"}, {"run_attempt": 2},
+            {"path": ".github/workflows/staging-deploy.yml"},
+            {"repository": dict(full_name="other/repo")},
+            {"actor": dict(id=173561157, login="bmngxn")},
+            {"actor": dict(id=200005493, login="other")},
+        ):
+            with self.subTest(context=change), self.assertRaises(Refused):
+                review(dict(self.promotion, **change), [row], "promotion-eligibility",
+                       self.ids, self.staged, self.tag)
+        for rows, ids in (
+            ([], self.ids), ([dict(row, state="rejected")], self.ids),
+            ([self.approved], self.ids), ([row], {"173561157"}),
+            ([dict(row, user=dict(id=173561157))], self.ids),
+        ):
+            with self.subTest(rows=rows), self.assertRaises(Refused):
+                review(self.promotion, rows, "promotion-eligibility", ids,
+                       self.staged, self.tag)
+
+    def test_m013_owner_is_sole_reviewer_for_bound_staging(self):
+        with self.assertRaises(Refused):
+            review(self.run, [dict(self.approved, user=dict(id=173561157))],
+                   "s2-delivery", self.ids, self.staged, self.tag)
+
+    def test_other_milestones_and_unrelated_releases_keep_independent_review(self):
+        for env, run in (("s2-delivery", self.run),
+                         ("promotion-eligibility", self.promotion)):
+            row = dict(self.approved, environments=[dict(name=env)])
+            for tag in ("v0.0.1-m014-acceptance", "v1.2.3",
+                        self.tag + "-other", None):
+                with self.subTest(environment=env, tag=tag):
+                    with self.assertRaisesRegex(Refused, "native independent approval missing"):
+                        review(run, [row], env, self.ids, self.staged, tag)
+                    self.assertEqual(
+                        review(run, [dict(row, user=dict(id=173561157))],
+                               env, self.ids, self.staged, tag), "173561157")
 
 
 if __name__ == "__main__":
