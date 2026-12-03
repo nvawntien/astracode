@@ -18,7 +18,7 @@
 - Existing guard applied isolated cleanup plans: one App NSG update removing only temporary HTTPS, then two shutdown schedule updates restoring **11:00 UTC**, preserving notifications/VM bindings. No additions/destroys.
 - Independent `.acc1` readback: both VMs **deallocated**, same VM/NIC/App disk identities; no startup since December 2 native deallocation. Both flags **false**. Normal private inputs **07:00–11:00**, tester list empty, no startup grant.
 - Remote state: original lineage, **42 unchanged managed identities**, serial **24**. Normal-input drift plan **exit 0/no changes**; initialized Terraform validation passed. S4 reconciled-input plan also **exit 0/no changes**.
-- Backend connectivity later oscillated with changing observed egress despite WARP disconnected; latest consistent check/read succeeded. Stable operator egress is a next-session prerequisite; do not widen access.
+- Backend connectivity later oscillated with changing observed egress despite WARP disconnected; successful reads were followed by another plan 403. Stable operator egress is a next-session prerequisite; do not widen access.
 - Guest normal-window restoration and explicit admission closure remain pending the next authorized startup before opening access; VMs were not started for configuration cleanup.
 - Both earlier 12:30 and evening 16:30 cleanup targets were missed; evening native deallocation was at 17:00. Session compute-cap compliance remains unverified.
 
