@@ -25,12 +25,12 @@
 ## Remaining acceptance and next action
 
 - Phases 1–3 backend restoration, cloud cleanup and successful-deployment reconciliation are complete; both VMs remain off.
-- Task 3.1 historical publication, federation, MinIO and executor evidence remains valid. Current workflows/protection/OIDC readback passed; legacy workflows disabled. Promotion Environment is absent and main tag mapping empty: reviewed setup is required, not policy weakening.
+- Task 3.1 historical publication, federation, MinIO and executor evidence remains valid. Current workflows/protection/OIDC readback passed; legacy workflows disabled. Approved main-only promotion Environment and exact reader federation are configured with zero RBAC additions; live promotion exchange and reviewed main mapping remain open.
 - Task 3.2 still needs member-facing browser-trusted HTTPS and actual member access, a fresh independently approved S2 delivery, and exact-release promotion eligibility. Prior self-review is deployment evidence only.
 - No distinct approved canonical rollback target is identified. Tasks 3.3/3.4 retain their S2 lifecycle, sizing, costs/credits and actual notification gaps. No S3 waiver transfers to S2.
-- Obtain one bounded live authorization with independent reviewer/member actions. Keep compute off until then; next startup must recheck actual off-time and fresh authority.
+- Owner approved manifest `23a1ed41…`: **December 4 07:00–10:30 UTC**, USD 1 compute cap, exact existing pair/release, independent `bmngxn` approvals and owner browser verification. Keep compute off until then; recheck stable backend/off-time and issue fresh 25-minute grant.
 
 ## Validation
 
-- Prior 55 lifecycle tests/full checks and hosted CI/rehearsal/OpenSpec at `d3ae853` passed. December 3 baseline `make test-quick` passed. December 3 full `make test`, strict OpenSpec, 28 guarded-apply regressions, Terraform validation and diff checks passed; final hosted checks pending.
+- Prior 55 lifecycle tests/full checks and hosted CI/rehearsal/OpenSpec at `d3ae853` passed. December 3 baseline `make test-quick` passed. December 3 full `make test`, strict OpenSpec, 28 guarded-apply regressions, Terraform validation and diff checks passed; OpenSpec/rehearsal passed at `460d7c2`, CI pending; this subsequent setup record needs its own hosted checks.
 - [Existing evidence](../../../docs/evidence/m0-13-phase-a.md#december-3-s2-evidence-reconciliation-and-backend-recovery). Do not merge, archive or mark M0-13 complete.
