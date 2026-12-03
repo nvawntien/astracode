@@ -65,6 +65,8 @@ def finish(activation, settings, kubeconfig, status):
                         ))
                     ):
                         raise RecoveryRequired("malformed drain process observation")
+        if any(c["workload"] == "migrate" for c in left["containers"]):
+            raise RecoveryRequired("active migration prevents clean drain")
         seen = any(
             c["workload"] == "submission-service" for c in left["containers"]
         ) or bool(right["containers"])

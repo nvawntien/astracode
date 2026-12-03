@@ -636,6 +636,14 @@ class CleanDrain(unittest.TestCase):
             self.finish()
         self.activation.call.assert_not_called()
 
+    def test_running_migration_with_no_in_flight_operation_never_attests(self):
+        self.assertIsNone(self.status["in_flight"])
+        self.views["app"]["containers"] = [dict(workload="migrate", uid="live-migration")]
+        with self.assertRaisesRegex(RecoveryRequired, "active migration"):
+            self.finish()
+        self.activation.call.assert_not_called()
+        self.probe.assert_not_called()
+
     def test_migration_and_deployment_fences_block_drain_before_scaling(self):
         for change in ({"in_flight": {"workload": "migrate"}}, {"in_flight": {"workload": "submission-service"}},
                        {"phase": "ready"}, {"generation": None}, {"epochs": {}}, {"window_boots": {}}):
