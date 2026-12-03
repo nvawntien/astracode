@@ -23,7 +23,29 @@ def github(*args):
     return json.loads(subprocess.check_output(["gh", "api", *args], timeout=25))
 
 
-def review(run, reviews, environment, reviewer_ids):
+def review(run, reviews, environment, reviewer_ids, staged=None, tag=None):
+    # Owner-authorized M0-13 exception, subject to protected-main review.
+    # This never applies to the separate promotion-eligibility approval.
+    owner_exception = (
+        environment == "s2-delivery"
+        and tag == "v0.0.0-m013-acceptance"
+        and run.get("id") == 47125861058
+        and run.get("head_sha") == "e8f4c190e1c27650b8cbc47f2ab1fdb162889b12"
+        and run["actor"].get("id") == 200005493
+        and run["actor"].get("login") == "nvawntien"
+        and staged is not None
+        and all(
+            staged.get(key) == value
+            for key, value in {
+                "run": "47125861058",
+                "environment": "s2",
+                "source": "a72fb5ba40162e6bdba34276846125b90d73c131",
+                "bundle": "sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179",
+                "operation": "fe61fd98-ea76-4a57-9095-df6085225098",
+                "smoke": "passed",
+            }.items()
+        )
+    )
     matching = [
         row
         for row in reviews
@@ -33,7 +55,7 @@ def review(run, reviews, environment, reviewer_ids):
         str(row["user"]["id"])
         for row in matching
         if str(row["user"]["id"]) in reviewer_ids
-        and row["user"]["id"] != run["actor"]["id"]
+        and (row["user"]["id"] != run["actor"]["id"] or owner_exception)
     ]
     if not reviewers or any(row["state"] != "approved" for row in matching):
         raise Refused("native independent approval missing")
@@ -60,12 +82,6 @@ def evaluate(payload):
         raise Refused("invalid staging run ID")
     staged_run = github(endpoint + run_id)
     check_run(staged_run, repo, "staging-deploy.yml", True)
-    review(
-        staged_run,
-        github(endpoint + run_id + "/approvals"),
-        "s2-delivery",
-        os.environ["STAGING_REVIEWER_IDS"].split(),
-    )
     this_run = os.environ["GITHUB_RUN_ID"]
     current = github(endpoint + this_run)
     check_run(current, repo, "promotion-eligibility.yml", False)
@@ -95,6 +111,14 @@ def evaluate(payload):
         staged = json.loads((Path(path) / "staged-release.json").read_text())
     if staged["run"] != run_id:
         raise Refused("staged evidence belongs to another run")
+    staging_reviewer = review(
+        staged_run,
+        github(endpoint + run_id + "/approvals"),
+        "s2-delivery",
+        os.environ["STAGING_REVIEWER_IDS"].split(),
+        staged=staged,
+        tag=payload["tag"],
+    )
     blob = Blob(
         os.environ["RELEASE_RECORDS_ACCOUNT"], "canonical-releases", azure_token
     )
@@ -106,12 +130,18 @@ def evaluate(payload):
         datetime.fromisoformat(row["start"]) <= now < datetime.fromisoformat(row["end"])
         for row in json.loads(os.environ["CONTEST_WINDOWS"])
     )
-    return eligible(
+    result = eligible(
         record,
         staged,
         dict(approved=True, bundle=payload["bundle"], reviewer=reviewer),
         frozen,
     )
+    result["staging_approval"] = (
+        "owner-authorized self-review exception for run 47125861058"
+        if staging_reviewer == str(staged_run["actor"]["id"])
+        else "independent designated review"
+    )
+    return result
 
 
 if __name__ == "__main__":
