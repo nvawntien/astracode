@@ -24,15 +24,28 @@ def github(*args):
 
 
 def review(run, reviews, environment, reviewer_ids, staged=None, tag=None):
-    # Owner-authorized M0-13 exception, subject to protected-main review.
-    # This never applies to the separate promotion-eligibility approval.
+    # Standing owner-only M0-13 approval. Every release binding still requires
+    # protected-main review; other milestones/releases keep independent review.
+    m013 = tag == "v0.0.0-m013-acceptance"
     owner_exception = (
-        environment == "s2-delivery"
-        and tag == "v0.0.0-m013-acceptance"
-        and run.get("id") == 47125861058
-        and run.get("head_sha") == "e8f4c190e1c27650b8cbc47f2ab1fdb162889b12"
+        m013
         and run["actor"].get("id") == 200005493
         and run["actor"].get("login") == "nvawntien"
+        and (
+            (
+                environment == "s2-delivery"
+                and run.get("id") == 47125861058
+                and run.get("head_sha") == "e8f4c190e1c27650b8cbc47f2ab1fdb162889b12"
+            )
+            or (
+                environment == "promotion-eligibility"
+                and run.get("repository", {}).get("full_name") == "nvawntien/astracode"
+                and run.get("path") == ".github/workflows/promotion-eligibility.yml"
+                and run.get("head_branch") == "main"
+                and run.get("event") == "workflow_dispatch"
+                and run.get("run_attempt") == 1
+            )
+        )
         and staged is not None
         and all(
             staged.get(key) == value
@@ -55,10 +68,16 @@ def review(run, reviews, environment, reviewer_ids, staged=None, tag=None):
         str(row["user"]["id"])
         for row in matching
         if str(row["user"]["id"]) in reviewer_ids
-        and (row["user"]["id"] != run["actor"]["id"] or owner_exception)
+        and (
+            (m013 and owner_exception and row["user"]["id"] == 200005493)
+            or (not m013 and row["user"]["id"] != run["actor"]["id"])
+        )
     ]
     if not reviewers or any(row["state"] != "approved" for row in matching):
-        raise Refused("native independent approval missing")
+        raise Refused(
+            "M0-13 owner approval or exact release binding missing"
+            if m013 else "native independent approval missing"
+        )
     return reviewers[0]
 
 
@@ -85,12 +104,6 @@ def evaluate(payload):
     this_run = os.environ["GITHUB_RUN_ID"]
     current = github(endpoint + this_run)
     check_run(current, repo, "promotion-eligibility.yml", False)
-    reviewer = review(
-        current,
-        github(endpoint + this_run + "/approvals"),
-        "promotion-eligibility",
-        os.environ["PROMOTION_REVIEWER_IDS"].split(),
-    )
     with TemporaryDirectory() as path:
         subprocess.run(
             [
@@ -111,6 +124,14 @@ def evaluate(payload):
         staged = json.loads((Path(path) / "staged-release.json").read_text())
     if staged["run"] != run_id:
         raise Refused("staged evidence belongs to another run")
+    reviewer = review(
+        current,
+        github(endpoint + this_run + "/approvals"),
+        "promotion-eligibility",
+        os.environ["PROMOTION_REVIEWER_IDS"].split(),
+        staged=staged,
+        tag=payload["tag"],
+    )
     staging_reviewer = review(
         staged_run,
         github(endpoint + run_id + "/approvals"),
@@ -139,6 +160,11 @@ def evaluate(payload):
     result["staging_approval"] = (
         "owner-authorized self-review exception for run 47125861058"
         if staging_reviewer == str(staged_run["actor"]["id"])
+        else "independent designated review"
+    )
+    result["eligibility_approval"] = (
+        "M0-13 owner-authorized self-review"
+        if reviewer == str(current["actor"]["id"])
         else "independent designated review"
     )
     return result
