@@ -4,27 +4,33 @@
 
 ## Verified state
 
-- **11/15 complete.** Branch `feature/m013-s2-acceptance`, draft PR #80. S3 acceptance and its explicit failures/deferred items are unchanged.
-- Canonical source `a72fb5b`, bundle `7c6b2602…`, executor `203df472…` are unchanged. No successor publication or image rebuild.
-- S2 retained disk and **Auth=1, Problem=1, Submission=1** histories verified before and after the App recovery reboot. No migration replay.
-- Actual boot logs exposed a multi-user/cloud-final dependency cycle. Removed only cyclic unit edges; actual unit verification passed. Both nodes and all four backing stores became Ready.
-- Public-CA HTTPS for `staging.astracode.app` verified with operator mTLS: admission-closed HTTP 403, valid server trust; missing client certificate rejected. This is **not application readiness**.
-- Both VMs independently observed **deallocated** after the expired session. Azure records both deallocation successes at **2026-12-02T13:00:34Z**. Both pipeline flags read back **false**.
+- **11/15 complete.** Branch `feature/m013-s2-acceptance`, draft PR #80. S3 accepted outcomes, failures and deferred items are unchanged.
+- **Native S2 deployment succeeded:** [46919401952](https://github.com/nvawntien/astracode/actions/runs/46919401952), actual deployment/smoke job and tester admission passed **December 2, 15:53:29 UTC**. Uploaded protected artifact records `smoke: passed` and versions **Auth=1, Problem=1, Submission=1**.
+- Exact canonical source `a72fb5ba40162e6bdba34276846125b90d73c131`, bundle `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179`, executor `sha256:203df472ee2db09f46b1c8f90085e0bb52aa0c998565d7c84bb509c22d4f6f0e` preserved. No image rebuild or successor publication.
+- All six actual smoke paths passed: sign-in, catalogue, Submission, Rejudge, SSE and Run Code. This is historical successful deployment, not current availability or independent promotion approval.
+- Fixed fixture identifiers: usernames contained `@`, so Auth used email lookup and returned HTTP 401 despite valid password/role/flags. Protected tester/moderator and matching poller inputs now use stored emails; actual lookup check and subsequent native smoke passed.
+- Earlier boot-unit cycle and recovery ownership fixes were installed and verified. Recovery quiesced the retained Submission candidate and used actual App kernel boots. Owning histories were preserved without migration replay.
+- Both VMs currently independently verified **deallocated**. Azure records Judge **2026-12-02T17:00:36Z**, App **17:00:42Z**, matching native cutoff. Both pipeline flags currently **false**.
 
-## December 2 evening recovery
+## December 3 backend and cleanup
 
-- WARP was the backend connectivity blocker. After owner disabled it, verified the changed public egress, replaced only the existing S4 state operator rule, preserved backup/default-deny/RBAC, and confirmed the S2 Blob exists.
-- Completed outstanding guarded cleanup: App temporary HTTPS removed, both schedules restored to 11:00 UTC, independently verified both VMs off with unchanged identities, remote state still **42 managed instances**.
-- Owner then authorized one bounded fixture-only session: 14:30–17:00 UTC policy, cleanup by 16:30, USD 0.60 additional compute, explicit off-time exception. Exact schedule-only and App operator `/32` plans applied; both VM agents became Ready. mTLS retained.
-- Native `46908052058` failed at `activation.py:49`: retained Submission candidate prevented termination proof with no previously verified UID. Quiesced that candidate, verified no active migration, and used the existing new-App-boot recovery requirement. No histories replayed.
-- Native `46910976580` and `46914241822` reached fixture login: transient HTTP 503 followed by **HTTP 401**. Safe guest diagnostics proved the fixture identifier matched a username containing `@`, while Auth selects email lookup for such identifiers. Actual stored password, role and active flags were correct.
-- Corrected only protected tester/moderator login identifiers to their actual stored email fields in fixture and matching poller inputs; private local inputs reconciled. Actual follow-up lookup/password/role/account checks passed. Account IDs, passwords, SQL provenance, release and executor unchanged.
-- Fresh native `46917430387` is queued at GitHub; no runner assigned or pending Environment approval yet. **Deployment and six smoke tests remain unverified.** Preserve that run rather than creating duplicates.
+- **Backend restored:** replaced only the stale state-operator entry with freshly verified egress under existing authority; WARP disconnected, other firewall rules/backup/default-deny/Entra/RBAC preserved. Blob exists `true`, remote state readable. Egress changed during verification; no extra IAM was introduced.
+- Existing guard applied isolated cleanup plans: one App NSG update removing only temporary HTTPS, then two shutdown schedule updates restoring **11:00 UTC**, preserving notifications/VM bindings. No additions/destroys.
+- Independent `.acc1` readback: both VMs **deallocated**, same VM/NIC/App disk identities; no startup since December 2 native deallocation. Both flags **false**. Normal private inputs **07:00–11:00**, tester list empty, no startup grant.
+- Remote state: original lineage, **42 unchanged managed identities**, serial **24**. Normal-input drift plan **exit 0/no changes**; initialized Terraform validation passed. S4 reconciled-input plan also **exit 0/no changes**.
+- Backend connectivity later oscillated with changing observed egress despite WARP disconnected; latest consistent check/read succeeded. Stable operator egress is a next-session prerequisite; do not widen access.
+- Guest normal-window restoration and explicit admission closure remain pending the next authorized startup before opening access; VMs were not started for configuration cleanup.
+- Both earlier 12:30 and evening 16:30 cleanup targets were missed; evening native deallocation was at 17:00. Session compute-cap compliance remains unverified.
 
-## Validation and safety
+## Remaining acceptance and next action
 
-- **55 lifecycle tests and full `make test` passed.** Hosted CI, rehearsal and OpenSpec for `b092a00` passed. The final public-error classification assertion has local coverage; no authentication policy changed.
-- The earlier **12:30 cleanup deadline was missed**; Azure recorded deallocation at 13:00:34. Do not claim the earlier incremental cap or normal off-time acceptance passed.
-- Tonight both existing VMs are running under the owner exception, automatic shutdown 17:00. Guest admission is closed. Publication stays false; delivery is enabled only around the authorized native handoff and restored false afterward.
-- Finish actual native smoke and authorized HTTPS verification, then close admission/operator HTTPS, restore both flags false, independently deallocate, restore normal 07:00–11:00 policy, preserve state/resources and enforce 12 hours off.
-- Keep **11/15**, draft PR #80, S3 and production untouched. [Evidence](../../../docs/evidence/m0-13-phase-a.md#december-2-fixture-recovery-correction).
+- Phases 1–3 backend restoration, cloud cleanup and successful-deployment reconciliation are complete; both VMs remain off.
+- Task 3.1 historical publication, federation, MinIO and executor evidence remains valid. Current workflows/protection/OIDC readback passed; legacy workflows disabled. Promotion Environment is absent and main tag mapping empty: reviewed setup is required, not policy weakening.
+- Task 3.2 still needs member-facing browser-trusted HTTPS and actual member access, a fresh independently approved S2 delivery, and exact-release promotion eligibility. Prior self-review is deployment evidence only.
+- No distinct approved canonical rollback target is identified. Tasks 3.3/3.4 retain their S2 lifecycle, sizing, costs/credits and actual notification gaps. No S3 waiver transfers to S2.
+- Obtain one bounded live authorization with independent reviewer/member actions. Keep compute off until then; next startup must recheck actual off-time and fresh authority.
+
+## Validation
+
+- Prior 55 lifecycle tests/full checks and hosted CI/rehearsal/OpenSpec at `d3ae853` passed. December 3 baseline `make test-quick` passed. December 3 full `make test`, strict OpenSpec, 28 guarded-apply regressions, Terraform validation and diff checks passed; final hosted checks pending.
+- [Existing evidence](../../../docs/evidence/m0-13-phase-a.md#december-3-s2-evidence-reconciliation-and-backend-recovery). Do not merge, archive or mark M0-13 complete.
