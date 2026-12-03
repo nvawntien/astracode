@@ -18,12 +18,13 @@ Identity headers and entitlement propagation are in ADR-0007 §4.
 
 ## Context
 
-- **HTTP.** Every Gin service answers through `pkg/response` with `{status, code, msg, data}`. `code` is a five-digit
+- **HTTP.** Gin JSON API responses use `pkg/response` with `{status, code, msg, data}`. `code` is a five-digit
   business code from one registry ([codes.go](../../../pkg/response/codes.go)). The registry follows the pattern
   "first three digits = HTTP status" (`40001`, `40900`, `42900`). [`GetHTTPStatus`](../../../pkg/response/errors.go)
   does not fully enforce it:
-  - Its fallback maps the whole `40000–40999` range to 400, so a new `404xx` code would return 400.
-  - `CodeInternalError` (`50001`) maps to 400.
+  - Its fallback maps `40000–40999` to 400, so an unregistered `404xx` code would return 400. Registered
+    not-found codes already map explicitly to 404.
+  - The registered `CodeInternalError` (`50001`) maps to 400.
 
   There is no field-level validation detail. List endpoints use `page`, `limit`, `total` and `total_pages`. JSON fields
   are snake_case.
@@ -39,8 +40,8 @@ Identity headers and entitlement propagation are in ADR-0007 §4.
   tooling (such as buf) exists, and `AGENTS.md` forbids inventing toolchains without establishing them first.
 - **Correlation.** Envoy generates and logs `X-Request-ID` ([envoy.yaml](../../../envoy/envoy.yaml)). Services neither
   read nor propagate it.
-- **Contracts.** `AGENTS.md` requires every contract change to be marked BREAKING or NON-BREAKING, but neither term is
-  defined. `docs/architecture/contracts/` is empty.
+- **Contracts.** `AGENTS.md` requires a BREAKING or NON-BREAKING label. The proposed
+  [contract index](../contracts/README.md) exists, and the first machine-readable domain event schemas are planned for M1-06.
 
 ## Options
 
@@ -57,8 +58,10 @@ Identity headers and entitlement propagation are in ADR-0007 §4.
 
 ### 1. HTTP responses and errors
 
-1. Every HTTP response from a service uses `{status, code, msg, data}`. `status` is `success` or `error`; `data` is
-   omitted on errors.
+1. Service-generated JSON API responses use `{status, code, msg, data}`. `status` is `success` or `error`, and
+   errors omit `data`. Successful non-JSON responses, including
+   [submission SSE](../../../openspec/specs/realtime-updates/spec.md#requirement-rt-15-sse-setup-and-heartbeats),
+   follow their own media type and existing contract.
 2. A validation error may add `errors: [{field, code, msg}]`. `field` is the JSON path of the input field. This is
    additive and NON-BREAKING.
 3. Business codes are registered only in `pkg/response/codes.go`. **The HTTP status of a code is its first three
@@ -80,34 +83,58 @@ Identity headers and entitlement propagation are in ADR-0007 §4.
 
 ### 3. Domain events
 
-**Envelope.** A domain event is a Kafka message whose value is a CloudEvents 1.0 structured-mode JSON object:
+**Envelope.** A domain event is a Kafka record whose value is a UTF-8
+[CloudEvents 1.0 structured JSON object](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/formats/json-format.md#3-envelope).
+The attributes below are required for AstraCode producers except `correlationid`.
 
 | Attribute | Content |
 |---|---|
 | `specversion` | `"1.0"` |
-| `id` | UUID, unique per event. Consumers deduplicate by it (NFR-R04; ADR-0007 §2). |
-| `source` | `astracode/<service>`, for example `astracode/problem-service` |
+| `id` | UUID unique to the event, assigned when its outbox entry is written. Retries and replay keep the same ID (NFR-R04, [ADR-0007 §2](0007-service-boundaries-and-data-ownership.md#2-communication-rules)). |
+| `source` | Stable producer URI reference `astracode/<service>-service`, for example `astracode/problem-service`. `<service>` is the same short producer name used in the topic. |
 | `type` | `astracode.<domain>.<event-name>.v<N>`, for example `astracode.problem.moderation-decided.v1`. Event names are kebab-case past-tense facts. |
-| `subject` | ID of the aggregate the event is about |
-| `time` | When the fact happened (the commit time of the state change), RFC 3339 UTC |
+| `subject` | Aggregate ID as a nonempty string. Use the decimal representation for existing numeric IDs. IDs inside `data` keep their declared types. |
+| `time` | UTC timestamp recorded with the state change and outbox entry in the originating transaction, in RFC 3339 with `Z`. It is stable on redelivery. |
 | `datacontenttype` | `"application/json"` |
-| `correlationid` | Extension attribute: the correlation ID of the request that caused the event (§5). It may be empty for events caused by scheduled jobs. |
-| `data` | The event payload |
+| `correlationid` | Optional nonempty string containing the originating request ID (§5). Omit it when the event has no originating request, such as a scheduled reminder. |
+| `data` | JSON object matching the payload schema for the full versioned `type`. |
 
 **Payload.**
 
 - `data` carries the facts that consumers need, so that they do not call the producer back (event-carried state).
 - It refers to people only by `user_id`. It never contains email addresses, names, passwords, tokens, source code,
   testcase data or premium content such as full statements or readings.
-- An event is at most 64 KB.
+- The limit is 64 KiB (65,536 bytes) for the serialized UTF-8 Kafka value, including the envelope and payload.
+  Producers check the encoded byte count before writing the outbox entry.
 
 **Topics and keys.**
 
-- Each producing service publishes all its domain events to one topic: `astracode.<service>.events`, for example
-  `astracode.problem.events`.
-- The message key is the `subject`, so events about one aggregate stay in order.
-- Consumers ignore event types they do not handle.
-- Partition counts and retention are operational settings, not contract.
+- Each producing service publishes its domain events to one topic, `astracode.<service>.events`, for example
+  `astracode.problem.events`. Routing uses the producer's short name. Dispatch within the topic uses the full `type`.
+- The Kafka key is the UTF-8 encoding of `subject`. This groups events about an aggregate in a partition.
+  Consumers still tolerate redelivery and out-of-order arrival as required by ADR-0007.
+- Consumers skip unsupported types or versions before recording an event as processed. For supported types, they
+  validate required payload fields and ignore new optional fields. A malformed supported event must have no business
+  effect. Its consumer defines and verifies failure handling without logging the payload.
+- Each consumer deduplicates its own effects by `id`. It records processing with the durable effect, or uses an
+  equivalent idempotent operation, so recovery between the effect and Kafka acknowledgement cannot apply it twice.
+- Partition counts and retention are operational settings.
+
+The following is a synthetic envelope example. M1-06 will define real event types and their payload schemas.
+For this example, the topic is `astracode.example.events` and the key is the string `42`.
+
+```json
+{
+  "specversion": "1.0",
+  "id": "b206e975-f8e6-497b-bc9c-8e32d430b642",
+  "source": "astracode/example-service",
+  "type": "astracode.example.item-recorded.v1",
+  "subject": "42",
+  "time": "2026-12-03T00:00:00Z",
+  "datacontenttype": "application/json",
+  "data": { "item_id": 42 }
+}
+```
 
 **Judge messages.** `judge.submission.jobs`, `judge.submission.results` and the DLT keep their current format as
 legacy command contracts. They may only change in NON-BREAKING ways (§4). A future BREAKING change to them moves them to
@@ -120,9 +147,12 @@ A change to any contract is labelled **NON-BREAKING** or **BREAKING** in its cha
 | Interface | NON-BREAKING | BREAKING | How a BREAKING change ships |
 |---|---|---|---|
 | REST (`/api/v1`) | New endpoint; new response field; new optional input; new business code | Removing or renaming a field; changing a type, unit or meaning; a new required input; changing the HTTP status of an existing case; removing an endpoint | Inside v1 only if the website is updated in the same PR and the same release. `/api/v2` is introduced only when a client outside this repository exists. |
-| Events (`type … .vN`) | New optional field in `data`; new event type | Removing or renaming a field; changing a type or meaning; making a field required | New `type` version `.vN+1`. The producer publishes both versions for at least one release, until every consumer has moved to the new one. Consumers ignore unknown fields. |
+| Events (`type … .vN`) | New optional field in `data`; new event type | Removing or renaming a field; changing a type or meaning; making a field required | Publish `.vN` and `.vN+1` for at least one release and until all consumers have migrated. Keep the same `id` for both representations of the same fact. |
 | gRPC (`proto/…/v1`) | New field; new RPC; new enum value that callers can treat as unknown | Reusing or renumbering a field; changing a field type; removing a field or RPC | New package `v2`. Removed fields and their numbers are declared `reserved`. Until tooling is adopted, compliance is checked in review. |
 | Judge messages | New optional field | Any other change | Moves the message to the event envelope (§3), in a change with its own rollout plan |
+
+During dual publication, each consumer selects one supported version for an effect and keeps its deduplication
+history when it switches versions. The old and new representations are not two separate business effects.
 
 A change to gateway routes or identity headers follows the REST rules. ADR-0007 already classifies the
 `X-User-Premium-Until` header as NON-BREAKING.
@@ -131,8 +161,9 @@ A change to gateway routes or identity headers follows the REST rules. ADR-0007 
 
 - The correlation ID is the `X-Request-ID` that Envoy sets at the edge.
 - Services put it in the request context and forward it as gRPC metadata `x-request-id`.
-- Producers write it to `correlationid` in each event. Consumers restore it into the context while handling the
-  event. A service that receives a request without an ID creates one.
+- A service that receives a request without an ID creates one. Producers persist the originating request ID as
+  `correlationid` when present. Consumers restore it into context when handling the event. Scheduled events without
+  an originating request omit it. The event `id` remains the deduplication identity.
 - Logs carry it (NFR-O01, M0-14).
 
 ### 6. gRPC errors
@@ -152,8 +183,9 @@ A change to gateway routes or identity headers follows the REST rules. ADR-0007 
 
 - Messages carry no sensitive data.
 - The caller translates the code into its own HTTP error. It never forwards the callee's message to the end user.
-- Only `Unavailable` and `DeadlineExceeded` may be retried, with a bounded number of attempts inside the caller's
-  deadline.
+- Only `Unavailable` and `DeadlineExceeded` qualify for bounded retries within the caller's deadline, and only
+  when the operation is read-only or its contract explicitly makes retry safe. These codes alone do not prove that
+  an earlier attempt had no effect.
 
 ### 7. Where contracts live
 
@@ -163,6 +195,13 @@ A change to gateway routes or identity headers follows the REST rules. ADR-0007 
 | REST | `docs/architecture/contracts/openapi/<service>.yaml`: OpenAPI 3.1 | Incrementally: a change that adds or changes endpoints of a service adds those endpoints. Existing endpoints are described when they are next changed. |
 | gRPC | `proto/` (source of truth); generated Go in `pkg/pb/` | Unchanged |
 | Index and rules | `docs/architecture/contracts/README.md` | This ADR |
+
+For an event contract, index the producer, topic, subject/key rule, intended consumers and event trigger. Declare
+the JSON Schema dialect and describe field types and required fields. Payload schemas and readers must permit unknown
+optional properties for additive changes. Validate the payload separately from the envelope, key and serialized size.
+M1-06 supplies synthetic examples and checks for valid data, missing or mistyped required fields, an added optional
+field, unsupported versions and envelope/key mismatches. Producer and consumer changes verify metadata preservation,
+data minimization and idempotent handling on replay.
 
 ### Out of scope
 
@@ -191,7 +230,7 @@ A change that needs one of them proposes it.
 | M1-06 `add-notification-event-contract` | Defines the first event types as JSON Schemas under `contracts/events/`, using the envelope, naming and topics above. |
 | M1-13 `fix-outbox-relay-delivery` | The shared relay publishes CloudEvents with `subject` as key and preserves `correlationid`. |
 | M0-14 `observability-baseline` | Logs carry the correlation ID; services propagate `X-Request-ID` (§5). |
-| First change that adds a business code | Makes `GetHTTPStatus` follow rule 1.3 (status = first three digits) and fixes the `CodeInternalError` mapping, as a NON-BREAKING correction. |
+| First change that adds a business code | Ensures new registered codes follow rule 1.3 without changing an existing response status as a side effect. A separate change that corrects the existing `CodeInternalError` response from 400 to 500 must be labelled BREAKING and validate the website behavior in the same PR and release. |
 | Every change touching an interface | Labels it BREAKING or NON-BREAKING by §4 and updates the contract files in §7. |
 
 `docs/architecture/contracts/README.md` indexes the contracts and summarises these rules. ADR-0007 refers to this ADR
