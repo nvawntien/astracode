@@ -1423,6 +1423,10 @@ metadata:
 rules:
 - apiGroups: [""]
   resources: [configmaps]
+  resourceNames: [node-observation]
+  verbs: [get]
+- apiGroups: [""]
+  resources: [configmaps]
   verbs: [create]
 - apiGroups:
   - apps
@@ -1495,6 +1499,10 @@ metadata:
   name: release-rollout
   namespace: astracode-judge
 rules:
+- apiGroups: [""]
+  resources: [configmaps]
+  resourceNames: [node-observation]
+  verbs: [get]
 - apiGroups: [""]
   resources: [configmaps]
   verbs: [create]

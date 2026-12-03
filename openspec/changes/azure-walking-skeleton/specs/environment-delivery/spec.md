@@ -188,7 +188,7 @@ Acceptance SHALL require recorded real-cloud evidence for a fresh environment re
 #### Scenario: Azure checkpoint
 - **WHEN** operators seek acceptance after the authorized cloud exercises
 - **THEN** the record identifies the tested release, sanitized target, timings, workload and cluster footprint, costs, budget alerts and outcomes for required drills
-- **AND** any missing real-cloud evidence leaves the corresponding acceptance criterion open
+- **AND** any missing real-cloud evidence leaves the corresponding acceptance criterion open unless an explicitly approved bounded milestone scenario below assigns that experiment a deferred outcome without a passing claim
 
 #### Scenario: Owner-approved bounded M0-13 S3 acceptance
 - **WHEN** the owner explicitly approves the November 30, 2026 bounded Task 2.3 and Task 2.4 acceptance reductions after reviewing the actual S3 results
@@ -212,3 +212,16 @@ Acceptance SHALL require recorded real-cloud evidence for a fresh environment re
 #### Scenario: Canonical staging acceptance fails
 - **WHEN** the post-merge release fails staging acceptance
 - **THEN** acceptance remains open and the failed release is ineligible for promotion regardless of test rehearsal results
+
+
+#### Scenario: Owner-approved bounded final M0-13 S2 acceptance
+- **WHEN** the owner explicitly approves the December 4, 2026 final M0-13 S2 acceptance boundary after successful canonical deployment, all six smoke paths, operator browser HTTPS/mTLS and an ACCEPTED submission, and protected read-only eligibility
+- **THEN** Tasks 3.3 and 3.4 may close using the recorded real release, lifecycle, retained-resource, sizing and available financial evidence plus the minimal offline correction of the confirmed automatic drain defect and passing affected regression/security checks
+- **AND** the historical failed drain remains FAILED, and its correction is OFFLINE FIX VERIFIED with live installation/verification deferred; no failed journal is rewritten
+- **AND** additional active-work cutoff/clean drain, distinct canonical S2 rollback within 15 minutes, controlled stale-work and workflow interruption/partial-shutdown drills, and further retained-data restart remain DEFERRED, NOT PASSED
+- **AND** detailed workload/sustained-capacity measurements, unavailable detailed cost and session-cap reconciliation, actual native shutdown notification receipt and actual budget alert delivery remain DEFERRED, NOT PASSED
+- **AND** each deferred experiment retains an identified owner, applicable requirement, actual status, reason, risk, mitigation, future prerequisites, trigger, procedure and measurable success criterion in the archived change and evidence register
+- **AND** closure requires both VMs independently observed deallocated, publication/delivery disabled, tester access and temporary ingress closed, normal guest/native windows restored, retained state/resources preserved, and no live mutation or new compute spending for this final session
+- **AND** historical off-time proof is distinguished from a current interval that has not yet elapsed; future startup still requires fresh authority and at least 12 actual hours off
+- **AND** fifteen completed tasks mean bounded milestone completion, not that all original experiments passed; final technical review, owner merge and the established archive process remain separate prerequisites for closure
+- **AND** general ED/NFR targets, accepted ADRs, runtime security/recovery controls, future verification obligations, historical S3 recreation failure and existing S3 deferrals remain unchanged; this is not a permanent exception for later milestones

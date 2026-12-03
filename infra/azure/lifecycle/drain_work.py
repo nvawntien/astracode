@@ -23,6 +23,18 @@ def observe(app, judge):
 
 
 def finish(activation, settings, kubeconfig, status):
+    roles = ("app", "judge")
+    if (
+        status.get("phase") != "draining"
+        or status.get("in_flight")
+        or not status.get("generation")
+        or any(
+            not status.get(key, {}).get(role)
+            for key in ("epochs", "window_boots")
+            for role in roles
+        )
+    ):
+        raise RecoveryRequired("drain authority incomplete or operation in flight")
     app = Cluster("app", kubeconfig)
     judge = Cluster("judge", kubeconfig)
     judge.scale("judge-worker", 0)
@@ -31,6 +43,28 @@ def finish(activation, settings, kubeconfig, status):
     while True:
         left = app.observation()
         right = judge.observation()
+        for role, view in zip(roles, (left, right)):
+            if (
+                not isinstance(view, dict)
+                or view.get("epoch") != status["epochs"][role]
+                or view.get("boot_id") != status["window_boots"][role]
+                or not isinstance(view.get("reported_at"), (int, float))
+                or not 0 <= time.time() - view["reported_at"] < 10
+                or any(not isinstance(view.get(key), list) for key in ("containers", "exited"))
+            ):
+                raise RecoveryRequired("invalid drain observation")
+            for key in ("containers", "exited"):
+                for row in view[key]:
+                    if (
+                        not isinstance(row, dict)
+                        or not row.get("workload")
+                        or not row.get("uid")
+                        or (key == "exited" and (
+                            not isinstance(row.get("finished_at"), (int, float))
+                            or row["finished_at"] <= 0
+                        ))
+                    ):
+                        raise RecoveryRequired("malformed drain process observation")
         seen = any(
             c["workload"] == "submission-service" for c in left["containers"]
         ) or bool(right["containers"])

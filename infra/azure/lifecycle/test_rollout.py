@@ -561,5 +561,124 @@ class OperatorFixture(unittest.TestCase):
             with self.assertRaises(OSError):fixture_bootstrap.protected(link)
 
 
+class CleanDrain(unittest.TestCase):
+    """Reproduce the retained drain failure without Azure or a guest runtime."""
+
+    def setUp(self):
+        self.status = dict(phase="draining", generation="window", submission_uid="prior",
+                           in_flight=None, epochs={"app": "app", "judge": "judge"},
+                           window_boots={"app": "boot-app", "judge": "boot-judge"})
+        self.nodes = {r: Mock() for r in ("app", "judge")}
+        self.views = {r: dict(epoch=r, boot_id="boot-" + r, reported_at=100,
+                             containers=[], exited=[]) for r in self.nodes}
+        self.views["app"]["exited"] = [dict(workload="submission-service", uid="prior", finished_at=99)]
+        for role, node in self.nodes.items():
+            node.observation.side_effect = lambda role=role: copy.deepcopy(self.views[role])
+        self.activation = Mock()
+        self.cluster = patch("drain_work.Cluster", side_effect=lambda role, _: self.nodes[role]).start()
+        self.clock = patch("drain_work.time.time", return_value=100).start()
+        self.probe = patch("drain_work.subprocess.check_output", side_effect=[b'{"kafka":0}', b'{"outbox":0}']).start()
+        self.addCleanup(patch.stopall)
+
+    def finish(self):
+        import drain_work
+        drain_work.finish(self.activation, {"kafka_ip": "192.0.2.1"}, "/protected/rollout.kubeconfig", self.status)
+
+    def test_valid_observations_attest_only_after_positive_exit_and_retained_queries(self):
+        self.finish()
+        self.cluster.assert_any_call("app", "/protected/rollout.kubeconfig")
+        self.cluster.assert_any_call("judge", "/protected/rollout.kubeconfig")
+        self.nodes["app"].scale.assert_called_once_with("submission-service", 0)
+        self.nodes["judge"].scale.assert_called_once_with("judge-worker", 0)
+        self.assertEqual(self.probe.call_count, 2)
+        self.activation.call.assert_called_once_with("drained", generation="window", epoch="app",
+                                                   uid="prior", ceased=True, retained={"kafka": 0, "outbox": 0})
+
+    def test_missing_and_http_403_observations_do_not_attest(self):
+        import subprocess
+        for error in (KeyError("observation"), subprocess.CalledProcessError(1, "kubectl", stderr="Forbidden (403): astra-poller cannot get configmaps/node-observation")):
+            with self.subTest(error=type(error).__name__):
+                self.nodes["app"].observation.side_effect = error
+                with self.assertRaises((KeyError, subprocess.CalledProcessError)):
+                    self.finish()
+                self.activation.call.assert_not_called()
+                self.probe.assert_not_called()
+
+    def test_stale_malformed_or_inconsistent_observations_fail_closed(self):
+        changes = [{"reported_at": 89}, {"reported_at": 101}, {"containers": {}},
+                   {"exited": {}}, {"epoch": "other"}, {"boot_id": "reboot"},
+                   {"exited": [{"workload": "submission-service", "uid": "prior"}]},
+                   {"containers": [{}]}]
+        for role in self.nodes:
+            original = copy.deepcopy(self.views[role])
+            for change in changes:
+                with self.subTest(role=role, change=change):
+                    self.views[role] = dict(original, **change)
+                    with self.assertRaises(RecoveryRequired):
+                        self.finish()
+                    self.activation.call.assert_not_called()
+                    self.probe.assert_not_called()
+            self.views[role] = original
+
+    def test_running_submission_or_judge_never_attests(self):
+        for role, workload in (("app", "submission-service"), ("judge", "go-judge")):
+            with self.subTest(role=role):
+                self.views[role]["containers"] = [dict(workload=workload, uid="live")]
+                with patch("drain_work.time.monotonic", side_effect=[0, 21]):
+                    with self.assertRaisesRegex(RecoveryRequired, "termination"):
+                        self.finish()
+                self.views[role]["containers"] = []
+                self.activation.call.assert_not_called()
+
+    def test_missing_positive_prior_submission_exit_never_attests(self):
+        self.views["app"]["exited"] = []
+        with self.assertRaisesRegex(RecoveryRequired, "Submission UID exit"):
+            self.finish()
+        self.activation.call.assert_not_called()
+
+    def test_migration_and_deployment_fences_block_drain_before_scaling(self):
+        for change in ({"in_flight": {"workload": "migrate"}}, {"in_flight": {"workload": "submission-service"}},
+                       {"phase": "ready"}, {"generation": None}, {"epochs": {}}, {"window_boots": {}}):
+            with self.subTest(change=change):
+                self.status.update(change)
+                with self.assertRaises(RecoveryRequired):
+                    self.finish()
+                self.activation.call.assert_not_called()
+                self.nodes["app"].scale.assert_not_called()
+                self.nodes["judge"].scale.assert_not_called()
+                self.status = dict(phase="draining", generation="window", submission_uid="prior", in_flight=None,
+                                   epochs={"app": "app", "judge": "judge"},
+                                   window_boots={"app": "boot-app", "judge": "boot-judge"})
+
+    def test_actual_kubernetes_read_uses_fixed_namespace_and_config(self):
+        from kube_rollout import Cluster
+        import time
+        for role in ("app", "judge"):
+            with self.subTest(role=role), patch("kube_rollout.subprocess.run", return_value=SimpleNamespace(stdout=json.dumps({"data": {"observation": json.dumps(dict(self.views[role], reported_at=time.time()))}}))) as command:
+                Cluster(role, "/protected/rollout.kubeconfig").observation()
+                args = command.call_args.args[0]
+                self.assertIn("astracode-" + role, args)
+                self.assertIn("/protected/rollout.kubeconfig", args)
+                self.assertEqual(args[-4:-2], ["get", "configmap/node-observation"])
+
+    def test_independent_emergency_path_still_operates_after_drain_403(self):
+        import subprocess
+        from emergency import run, vm_pair
+        subscription = "11111111-1111-1111-1111-111111111111"
+        self.nodes["app"].observation.side_effect = subprocess.CalledProcessError(1, "kubectl")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.finish()
+        self.activation.call.assert_not_called()
+        states = iter(["PowerState/running"] * 2 + ["PowerState/deallocated"] * 2)
+        with patch("emergency.cli", return_value={"id": subscription, "state": "Enabled"}), \
+                patch("emergency.observed", side_effect=lambda _: next(states)), \
+                patch("emergency.subprocess.run") as deallocate:
+            result = run("s2", subscription, False, wait=lambda _: None)
+        self.assertEqual(set(result.values()), {"PowerState/deallocated"})
+        self.assertEqual(deallocate.call_count, 2)
+        self.assertEqual({call.args[0][4] for call in deallocate.call_args_list},
+                         set(vm_pair("s2", subscription).values()))
+
+
 if __name__ == "__main__":
     unittest.main()
