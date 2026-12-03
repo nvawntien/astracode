@@ -2,7 +2,7 @@
 Description=AstraCode K3s ${node}
 Wants=network-online.target astra-node-permits.service
 Requires=astra-host-firewall.service
-After=cloud-final.service network-online.target astra-host-firewall.service
+After=network-online.target astra-host-firewall.service
 %{ if node == "app" ~}
 Wants=astra-attempt-secret.service astra-poller.service astra-activation.service
 BindsTo=srv-astracode-data.mount

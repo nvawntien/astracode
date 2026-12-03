@@ -24,8 +24,12 @@ for path in ["/etc/rancher/k3s/app-agent-secret", "/etc/rancher/k3s/judge-agent-
         raise SystemExit("Credential file must be materialized by the trusted node path")
 
 service = files["/etc/systemd/system/astra-k3s.service"]["content"]
-if "Requires=astra-host-firewall.service" not in service or "After=cloud-final.service network-online.target astra-host-firewall.service" not in service:
-    raise SystemExit("K3s start must be ordered after cloud-init and the required firewall")
+if "Requires=astra-host-firewall.service" not in service or "After=network-online.target astra-host-firewall.service" not in service:
+    raise SystemExit("K3s start must be ordered after the network and required firewall")
+
+firewall = files["/etc/systemd/system/astra-host-firewall.service"]["content"]
+if "cloud-final.service" in service or "cloud-final.service" in firewall:
+    raise SystemExit("multi-user K3s must not order after cloud-final: boot dependency cycle")
 
 if node == "app":
     if "BindsTo=srv-astracode-data.mount" not in service or "app-disk before-k3s" not in service:
