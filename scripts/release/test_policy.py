@@ -38,6 +38,7 @@ from policy import (
 from transport import (Blob, NoRedirect, Registry, request as https_request,
                        verify_archive, preload_archive, require_preload)
 import catalog
+from promotion import check_run, review
 
 
 def fixture():
@@ -778,6 +779,79 @@ class Publication(unittest.TestCase):
                     self.assertEqual(
                         config["reader"]["reconcile-main"]["properties"]["subject"], subject
                     )
+
+
+
+class M013OwnerReviewException(unittest.TestCase):
+    def setUp(self):
+        self.run = dict(
+            id=47125861058,
+            head_sha="e8f4c190e1c27650b8cbc47f2ab1fdb162889b12",
+            actor=dict(id=200005493, login="nvawntien"),
+            repository=dict(full_name="nvawntien/astracode"),
+            path=".github/workflows/staging-deploy.yml",
+            head_branch="main", event="workflow_dispatch", run_attempt=1,
+            conclusion="success",
+        )
+        self.staged = dict(
+            run="47125861058", environment="s2",
+            source="a72fb5ba40162e6bdba34276846125b90d73c131",
+            bundle="sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179",
+            operation="fe61fd98-ea76-4a57-9095-df6085225098", smoke="passed",
+        )
+        self.approved = dict(
+            environments=[dict(name="s2-delivery")], state="approved",
+            user=dict(id=200005493),
+        )
+        self.ids = {"200005493", "173561157"}
+        self.tag = "v0.0.0-m013-acceptance"
+
+    def test_exact_owner_authorized_run_and_real_native_approval(self):
+        check_run(self.run, "nvawntien/astracode", "staging-deploy.yml", True)
+        self.assertEqual(review(self.run, [self.approved], "s2-delivery",
+                                self.ids, self.staged, self.tag), "200005493")
+        # The ordinary independent path still works without an exception.
+        self.assertEqual(review(self.run, [dict(self.approved, user=dict(id=173561157))],
+                                "s2-delivery", self.ids), "173561157")
+
+    def test_changed_binding_and_missing_or_rejected_review_denied(self):
+        for key in self.staged:
+            with self.subTest(staged=key), self.assertRaises(Refused):
+                review(self.run, [self.approved], "s2-delivery", self.ids,
+                       dict(self.staged, **{key: "changed"}), self.tag)
+        for key, value in (
+            ("id", 47125861059), ("head_sha", "f" * 40),
+            ("actor", dict(id=200005493, login="other")),
+            ("actor", dict(id=173561157, login="bmngxn")),
+        ):
+            changed = dict(self.run, **{key: value})
+            row = dict(self.approved, user=dict(id=changed["actor"]["id"]))
+            with self.subTest(run=key), self.assertRaises(Refused):
+                review(changed, [row], "s2-delivery", self.ids, self.staged, self.tag)
+        for rows, ids, staged, tag in (
+            ([], self.ids, self.staged, self.tag),
+            ([dict(self.approved, state="rejected")], self.ids, self.staged, self.tag),
+            ([self.approved], {"173561157"}, self.staged, self.tag),
+            ([self.approved], self.ids, None, self.tag),
+            ([self.approved], self.ids, self.staged, "v0.0.1"),
+        ):
+            with self.subTest(tag=tag, staged=staged), self.assertRaises(Refused):
+                review(self.run, rows, "s2-delivery", ids, staged, tag)
+        for change in ({"run_attempt": 2}, {"conclusion": "failure"},
+                       {"head_branch": "develop"}, {"event": "push"},
+                       {"path": ".github/workflows/other.yml"},
+                       {"repository": dict(full_name="other/repo")}):
+            with self.subTest(context=change), self.assertRaises(Refused):
+                check_run(dict(self.run, **change), "nvawntien/astracode",
+                          "staging-deploy.yml", True)
+
+    def test_promotion_workflow_still_requires_independent_review(self):
+        row = dict(self.approved, environments=[dict(name="promotion-eligibility")])
+        with self.assertRaisesRegex(Refused, "native independent approval missing"):
+            review(self.run, [row], "promotion-eligibility", self.ids,
+                   self.staged, self.tag)
+        self.assertEqual(review(self.run, [dict(row, user=dict(id=173561157))],
+                                "promotion-eligibility", self.ids), "173561157")
 
 
 if __name__ == "__main__":
