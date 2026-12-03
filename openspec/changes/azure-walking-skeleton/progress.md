@@ -1,36 +1,32 @@
-# progress.md — azure-walking-skeleton
+# Progress — azure-walking-skeleton
 
-<!-- Template: docs/process/templates/progress.md. Keep under 40 lines. -->
+<!-- Keep under 40 lines; existing progress template. -->
 
-## Verified state
+## Verified state — 12/15
 
-- **11/15 complete.** Branch `feature/m013-s2-acceptance`, draft PR #80. S3 accepted outcomes, failures and deferred items are unchanged.
-- **Native S2 deployment succeeded:** [46919401952](https://github.com/nvawntien/astracode/actions/runs/46919401952), actual deployment/smoke job and tester admission passed **December 2, 15:53:29 UTC**. Uploaded protected artifact records `smoke: passed` and versions **Auth=1, Problem=1, Submission=1**.
-- Exact canonical source `a72fb5ba40162e6bdba34276846125b90d73c131`, bundle `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179`, executor `sha256:203df472ee2db09f46b1c8f90085e0bb52aa0c998565d7c84bb509c22d4f6f0e` preserved. No image rebuild or successor publication.
-- All six actual smoke paths passed: sign-in, catalogue, Submission, Rejudge, SSE and Run Code. This is historical successful deployment, not current availability or independent promotion approval.
-- Fixed fixture identifiers: usernames contained `@`, so Auth used email lookup and returned HTTP 401 despite valid password/role/flags. Protected tester/moderator and matching poller inputs now use stored emails; actual lookup check and subsequent native smoke passed.
-- Earlier boot-unit cycle and recovery ownership fixes were installed and verified. Recovery quiesced the retained Submission candidate and used actual App kernel boots. Owning histories were preserved without migration replay.
-- Both VMs currently independently verified **deallocated**. Azure records Judge **2026-12-02T17:00:36Z**, App **17:00:42Z**, matching native cutoff. Both pipeline flags currently **false**.
+- **Task 3.1 complete**, reconciled against accepted transition/pre-use evidence. Branch `feature/m013-s2-acceptance`, draft PR #80. S3 outcomes, failed recreation target and deferred scenarios unchanged.
+- Canonical source `a72fb5ba40162e6bdba34276846125b90d73c131`, bundle `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179`, executor `sha256:203df472ee2db09f46b1c8f90085e0bb52aa0c998565d7c84bb509c22d4f6f0e` preserved. No successor publication or rebuild.
+- Historical native [46919401952](https://github.com/nvawntien/astracode/actions/runs/46919401952) and fresh recovery [47125861058](https://github.com/nvawntien/astracode/actions/runs/47125861058) passed deployment/readiness, six smoke paths, protected artifact and tester admission. Latest completed **December 3 14:30:03 UTC**, versions **1/1/1**. Both were owner-authorized self-review, not independent approval.
+- Actual owner browser confirmed trusted HTTPS/mTLS, sign-in, catalogue, Run Code and submission. Targeted readback verifies browser **#4 ACCEPTED**, created **15:15:27 UTC**, updated **15:15:36 UTC**; native-smoke #1/#2 were not substituted.
 
-## December 3 backend and cleanup
+## December 3 safe checkpoint
 
-- **Backend restored:** replaced only the stale state-operator entry with freshly verified egress under existing authority; WARP disconnected, other firewall rules/backup/default-deny/Entra/RBAC preserved. Blob exists `true`, remote state readable. Egress changed during verification; no extra IAM was introduced.
-- Existing guard applied isolated cleanup plans: one App NSG update removing only temporary HTTPS, then two shutdown schedule updates restoring **11:00 UTC**, preserving notifications/VM bindings. No additions/destroys.
-- Independent `.acc1` readback: both VMs **deallocated**, same VM/NIC/App disk identities; no startup since December 2 native deallocation. Both flags **false**. Normal private inputs **07:00–11:00**, tester list empty, no startup grant.
-- Remote state: original lineage, **42 unchanged managed identities**, serial **24**. Normal-input drift plan **exit 0/no changes**; initialized Terraform validation passed. S4 reconciled-input plan also **exit 0/no changes**.
-- Backend connectivity later oscillated with changing observed egress despite WARP disconnected; successful reads were followed by another plan 403. Stable operator egress is a next-session prerequisite; do not widen access.
-- Guest normal-window restoration and explicit admission closure remain pending the next authorized startup before opening access; VMs were not started for configuration cleanup.
-- Both earlier 12:30 and evening 16:30 cleanup targets were missed; evening native deallocation was at 17:00. Session compute-cap compliance remains unverified.
+- Owner transferred manifest `23a1ed41…` to **13:20–17:00 UTC**, cleanup by **16:30**, maximum USD 1 compute. Existing pair started around 14:08 under fresh bounded authority after more than 20 actual hours off. No S3/provisioning/migration replay.
+- Guest admission closed, no active migration/operation or guarded Submission/Judge processes; guest **07:00–11:00** policy restored. Automatic clean drain **FAILED**: valid `astra-poller` certificate receives HTTP 403 GET `node-observation`. Preserve recovery-required journal and existing RBAC; this remains Task 3.3, not passed.
+- Independent `.acc1` deallocation succeeded: provider Judge **15:29:41 UTC**, App **15:29:46 UTC**; both observed off **15:31:40**, independently reconfirmed **15:47:39**. No intervening start in queried activity. Next conservative 12-hour completion **December 4 03:31:40 UTC**; fresh authority/activity checks still required.
+- Unchanged guard completed only **1 App NSG update** removing temporary HTTPS, then **2 schedule updates** restoring native **11:00 UTC**, preserving targets/notifications. Normal-input plan **exit 0/no changes**. State serial **28**, original lineage/all **42 resource IDs** retained. **Publication=false, delivery=false**; PR #80 remains draft.
+- Backend route remains intermittent: actual GET/state pull succeeded, other reads/plan returned 403. Owner-terminal read confirmed **available/unlocked**, so no second orphan recovery. Working operator path completed guarded cleanup; no IAM/firewall expansion, lock bypass or durable network-fix claim.
+- App/Judge point samples: **2256/15982 MiB**, **695/3905 MiB**, App retained disk **1%**. Per-Pod measured metrics unavailable; no benchmark or Task 3.4 capacity claim. USD 1 session-cap compliance remains unverified pending actual billing; budget headroom is not credit.
 
-## Remaining acceptance and next action
+## Task 3.2 review boundary
 
-- Phases 1–3 backend restoration, cloud cleanup and successful-deployment reconciliation are complete; both VMs remain off.
-- Task 3.1 historical publication, federation, MinIO and executor evidence remains valid. Current workflows/protection/OIDC readback passed; legacy workflows disabled. Approved main-only promotion Environment and exact reader federation are configured with zero RBAC additions; live promotion exchange and reviewed main mapping remain open.
-- Task 3.2 still needs member-facing browser-trusted HTTPS and actual member access, a fresh independently approved S2 delivery, and exact-release promotion eligibility. Prior self-review is deployment evidence only.
-- No distinct approved canonical rollback target is identified. Tasks 3.3/3.4 retain their S2 lifecycle, sizing, costs/credits and actual notification gaps. No S3 waiver transfers to S2.
-- Owner approved manifest `23a1ed41…`: **December 4 07:00–10:30 UTC**, USD 1 compute cap, exact existing pair/release, independent `bmngxn` approvals and owner browser verification. Keep compute off until then; recheck stable backend/off-time and issue fresh 25-minute grant.
+- Actual policy replay rejected self-review: `native independent approval missing`. Owner authorized preparing the exact-run exception for protected review.
+- [PR #81](https://github.com/nvawntien/astracode/pull/81), head `8a1055cc10335a900485275ad0f1f29cbb58f63f`, binds run/source/bundle/actor/workflow/operation/tag; correction synchronized here. Required protected review/merge remains pending; no bypass authorized.
+- Separate eligibility run still requires a different designated reviewer. Eligibility **not run/passed**; no Git tag or production deployment. Once main is reviewed/merged, request `v0.0.0-m013-acceptance` with S2 run `47125861058`, then obtain `bmngxn` native approval. No VM restart needed.
+- Task 3.2 stays unchecked; Tasks 3.3/3.4 retain distinct canonical rollback-target, lifecycle/drain, sizing, costs/credits and actual notification gaps. No new S3 drill or acceptance waiver.
 
 ## Validation
 
-- Prior 55 lifecycle tests/full checks and hosted CI/rehearsal/OpenSpec at `d3ae853` passed. December 3 baseline `make test-quick` passed. December 3 full `make test`, strict OpenSpec, 28 guarded-apply regressions, Terraform validation and diff checks passed; OpenSpec/rehearsal passed at `460d7c2`, CI pending; this subsequent setup record needs its own hosted checks.
-- [Existing evidence](../../../docs/evidence/m0-13-phase-a.md#december-3-s2-evidence-reconciliation-and-backend-recovery). Do not merge, archive or mark M0-13 complete.
+- Baseline `make test-quick`, full `make test`, strict OpenSpec, 28 guarded-apply tests and diff checks passed. Feature: **20 policy, 3 delivery, 8 receipt tests** passed.
+- Main PR #81: 16 required statuses green; logs confirm **15 policy/11 receipt tests executed**. Its OpenSpec validation **SKIPPED** (no specs on main), not a strict pass. Proposed policy replay against real run/approval/artifact passed only as owner self-review.
+- Final feature hosted checks pending push; detailed commands, artifacts, failures and safe-state readbacks remain in [existing evidence](../../../docs/evidence/m0-13-phase-a.md#december-3-bounded-s2-native-recovery-and-proposed-eligibility-exception).

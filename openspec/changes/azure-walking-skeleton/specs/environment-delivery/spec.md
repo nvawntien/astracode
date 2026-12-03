@@ -173,6 +173,13 @@ When production promotion is enabled, a protected semantic tag SHALL identify th
 - **WHEN** the selected digest lacks matching canonical staging evidence, the only evidence is a temporary-test rehearsal, the approval is missing or a contest window is active
 - **THEN** the release cannot be promoted
 
+#### Scenario: Owner-approved single S2 delivery review exception
+- **WHEN** protected main review accepts the owner's explicit M0-13 exception for successful S2 run `47125861058` and mapping `v0.0.0-m013-acceptance`
+- **THEN** only that run's recorded `nvawntien` native self-approval may satisfy its staging-review check, bound to its reviewed workflow revision, actor, canonical source, bundle and successful operation
+- **AND** evidence identifies this as owner self-review, without claiming independent staging approval
+- **AND** all other staging runs and the separate promotion-eligibility workflow still require a designated reviewer different from the requester
+- **AND** canonical receipt, image, configuration, schema, smoke and contest-window checks remain mandatory, and no production deployment is authorized
+
 ### Requirement: ED-10 Cloud acceptance evidence
 Acceptance SHALL require recorded real-cloud evidence for a fresh environment recreation, canonical staging release delivery, workload isolation, migration and rollback, and staging lifecycle. Operators SHALL verify subscription budget thresholds of 50%, 80% and 100%, estimate recurring costs before staging provisioning, measure initial costs and use measured workload and platform resource usage to confirm sizing assumptions. Final acceptance SHALL require successful staging evidence for the release published after the implementation merge. Rehearsal evidence SHALL cover only the approved test target and exact reviewed candidate.
 
