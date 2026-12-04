@@ -97,12 +97,17 @@ Official judging SHALL preserve correlation through durable enqueue, relay resta
 #### Scenario: Historical attempt
 
 - **WHEN** a historical job or result lacks usable correlation and carries a valid attempt identity
-- **THEN** all stages derive the same deterministic diagnostic correlation from that attempt and explicitly record the fallback source
+- **THEN** all attempt-scoped stages derive the same deterministic diagnostic correlation from that attempt and explicitly record the fallback source, including after serialization or reconstruction of the synthesized value
 
 #### Scenario: Rejudge
 
 - **WHEN** a moderator or administrator rejudges a terminal submission
 - **THEN** the submission identity stays the same while the new attempt has the new operation correlation and stale results retain existing fencing
+
+#### Scenario: Propagated historical fallback provenance
+
+- **WHEN** a historical attempt's synthesized correlation is serialized into a result, propagated across retry, or reconstructed after restart
+- **THEN** attempt-scoped diagnostics retain the same correlation and legacy-attempt provenance even when the correlation field is now populated
 
 ### Requirement: OB-06 Compatible diagnostic metadata
 
@@ -191,7 +196,7 @@ Operators SHALL see read-only outbox backlog and broker consumer lag observation
 
 ### Requirement: OB-11 Private centralized visibility
 
-Authorized operators SHALL query required App and Judge workload logs and basic metrics through authenticated private visualization. Collection SHALL use narrow read-only permissions and bounded service and environment dimensions.
+Authorized operators SHALL interactively use both operational dashboards and centralized log exploration through separately authorized HTTPS access. Ordinary tester access SHALL confer no operator access. Visualization and storage services SHALL retain private backend connectivity, with narrow read-only collection permissions and bounded dimensions.
 
 #### Scenario: Cross-node querying
 
@@ -201,12 +206,17 @@ Authorized operators SHALL query required App and Judge workload logs and basic 
 #### Scenario: Operator views
 
 - **WHEN** an authorized operator opens System Overview, Judging Overview and centralized log exploration
-- **THEN** the two provisioned dashboards display the agreed basic operational observations and exploration can locate the synthetic operation
+- **THEN** the operator signs in in a browser, changes time and service filters on both dashboards and uses exploration to locate the synthetic operation across App and Judge
 
 #### Scenario: Access denial
 
 - **WHEN** an external client or collection identity attempts unauthorized access
-- **THEN** public monitoring access, anonymous visualization, secret reads, workload mutation and executor management are refused
+- **THEN** direct monitoring-port access, anonymous visualization, ordinary tester access to operator views, secret reads, workload mutation and executor management are refused
+
+#### Scenario: Operator session expires
+
+- **WHEN** an operator browser retains a valid visualization session after its separate operating-window grant expires, is revoked, or becomes unverifiable
+- **THEN** new dashboard and exploration requests are denied, existing bounded requests close within the approved cutoff margin, and ordinary tester authorization cannot reopen operator access
 
 ### Requirement: OB-12 Contained resource and storage use
 
@@ -220,7 +230,17 @@ Telemetry SHALL have explicit CPU, memory, retention and enforced storage bounds
 #### Scenario: Placement and resource verification
 
 - **WHEN** the baseline is rendered and exercised under representative staging activity
-- **THEN** one instance per component remains on App within reviewed limits and measured consumption is recorded separately from configuration budgets
+- **THEN** one instance per component remains on App within reviewed limits, active series and actual CPU/memory/disk/query behavior meet the reviewed acceptance criteria, and measured consumption is recorded separately from configuration budgets
+
+#### Scenario: Telemetry mount is unavailable
+
+- **WHEN** telemetry storage is absent, mismatched, unmounted or bound to the wrong storage location
+- **THEN** telemetry writes and activation remain closed without a fallback storage destination, while core application startup remains independent of telemetry storage
+
+#### Scenario: Retained setup is retried
+
+- **WHEN** telemetry setup repeats against existing retained data or resumes after incomplete initialization
+- **THEN** verified existing data is reused, ambiguous state requires reconciliation, and retained data is preserved without destructive reinitialization
 
 ### Requirement: OB-13 Failure and lifecycle independence
 
@@ -236,6 +256,11 @@ Monitoring SHALL operate under existing immutable release, admission and lifecyc
 - **WHEN** a failed monitoring deployment, authorized retained restart or scheduled shutdown occurs
 - **THEN** release identity and configuration remain verified, existing workload gates and shutdown controls apply, and telemetry cannot prevent core application readiness or clean-drain evaluation
 
+#### Scenario: Release format transition
+
+- **WHEN** an expanded monitoring release is published or selected for staging activation
+- **THEN** compatible protected publisher and control-plane readers precede publication, compatible host readers precede deployment, and exact image, plugin, configuration and receipt verification plus compatible historical rollback remain enforced
+
 ### Requirement: OB-14 Staging acceptance evidence
 
 Baseline acceptance SHALL require actual protected staging evidence for centralized logs, end-to-end correlation, basic metrics, both dashboards, measured resource and disk use, core readiness and retained lifecycle behavior.
@@ -243,9 +268,9 @@ Baseline acceptance SHALL require actual protected staging evidence for centrali
 #### Scenario: Offline handoff
 
 - **WHEN** offline verification and implementation review finish
-- **THEN** Gate 2 evidence identifies tested scenarios and remaining cloud acceptance without claiming measured staging consumption
+- **THEN** the seven offline tasks have evidence and the eighth task stays open for actual staging acceptance, while Gate 2 approval, merge and publication remain separately recorded gates
 
 #### Scenario: Canonical acceptance
 
 - **WHEN** the implementation has merged, its canonical release is published, and separate staging authorizations are granted
-- **THEN** the accepted record binds the deployed release and observations to actual S2 results, preserves independent approval requirements and keeps failed or missing acceptance open
+- **THEN** the accepted record binds the deployed release to actual centralized logs, end-to-end correlation, metrics, authenticated dashboard and exploration browser use, resource/storage footprint and readiness, preserves independent approval requirements and keeps failed or missing acceptance open
