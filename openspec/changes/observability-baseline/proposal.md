@@ -1,0 +1,37 @@
+Addresses: NFR-O01, NFR-O02 (partial), NFR-S08 | Follows: ADR-0004, ADR-0011, ADR-0012, ADR-0013
+
+## Why
+
+Archived M0-13 establishes protected staging delivery, but the current Go logs lack consistent structured operation correlation and staging has no centralized log or basic metrics view. M0-14 gives one implementation owner a lightweight way to follow a synthetic submission through its persisted verdict and diagnose service health within the existing two-node footprint.
+
+## What Changes
+
+- Extend Zap and existing context, middleware, response and gRPC packages with a documented log schema, safe diagnostics, correct completion/recovery ordering, bounded volume, and synchronous correlation.
+- Carry optional `correlation_id` through durable legacy judge job/result JSON and retries, with deterministic historical-attempt fallback. Proposed **NON-BREAKING**, subject to the compatibility matrix in `contracts/`.
+- Instrument basic traffic, latency, failures, in-flight work, process resources, judge execution/verdicts and read-only backlog observations with bounded Prometheus labels. Record health and freshness explicitly.
+- Deploy one Alloy, VictoriaLogs, Prometheus and Grafana instance on App through existing immutable release and Kustomize controls. Collect App and Judge workload logs through scoped Kubernetes API reads. Provision two dashboards and private authenticated Grafana access.
+- Validate resource limits, three-day retention and a provisional 4 GiB telemetry allocation with enforced filesystem isolation. Keep acceptance open until actual protected S2 evidence exists.
+
+### Scope and exclusions
+
+NFR-O01 covers Envoy, Auth, Problem, Submission and Judge Worker correlation. NFR-O02 is partial, covering the instrumentation and dashboards listed in the design. Comprehensive per-service saturation, Pod resource history, SLOs, tracing, alerting, KPIs and full workload capacity remain future milestones.
+
+Scope excludes production, Azure provisioning/startup, pipeline enable flags during Propose, extra VMs/disks/paid services, HA, autoscaling, Operator stacks, Tempo/Jaeger, OpenTelemetry infrastructure, Elasticsearch/OpenSearch, full backup/DR, M1-13 relay reliability changes and M0-15 architecture generation. Existing M0-13 failures and deferred experiments retain their own acceptance obligations.
+
+## Capabilities
+
+### New Capabilities
+
+- `observability`: safe structured diagnostics, synchronous and durable correlation, basic metrics, private centralized querying, resource containment and evidence-backed staging acceptance.
+
+### Modified Capabilities
+
+None. Canonical `environment-delivery` owns immutable delivery, isolation, migration fencing and operating windows. This change integrates monitoring under those requirements. Canonical judging, submission, code-run and realtime-updates retain business semantics.
+
+## Impact
+
+Affected implementation areas are `pkg/logger`, `pkg/requestctx`, `pkg/middleware`, `pkg/response`, `pkg/grpc`, `pkg/judge`, service and Worker composition, judge Kafka adapters, Submission outbox and result boundaries, Envoy generation, `infra/kubernetes`, retained-storage setup, release inventory verification and operational documentation. Reuse Zap, Sarama, shared gRPC options, existing health probes and release controls. Add Prometheus client instrumentation and the four owner-selected monitoring components.
+
+No SQL migration is anticipated because the outbox already persists serialized JSON. No proto change is anticipated. Contract drafts cover additive legacy fields, transport correlation and private metrics. ADR-0005 remains Proposed and is a convention reference, with its known HTTP mapping discrepancy recorded in the design. A new ADR is unnecessary for this reversible baseline within the accepted topology and security decisions.
+
+Dependency is archived `azure-walking-skeleton`, merged develop baseline `8c377b0492ccf9b50d42ae322aea54d886661eaa`. Gate 1 is a draft planning PR. Apply requires Gate 1 approval and a new apply request. Gate 2, protected merge, canonical release publication, separate operational authorizations, S2 acceptance and archive follow in repository order with independent review requirements.
