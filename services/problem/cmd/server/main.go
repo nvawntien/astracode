@@ -2,7 +2,8 @@ package main
 
 import (
 	"go-judge-system/pkg/config"
-	"log"
+	pkglogger "go-judge-system/pkg/logger"
+	"go.uber.org/zap"
 )
 
 var (
@@ -12,17 +13,20 @@ var (
 )
 
 func main() {
+	bootstrap := pkglogger.NewLogger(config.LoggerConfig{Service: "problem-service", Version: version}, "release")
 	cfg, err := config.LoadServerConfig()
 	if err != nil {
-		log.Fatalf("load config failed: %v", err)
+		bootstrap.Fatal("Service initialization failed", zap.String("error_type", "configuration"))
 	}
 
+	pkglogger.ConfigureIdentity(cfg, "problem-service", version)
+	bootstrap = pkglogger.NewLogger(cfg.Logger, "release")
 	app, err := InitializeApp(cfg)
 	if err != nil {
-		log.Fatalf("initialize app failed: %v", err)
+		bootstrap.Fatal("Service initialization failed", zap.String("error_type", "configuration"))
 	}
 
 	if err := app.Run(); err != nil {
-		log.Fatalf("server shutdown with error: %v", err)
+		app.Logger.Fatal("Service stopped with failure", zap.String("error_type", "runtime"))
 	}
 }

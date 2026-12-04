@@ -102,12 +102,15 @@ type RedisConfig struct {
 }
 
 type LoggerConfig struct {
-	Level      string `mapstructure:"level"`
-	Filename   string `mapstructure:"filename"`
-	MaxSize    int    `mapstructure:"max_size"`
-	MaxBackups int    `mapstructure:"max_backups"`
-	MaxAge     int    `mapstructure:"max_age"`
-	Compress   bool   `mapstructure:"compress"`
+	Service     string `mapstructure:"-"`
+	Version     string `mapstructure:"-"`
+	Environment string `mapstructure:"environment"`
+	Level       string `mapstructure:"level"`
+	Filename    string `mapstructure:"filename"`
+	MaxSize     int    `mapstructure:"max_size"`
+	MaxBackups  int    `mapstructure:"max_backups"`
+	MaxAge      int    `mapstructure:"max_age"`
+	Compress    bool   `mapstructure:"compress"`
 }
 
 type KafkaConfig struct {
@@ -205,6 +208,7 @@ func LoadConfig(path string) (*Config, error) {
 	v.SetConfigName("config")
 	v.SetConfigType("yaml")
 
+	v.SetDefault("logger.environment", "unknown")
 	v.AutomaticEnv()
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 

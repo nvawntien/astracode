@@ -25,7 +25,7 @@ import (
 func InitializeApp(cfg *config.Config) (*container.App, func(), error) {
 	kafkaConfig := container.ProvideKafkaConfig(cfg)
 	loggerConfig := container.ProvideLoggerConfig(cfg)
-	string2 := container.ProvideServiceName()
+	string2 := container.ProvideLoggerMode(cfg)
 	zapLogger := logger.NewLogger(loggerConfig, string2)
 	consumerGroup, err := kafka.NewConsumerGroup(kafkaConfig, zapLogger)
 	if err != nil {

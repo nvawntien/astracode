@@ -26,8 +26,9 @@ func NewRouter(
 	logger *zap.Logger,
 ) *Router {
 	engine := gin.New()
-	engine.Use(pkgmiddleware.Recovery(logger))
+	engine.Use(pkgmiddleware.NewRequestMetadataMiddleware())
 	engine.Use(pkgmiddleware.UnifiedLogger(logger))
+	engine.Use(pkgmiddleware.Recovery(logger))
 
 	return &Router{
 		engine:         engine,

@@ -20,11 +20,21 @@ try {
   };
   const responsePromise = page.waitForResponse(async response => {
     if (!response.url().includes('/api/ds/query') || !response.ok()) return false;
-    return (await response.text()).includes(process.env.M014_FIXTURE_CORRELATION);
+    const value = await response.json();
+    const frames = value.results?.A?.frames ?? [];
+    return frames.some(frame => {
+      const fields = frame.schema.fields.map(field => field.name);
+      const lines = frame.data.values[fields.indexOf('Line')] ?? [];
+      return lines.includes('Synthetic fixture verdict');
+    });
   }, { timeout: 60000 });
   await page.goto(`${baseUrl}/explore?schemaVersion=1&panes=${encodeURIComponent(JSON.stringify(panes))}&orgId=1`);
   await responsePromise;
   assert.ok((await page.locator('body').innerText()).includes('Explore'));
+  const logMessage = page.getByText('Synthetic fixture verdict', { exact: true }).first();
+  await logMessage.waitFor({ state: 'visible' });
+  await logMessage.scrollIntoViewIfNeeded();
+  assert.ok(await logMessage.isVisible());
   await page.screenshot({ path: screenshot, fullPage: true });
   console.log('Authenticated Explore executed the correlated query successfully');
 } finally {

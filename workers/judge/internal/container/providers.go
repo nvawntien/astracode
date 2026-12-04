@@ -31,7 +31,7 @@ import (
 var InfrastructureProviderSet = wire.NewSet(
 	ProvideLoggerConfig,
 	ProvideKafkaConfig,
-	ProvideServiceName,
+	ProvideLoggerMode,
 	logger.NewLogger,
 	kafka.NewSyncProducer,
 	kafka.NewConsumerGroup,
@@ -80,8 +80,11 @@ func ProvideLoggerConfig(cfg *config.Config) config.LoggerConfig {
 	return cfg.Logger
 }
 
-func ProvideServiceName() string {
-	return "judge-worker"
+func ProvideLoggerMode(cfg *config.Config) string {
+	if cfg.Server.Mode != "" {
+		return cfg.Server.Mode
+	}
+	return "release"
 }
 
 func ProvideProblemGRPCConfig(cfg *config.Config) (config.ProblemGRPCConfig, error) {

@@ -43,124 +43,126 @@
       "output_identity": "record exact local image configuration digest per build in evidence; canonical registry manifest is assigned by protected publication"
     }
   },
-  "started_utc": "2026-12-04T03:18:48.211224+00:00",
+  "started_utc": "2026-12-04T03:48:16.832959+00:00",
   "checks": {
     "four_components_ready": true,
     "plugin_signature_valid": true,
     "datasource_health": true,
     "alloy_victorialogs_grafana_query": true,
+    "actual_log_row_message_and_diagnostic_fields": true,
+    "normalized_bounded_stream_fields": true,
     "anonymous_query_denied": true,
     "authenticated_browser_explore": true
   },
   "derived_grafana": {
-    "local_image_config_digest": "sha256:13b5d0f1fd363eb4263dfc42902bdd5f6374526583a8edf2a9f0ddcfa4e99756",
+    "local_image_config_digest": "sha256:9a1365e51e5347dcbdbd57dd664f871cf5943c511018d8be8a63b8666b0a8c32",
     "recipe_sha256": "fb618a7e94c4e3434effd7b261bf7bffd5cb9f0334eb1cec996d0f7d295e9364",
     "registry_publication": false
   },
   "plugin_signature": "valid",
   "resource_samples": [
     {
-      "utc": "2026-12-04T03:19:36.371185+00:00",
+      "utc": "2026-12-04T03:49:08.781424+00:00",
       "stats": [
         {
-          "BlockIO": "0B / 0B",
-          "CPUPerc": "0.05%",
-          "Container": "m014-fixture-26bbdbd3-victorialogs",
-          "ID": "b82eb8714e5d",
-          "MemPerc": "1.96%",
-          "MemUsage": "7.527MiB / 384MiB",
-          "Name": "m014-fixture-26bbdbd3-victorialogs",
-          "NetIO": "21.3kB / 14.5kB",
+          "BlockIO": "20MB / 0B",
+          "CPUPerc": "0.06%",
+          "Container": "m014-fixture-fb6b98b3-victorialogs",
+          "ID": "0a5d9f685596",
+          "MemPerc": "4.67%",
+          "MemUsage": "17.94MiB / 384MiB",
+          "Name": "m014-fixture-fb6b98b3-victorialogs",
+          "NetIO": "20.4kB / 7.29kB",
           "PIDs": "6"
         },
         {
-          "BlockIO": "15.4MB / 0B",
-          "CPUPerc": "0.20%",
-          "Container": "m014-fixture-26bbdbd3-prometheus",
-          "ID": "b3e689d1ca14",
-          "MemPerc": "7.18%",
-          "MemUsage": "36.76MiB / 512MiB",
-          "Name": "m014-fixture-26bbdbd3-prometheus",
-          "NetIO": "21.4kB / 2.68kB",
-          "PIDs": "6"
-        },
-        {
-          "BlockIO": "58MB / 0B",
-          "CPUPerc": "0.32%",
-          "Container": "m014-fixture-26bbdbd3-alloy",
-          "ID": "bd257bdec81f",
-          "MemPerc": "17.63%",
-          "MemUsage": "45.13MiB / 256MiB",
-          "Name": "m014-fixture-26bbdbd3-alloy",
-          "NetIO": "10.3kB / 7.9kB",
+          "BlockIO": "74.4MB / 0B",
+          "CPUPerc": "0.21%",
+          "Container": "m014-fixture-fb6b98b3-prometheus",
+          "ID": "e9d1fd69b9b6",
+          "MemPerc": "12.57%",
+          "MemUsage": "64.35MiB / 512MiB",
+          "Name": "m014-fixture-fb6b98b3-prometheus",
+          "NetIO": "8.87kB / 712B",
           "PIDs": "7"
         },
         {
-          "BlockIO": "237MB / 0B",
-          "CPUPerc": "1.21%",
-          "Container": "m014-fixture-26bbdbd3-grafana",
-          "ID": "4ec0d7c6db57",
-          "MemPerc": "38.58%",
-          "MemUsage": "296.3MiB / 768MiB",
-          "Name": "m014-fixture-26bbdbd3-grafana",
-          "NetIO": "205kB / 3.93MB",
-          "PIDs": "118"
+          "BlockIO": "198MB / 0B",
+          "CPUPerc": "0.36%",
+          "Container": "m014-fixture-fb6b98b3-alloy",
+          "ID": "b8e1bbfe3e4d",
+          "MemPerc": "38.57%",
+          "MemUsage": "98.73MiB / 256MiB",
+          "Name": "m014-fixture-fb6b98b3-alloy",
+          "NetIO": "9.37kB / 2.01kB",
+          "PIDs": "8"
+        },
+        {
+          "BlockIO": "677MB / 606kB",
+          "CPUPerc": "1.08%",
+          "Container": "m014-fixture-fb6b98b3-grafana",
+          "ID": "32e630b4fbbb",
+          "MemPerc": "85.40%",
+          "MemUsage": "655.9MiB / 768MiB",
+          "Name": "m014-fixture-fb6b98b3-grafana",
+          "NetIO": "218kB / 3.93MB",
+          "PIDs": "114"
         }
       ]
     },
     {
-      "utc": "2026-12-04T03:20:08.415145+00:00",
+      "utc": "2026-12-04T03:49:40.818661+00:00",
       "stats": [
         {
-          "BlockIO": "0B / 0B",
+          "BlockIO": "20MB / 0B",
           "CPUPerc": "0.06%",
-          "Container": "m014-fixture-26bbdbd3-victorialogs",
-          "ID": "b82eb8714e5d",
-          "MemPerc": "1.98%",
-          "MemUsage": "7.621MiB / 384MiB",
-          "Name": "m014-fixture-26bbdbd3-victorialogs",
-          "NetIO": "22.9kB / 21.8kB",
+          "Container": "m014-fixture-fb6b98b3-victorialogs",
+          "ID": "0a5d9f685596",
+          "MemPerc": "4.73%",
+          "MemUsage": "18.16MiB / 384MiB",
+          "Name": "m014-fixture-fb6b98b3-victorialogs",
+          "NetIO": "22.2kB / 14.7kB",
           "PIDs": "6"
         },
         {
-          "BlockIO": "15.4MB / 0B",
-          "CPUPerc": "0.42%",
-          "Container": "m014-fixture-26bbdbd3-prometheus",
-          "ID": "b3e689d1ca14",
-          "MemPerc": "7.28%",
-          "MemUsage": "37.27MiB / 512MiB",
-          "Name": "m014-fixture-26bbdbd3-prometheus",
-          "NetIO": "34.3kB / 4.36kB",
-          "PIDs": "6"
-        },
-        {
-          "BlockIO": "58MB / 0B",
-          "CPUPerc": "0.87%",
-          "Container": "m014-fixture-26bbdbd3-alloy",
-          "ID": "bd257bdec81f",
-          "MemPerc": "18.03%",
-          "MemUsage": "46.15MiB / 256MiB",
-          "Name": "m014-fixture-26bbdbd3-alloy",
-          "NetIO": "11.9kB / 14kB",
+          "BlockIO": "74.8MB / 0B",
+          "CPUPerc": "0.25%",
+          "Container": "m014-fixture-fb6b98b3-prometheus",
+          "ID": "e9d1fd69b9b6",
+          "MemPerc": "13.01%",
+          "MemUsage": "66.63MiB / 512MiB",
+          "Name": "m014-fixture-fb6b98b3-prometheus",
+          "NetIO": "21.8kB / 2.41kB",
           "PIDs": "7"
         },
         {
-          "BlockIO": "237MB / 0B",
-          "CPUPerc": "1.37%",
-          "Container": "m014-fixture-26bbdbd3-grafana",
-          "ID": "4ec0d7c6db57",
-          "MemPerc": "38.64%",
-          "MemUsage": "296.7MiB / 768MiB",
-          "Name": "m014-fixture-26bbdbd3-grafana",
-          "NetIO": "206kB / 3.93MB",
-          "PIDs": "118"
+          "BlockIO": "198MB / 0B",
+          "CPUPerc": "0.39%",
+          "Container": "m014-fixture-fb6b98b3-alloy",
+          "ID": "b8e1bbfe3e4d",
+          "MemPerc": "38.79%",
+          "MemUsage": "99.31MiB / 256MiB",
+          "Name": "m014-fixture-fb6b98b3-alloy",
+          "NetIO": "10.9kB / 8.01kB",
+          "PIDs": "8"
+        },
+        {
+          "BlockIO": "680MB / 606kB",
+          "CPUPerc": "1.24%",
+          "Container": "m014-fixture-fb6b98b3-grafana",
+          "ID": "32e630b4fbbb",
+          "MemPerc": "85.37%",
+          "MemUsage": "655.6MiB / 768MiB",
+          "Name": "m014-fixture-fb6b98b3-grafana",
+          "NetIO": "219kB / 3.93MB",
+          "PIDs": "114"
         }
       ]
     }
   ],
   "prometheus_storage_metrics": [
     "prometheus_tsdb_compactions_total 0",
-    "prometheus_tsdb_head_series 833",
+    "prometheus_tsdb_head_series 830",
     "prometheus_tsdb_wal_completed_pages_total 0",
     "prometheus_tsdb_wal_corruptions_total 0",
     "prometheus_tsdb_wal_fsync_duration_seconds{quantile=\"0.5\"} NaN",
@@ -168,12 +170,12 @@
     "prometheus_tsdb_wal_fsync_duration_seconds{quantile=\"0.99\"} NaN",
     "prometheus_tsdb_wal_fsync_duration_seconds_sum 0",
     "prometheus_tsdb_wal_fsync_duration_seconds_count 0",
-    "prometheus_tsdb_wal_page_flushes_total 7",
-    "prometheus_tsdb_wal_record_bytes_saved_total{compression=\"snappy\"} 85974",
-    "prometheus_tsdb_wal_record_part_writes_total 7",
-    "prometheus_tsdb_wal_record_parts_bytes_written_total 25451",
+    "prometheus_tsdb_wal_page_flushes_total 4",
+    "prometheus_tsdb_wal_record_bytes_saved_total{compression=\"snappy\"} 81190",
+    "prometheus_tsdb_wal_record_part_writes_total 4",
+    "prometheus_tsdb_wal_record_parts_bytes_written_total 21016",
     "prometheus_tsdb_wal_segment_current 0",
-    "prometheus_tsdb_wal_storage_size_bytes 25451",
+    "prometheus_tsdb_wal_storage_size_bytes 21016",
     "prometheus_tsdb_wal_truncate_duration_seconds_sum 0",
     "prometheus_tsdb_wal_truncate_duration_seconds_count 0",
     "prometheus_tsdb_wal_truncations_failed_total 0",
@@ -182,54 +184,54 @@
   ],
   "container_stats": [
     {
-      "BlockIO": "0B / 0B",
+      "BlockIO": "20MB / 0B",
       "CPUPerc": "0.05%",
-      "Container": "m014-fixture-26bbdbd3-victorialogs",
-      "ID": "b82eb8714e5d",
-      "MemPerc": "2.05%",
-      "MemUsage": "7.871MiB / 384MiB",
-      "Name": "m014-fixture-26bbdbd3-victorialogs",
-      "NetIO": "23kB / 21.9kB",
+      "Container": "m014-fixture-fb6b98b3-victorialogs",
+      "ID": "0a5d9f685596",
+      "MemPerc": "4.73%",
+      "MemUsage": "18.16MiB / 384MiB",
+      "Name": "m014-fixture-fb6b98b3-victorialogs",
+      "NetIO": "22.2kB / 14.7kB",
       "PIDs": "6"
     },
     {
-      "BlockIO": "15.4MB / 0B",
-      "CPUPerc": "0.25%",
-      "Container": "m014-fixture-26bbdbd3-prometheus",
-      "ID": "b3e689d1ca14",
-      "MemPerc": "7.24%",
-      "MemUsage": "37.07MiB / 512MiB",
-      "Name": "m014-fixture-26bbdbd3-prometheus",
-      "NetIO": "36.3kB / 97kB",
-      "PIDs": "6"
-    },
-    {
-      "BlockIO": "58MB / 0B",
-      "CPUPerc": "0.30%",
-      "Container": "m014-fixture-26bbdbd3-alloy",
-      "ID": "bd257bdec81f",
-      "MemPerc": "17.65%",
-      "MemUsage": "45.17MiB / 256MiB",
-      "Name": "m014-fixture-26bbdbd3-alloy",
-      "NetIO": "11.9kB / 14kB",
+      "BlockIO": "74.8MB / 0B",
+      "CPUPerc": "0.23%",
+      "Container": "m014-fixture-fb6b98b3-prometheus",
+      "ID": "e9d1fd69b9b6",
+      "MemPerc": "13.02%",
+      "MemUsage": "66.67MiB / 512MiB",
+      "Name": "m014-fixture-fb6b98b3-prometheus",
+      "NetIO": "23.8kB / 93.6kB",
       "PIDs": "7"
     },
     {
-      "BlockIO": "237MB / 0B",
-      "CPUPerc": "1.64%",
-      "Container": "m014-fixture-26bbdbd3-grafana",
-      "ID": "4ec0d7c6db57",
-      "MemPerc": "38.64%",
-      "MemUsage": "296.7MiB / 768MiB",
-      "Name": "m014-fixture-26bbdbd3-grafana",
-      "NetIO": "206kB / 3.93MB",
-      "PIDs": "118"
+      "BlockIO": "198MB / 0B",
+      "CPUPerc": "0.38%",
+      "Container": "m014-fixture-fb6b98b3-alloy",
+      "ID": "b8e1bbfe3e4d",
+      "MemPerc": "38.70%",
+      "MemUsage": "99.07MiB / 256MiB",
+      "Name": "m014-fixture-fb6b98b3-alloy",
+      "NetIO": "11kB / 8.14kB",
+      "PIDs": "8"
+    },
+    {
+      "BlockIO": "681MB / 606kB",
+      "CPUPerc": "1.34%",
+      "Container": "m014-fixture-fb6b98b3-grafana",
+      "ID": "32e630b4fbbb",
+      "MemPerc": "85.37%",
+      "MemUsage": "655.7MiB / 768MiB",
+      "Name": "m014-fixture-fb6b98b3-grafana",
+      "NetIO": "219kB / 3.93MB",
+      "PIDs": "114"
     }
   ],
   "storage_bytes": {
-    "alloy": 230,
-    "victorialogs": 1340,
-    "prometheus": 45452,
+    "alloy": 181,
+    "victorialogs": 1162,
+    "prometheus": 41017,
     "grafana": 1662976
   },
   "container_state": {
@@ -262,5 +264,5 @@
       "nano_cpus": 1000000000
     }
   },
-  "finished_utc": "2026-12-04T03:20:10.961446+00:00"
+  "finished_utc": "2026-12-04T03:49:43.404167+00:00"
 }

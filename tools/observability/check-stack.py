@@ -100,14 +100,14 @@ def run(output, plugin_archive, browser_module):
         (work / 'logs' / 'fixture.log').touch()
         (work / 'alloy.conf').write_text('''logging { level = "info" }
 local.file_match "fixture" {
-  path_targets = [{__path__ = "/fixture/*.log", environment = "local", service = "submission-service"}]
+  path_targets = [{__path__ = "/fixture/*.log"}]
 }
 loki.source.file "fixture" {
   targets = local.file_match.fixture.targets
   forward_to = [loki.write.fixture.receiver]
 }
 loki.write "fixture" {
-  endpoint { url = "http://victorialogs:9428/insert/loki/api/v1/push?_stream_fields=environment,service" }
+  endpoint { url = "http://victorialogs:9428/insert/loki/api/v1/push?_stream_fields=environment,service&_msg_field=message" }
 }
 ''')
         (work / 'prometheus.yml').write_text('''global:
@@ -193,16 +193,35 @@ datasources:
                  'maxLines': 20, 'intervalMs': 1000, 'maxDataPoints': 100}]}
         def query_correlated_log():
             value = json.loads(request(grafana + '/api/ds/query', query, auth))
-            if correlation in json.dumps(value):
-                return value
+            frames = value.get('results', {}).get('A', {}).get('frames', [])
+            for frame in frames:
+                fields = [field['name'] for field in frame['schema']['fields']]
+                if 'Line' not in fields or 'labels' not in fields:
+                    continue
+                columns = frame['data']['values']
+                lines = columns[fields.index('Line')]
+                labels = columns[fields.index('labels')]
+                streams = columns[fields.index('streams')]
+                for index, line in enumerate(lines):
+                    row = labels[index]
+                    if row.get('correlation_id') != correlation:
+                        continue
+                    assert line == record['message'], line
+                    for key in ['event', 'correlation_id', 'submission_id', 'attempt_id']:
+                        assert row[key] == str(record[key]), (key, row)
+                    assert streams[index] == {'environment': 'local', 'service': 'submission-service'}
+                    assert row['_stream'] == '{environment="local",service="submission-service"}', row['_stream']
+                    return value
             return None
 
         result = wait_for(query_correlated_log, 'correlated log through Grafana plugin')
         (output / 'query-result.json').write_text(json.dumps(result, indent=2) + '\n')
         evidence['checks']['alloy_victorialogs_grafana_query'] = True
+        evidence['checks']['actual_log_row_message_and_diagnostic_fields'] = True
+        evidence['checks']['normalized_bounded_stream_fields'] = True
         try:
-            request(grafana + '/api/datasources')
-            raise AssertionError('Anonymous datasource access unexpectedly succeeded')
+            request(grafana + '/api/ds/query', query)
+            raise AssertionError('Anonymous datasource query unexpectedly succeeded')
         except HTTPError as error:
             assert error.code == 401
         evidence['checks']['anonymous_query_denied'] = True

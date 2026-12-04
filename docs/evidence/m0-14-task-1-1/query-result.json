@@ -72,28 +72,27 @@
           "data": {
             "values": [
               [
-                1796354337930
+                1796356110080
               ],
               [
-                "missing _msg field; see https://docs.victoriametrics.com/victorialogs/keyconcepts/#message-field"
+                "Synthetic fixture verdict"
               ],
               [
-                "e8ee966a5020726e"
+                "642759c56d620756"
               ],
               [
                 {
-                  "_stream": "{environment=\"local\",environment=\"local\",service=\"submission-service\",service=\"submission-service\"}",
-                  "_stream_id": "00000000000000005671c66c9627200b934174f8036f57ec",
+                  "_stream": "{environment=\"local\",service=\"submission-service\"}",
+                  "_stream_id": "00000000000000000b0983b454f08693deeb1ac55deaffc4",
                   "attempt_id": "22345678-1234-4234-8234-123456789abc",
                   "correlation_id": "12345678-1234-4234-8234-123456789abc",
                   "environment": "local",
                   "event": "submission.verdict.persisted",
                   "filename": "/fixture/fixture.log",
                   "level": "info",
-                  "message": "Synthetic fixture verdict",
                   "service": "submission-service",
                   "submission_id": "1",
-                  "timestamp": "2026-12-04T03:18:57.751685+00:00",
+                  "timestamp": "2026-12-04T03:48:29.881547+00:00",
                   "version": "fixture"
                 }
               ],
@@ -104,12 +103,12 @@
                 }
               ],
               [
-                "00000000000000005671c66c9627200b934174f8036f57ec"
+                "00000000000000000b0983b454f08693deeb1ac55deaffc4"
               ]
             ],
             "nanos": [
               [
-                312666
+                26722
               ],
               null,
               null,
