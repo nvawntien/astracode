@@ -57,11 +57,11 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	}
 	tokenRepository := redis.NewTokenRepository(client)
 	passwordEncoder := security.NewBcryptHasher()
-	authAbuseLimiter := redis.NewAuthAbuseLimiter(client)
 	abuseAdmission := redis.NewAbuseAdmission(client)
 	authAbuseConfig := cfg.AuthAbuse
 	registerUseCase := auth.NewRegisterUseCaseWithAbuse(userRepository, mailProvider, tokenGenerator, tokenRepository, passwordEncoder, abuseAdmission, authAbuseConfig)
 	registerHandler := auth2.NewRegisterHandler(registerUseCase)
+	authAbuseLimiter := redis.NewAuthAbuseLimiter(client)
 	verifyEmailUseCase := auth.NewVerifyEmailUseCaseWithAbuse(tokenGenerator, tokenRepository, userRepository, authAbuseLimiter, authAbuseConfig)
 	verifyEmailHandler := auth2.NewVerifyEmailHandler(verifyEmailUseCase)
 	resendVerificationUseCase := auth.NewResendVerificationUseCaseWithAbuse(userRepository, mailProvider, tokenGenerator, tokenRepository, abuseAdmission, authAbuseConfig)
@@ -114,7 +114,7 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	resolvePublicUserUseCase := user.NewResolvePublicUserUseCase(userRepository)
 	resolvePublicUserHandler := handler2.NewResolvePublicUserHandler(resolvePublicUserUseCase)
 	publicUserServer := grpc.NewPublicUserServer(resolvePublicUserHandler)
-	server := grpc.NewServer(serverConfig, publicUserServer)
+	server := grpc.NewServer(serverConfig, publicUserServer, zapLogger)
 	app := container.NewApp(cfg, router, server, zapLogger)
 	return app, nil
 }

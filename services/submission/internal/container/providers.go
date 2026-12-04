@@ -80,8 +80,12 @@ func ProvideAuthGRPCConfig(cfg *config.Config) (config.AuthGRPCConfig, error) {
 	return authCfg, nil
 }
 
-func ProvideAuthClientConn(cfg config.AuthGRPCConfig) (AuthClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideAuthClientConn(cfg config.AuthGRPCConfig, log *zap.Logger) (AuthClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "auth-service")),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "auth-service")),
+	)
 	if err != nil {
 		return AuthClientConn{}, fmt.Errorf("create Auth Service gRPC connection: %w", err)
 	}
@@ -96,8 +100,12 @@ func ProvideAuthGRPCTimeout(cfg config.AuthGRPCConfig) time.Duration {
 	return cfg.Timeout
 }
 
-func ProvideProblemClientConn(cfg config.ProblemGRPCConfig) (*googlegrpc.ClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideProblemClientConn(cfg config.ProblemGRPCConfig, log *zap.Logger) (*googlegrpc.ClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "problem-service")),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "problem-service")),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("create Problem Service gRPC connection: %w", err)
 	}
@@ -131,8 +139,12 @@ func ProvideJudgeGRPCConfig(cfg *config.Config) (config.JudgeGRPCConfig, error) 
 	return judgeCfg, nil
 }
 
-func ProvideJudgeClientConn(cfg config.JudgeGRPCConfig) (JudgeClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideJudgeClientConn(cfg config.JudgeGRPCConfig, log *zap.Logger) (JudgeClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "judge-worker")),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "judge-worker")),
+	)
 	if err != nil {
 		return JudgeClientConn{}, fmt.Errorf("create Judge Worker gRPC connection: %w", err)
 	}
@@ -232,11 +244,9 @@ var InfrastructureProviderSet = wire.NewSet(
 	ProvideProblemGRPCConfig,
 	ProvideProblemClientConn,
 	ProvideProblemServiceClient,
-	ProvideProblemGRPCTimeout,
 	ProvideAuthGRPCConfig,
 	ProvideAuthClientConn,
 	ProvidePublicUserServiceClient,
-	ProvideAuthGRPCTimeout,
 	ProvideJudgeGRPCConfig,
 	ProvideJudgeClientConn,
 	ProvideJudgeServiceClient,
@@ -262,9 +272,9 @@ var OutboundProviderSet = wire.NewSet(
 	auth.NewRedisLogoutAllIATStore,
 	outbox.NewOutboxRelay,
 	resultconsumer.NewDLTPublisher,
-	problemreader.NewGRPCProblemReader,
+	ProvideGRPCProblemReader,
 	submissioncooldown.NewRedisSubmissionCooldown,
-	authreader.NewGRPCPublicUserResolver,
+	ProvideGRPCPublicUserResolver,
 	judgepublisher.NewGRPCRunner,
 	streamadapter.NewHMACSubmissionStreamTicketService,
 	streamadapter.NewSubmissionEventHub,
@@ -301,3 +311,12 @@ var InboundProviderSet = wire.NewSet(
 	http.NewRouter,
 	resultconsumer.NewJudgeResultConsumer,
 )
+
+// Keep each timeout attached to its owning config: Wire cannot bind two
+// time.Duration providers in the same graph.
+func ProvideGRPCProblemReader(client problemv1.ProblemServiceClient, cfg config.ProblemGRPCConfig) outbound.ProblemReader {
+	return problemreader.NewGRPCProblemReader(client, cfg.Timeout)
+}
+func ProvideGRPCPublicUserResolver(client authv1.PublicUserServiceClient, cfg config.AuthGRPCConfig) outbound.PublicUserResolver {
+	return authreader.NewGRPCPublicUserResolver(client, cfg.Timeout)
+}

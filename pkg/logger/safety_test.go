@@ -86,11 +86,11 @@ func TestRecordSizeAndRepetitiveDiagnostics(t *testing.T) {
 		limiter.allow("fixed", 5)
 	}
 	now = now.Add(31 * time.Second)
-	allowed, suppressed := limiter.allow("fixed", 5)
+	allowed, suppressed, _ := limiter.allow("fixed", 5)
 	if !allowed || suppressed != 3 {
 		t.Fatalf("suppression %t %d", allowed, suppressed)
 	}
-	if allowed, _ := limiter.allow("fixed", 5); allowed {
+	if allowed, _, _ := limiter.allow("fixed", 5); allowed {
 		t.Fatal("repetitive diagnostics exceeded steady rate")
 	}
 }

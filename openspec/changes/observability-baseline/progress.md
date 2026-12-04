@@ -3,36 +3,37 @@
 ## Verified state
 
 - Branch/worktree — feature/observability-baseline, /home/vantien/Projects/go/go-judge-system.
-- Reviewed checkpoint 6f678886fac635e7f27557f03134ac986992357c hosted checks completed, 19 successful/3 intentional skips.
-- Gate 1 Round 2 approval and owner-approved offline ingress design remain recorded. PR #84 stays draft.
-- T1-01 resolved with exact returned Line, diagnostic fields, normalized stream, anonymous POST query denial and visible authenticated Explore.
-- Baseline make test-quick PASS. Final GOTOOLCHAIN=go1.25.8 make test PASS.
-- Affected module tests and shared logger/HTTP/context/response race checks PASS.
-- Strict change/all validation PASS, 12 items/0 failures. Artifact status 4/4. Diff checks PASS.
-- Tasks complete — 1.1 and 2.1, overall 2/8.
-- Evidence — docs/evidence/m0-14-task-1-1.md and docs/evidence/m0-14-task-2-1.md.
+- Reviewed predecessor d3aa57d105d7a64620a9a1a96de915d9f4052664: hosted 19 successful/3 intentional skips, no pending/failing checks.
+- Gate 1 approval, T1-01 resolution and all previous review dispositions remain recorded. PR #84 stays draft.
+- T2-01 resolved through actual-core before-failing/after-passing tests; Task 2.1 completion retained.
+- Session make test-quick PASS. Final GOTOOLCHAIN=go1.25.8 make test PASS.
+- Shared and Auth/Problem/Submission/Worker race checks PASS; paired real Submission/Worker custom-run fixture PASS.
+- Generated Envoy parity/check, pinned direct/Traefik ingress/auth fixtures and deployment rollback/key-reload checks PASS.
+- Frozen contract models PASS (nine tests). Strict change/all PASS (12/12); artifacts 4/4. Diff checks PASS.
+- Tasks complete — 1.1, 2.1, 2.2; overall 3/8.
+- Evidence — docs/evidence/m0-14-task-2-2.md, its result folder and review-task2-1.md; prior evidence preserved.
 
 ## Last session
 
-- Preserved the original missing-message query/screenshot/resource observation and recorded T1-01 in review-task1-1.md.
-- Explicitly invoked Apply after the correction passed. Implemented only Task 2.1.
-- Added safe structured Zap encoding, bounded fields/records/diagnostics, process/build/environment identity and context helpers.
-- Added internal response metadata, recovery-aware HTTP completion, actual fallback byte accounting and safe outcome classification.
-- Updated actual SSE lifecycle logging and service/router composition, preserving writer behavior and 50001-to-400 semantics.
-- Corrected Worker mode composition and regenerated its one-line Wire provider change.
+- Explicitly invoked openspec-apply-change for observability-baseline after scoped correction verification.
+- Separated diagnostic failure quotas, bounded state, preserved lifecycle/fatal visibility and exact suppression summaries.
+- Audited static-message safety; short error/status/source/stdin/output sentinels excluded from actual log paths.
+- Added trusted gateway ID normalization, typed HTTP context and shared chained unary/stream RPC observations.
+- Composed existing server/client providers, executor context diagnostics and regenerated all four Wire graphs.
+- Verified real pinned Traefik mTLS/session hop and actual custom-run adapters without official attempt creation.
 
 ## Broken or unverified
 
-- Existing OpenSpec scalar-rule warnings remain. Written artifact rules applied manually.
-- Missing/unverified environment records unknown. Protected per-environment inputs belong to later deployment integration.
-- Task 2.2 gateway/gRPC propagation, durable Kafka/outbox correlation, metrics and infrastructure remain pending.
-- New-head hosted checks and independent implementation review need separate observations.
-- Brief local measurements establish no sustained/S2 capacity claim. All M0-13 failed/deferred obligations retain their scope.
+- New-head hosted CI and independent implementation review require their own observation.
+- Unknown environment/build identity remains explicit until protected deployment input binding.
+- Local fixtures establish no live Kubernetes/CRD, Azure/S2, or sustained resource-capacity acceptance.
+- Existing OpenSpec warnings and M0-13 failed/deferred obligations remain unchanged.
 
 ## Next action
-- Review this Task 2.1 checkpoint on draft PR #84. Task 2.2 awaits a new request.
-- Preserve independent Gate 2, protected-main transition and separately authorized live acceptance.
+
+- Review Task 2.2 checkpoint. Task 3.1 onward requires a new authorized scope; do not start it here.
+- Preserve independent Gate 2, protected-main transition and separately authorized publication/live acceptance.
 
 ## Notes for the reviewer
-- Original Task 1.1 observation is preserved, with corrected query/display evidence linked from its evidence document.
-- No Azure operation, canonical publication, live ingress enablement, flag change or maintenance merge occurred.
+- Static reviewed messages and validated fields are the safety boundary; length checks do not detect arbitrary short secrets.
+- No Azure operation, canonical publication, live ingress, enable-flag change or maintenance merge occurred.

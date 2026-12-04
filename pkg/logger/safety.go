@@ -3,6 +3,7 @@ package logger
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -66,12 +67,14 @@ func (c *safeCore) Check(entry zapcore.Entry, checked *zapcore.CheckedEntry) *za
 }
 
 func (c *safeCore) Write(entry zapcore.Entry, fields []zapcore.Field) error {
+	fatal := entry.Level >= zap.DPanicLevel
 	if entry.Level > zap.ErrorLevel {
 		entry.Level = zap.ErrorLevel
 	}
 	fields = append(append([]zap.Field{}, c.fields...), safeFields(fields)...)
 	event, dependency, route := "service.diagnostic", "unknown", ""
 	status := int64(0)
+	errorType := "unclassified"
 	unique := make(map[string]zap.Field, len(fields))
 	for _, field := range fields {
 		unique[field.Key] = field
@@ -84,16 +87,37 @@ func (c *safeCore) Write(entry zapcore.Entry, fields []zapcore.Field) error {
 			route = field.String
 		case "http_status":
 			status = field.Integer
+		case "error_type":
+			errorType = field.String
 		}
 	}
 	unique["event"] = zap.String("event", event)
-	repetitiveFailure := entry.Level >= zap.WarnLevel && event != "http.request.completed" && event != "grpc.request.completed" && event != "sse.connection.closed"
-	if event == "service.diagnostic" || repetitiveFailure || (route == "/health" && (status >= 400 || entry.Level >= zap.WarnLevel)) {
+	completion := event == "http.request.completed" || event == "grpc.request.completed" || event == "sse.connection.closed"
+	lifecycle := event == "service.started" || event == "service.shutdown.completed" || errorType == "shutdown"
+	healthFailure := route == "/health" && (status >= 400 || entry.Level >= zap.WarnLevel)
+	if !fatal && !lifecycle && (healthFailure || (entry.Level >= zap.WarnLevel && !completion)) {
 		burst := 5
-		if route == "/health" {
-			burst = 1
+		key := event + "/" + dependency + "/" + errorType + "/" + strconv.Itoa(int(entry.Level))
+		// Existing diagnostics have no semantic event. Their compiled call site
+		// distinguishes independent failures without using arbitrary messages.
+		if event == "service.diagnostic" {
+			key += "/" + entry.Caller.TrimmedPath()
 		}
-		allowed, suppressed := c.limiter.allow(event+"/"+dependency, burst)
+		if healthFailure {
+			burst, key = 1, "health.probe.failed"
+		}
+		allowed, suppressed, evicted := c.limiter.allow(key, burst)
+		if evicted > 0 {
+			summary := entry
+			summary.Level = zap.WarnLevel
+			summary.LoggerName = ""
+			summary.Stack = ""
+			summary.Message = "Repetitive diagnostic suppression summarized"
+			summaryFields := append(append([]zap.Field{}, c.identity...), zap.String("event", "service.diagnostic"), zap.Int("suppressed_count", evicted))
+			if err := c.Core.Write(summary, summaryFields); err != nil {
+				return err
+			}
+		}
 		if !allowed {
 			return nil
 		}
@@ -101,6 +125,7 @@ func (c *safeCore) Write(entry zapcore.Entry, fields []zapcore.Field) error {
 			unique["suppressed_count"] = zap.Int("suppressed_count", suppressed)
 		}
 	}
+
 	if len(entry.Message) > 512 || strings.ContainsAny(entry.Message, "\x1b\r\n") {
 		entry.Message = "Diagnostic details omitted"
 		unique["details_truncated"] = zap.Bool("details_truncated", true)
@@ -158,6 +183,7 @@ func safeFields(fields []zap.Field) []zap.Field {
 
 type limitBucket struct {
 	start             time.Time
+	lastSeen          time.Time
 	count, suppressed int
 }
 type limiter struct {
@@ -168,34 +194,45 @@ type limiter struct {
 
 func newLimiter() *limiter { return &limiter{buckets: make(map[string]limitBucket), now: time.Now} }
 
-func (l *limiter) allow(key string, burst int) (bool, int) {
+func (l *limiter) allow(key string, burst int) (bool, int, int) {
 	l.Lock()
 	defer l.Unlock()
-	// Unknown event/dependency combinations share a bounded overflow bucket.
+	// Eviction gives each newly observed category its own first visibility.
+	// Retained counts stay category-specific; eviction emits an aggregate summary.
+	evicted := 0
 	if _, exists := l.buckets[key]; !exists && len(l.buckets) >= 64 {
-		key = "overflow"
+		var oldestKey string
+		var oldest time.Time
+		for candidate, bucket := range l.buckets {
+			if oldestKey == "" || bucket.lastSeen.Before(oldest) {
+				oldestKey, oldest = candidate, bucket.lastSeen
+			}
+		}
+		evicted = l.buckets[oldestKey].suppressed
+		delete(l.buckets, oldestKey)
 	}
 	now := l.now()
 	bucket := l.buckets[key]
+	bucket.lastSeen = now
 	if now.Sub(bucket.start) >= 30*time.Second {
 		suppressed := bucket.suppressed
 		nextBurst := burst
 		if !bucket.start.IsZero() {
 			nextBurst = 1
 		}
-		bucket = limitBucket{start: now, count: burst - nextBurst}
+		bucket = limitBucket{start: now, lastSeen: now, count: burst - nextBurst}
 		bucket.count++
 		l.buckets[key] = bucket
-		return true, suppressed
+		return true, suppressed, evicted
 	}
 	if bucket.count >= burst {
 		bucket.suppressed++
 		l.buckets[key] = bucket
-		return false, 0
+		return false, 0, evicted
 	}
 	bucket.count++
 	l.buckets[key] = bucket
-	return true, 0
+	return true, 0, evicted
 }
 
 // These values are chosen by application code. Unrecognized values receive a

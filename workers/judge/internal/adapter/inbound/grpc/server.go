@@ -8,6 +8,7 @@ import (
 	sharedgrpc "go-judge-system/pkg/grpc"
 	judgev1 "go-judge-system/pkg/pb/judge/v1"
 
+	"go.uber.org/zap"
 	googlegrpc "google.golang.org/grpc"
 )
 
@@ -16,8 +17,11 @@ type Server struct {
 	address string
 }
 
-func NewServer(cfg config.ServerConfig, judgeServer *JudgeServer) *Server {
-	grpcServer := sharedgrpc.NewServer()
+func NewServer(cfg config.ServerConfig, judgeServer *JudgeServer, log *zap.Logger) *Server {
+	grpcServer := sharedgrpc.NewServer(
+		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "judge-worker")),
+		sharedgrpc.WithStreamServerInterceptor(sharedgrpc.StreamServerObservability(log, "judge-worker")),
+	)
 	judgev1.RegisterJudgeServiceServer(grpcServer, judgeServer)
 
 	return &Server{

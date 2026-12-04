@@ -102,8 +102,12 @@ func ProvideProblemGRPCConfig(cfg *config.Config) (config.ProblemGRPCConfig, err
 	return problemCfg, nil
 }
 
-func ProvideProblemClientConn(cfg config.ProblemGRPCConfig) (*googlegrpc.ClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideProblemClientConn(cfg config.ProblemGRPCConfig, log *zap.Logger) (*googlegrpc.ClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "problem-service")),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "problem-service")),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("create Problem Service gRPC connection: %w", err)
 	}
@@ -133,9 +137,11 @@ func ProvideSandboxGRPCAddress() SandboxGRPCAddress {
 	return "judge_sandbox:5051"
 }
 
-func ProvideSandboxClientConn(address SandboxGRPCAddress) (*SandboxClientConn, error) {
+func ProvideSandboxClientConn(address SandboxGRPCAddress, log *zap.Logger) (*SandboxClientConn, error) {
 	conn, err := sharedgrpc.NewClientConn(
 		string(address),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "executor")),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "executor")),
 		sharedgrpc.WithInsecureTransport(),
 		sharedgrpc.WithDefaultCallOptions(googlegrpc.MaxCallRecvMsgSize(execute.SandboxGRPCMaxReceiveBytes)),
 	)

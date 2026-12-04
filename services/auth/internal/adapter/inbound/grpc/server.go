@@ -8,6 +8,7 @@ import (
 	sharedgrpc "go-judge-system/pkg/grpc"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
 
+	"go.uber.org/zap"
 	googlegrpc "google.golang.org/grpc"
 )
 
@@ -16,8 +17,11 @@ type Server struct {
 	address string
 }
 
-func NewServer(cfg config.ServerConfig, publicUserServer *PublicUserServer) *Server {
-	grpcServer := sharedgrpc.NewServer()
+func NewServer(cfg config.ServerConfig, publicUserServer *PublicUserServer, log *zap.Logger) *Server {
+	grpcServer := sharedgrpc.NewServer(
+		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "auth-service")),
+		sharedgrpc.WithStreamServerInterceptor(sharedgrpc.StreamServerObservability(log, "auth-service")),
+	)
 	authv1.RegisterPublicUserServiceServer(grpcServer, publicUserServer)
 	return &Server{server: grpcServer, address: cfg.ListenAddress(cfg.GRPCPort)}
 }

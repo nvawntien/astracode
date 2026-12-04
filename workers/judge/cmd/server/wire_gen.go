@@ -32,7 +32,7 @@ func InitializeApp(cfg *config.Config) (*container.App, func(), error) {
 		return nil, nil, err
 	}
 	sandboxGRPCAddress := container.ProvideSandboxGRPCAddress()
-	sandboxClientConn, err := container.ProvideSandboxClientConn(sandboxGRPCAddress)
+	sandboxClientConn, err := container.ProvideSandboxClientConn(sandboxGRPCAddress, zapLogger)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -51,7 +51,7 @@ func InitializeApp(cfg *config.Config) (*container.App, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	clientConn, err := container.ProvideProblemClientConn(problemGRPCConfig)
+	clientConn, err := container.ProvideProblemClientConn(problemGRPCConfig, zapLogger)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -66,7 +66,7 @@ func InitializeApp(cfg *config.Config) (*container.App, func(), error) {
 	runCodeUseCase := judge2.NewRunCodeUseCase(goJudgeClient)
 	runCodeHandler := handler.NewRunCodeHandler(runCodeUseCase)
 	judgeServer := grpc.NewJudgeServer(runCodeHandler)
-	server := grpc.NewServer(serverConfig, judgeServer)
+	server := grpc.NewServer(serverConfig, judgeServer, zapLogger)
 	app := container.NewApp(cfg, judgeJobConsumer, server, zapLogger, syncProducer, clientConn, sandboxClientConn, goJudgeClient)
 	return app, func() {
 	}, nil

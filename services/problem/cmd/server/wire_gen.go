@@ -119,7 +119,7 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	getProblemHandler2 := problem6.NewGetProblemHandler(inboundGetProblemUseCase)
 	problemHandler := handler2.NewProblemHandler(getProblemHandler2)
 	problemServer := grpc.NewProblemServer(workerHandler, problemHandler)
-	server := grpc.NewServer(serverConfig, problemServer)
+	server := grpc.NewServer(serverConfig, problemServer, zapLogger)
 	app := container.NewApp(cfg, router, server, zapLogger)
 	return app, nil
 }

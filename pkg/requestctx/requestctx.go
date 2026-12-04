@@ -39,3 +39,27 @@ func Correlation(ctx context.Context) (string, string) {
 	value, _ := ctx.Value(correlationKey{}).(correlation)
 	return value.id, value.source
 }
+
+// FromTransport accepts exactly one canonical UUID, independently of any
+// authenticated identity. Invalid or ambiguous input starts one new operation.
+func FromTransport(ctx context.Context, values []string, source string) context.Context {
+	if len(values) == 1 && ValidCorrelation(values[0]) {
+		return WithCorrelation(ctx, values[0], source)
+	}
+	return WithCorrelation(ctx, uuid.NewString(), "internal_generated")
+}
+
+func ValidCorrelation(id string) bool {
+	if len(id) != 36 {
+		return false
+	}
+	parsed, err := uuid.Parse(id)
+	return err == nil && parsed.String() == id
+}
+
+func EnsureCorrelation(ctx context.Context) context.Context {
+	if id, _ := Correlation(ctx); id != "" {
+		return ctx
+	}
+	return WithCorrelation(ctx, uuid.NewString(), "internal_generated")
+}
