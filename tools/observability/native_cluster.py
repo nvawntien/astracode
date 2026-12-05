@@ -24,6 +24,7 @@ class Cluster:
         self.work = Path(tempfile.mkdtemp(prefix='m014-native-', dir='/var/tmp'))
         self.work.chmod(0o700)
         self.output.mkdir(parents=True, exist_ok=True)
+        self.output.chmod(0o700)
 
     @staticmethod
     def docker(*args, content=None, timeout=120):
@@ -54,6 +55,37 @@ class Cluster:
                      '--kubelet-arg=container-log-max-files=' + str(self.rotation[1])]
         self.nodes[role] = name
         self.docker(*args)
+        self.capture_runtime(role)
+
+    def capture_runtime(self, role):
+        """Read only the owned node's namespaces and delegated cgroup root."""
+        code = '''import json,os,subprocess
+from pathlib import Path
+root=Path('/sys/fs/cgroup')
+def run(*args):
+ p=subprocess.run(args,text=True,capture_output=True,timeout=8)
+ return dict(exit_code=p.returncode,stdout=p.stdout,stderr=p.stderr)
+print(json.dumps(dict(namespaces={name:os.readlink('/proc/1/ns/'+name) for name in ['cgroup','pid','mnt','net','ipc','uts']},membership=Path('/proc/1/cgroup').read_text(),cgroup_root_inode=root.stat().st_ino,cgroup_files={name:(root/name).read_text() for name in ['cgroup.controllers','cgroup.subtree_control','cgroup.type','cgroup.procs'] if (root/name).exists()},cgroup_mount=run('findmnt','--json','-T','/sys/fs/cgroup','-o','TARGET,SOURCE,FSTYPE,FSROOT,OPTIONS'),k3s=run('/bin/k3s','--version'),runc=run('/bin/runc','--version'),containerd=run('/bin/containerd','--version'))))'''
+        result = json.loads(self.exec(role, 'python3', '-c', code, timeout=40))
+        info = json.loads(self.docker('inspect', self.nodes[role]))[0]
+        result['docker'] = dict(id=info['Id'], host_pid=info['State']['Pid'],
+                                image=info['Image'], cgroupns=info['HostConfig']['CgroupnsMode'])
+        try:
+            result['host_cgroup_membership'] = Path('/proc/' + str(info['State']['Pid']) + '/cgroup').read_text()
+            # K3s moves PID 1 into /init before delegating its private root.
+            # Correlate that relative membership with the actual host subtree,
+            # rather than assuming PID 1 stays in the namespace's root cgroup.
+            relative = result['membership'].strip().removeprefix('0::')
+            host_relative = result['host_cgroup_membership'].strip().removeprefix('0::')
+            host_root = Path('/sys/fs/cgroup') / host_relative.lstrip('/')
+            for unused in Path(relative).parts[1:]:
+                host_root = host_root.parent
+            result['host_cgroup_root'] = str(host_root)
+            result['host_cgroup_root_inode'] = host_root.stat().st_ino
+        except OSError as error:
+            result['host_cgroup_membership_unavailable'] = type(error).__name__
+        (self.output / (role + '-runtime.json')).write_text(json.dumps(result, indent=2) + '\n')
+        return result
 
     def exec(self, role, *args, content=None, timeout=30):
         return self.docker('exec', '-i', self.nodes[role], *args, content=content, timeout=timeout)
@@ -102,6 +134,8 @@ class Cluster:
             try:
                 result = subprocess.run(['docker', '--context', 'default', 'logs', '--tail', '200', name], text=True, capture_output=True)
                 logs = result.stdout + result.stderr
+                # Keep raw guest diagnostics private; never publish node-token
+                # join instructions without sanitizing them.
                 (self.output / (role + '-node.txt')).write_text(logs + '\n')
             except Exception:
                 pass

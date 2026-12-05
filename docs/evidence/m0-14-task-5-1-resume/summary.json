@@ -1,0 +1,22 @@
+{
+  "status": "INCOMPLETE - awaiting scoped diagnostic extension",
+  "reviewed_start": "db9703626f5f8645adbfb7b624e0ea2fa61dc7cc",
+  "attempts_used": 2,
+  "checks": {
+    "private_cgroup_root_identity": "PASS - attempt 2",
+    "api_and_node_readiness": "PASS - attempt 2",
+    "ordinary_initial_rollout": "PASS - attempt 2",
+    "ordinary_configuration_update": "PASS - generation 2/observedGeneration 2; new RS and Pod; actual second configuration",
+    "bounded_clean_deletion": "NOT PASSED - test sleep PID 1 used entire 30-second grace/deadline",
+    "corrected_probe_sigterm": "PASS - exact pinned standalone container, exit 0 in 0.093 seconds; not Kubernetes acceptance",
+    "readiness_regressions": "4 PASS"
+  },
+  "pending": [
+    "One additional corrected native attempt needs explicit extension to the two-attempt limit",
+    "Task 5.1 remainder and full 30-minute acceptance",
+    "Task 6.1 and operational runbook"
+  ],
+  "monitoring_started": false,
+  "azure_operations": false,
+  "global_host_settings_modified": false
+}

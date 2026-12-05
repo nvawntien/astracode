@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 import yaml
 from native_cluster import Cluster
+from native_readiness import rollout_ready
 ROOT=Path(__file__).resolve().parents[2]
 NAMES=['alloy','victorialogs','prometheus','grafana']
 p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800)
@@ -49,15 +50,19 @@ with Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True) as c:
   apply([o for o in docs('Service') if o['metadata']['name'] in NAMES])
   # Native closed admission positive/negative checks precede opening templates.
   time.sleep(3)
+  intended={}
   for name in NAMES:
    deployment=next(o for o in docs('Deployment') if o['metadata']['name']==name)
    c.kubectl('create','--dry-run=server','-f','-',content=yaml.safe_dump(deployment))
    c.kubectl('-n','astracode-app','annotate','podtemplate/approved-'+name,'astracode.io/activation=authorized','--overwrite')
    deployment['spec']['replicas']=1
    apply([deployment])
+   intended[name]=json.loads(c.kubectl('-n','astracode-app','get','deployment/'+name,'-o','json'))
   def ready():
    data=json.loads(c.kubectl('-n','astracode-app','get','deployments','-o','json'))
-   return len(data['items'])==4 and all(o.get('status',{}).get('readyReplicas')==1 for o in data['items'])
+   replicasets=json.loads(c.kubectl('-n','astracode-app','get','replicasets','-o','json'))['items']
+   pods=json.loads(c.kubectl('-n','astracode-app','get','pods','-o','json'))['items']
+   return (len(data['items'])==4 and all(rollout_ready(o,replicasets,pods,intended[o['metadata']['name']]) for o in data['items']))
   try:c.wait(ready,'four native monitoring deployments',timeout=180)
   except Exception:
    describe(c)
