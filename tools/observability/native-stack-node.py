@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Synthetic root fixture authority; no cloud credentials or real operating grant."""
+import base64
+from datetime import datetime,timezone,timedelta
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+sys.path.insert(0,'/src/infra/azure/lifecycle')
+import telemetry_storage as storage
+from permits import sign,install
+from configuration import mounted_config, content_digest
+# Rancher image multicall CLI uses direct applets. This is a real CRI
+# transport passed into the production permit installer, not a CRI model.
+def cri(*args):
+ return json.loads(subprocess.check_output(['/bin/crictl',*args],stderr=subprocess.PIPE,timeout=6))
+
+if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('disposable native fixture only')
+def run(*args):return subprocess.check_output(args,text=True,stderr=subprocess.PIPE).strip()
+if sys.argv[1]=='setup':
+ for name in ['data','telemetry']:Path('/srv/astracode/'+name).mkdir(parents=True,exist_ok=True,mode=0o700)
+ Path('/run/astracode').mkdir(exist_ok=True)
+ Path('/usr/local/libexec/astra').mkdir(parents=True,exist_ok=True)
+ shutil.copyfile('/src/infra/azure/cloud-init/app-disk.py','/usr/local/libexec/astra/app-disk');Path('/usr/local/libexec/astra/app-disk').chmod(0o755)
+ shutil.copyfile('/fixture/launch-guard','/usr/local/libexec/astra/launch-guard');Path('/usr/local/libexec/astra/launch-guard').chmod(0o755)
+ Path('/usr/local/bin/k3s').symlink_to('/bin/k3s')
+ parent=Path('/fixture/parent.ext4')
+ with parent.open('xb') as file:file.truncate(16*1024**3)
+ parent_uuid=str(uuid.uuid4())
+ run('mkfs.ext4','-q','-F','-m','0','-U',parent_uuid,str(parent))
+ run('mount','-t','ext4','-o','loop,nodev,nosuid',str(parent),str(storage.PARENT))
+ device=storage.mounted(storage.PARENT)['source']
+ for path in ['/dev/disk/azure/data/by-lun/0','/dev/disk/azure/scsi1/lun0','/dev/disk/by-uuid/'+parent_uuid]:
+  p=Path(path);p.parent.mkdir(parents=True,exist_ok=True);p.symlink_to(device)
+ Path('/etc/astracode/app-data-uuid').write_text(parent_uuid+'\n')
+ storage.initialize(storage.SIZE);storage.ensure_mounted()
+ Path('/run/astracode/epoch').write_text('synthetic-app-epoch\n')
+ for name in ['alloy','victorialogs','prometheus','grafana']:
+  Path('/run/astracode/permits/'+name).mkdir(parents=True,mode=0o755)
+ run('openssl','genpkey','-algorithm','Ed25519','-out','/run/astracode/fixture.key')
+ run('openssl','pkey','-in','/run/astracode/fixture.key','-pubout','-out','/run/astracode/fixture.pub')
+ print('native storage and synthetic permit fixture ready',flush=True)
+elif sys.argv[1]=='permits':
+ while True:
+  try:
+   with storage.locked():attest=storage.attest()
+   rows=cri('ps','-o','json')['containers']
+   for row in rows:
+    name=row['metadata']['name'];name='grafana' if name=='grafana-plugin' else name
+    if name not in ['alloy','victorialogs','prometheus','grafana']:continue
+    if row.get('labels',{}).get('io.kubernetes.pod.namespace')!='astracode-app':continue
+    state=cri('inspect','-o','json',row['id']);pid=state['info']['pid']
+    expected=json.loads(Path('/fixture/expected-monitoring.json').read_text())
+    actual=mounted_config(name,row['labels']['io.kubernetes.pod.uid'],state['status']['mounts'])
+    if actual!=expected['workloads'][name] or row['image']['userSpecifiedImage']!=expected['images'][name]:
+     # Skip only this stale container; keep independently verified peers renewed.
+     continue
+    binding=dict(environment='s3',workload=name,pod_uid=row['labels']['io.kubernetes.pod.uid'],session='synthetic-session',operation='synthetic-operation',image=row['image']['userSpecifiedImage'].partition('@')[2],config=expected['config_digest'],app_epoch='synthetic-app-epoch',judge_epoch='synthetic-judge-epoch',pid_namespace=os.readlink('/proc/'+str(pid)+'/ns/pid'))
+    grant=sign(binding,datetime.fromtimestamp(attest['expires'],timezone.utc)-timedelta(milliseconds=1),Path('/run/astracode/fixture.key'))
+    install('app','s3',grant,Path('/run/astracode/fixture.pub'),inspect=cri,expected_workload=name)
+  except Exception as error:
+   print(type(error).__name__+': '+str(error),flush=True)
+  time.sleep(.5)

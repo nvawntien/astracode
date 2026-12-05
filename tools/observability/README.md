@@ -1,0 +1,103 @@
+# Task 1.1 compatibility fixtures
+
+`contract.json` freezes the approved diagnostic schema, event boundaries, correlation/fallback convention, metric names/dimensions, provisional resource/storage constraints and release transition order. `components.lock.json` records exact Linux/amd64 images and the signed datasource archive checksum. The legacy Go fixtures preserve the baseline wire definitions with source hashes.
+
+Run from the repository root.
+
+```sh
+python3 tools/observability/test-contracts.py
+go test -v tools/observability/fixtures/*.go
+```
+
+The Python release tests exercise current strict v1 validation and a candidate v2 contract model, including canonical receipt/manifest binding and mutation refusal. The wire tests exercise old structs and candidate metadata interpretation. Production v2 readers belong to Task 5.1 and production correlation belongs to Task 3.1. These fixtures do not establish those later tasks' completion.
+
+Download the plugin archive from the exact URL in the lock and verify its SHA-256. Provide its local path to the integration fixture. Optional browser verification requires an installed Playwright package and its Chromium browser. Keep these tooling dependencies outside the repository.
+
+```sh
+python3 tools/observability/check-stack.py \
+  --plugin-archive /tmp/m014-task11-plugin/plugin.zip \
+  --output /tmp/m014-stack-evidence \
+  --browser-module /tmp/m014-browser/node_modules/playwright/index.mjs
+```
+
+The fixture builds a local Grafana image from the pinned base and archive, requires valid plugin signature verification, starts four resource-limited containers on an internal Docker network, and queries a synthetic structured record through Alloy, VictoriaLogs and the Grafana backend plugin. It requires an actual log frame/row with the expected displayed message and diagnostic fields, a normalized environment/service stream, anonymous POST query denial and authenticated Explore displaying that message when the browser module is supplied. Local Docker bridge addresses are reachable only from the development host/network. No host ports are published.
+
+The log source is a temporary synthetic file. Kubernetes API discovery/RBAC, operator Traefik mTLS/session access, dashboards, workload instrumentation and retained filesystem setup remain later tasks. The fixture's temporary data directories provide measurements, with production storage containment reserved for the approved static-volume work. A brief local sample establishes candidate compatibility and startup behavior. Task 5.1 has the 30-minute workload/resource acceptance fixture and Task 6.2 has actual S2 evidence.
+
+Output contains synthetic query results, browser screenshot, component logs and resource observations. A random local Grafana password exists only for the fixture. Containers, network and temporary data are cleaned up. Images downloaded into the local Docker cache remain available. The derived local image identity is a configuration digest, with canonical registry manifest identity assigned only by later protected publication.
+
+
+## Partial Task 5.1 fixtures
+
+The deployment/resource harness is **blocked, not an accepted runner**. Read
+[`m0-14-task-5-1-incomplete.md`](../../docs/evidence/m0-14-task-5-1-incomplete.md)
+before using it. It refuses execution without `M014_NATIVE_DIAGNOSTIC=1` and
+requests private cgroups; that revised isolation has not been validated. The
+previous host-cgroup run stalled during Alloy configuration rollout. Do not use
+its initial Ready state as native security or 30-minute resource acceptance.
+
+`native-node.Dockerfile` describes the temporary local K3s tooling guest. Supply
+an explicitly verified local `TOOL_IMAGE`; the observed prior input was
+`sha256:fa2dceb756a96256718666006951505aecde6f05610691619282aa79b9d2efc7`.
+The separately preserved executed recipe and node image identity are evidence,
+not published platform images. The synthetic load helper calls production
+Zap/metrics helpers, but it does not perform real Submission transactions,
+Kafka delivery or sandbox execution; owning integration evidence remains
+separate. Build it with Go 1.25.8 from `pkg` using the Go source-file path.
+
+The independent `run-native-storage.py` fixture passed real ext4/loop and ENOSPC
+checks. It formats only its newly created disposable files inside a local
+privileged container; never run its inner fixture on retained/live storage.
+The production storage helper's first-time initialization still requires an
+explicit capacity argument, exact parent identity and absence of retained
+image/identity state. Successful storage tests do not establish Kubernetes or
+application readiness.
+
+### Native startup and operator review checkpoint
+
+`native_cluster.py` requires stable read-only outer delegation evidence before
+any node exec. Its separate pinned observer uses host PID visibility,
+`SYS_PTRACE` and read-only proc/cgroup mounts; it never writes cgroup controls.
+The node root must be the exact private Docker systemd scope, evacuated into
+`/init`, with available/delegated controllers and an empty root across two
+seconds. Missing visibility or delegation fails closed. `test_native_startup.py`
+and `test_native_readiness.py` cover the barrier and intended revision checks.
+No further diagnostic cluster attempt is implied by these commands.
+
+The completed owner-authorized attempt and same-cluster native results are in
+`docs/evidence/m0-14-task-5-1-completion.md`. The diagnostic now supplies 5Mi/2
+rotation for a future authorized run; the recorded used attempt had 10Mi/5,
+which is explicitly not accepted as the required resource prerequisite.
+
+The accepted operator compatibility amendment is integrated into production files.
+The original reviewed patch remains historical evidence; no permanent test applies
+it. Run `python3 -B -m unittest discover -s tools/observability -p
+ 'test_operator_production.py'` for framing and configuration regressions.
+`native-operator-setup.py` adds pinned platform Traefik, synthetic certificates
+and a private Docker-node HTTPS route; `native-operator-node.py` uses production
+journal/RPC/lease code with an explicit synthetic prior core record.
+The browser helper checks a non-admin Editor, real dashboard frames, visible log
+rows, revocation and expiry. The protocol helper tests actual mTLS, source,
+spoof, release, outage, request-bound and closure denials. Private credential
+files stay in the owner-only fixture directory and must never be committed.
+
+Keep the original diagnostic owner running while using its private handoff to
+reuse the same exact nodes. `native-alloy-update.py` checks immutable replacement;
+`native-retirement-policy.py` checks unchanged old ReplicaSet retirement plus
+mutation denial; `native-security.py` checks real API and Pod-network enforcement.
+Only a future complete same-cluster prerequisite record can open the 1800-second
+resource phase in `native-stack.py`. A failed criterion leaves that phase closed.
+Use the owner's `continuation.done` marker for final node/network cleanup, then
+verify exact cgroup/loop cleanup and remove the owned private working directory.
+
+
+The accepted integration and stopped fresh acceptance run are recorded in
+`docs/evidence/m0-14-operator-integration.md`. No further native attempt is
+implied. `native-stack.py` now consumes cached `monitoring.oci.tar` (the three
+locked upstream monitoring images) and `traefik.oci.tar` from its tools directory,
+in addition to the existing guard/load/Grafana archives. Import aliases must be
+prepared before admitting Pods; all selected image digests remain exact.
+The new host-firewall helper has an unresolved expectation mismatch for a Judge
+network denial; its partial result is not a complete acceptance pass. The
+App-epoch assertion also remains unresolved. Do not open resource prerequisites
+or rerun native acceptance merely because unit and repository checks are green.

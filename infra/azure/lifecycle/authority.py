@@ -5,6 +5,8 @@ import threading
 from kube_rollout import APP, EXECUTION, Cluster, Issuer
 from node_state import RecoveryRequired
 from permits import qualified_image
+from configuration import MONITORING
+from telemetry_runtime import bindings as monitoring_bindings, mount_current, deployment_ready
 
 
 class Authority:
@@ -29,6 +31,15 @@ class Authority:
         return self.catalog.verified_bundle(digest, self.slot)
 
     def verify_release(self, request, release):
+        from telemetry_runtime import V2
+        if release.get('release_format') == V2:
+            from reader_capabilities import require_v2
+            installed = require_v2()
+            for role, client in self.clients.items():
+                expected = {key: installed[key] for key in ('source', 'package_sha256', 'formats')}
+                expected['role'] = role
+                if client.observation().get('reader') != expected:
+                    raise RecoveryRequired('both exact compatible host reader installations must be observed before v2 activation')
         return release == self.release(request["release"])
 
     def revoke(self, request):
@@ -87,12 +98,14 @@ class Authority:
                     "config": release["config_digest"],
                     "pid_namespace": c["pid_namespace"],
                 }
-        grant = dict(snapshot, workloads=bindings)
+        monitoring = monitoring_bindings(views["app"], release, self.slot,
+            self._pending & set(snapshot.get("allowed_monitoring", [])))
+        grant = dict(snapshot, workloads=bindings, monitoring=monitoring)
         self.issuer.refresh(grant)
         return bindings
 
     def admit(self, request, workload):
-        if workload not in (*APP, "judge-worker", "migrate"):
+        if workload not in (*APP, "judge-worker", "migrate", *MONITORING):
             raise RecoveryRequired("unknown workload")
         release = self.release(request["release"])
         if workload != "migrate" and self._verified_schemas != (
@@ -104,8 +117,11 @@ class Authority:
             )
         approval = self.control.authorization(request)
         names = EXECUTION if workload == "judge-worker" else (workload,)
-        if not set(names) <= set(approval["allowed_workloads"]):
+        permitted = approval.get("allowed_monitoring", []) if workload in MONITORING else approval["allowed_workloads"]
+        if not set(names) <= set(permitted):
             raise RecoveryRequired("activation step has no authorization")
+        if workload in MONITORING and not mount_current(self.clients["app"].observation()):
+            raise RecoveryRequired("fresh exact telemetry mount required")
         self.clients["judge" if workload == "judge-worker" else "app"].prepare_template(
             workload,
             release["images"],
@@ -115,6 +131,28 @@ class Authority:
         with self._lock:
             self._pending.update(names)
             self._operation = request
+
+    def retire_monitoring(self, request):
+        with self._lock:
+            self._pending.difference_update(MONITORING)
+        # No telemetry API I/O under the core renewal lock. Existing telemetry
+        # permits expire within five seconds; the poller scales Pods separately.
+
+    def close_monitoring(self, request):
+        # Separate telemetry maintenance; never part of core clean drain.
+        self.control.authorization(request)
+        self.clients["app"].close_monitoring_templates()
+        self.clients["app"].revoke_monitoring()
+
+    def monitoring_evidence(self, request, release):
+        approval = self.control.authorization(request)
+        view = self.clients["app"].observation()
+        if (view["epoch"] != approval["app_epoch"]
+                or not set(MONITORING) <= set(approval.get("allowed_monitoring", []))
+                or set(monitoring_bindings(view, release, self.slot, MONITORING)) != set(MONITORING)
+                or not all(deployment_ready(self.clients["app"].call("get", "deployment/" + name)) for name in MONITORING)):
+            raise RecoveryRequired("exact monitoring readiness is unverified")
+        return {"ready": True}
 
     def refresh_permits(self, request, role):
         with self._lock:

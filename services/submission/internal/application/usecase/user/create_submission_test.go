@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"go.uber.org/zap"
 	"net/http"
 	"strings"
 	"testing"
@@ -194,7 +195,7 @@ func executeSubmission(
 	publisher *fakeJudgePublisher,
 ) (dto.CreateSubmissionResponse, error) {
 	t.Helper()
-	uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, validProblemReader(req.ProblemID), &fakeSubmissionCooldown{})
+	uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, validProblemReader(req.ProblemID), &fakeSubmissionCooldown{}, zap.NewNop())
 	return uc.Execute(context.Background(), auth.Claims{UserID: "user-1", Username: "alice", Role: rbac.RoleUser}, req)
 }
 
@@ -272,7 +273,7 @@ func TestCreateSubmission_Validation(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tx := &fakeTransactionManager{}
 			problemReader := validProblemReader(tt.req.ProblemID)
-			uc := NewCreateSubmissionUseCase(&fakeSubmissionRepository{}, tx, &fakeJudgePublisher{}, fakeAttemptIDGenerator{}, problemReader, &fakeSubmissionCooldown{})
+			uc := NewCreateSubmissionUseCase(&fakeSubmissionRepository{}, tx, &fakeJudgePublisher{}, fakeAttemptIDGenerator{}, problemReader, &fakeSubmissionCooldown{}, zap.NewNop())
 			_, err := uc.Execute(context.Background(), tt.claims, tt.req)
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("Execute() error = %v, want %v", err, tt.wantErr)
@@ -295,7 +296,7 @@ func TestCreateSubmissionValidatesProblemBeforeTransaction(t *testing.T) {
 	repo := &fakeSubmissionRepository{}
 	publisher := &fakeJudgePublisher{}
 	cooldown := &fakeSubmissionCooldown{order: &order}
-	uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{next: "attempt-before-tx"}, problemReader, cooldown)
+	uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{next: "attempt-before-tx"}, problemReader, cooldown, zap.NewNop())
 
 	got, err := uc.Execute(
 		context.Background(),
@@ -351,7 +352,7 @@ func TestCreateSubmissionProblemValidationFailureStartsNoTransaction(t *testing.
 			repo := &fakeSubmissionRepository{}
 			publisher := &fakeJudgePublisher{}
 			cooldown := &fakeSubmissionCooldown{}
-			uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, problemReader, cooldown)
+			uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, problemReader, cooldown, zap.NewNop())
 
 			_, err := uc.Execute(
 				context.Background(),
@@ -376,7 +377,7 @@ func TestCreateSubmissionCooldownDenialPreventsAllSideEffects(t *testing.T) {
 		{Allowed: true},
 		{RetryAfter: 2 * time.Second},
 	}}
-	uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, validProblemReader(42), cooldown)
+	uc := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, validProblemReader(42), cooldown, zap.NewNop())
 	claims := auth.Claims{UserID: "user-a", Username: "alice", Role: rbac.RoleUser}
 	req := dto.CreateSubmissionRequest{ProblemID: 42, Language: "GO", SourceCode: "package main"}
 
@@ -410,7 +411,7 @@ func TestCreateSubmissionCooldownIsScopedToUserAndCanonicalProblem(t *testing.T)
 			fakeAttemptIDGenerator{},
 			validProblemReader(problemID),
 			cooldown,
-		)
+			zap.NewNop())
 	}
 	problemOneUseCase := newUseCase(100)
 	problemTwoUseCase := newUseCase(200)
@@ -455,7 +456,7 @@ func TestCreateSubmissionCooldownFailurePreventsAllSideEffects(t *testing.T) {
 		fakeAttemptIDGenerator{},
 		validProblemReader(42),
 		&fakeSubmissionCooldown{err: errors.New("redis unavailable")},
-	)
+		zap.NewNop())
 
 	_, err := uc.Execute(
 		context.Background(),
@@ -494,7 +495,7 @@ func TestCreateSubmissionPropagatesActorRoleForHiddenProblemAccess(t *testing.T)
 				fakeAttemptIDGenerator{},
 				problemReader,
 				&fakeSubmissionCooldown{},
-			)
+				zap.NewNop())
 			_, err := uc.Execute(
 				context.Background(),
 				auth.Claims{UserID: "actor-1", Username: "actor", Role: tt.role},
