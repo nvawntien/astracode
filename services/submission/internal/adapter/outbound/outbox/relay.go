@@ -8,6 +8,7 @@ import (
 
 	pkgjudge "go-judge-system/pkg/judge"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/requestctx"
 	"go-judge-system/services/submission/internal/application/port/outbound"
 
@@ -18,6 +19,7 @@ import (
 const maxPublishRetries = 5
 
 type OutboxRelay struct {
+	metrics   *metrics.Registry
 	ready     chan struct{}
 	readyOnce sync.Once
 	repo      outbound.OutboxRepository
@@ -26,7 +28,12 @@ type OutboxRelay struct {
 }
 
 func NewOutboxRelay(repo outbound.OutboxRepository, producer sarama.SyncProducer, logger *zap.Logger) *OutboxRelay {
+	return NewOutboxRelayWithMetrics(repo, producer, logger, nil)
+}
+
+func NewOutboxRelayWithMetrics(repo outbound.OutboxRepository, producer sarama.SyncProducer, logger *zap.Logger, registry *metrics.Registry) *OutboxRelay {
 	return &OutboxRelay{
+		metrics:  registry,
 		ready:    make(chan struct{}),
 		repo:     repo,
 		producer: producer,
@@ -93,6 +100,7 @@ func (r *OutboxRelay) processPendingMessages(ctx context.Context) {
 
 		partition, offset, err := r.producer.SendMessage(kafkaMsg)
 		if err != nil {
+			r.metrics.Failure("outbox", "publish", "dependency")
 			log.Error("failed to publish outbox message",
 				zap.String("event", "outbox.message.publish_failed"),
 				zap.Int64("outbox_message_id", msg.ID),
@@ -130,6 +138,7 @@ func (r *OutboxRelay) processPendingMessages(ctx context.Context) {
 
 		// Mark as published on success
 		if err := r.repo.MarkPublished(ctx, msg.ID); err != nil {
+			r.metrics.Failure("outbox", "persist", "dependency")
 			log.Error("failed to mark outbox message as published",
 				zap.String("event", "outbox.message.status_update_failed"),
 				zap.Int64("outbox_message_id", msg.ID),

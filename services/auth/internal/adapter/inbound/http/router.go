@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"go-judge-system/pkg/metrics"
 	"net"
 	"net/http"
 	"sync"
@@ -16,6 +17,7 @@ import (
 )
 
 type Router struct {
+	metrics    *metrics.Registry
 	ready      chan struct{}
 	readyOnce  sync.Once
 	engine     *gin.Engine
@@ -27,12 +29,17 @@ type Router struct {
 }
 
 func NewRouter(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger) *Router {
+	return NewRouterWithMetrics(authHandler, userHandler, adminHandler, authMiddleware, logger, nil)
+}
+
+func NewRouterWithMetrics(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger, registry *metrics.Registry) *Router {
 	r := gin.New()
 	r.Use(pkgmiddleware.NewRequestMetadataMiddleware())
-	r.Use(pkgmiddleware.UnifiedLogger(logger))
+	r.Use(pkgmiddleware.UnifiedLogger(logger, registry))
 	r.Use(pkgmiddleware.Recovery(logger))
 
 	return &Router{
+		metrics:    registry,
 		ready:      make(chan struct{}),
 		engine:     r,
 		auth:       authHandler,
@@ -93,6 +100,11 @@ func (r *Router) SetupRoutes() {
 		admin.GET("/users/:user_id", isAdmin, r.admin.Users.Get)
 		admin.PATCH("/users/:user_id/suspension", isAdmin, r.admin.Users.SetSuspension)
 		admin.PUT("/users/:user_id/role", isAdmin, r.admin.AssignRole.Handle)
+	}
+	if r.metrics != nil {
+		for _, route := range r.engine.Routes() {
+			r.metrics.RegisterRoute(route.Method, route.Path)
+		}
 	}
 }
 

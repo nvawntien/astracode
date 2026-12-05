@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/requestctx"
 	"go.uber.org/zap"
 	googlegrpc "google.golang.org/grpc"
@@ -34,25 +35,16 @@ func outgoingContext(ctx context.Context) context.Context {
 
 // Only application-controlled names enter diagnostic fields. Neither the
 // configured target address nor an arbitrary peer-supplied method is logged.
-func boundedMethod(method string) string {
-	switch method {
-	case "/auth.v1.PublicUserService/ResolvePublicUser", "/problem.v1.ProblemService/GetProblem", "/problem.v1.ProblemService/GetTestCase", "/judge.v1.JudgeService/RunCode",
-		"/pb.Executor/Exec", "/pb.Executor/ExecStream", "/pb.Executor/FileList", "/pb.Executor/FileGet", "/pb.Executor/FileAdd", "/pb.Executor/FileDelete":
-		return method
-	default:
-		return "unknown"
+func boundedMethod(method string) string           { return metrics.RPCMethod(method) }
+func boundedDestination(destination string) string { return metrics.Destination(destination) }
+func processRegistry(registries []*metrics.Registry) *metrics.Registry {
+	if len(registries) > 0 {
+		return registries[0]
 	}
-}
-func boundedDestination(destination string) string {
-	switch destination {
-	case "auth-service", "problem-service", "judge-worker", "executor":
-		return destination
-	default:
-		return "unknown"
-	}
+	return nil
 }
 
-func rpcCompletion(ctx context.Context, log *zap.Logger, method, direction, destination string, start time.Time, err error) {
+func rpcCompletion(ctx context.Context, log *zap.Logger, method, direction, destination string, start time.Time, err error) (string, string) {
 	code := status.Code(err)
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		code = status.Code(status.FromContextError(err).Err())
@@ -81,23 +73,30 @@ func rpcCompletion(ctx context.Context, log *zap.Logger, method, direction, dest
 		zap.String("event", "grpc.request.completed"), zap.String("rpc_method", boundedMethod(method)),
 		zap.String("rpc_direction", direction), zap.String("destination_service", boundedDestination(destination)),
 		zap.String("grpc_code", code.String()), zap.Float64("duration_ms", float64(time.Since(start))/float64(time.Millisecond)), zap.String("outcome", outcome))
+	return code.String(), outcome
 }
 
-func UnaryClientObservability(log *zap.Logger, destination string) googlegrpc.UnaryClientInterceptor {
+func UnaryClientObservability(log *zap.Logger, destination string, registries ...*metrics.Registry) googlegrpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply any, cc *googlegrpc.ClientConn, invoker googlegrpc.UnaryInvoker, opts ...googlegrpc.CallOption) error {
 		ctx = outgoingContext(ctx)
+		done := processRegistry(registries).BeginRPC(method, "client", destination)
+		defer done("Unknown", "platform_failure")
 		start := time.Now()
 		err := invoker(ctx, method, req, reply, cc, opts...)
-		rpcCompletion(ctx, log, method, "client", destination, start, err)
+		code, outcome := rpcCompletion(ctx, log, method, "client", destination, start, err)
+		done(code, outcome)
 		return err
 	}
 }
-func UnaryServerObservability(log *zap.Logger, service string) googlegrpc.UnaryServerInterceptor {
+func UnaryServerObservability(log *zap.Logger, service string, registries ...*metrics.Registry) googlegrpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *googlegrpc.UnaryServerInfo, handler googlegrpc.UnaryHandler) (any, error) {
 		ctx = incomingContext(ctx)
+		done := processRegistry(registries).BeginRPC(info.FullMethod, "server", service)
+		defer done("Unknown", "platform_failure")
 		start := time.Now()
 		reply, err := handler(ctx, req)
-		rpcCompletion(ctx, log, info.FullMethod, "server", service, start, err)
+		code, outcome := rpcCompletion(ctx, log, info.FullMethod, "server", service, start, err)
+		done(code, outcome)
 		return reply, err
 	}
 }
@@ -108,12 +107,15 @@ type observedServerStream struct {
 }
 
 func (s *observedServerStream) Context() context.Context { return s.ctx }
-func StreamServerObservability(log *zap.Logger, service string) googlegrpc.StreamServerInterceptor {
+func StreamServerObservability(log *zap.Logger, service string, registries ...*metrics.Registry) googlegrpc.StreamServerInterceptor {
 	return func(srv any, stream googlegrpc.ServerStream, info *googlegrpc.StreamServerInfo, handler googlegrpc.StreamHandler) error {
 		ctx := incomingContext(stream.Context())
+		done := processRegistry(registries).BeginRPC(info.FullMethod, "server", service)
+		defer done("Unknown", "platform_failure")
 		start := time.Now()
 		err := handler(srv, &observedServerStream{stream, ctx})
-		rpcCompletion(ctx, log, info.FullMethod, "server", service, start, err)
+		code, outcome := rpcCompletion(ctx, log, info.FullMethod, "server", service, start, err)
+		done(code, outcome)
 		return err
 	}
 }
@@ -124,23 +126,33 @@ type observedClientStream struct {
 	singleResponse bool
 }
 
-func (s *observedClientStream) RecvMsg(m any) error {
+func (s *observedClientStream) RecvMsg(m any) (err error) {
 	s.completion.begin()
-	err := s.ClientStream.RecvMsg(m)
-	s.completion.end(err, err != nil || s.singleResponse)
+	terminal := true
+	err = status.Error(codes.Unknown, "stream operation failed")
+	// The defer also balances a transport panic without recovering or changing it.
+	defer func() { s.completion.end(err, terminal) }()
+	err = s.ClientStream.RecvMsg(m)
+	terminal = err != nil || s.singleResponse
 	return err
 }
 
-func (s *observedClientStream) Header() (metadata.MD, error) {
+func (s *observedClientStream) Header() (md metadata.MD, err error) {
 	s.completion.begin()
-	md, err := s.ClientStream.Header()
-	s.completion.end(err, err != nil)
+	terminal := true
+	err = status.Error(codes.Unknown, "stream operation failed")
+	defer func() { s.completion.end(err, terminal) }()
+	md, err = s.ClientStream.Header()
+	terminal = err != nil
 	return md, err
 }
-func (s *observedClientStream) SendMsg(m any) error {
+func (s *observedClientStream) SendMsg(m any) (err error) {
 	s.completion.begin()
-	err := s.ClientStream.SendMsg(m)
-	s.completion.end(err, err != nil && err != io.EOF)
+	terminal := true
+	err = status.Error(codes.Unknown, "stream operation failed")
+	defer func() { s.completion.end(err, terminal) }()
+	err = s.ClientStream.SendMsg(m)
+	terminal = err != nil && err != io.EOF
 	return err
 }
 
@@ -178,13 +190,21 @@ func (c *streamCompletion) cancel(err error) {
 // A send-side EOF need not be the final RPC status. RecvMsg or Context
 // cancellation supplies the authoritative terminal status. As with grpc-go,
 // callers consume the response or cancel their context to release a stream.
-func StreamClientObservability(log *zap.Logger, destination string) googlegrpc.StreamClientInterceptor {
+func StreamClientObservability(log *zap.Logger, destination string, registries ...*metrics.Registry) googlegrpc.StreamClientInterceptor {
 	return func(ctx context.Context, desc *googlegrpc.StreamDesc, cc *googlegrpc.ClientConn, method string, streamer googlegrpc.Streamer, opts ...googlegrpc.CallOption) (googlegrpc.ClientStream, error) {
 		ctx = outgoingContext(ctx)
 		start := time.Now()
+		metricDone := processRegistry(registries).BeginRPC(method, "client", destination)
+		created := false
+		defer func() {
+			if !created {
+				metricDone("Unknown", "platform_failure")
+			}
+		}()
 		stream, err := streamer(ctx, desc, cc, method, opts...)
 		if err != nil {
-			rpcCompletion(ctx, log, method, "client", destination, start, err)
+			code, outcome := rpcCompletion(ctx, log, method, "client", destination, start, err)
+			metricDone(code, outcome)
 			return nil, err
 		}
 		var once sync.Once
@@ -194,7 +214,8 @@ func StreamClientObservability(log *zap.Logger, destination string) googlegrpc.S
 				if err == io.EOF {
 					err = nil
 				}
-				rpcCompletion(ctx, log, method, "client", destination, start, err)
+				code, outcome := rpcCompletion(ctx, log, method, "client", destination, start, err)
+				metricDone(code, outcome)
 				close(done)
 			})
 		}
@@ -206,6 +227,7 @@ func StreamClientObservability(log *zap.Logger, destination string) googlegrpc.S
 				completion.cancel(status.FromContextError(ctx.Err()).Err())
 			}
 		}()
+		created = true
 		return &observedClientStream{stream, completion, !desc.ServerStreams}, nil
 	}
 }

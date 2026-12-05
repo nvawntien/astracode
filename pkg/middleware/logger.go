@@ -7,14 +7,22 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/response"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
 
-func UnifiedLogger(base *zap.Logger) gin.HandlerFunc {
+func UnifiedLogger(base *zap.Logger, registries ...*metrics.Registry) gin.HandlerFunc {
+	var registry *metrics.Registry
+	if len(registries) > 0 {
+		registry = registries[0]
+	}
 	return func(c *gin.Context) {
 		started := time.Now()
+		request := registry.BeginHTTP()
+		defer request.Balance()
+		response.OnStreamEstablished(c, request.EstablishStream)
 		c.Next()
 		status := c.Writer.Status()
 		// Gin writes its default 404/405 body after middleware returns. Complete
@@ -30,6 +38,12 @@ func UnifiedLogger(base *zap.Logger) gin.HandlerFunc {
 			}
 		}
 		metadata := response.Metadata(c)
+		metricOutcome, _, _ := classifyCompletion(c, status, metadata)
+		streamOutcome := metadata.StreamOutcome
+		if metadata.Panicked {
+			streamOutcome = "panic"
+		}
+		request.Finish(c.FullPath(), c.Request.Method, status, metricOutcome, streamOutcome, time.Since(started))
 		if c.FullPath() == "/health" && status < 400 && !metadata.Panicked {
 			return
 		}

@@ -10,6 +10,7 @@ import (
 
 	"go-judge-system/pkg/config"
 	pkglogger "go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	grpcin "go-judge-system/workers/judge/internal/adapter/inbound/grpc"
 	kafkain "go-judge-system/workers/judge/internal/adapter/inbound/kafka"
 	"go-judge-system/workers/judge/internal/adapter/outbound/execute"
@@ -20,6 +21,7 @@ import (
 )
 
 type App struct {
+	Metrics         *metrics.Server
 	Config          *config.Config
 	JobConsumer     *kafkain.JudgeJobConsumer
 	GRPC            *grpcin.Server
@@ -44,9 +46,10 @@ func NewApp(
 	producer sarama.SyncProducer,
 	problemConn *googlegrpc.ClientConn,
 	sandboxConn *SandboxClientConn,
-	sandboxExecutor *execute.GoJudgeClient,
+	sandboxExecutor *execute.GoJudgeClient, metricsServer *metrics.Server,
 ) *App {
 	return &App{
+		Metrics:         metricsServer,
 		Config:          cfg,
 		JobConsumer:     jobConsumer,
 		GRPC:            grpcServer,
@@ -61,6 +64,8 @@ func NewApp(
 func (a *App) Run() error {
 	startupCtx, startupCancel := context.WithCancel(context.Background())
 	defer startupCancel()
+	metrics.Start(startupCtx, a.Metrics, a.Logger)
+	defer a.Metrics.Close()
 	pkglogger.ServiceStarted(startupCtx, a.Logger, a.GRPC.Ready(), a.JobConsumer.Ready())
 	a.Logger.Info("Starting Judge Worker Service")
 

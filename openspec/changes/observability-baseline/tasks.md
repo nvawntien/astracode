@@ -21,7 +21,7 @@ Depends on 2.2.
 
 Depends on 3.1.
 
-- [ ] 4.1 Add private Prometheus instrumentation, fixed route/RPC labels, process collectors, HTTP/RPC in-flight/duration, SSE lifecycle and judge execution/verdict metrics at documented boundaries. Add timeout-bounded read-only Submission backlog and own-group Sarama lag observations with freshness, and distinguish app readiness from scrape health. Verify every OB-09–OB-10 scenario plus OB-08 user-code verdict classification through known-operation counter/histogram assertions, cardinality fixtures, cancellation/panic balancing, missing/negative/uninitialized offsets, observer timeout and collector outage tests. Confirm observers perform no commits, offset resets or cross-service database reads.
+- [x] 4.1 Add private Prometheus instrumentation, fixed route/RPC labels, process collectors, HTTP/RPC in-flight/duration, SSE lifecycle and judge execution/verdict metrics at documented boundaries. Add timeout-bounded read-only Submission backlog and own-group Sarama lag observations with freshness, and distinguish app readiness from scrape health. Verify every OB-09–OB-10 scenario plus OB-08 user-code verdict classification through known-operation counter/histogram assertions, cardinality fixtures, cancellation/panic balancing, missing/negative/uninitialized offsets, observer timeout and collector outage tests. Confirm observers perform no commits, offset resets or cross-service database reads.
 
 ## 5. Lightweight observability deployment
 

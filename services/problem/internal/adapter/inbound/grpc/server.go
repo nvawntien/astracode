@@ -7,6 +7,7 @@ import (
 
 	"go-judge-system/pkg/config"
 	sharedgrpc "go-judge-system/pkg/grpc"
+	"go-judge-system/pkg/metrics"
 	problemv1 "go-judge-system/pkg/pb/problem/v1"
 
 	"go.uber.org/zap"
@@ -21,9 +22,13 @@ type Server struct {
 }
 
 func NewServer(cfg config.ServerConfig, problemServer *ProblemServer, log *zap.Logger) *Server {
+	return NewServerWithMetrics(cfg, problemServer, log, nil)
+}
+
+func NewServerWithMetrics(cfg config.ServerConfig, problemServer *ProblemServer, log *zap.Logger, registry *metrics.Registry) *Server {
 	grpcServer := sharedgrpc.NewServer(
-		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "problem-service")),
-		sharedgrpc.WithStreamServerInterceptor(sharedgrpc.StreamServerObservability(log, "problem-service")),
+		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "problem-service", registry)),
+		sharedgrpc.WithStreamServerInterceptor(sharedgrpc.StreamServerObservability(log, "problem-service", registry)),
 	)
 	problemv1.RegisterProblemServiceServer(grpcServer, problemServer)
 

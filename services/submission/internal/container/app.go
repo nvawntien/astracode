@@ -7,6 +7,7 @@ import (
 
 	"go-judge-system/pkg/config"
 	pkglogger "go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/services/submission/internal/adapter/inbound/http"
 	resultconsumer "go-judge-system/services/submission/internal/adapter/inbound/kafka"
 	"go-judge-system/services/submission/internal/adapter/outbound/outbox"
@@ -24,6 +25,7 @@ import (
 )
 
 type App struct {
+	Metrics        *metrics.Server
 	Config         *config.Config
 	Database       *gorm.DB
 	Router         *http.Router
@@ -48,9 +50,10 @@ func NewApp(
 	consumer sarama.ConsumerGroup,
 	problemConn *googlegrpc.ClientConn,
 	authConn AuthClientConn,
-	judgeConn JudgeClientConn,
+	judgeConn JudgeClientConn, metricsServer *metrics.Server,
 ) *App {
 	return &App{
+		Metrics:        metricsServer,
 		Config:         cfg,
 		Database:       database,
 		Router:         router,
@@ -68,6 +71,8 @@ func NewApp(
 func (a *App) Run() error {
 	startupCtx, startupCancel := context.WithCancel(context.Background())
 	defer startupCancel()
+	metrics.Start(startupCtx, a.Metrics, a.Logger)
+	defer a.Metrics.Close()
 	pkglogger.ServiceStarted(startupCtx, a.Logger, a.Router.Ready(), a.OutboxRelay.Ready(), a.ResultConsumer.Ready())
 	a.Router.SetupRoutes()
 	port := fmt.Sprintf("%d", a.Config.Server.Port)

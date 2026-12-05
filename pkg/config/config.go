@@ -12,6 +12,7 @@ import (
 
 type Config struct {
 	App           AppConfig           `mapstructure:"app"`
+	Metrics       MetricsConfig       `mapstructure:"metrics"`
 	Server        ServerConfig        `mapstructure:"server"`
 	Database      DatabaseConfig      `mapstructure:"database"`
 	Redis         RedisConfig         `mapstructure:"redis"`
@@ -58,6 +59,10 @@ type AuthAbuseConfig struct {
 	TokenWindow                time.Duration `mapstructure:"token_window"`
 	RefreshIPLimit             int           `mapstructure:"refresh_ip_limit"`
 	RefreshWindow              time.Duration `mapstructure:"refresh_window"`
+}
+
+type MetricsConfig struct {
+	Port int `mapstructure:"port"`
 }
 
 type AppConfig struct {
@@ -209,6 +214,7 @@ func LoadConfig(path string) (*Config, error) {
 	v.SetConfigType("yaml")
 
 	v.SetDefault("logger.environment", "unknown")
+	v.SetDefault("metrics.port", 9400)
 	v.AutomaticEnv()
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 

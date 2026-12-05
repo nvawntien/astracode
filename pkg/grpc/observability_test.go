@@ -14,6 +14,7 @@ import (
 
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/requestctx"
 	googlegrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -69,7 +70,7 @@ func (h *healthFixture) Watch(req *grpc_health_v1.HealthCheckRequest, stream grp
 	}
 	return nil
 }
-func transportFixture(t *testing.T, observeClient bool) (grpc_health_v1.HealthClient, *healthFixture, func() []map[string]any) {
+func transportFixture(t *testing.T, observeClient bool, registries ...*metrics.Registry) (grpc_health_v1.HealthClient, *healthFixture, func() []map[string]any) {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "rpc.jsonl")
 	log := logger.NewLogger(config.LoggerConfig{Filename: file, MaxSize: 1, Service: "auth-service", Environment: "local", Version: "dev"}, "release")
@@ -82,12 +83,12 @@ func transportFixture(t *testing.T, observeClient bool) (grpc_health_v1.HealthCl
 		}
 		return handler(ctx, req)
 	}
-	server := NewServer(WithUnaryServerInterceptor(UnaryServerObservability(log, "auth-service"), auth), WithStreamServerInterceptor(StreamServerObservability(log, "auth-service")))
+	server := NewServer(WithUnaryServerInterceptor(UnaryServerObservability(log, "auth-service", registries...), auth), WithStreamServerInterceptor(StreamServerObservability(log, "auth-service", registries...)))
 	grpc_health_v1.RegisterHealthServer(server, fixture)
 	go server.Serve(listener)
 	options := []ClientOption{WithInsecureTransport(), WithDialOption(googlegrpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }))}
 	if observeClient {
-		options = append(options, WithUnaryClientInterceptor(UnaryClientObservability(log, "auth-service")), WithStreamClientInterceptor(StreamClientObservability(log, "auth-service")))
+		options = append(options, WithUnaryClientInterceptor(UnaryClientObservability(log, "auth-service", registries...)), WithStreamClientInterceptor(StreamClientObservability(log, "auth-service", registries...)))
 	}
 	conn, err := NewClientConn("passthrough:///fixture", options...)
 	if err != nil {
@@ -292,5 +293,55 @@ func awaitRPCRecords(t *testing.T, read func() []map[string]any, expected int) [
 			t.Fatalf("RPC completions: got %d, expected %d", len(rows), expected)
 		}
 		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestActualUnaryAndStreamMetricCounts(t *testing.T) {
+	registry := metrics.New("auth-service")
+	client, fixture, _ := transportFixture(t, true, registry)
+	ctx := requestctx.WithCorrelation(context.Background(), testID, "gateway")
+	for _, kind := range []string{"ok", "reject"} {
+		client.Check(ctx, &grpc_health_v1.HealthCheckRequest{Service: kind})
+		<-fixture.seen
+	}
+	stream, err := client.Watch(ctx, &grpc_health_v1.HealthCheckRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := stream.Recv(); err != nil {
+		t.Fatal(err)
+	}
+	<-fixture.seen
+	if _, err := stream.Recv(); err != io.EOF {
+		t.Fatal(err)
+	}
+	counts := map[string]float64{}
+	histograms := map[string]uint64{}
+	families, err := registry.Registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, family := range families {
+		for _, sample := range family.Metric {
+			direction := ""
+			for _, label := range sample.Label {
+				if label.GetName() == "rpc_direction" {
+					direction = label.GetValue()
+				}
+			}
+			switch family.GetName() {
+			case "astra_grpc_requests_total":
+				counts[direction] += sample.GetCounter().GetValue()
+			case "astra_grpc_request_duration_seconds":
+				histograms[direction] += sample.GetHistogram().GetSampleCount()
+			case "astra_grpc_in_flight":
+				if sample.GetGauge().GetValue() != 0 {
+					t.Fatal("RPC gauge leaked")
+				}
+			}
+		}
+	}
+	if counts["client"] != 3 || counts["server"] != 3 || histograms["client"] != 3 || histograms["server"] != 3 {
+		t.Fatal(counts, histograms)
 	}
 }

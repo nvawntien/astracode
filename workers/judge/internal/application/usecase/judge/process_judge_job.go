@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"go-judge-system/pkg/judge"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/workers/judge/internal/application/port/outbound"
 	workerdomain "go-judge-system/workers/judge/internal/domain"
 	"go.uber.org/zap"
 )
 
 type ProcessJudgeJobUseCase struct {
+	metrics         *metrics.Registry
 	executor        outbound.CodeExecutor
 	resultPublisher outbound.ResultPublisher
 	metadataReader  outbound.ProblemTestCaseMetadataReader
@@ -24,7 +26,15 @@ func NewProcessJudgeJobUseCase(executor outbound.CodeExecutor, resultPublisher o
 	metadataReader outbound.ProblemTestCaseMetadataReader, testCaseLoader outbound.OfficialTestCaseLoader,
 	logger *zap.Logger,
 ) *ProcessJudgeJobUseCase {
+	return NewProcessJudgeJobUseCaseWithMetrics(executor, resultPublisher, metadataReader, testCaseLoader, logger, nil)
+}
+
+func NewProcessJudgeJobUseCaseWithMetrics(executor outbound.CodeExecutor, resultPublisher outbound.ResultPublisher,
+	metadataReader outbound.ProblemTestCaseMetadataReader, testCaseLoader outbound.OfficialTestCaseLoader,
+	logger *zap.Logger, registry *metrics.Registry,
+) *ProcessJudgeJobUseCase {
 	return &ProcessJudgeJobUseCase{
+		metrics:         registry,
 		executor:        executor,
 		resultPublisher: resultPublisher,
 		metadataReader:  metadataReader,
@@ -87,6 +97,7 @@ func (u *ProcessJudgeJobUseCase) Execute(ctx context.Context, jobMsg *judge.JobM
 	result.DatasetChecksum = nonEmptyStringPtr(bundle.DatasetChecksum)
 
 	if err := u.resultPublisher.PublishResult(ctx, jobMsg.SubmissionID, jobMsg.AttemptID, result); err != nil {
+		u.metrics.Failure("result", "publish", "dependency")
 		logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Error(
 			"failed to publish judge result",
 			zap.Int64("submission_id", jobMsg.SubmissionID),
@@ -121,6 +132,9 @@ func (u *ProcessJudgeJobUseCase) handleProcessingError(
 	stage string,
 	err error,
 ) error {
+	if stage != "execute submission" {
+		u.metrics.Failure("judge", "prepare", "dependency")
+	}
 	dependency, kind := "executor", "runtime"
 	switch stage {
 	case "fetch testcase metadata":
@@ -151,6 +165,7 @@ func (u *ProcessJudgeJobUseCase) handleProcessingError(
 		ErrorMessage: &publicErrMsg,
 	}
 	if pubErr := u.resultPublisher.PublishResult(ctx, jobMsg.SubmissionID, jobMsg.AttemptID, result); pubErr != nil {
+		u.metrics.Failure("result", "publish", "dependency")
 		logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Error("failed to publish non-retryable system error result", zap.Error(pubErr))
 		return pubErr
 	}

@@ -114,6 +114,7 @@ func (h *SubmissionEventsHandler) Handle(c *gin.Context) {
 		return
 	}
 	flusher.Flush()
+	response.StreamEstablished(c)
 	if h.logger != nil {
 		pkglogger.FromContext(c.Request.Context(), h.logger).Info("Stream connection opened", zap.String("event", "sse.connection.opened"))
 	}

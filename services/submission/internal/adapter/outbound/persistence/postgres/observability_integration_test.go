@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/IBM/sarama"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go-judge-system/pkg/auth"
@@ -22,6 +23,7 @@ import (
 	pkgjudge "go-judge-system/pkg/judge"
 	sharedkafka "go-judge-system/pkg/kafka"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/pkg/rbac"
 	"go-judge-system/pkg/requestctx"
@@ -74,9 +76,29 @@ func TestObservabilityDurablePostgresFlow(t *testing.T) {
 	firstCorrelation := uuid.NewString()
 	secondCorrelation := uuid.NewString()
 	gin.SetMode(gin.ReleaseMode)
+	registry := metrics.New("submission-service")
+	// Exercise the real private listener, then remove scraping before the
+	// complete creation/rejudge/Worker/verdict operation chain below.
+	listener := metrics.NewServer(&config.Config{}, registry)
+	metricDone := make(chan error, 1)
+	go func() { metricDone <- listener.Run(ctx) }()
+	select {
+	case <-listener.Ready():
+	case err := <-metricDone:
+		t.Fatal(err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-metricDone; err != nil {
+		t.Fatal(err)
+	}
 	router := gin.New()
-	router.Use(middleware.NewRequestMetadataMiddleware(), middleware.UnifiedLogger(log), middleware.Recovery(log))
+	router.Use(middleware.NewRequestMetadataMiddleware(), middleware.UnifiedLogger(log, registry), middleware.Recovery(log))
 	router.POST("/api/v1/submissions", func(c *gin.Context) { auth.SetClaims(c, auth.Claims{UserID: "fixture", Role: rbac.RoleUser}) }, createhandler.NewCreateSubmissionHandler(uc).Handle)
+	registry.RegisterRoute("POST", "/api/v1/submissions")
 	req := httptest.NewRequest("POST", "/api/v1/submissions", strings.NewReader(`{"problem_id":42,"language":"PYTHON","source_code":"SHORT_SOURCE_SENTINEL"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Request-ID", firstCorrelation)
@@ -100,7 +122,7 @@ func TestObservabilityDurablePostgresFlow(t *testing.T) {
 	}
 	// Actual GORM rollback, before worker/result consumers run.
 	rollback := rollbackDiagnosticTx{tx}
-	applyRollback := resultuc.NewApplyJudgeResultUseCase(subRepo, resultRepo, rollback, nil, log, attemptRepo)
+	applyRollback := resultuc.NewApplyJudgeResultUseCaseWithMetrics(subRepo, resultRepo, rollback, nil, log, registry, attemptRepo)
 	if err := applyRollback.Execute(ctx, pkgjudge.ResultMessage{SubmissionID: submission.ID, AttemptID: firstAttempt, CorrelationID: firstCorrelation, Status: "ACCEPTED"}); err == nil {
 		t.Fatal("result rollback not forced")
 	}
@@ -133,7 +155,7 @@ func TestObservabilityDurablePostgresFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	apply := resultuc.NewApplyJudgeResultUseCase(subRepo, resultRepo, tx, nil, log, attemptRepo)
+	apply := resultuc.NewApplyJudgeResultUseCaseWithMetrics(subRepo, resultRepo, tx, nil, log, registry, attemptRepo)
 	consumer := resultin.NewJudgeResultConsumer(group, cfg, apply, resultin.NewDLTPublisher(producer, cfg, log), log)
 	consumeCtx, stopConsumers := context.WithCancel(ctx)
 	defer stopConsumers()
@@ -208,6 +230,99 @@ func TestObservabilityDurablePostgresFlow(t *testing.T) {
 	if err != nil || s.Status != entity.StatusAccepted {
 		t.Fatal("stale/duplicate changed verdict")
 	}
+	families, gatherErr := registry.Registry.Gather()
+	if gatherErr != nil {
+		t.Fatal(gatherErr)
+	}
+	var transitions float64
+	for _, family := range families {
+		if family.GetName() == "astra_submission_verdicts_persisted_total" {
+			for _, sample := range family.Metric {
+				transitions += sample.GetCounter().GetValue()
+			}
+		}
+	}
+	if transitions != 2 {
+		t.Fatalf("actual committed metric %v != 2", transitions)
+	}
+	// Native read-only source: broker/admin API must not create a group commit.
+	uninitialized := cfg
+	uninitialized.ConsumerGroup = "m014-uninitialized"
+	if _, err := sharedkafka.ReadOwnLag(ctx, uninitialized, cfg.ResultTopic); err == nil {
+		t.Fatal("uninitialized offset fabricated zero")
+	}
+	// Verdict commit precedes the existing periodic consumer offset commit.
+	// Observe its real eventual boundary; never synthesize a zero meanwhile.
+	var lag metrics.Sample
+	var lagErr error
+	commitDeadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(commitDeadline) {
+		lag, lagErr = sharedkafka.ReadOwnLag(ctx, cfg, cfg.ResultTopic)
+		if lagErr == nil && lag.Lag == 0 {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if lagErr != nil || lag.Lag != 0 {
+		t.Fatalf("actual committed lag %v %v", lag, lagErr)
+	}
+	again, lagErr := sharedkafka.ReadOwnLag(ctx, cfg, cfg.ResultTopic)
+	if lagErr != nil || again.Lag != lag.Lag {
+		t.Fatal("observation changed offsets", lagErr)
+	}
+	stopConsumers()
+	<-consumed
+	consumed <- nil // preserve deferred lifecycle wait
+	if _, _, err := producer.SendMessage(&sarama.ProducerMessage{Topic: cfg.ResultTopic, Key: sarama.StringEncoder("metric-fixture"), Value: sarama.ByteEncoder([]byte(`{}`))}); err != nil {
+		t.Fatal(err)
+	}
+	positive, err := sharedkafka.ReadOwnLag(ctx, cfg, cfg.ResultTopic)
+	if err != nil || positive.Lag != 1 {
+		t.Fatalf("unconsumed broker record lag %v %v", positive, err)
+	}
+	positiveAgain, err := sharedkafka.ReadOwnLag(ctx, cfg, cfg.ResultTopic)
+	if err != nil || positiveAgain.Lag != 1 {
+		t.Fatal("lag observation changed group offsets", err)
+	}
+	source := NewOutboxObserver(db)
+	empty, readErr := source.Observe(ctx)
+	if readErr != nil || empty.Pending != 0 || empty.Exhausted != 0 || empty.Oldest != nil {
+		t.Fatalf("published rows counted as pending: %v %v", empty, readErr)
+	}
+	// No relay remains: insert disposable rows, then prove two reads preserve
+	// exact statuses/retry counts/timestamps, including exhausted pending work.
+	stopRelay()
+	<-relayed
+	relayed <- nil // preserve deferred lifecycle wait
+	oldest := time.Now().UTC().Add(-2 * time.Minute)
+	fixtureRows := []entity.OutboxMessage{
+		{AggregateID: submission.ID, Topic: "judge.submission.jobs", Payload: []byte(`{}`), Status: entity.OutboxStatusPending, CreatedAt: oldest, RetryCount: 5},
+		{AggregateID: submission.ID, Topic: "judge.submission.jobs", Payload: []byte(`{}`), Status: entity.OutboxStatusPending, CreatedAt: oldest.Add(time.Minute), RetryCount: 1},
+	}
+	if err := db.Create(&fixtureRows).Error; err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		value, err := source.Observe(ctx)
+		if err != nil || value.Pending != 2 || value.Exhausted != 1 || value.Oldest == nil || value.Oldest.Sub(oldest).Abs() > time.Millisecond {
+			t.Fatalf("read-only backlog %v %v", value, err)
+		}
+	}
+	var unchanged []entity.OutboxMessage
+	if err := db.Where("id IN ?", []int64{fixtureRows[0].ID, fixtureRows[1].ID}).Order("id").Find(&unchanged).Error; err != nil || len(unchanged) != 2 || unchanged[0].RetryCount != 5 || unchanged[1].RetryCount != 1 || unchanged[0].Status != entity.OutboxStatusPending {
+		t.Fatal("observer mutated outbox", err)
+	}
+	registry.Observe("kafka_lag", positive, nil, time.Now())
+	registry.Observe("outbox", metrics.Sample{Pending: 2, Exhausted: 1, OldestAge: time.Since(oldest).Seconds()}, nil, time.Now())
+	scrape := httptest.NewRecorder()
+	registry.Handler().ServeHTTP(scrape, httptest.NewRequest("GET", "/metrics", nil))
+	if scrape.Code != 200 {
+		t.Fatal("native metric scrape failed")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "metrics.prom"), scrape.Body.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("Task4.1 native metrics: committed_verdicts=%v; lag=%v; pending=2 exhausted=1 oldest=120s; repeat reads preserve offsets/rows", transitions, lag.Lag)
 	for _, name := range []string{"metadata.json", "executor.json"} {
 		data, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil || !bytes.Contains(data, []byte(secondCorrelation)) {

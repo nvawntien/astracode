@@ -11,6 +11,7 @@ import (
 	"go-judge-system/pkg/cache"
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/pkg/minio"
 	"go-judge-system/services/auth/internal/adapter/inbound/grpc"
@@ -110,12 +111,14 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	adminUsersHandler := admin2.NewAdminUsersHandler(adminUsersUseCase)
 	adminHandler := handler.NewAdminHandler(assignRoleHandler, adminUsersHandler)
 	handlerFunc := middleware.NewAuthMiddleware(logoutAllIATStore)
-	router := http.NewRouter(authHandler, userHandler, adminHandler, handlerFunc, zapLogger)
+	registry := metrics.Provide(loggerConfig)
+	router := http.NewRouterWithMetrics(authHandler, userHandler, adminHandler, handlerFunc, zapLogger, registry)
 	resolvePublicUserUseCase := user.NewResolvePublicUserUseCase(userRepository)
 	resolvePublicUserHandler := handler2.NewResolvePublicUserHandler(resolvePublicUserUseCase)
 	publicUserServer := grpc.NewPublicUserServer(resolvePublicUserHandler)
-	server := grpc.NewServer(serverConfig, publicUserServer, zapLogger)
-	app := container.NewApp(cfg, router, server, zapLogger)
+	server := grpc.NewServerWithMetrics(serverConfig, publicUserServer, zapLogger, registry)
+	metricsServer := metrics.NewServer(cfg, registry)
+	app := container.NewApp(cfg, router, server, zapLogger, metricsServer)
 	return app, nil
 }
 

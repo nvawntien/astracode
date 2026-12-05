@@ -12,6 +12,7 @@ import (
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/kafka"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/services/submission/internal/adapter/inbound/http"
 	"go-judge-system/services/submission/internal/adapter/inbound/http/handler"
@@ -51,7 +52,8 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	serverConfig := cfg.Server
 	string2 := provideServerMode(serverConfig)
 	zapLogger := logger.NewLogger(loggerConfig, string2)
-	clientConn, err := container.ProvideProblemClientConn(problemGRPCConfig, zapLogger)
+	registry := metrics.Provide(loggerConfig)
+	clientConn, err := container.ProvideProblemClientConn(problemGRPCConfig, zapLogger, registry)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +76,7 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	judgeClientConn, err := container.ProvideJudgeClientConn(judgeGRPCConfig, zapLogger)
+	judgeClientConn, err := container.ProvideJudgeClientConn(judgeGRPCConfig, zapLogger, registry)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +97,7 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	authClientConn, err := container.ProvideAuthClientConn(authGRPCConfig, zapLogger)
+	authClientConn, err := container.ProvideAuthClientConn(authGRPCConfig, zapLogger, registry)
 	if err != nil {
 		return nil, err
 	}
@@ -125,20 +127,22 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	jwtConfig := cfg.JWT
 	logoutAllIATStore := auth.NewRedisLogoutAllIATStore(client, jwtConfig)
 	handlerFunc := middleware.NewAuthMiddleware(logoutAllIATStore)
-	router := http.NewRouter(userHandler, adminHandler, handlerFunc, zapLogger)
+	router := http.NewRouterWithMetrics(userHandler, adminHandler, handlerFunc, zapLogger, registry)
 	syncProducer, err := kafka.NewSyncProducer(kafkaConfig, zapLogger)
 	if err != nil {
 		return nil, err
 	}
-	outboxRelay := outbox.NewOutboxRelay(outboxRepository, syncProducer, zapLogger)
+	outboxRelay := outbox.NewOutboxRelayWithMetrics(outboxRepository, syncProducer, zapLogger, registry)
 	consumerGroup, err := kafka.NewConsumerGroup(kafkaConfig, zapLogger)
 	if err != nil {
 		return nil, err
 	}
-	applyJudgeResultUseCase := container.ProvideApplyJudgeResultUseCase(submissionRepository, submissionResultRepository, transactionManager, submissionEventHub, zapLogger, submissionAttemptRepository)
+	applyJudgeResultUseCase := container.ProvideApplyJudgeResultUseCase(submissionRepository, submissionResultRepository, transactionManager, submissionEventHub, zapLogger, registry, submissionAttemptRepository)
 	dltPublisher := kafka2.NewDLTPublisher(syncProducer, kafkaConfig, zapLogger)
 	judgeResultConsumer := kafka2.NewJudgeResultConsumer(consumerGroup, kafkaConfig, applyJudgeResultUseCase, dltPublisher, zapLogger)
-	app := container.NewApp(cfg, db, router, outboxRelay, judgeResultConsumer, zapLogger, syncProducer, consumerGroup, clientConn, authClientConn, judgeClientConn)
+	outboxObserver := postgres.NewOutboxObserver(db)
+	server := container.ProvideMetricsServer(cfg, registry, outboxObserver)
+	app := container.NewApp(cfg, db, router, outboxRelay, judgeResultConsumer, zapLogger, syncProducer, consumerGroup, clientConn, authClientConn, judgeClientConn, server)
 	return app, nil
 }
 

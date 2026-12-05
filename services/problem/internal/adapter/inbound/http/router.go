@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"go-judge-system/pkg/metrics"
 	"net"
 	"net/http"
 	"sync"
@@ -15,6 +16,7 @@ import (
 )
 
 type Router struct {
+	metrics        *metrics.Registry
 	ready          chan struct{}
 	readyOnce      sync.Once
 	engine         *gin.Engine
@@ -30,12 +32,20 @@ func NewRouter(
 	authMiddleware gin.HandlerFunc,
 	logger *zap.Logger,
 ) *Router {
+	return NewRouterWithMetrics(userHandler, adminHandler, authMiddleware, logger, nil)
+}
+
+func NewRouterWithMetrics(userHandler *handler.UserHandler,
+	adminHandler *handler.AdminHandler,
+	authMiddleware gin.HandlerFunc,
+	logger *zap.Logger, registry *metrics.Registry) *Router {
 	r := gin.New()
 	r.Use(pkgmiddleware.NewRequestMetadataMiddleware())
-	r.Use(pkgmiddleware.UnifiedLogger(logger))
+	r.Use(pkgmiddleware.UnifiedLogger(logger, registry))
 	r.Use(pkgmiddleware.Recovery(logger))
 
 	return &Router{
+		metrics:        registry,
 		ready:          make(chan struct{}),
 		engine:         r,
 		userHandler:    userHandler,
@@ -84,6 +94,11 @@ func (r *Router) SetupRoutes() {
 		admin.GET("/problems/:problem_id/testcases", isUser, r.adminHandler.GetTestCase.Handle)
 		admin.POST("/problems/:problem_id/testcases", isUser, r.adminHandler.UploadTestCase.Handle)
 		admin.DELETE("/problems/:problem_id/testcases", isUser, r.adminHandler.DeleteTestCase.Handle)
+	}
+	if r.metrics != nil {
+		for _, route := range r.engine.Routes() {
+			r.metrics.RegisterRoute(route.Method, route.Path)
+		}
 	}
 }
 

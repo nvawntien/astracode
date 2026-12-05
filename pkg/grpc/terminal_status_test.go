@@ -11,8 +11,11 @@ import (
 
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
+	"go.uber.org/zap"
 	googlegrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -26,10 +29,12 @@ func TestAuthoritativeTerminalStatusSurvivesCancellation(t *testing.T) {
 				cancel()
 			}
 			terminal := status.Error(code, "SHORT_TERMINAL_SENTINEL")
-			returned := UnaryClientObservability(log, "executor")(ctx, "/pb.Executor/Exec", nil, nil, nil, func(context.Context, string, any, any, *googlegrpc.ClientConn, ...googlegrpc.CallOption) error {
+			registry := metrics.New("judge-worker")
+			returned := UnaryClientObservability(log, "executor", registry)(ctx, "/pb.Executor/Exec", nil, nil, nil, func(context.Context, string, any, any, *googlegrpc.ClientConn, ...googlegrpc.CallOption) error {
 				cancel()
 				return terminal
 			})
+			assertTerminalMetric(t, registry, code.String(), true)
 			if returned != terminal {
 				t.Fatal("terminal error changed")
 			}
@@ -64,7 +69,8 @@ func TestStreamTerminalReadWinsConcurrentCancellation(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			peer := &terminalRaceStream{entered: make(chan struct{}), release: make(chan struct{}), terminal: terminal}
-			stream, err := StreamClientObservability(log, "executor")(ctx, &googlegrpc.StreamDesc{ServerStreams: true}, nil, "/pb.Executor/ExecStream", func(context.Context, *googlegrpc.StreamDesc, *googlegrpc.ClientConn, string, ...googlegrpc.CallOption) (googlegrpc.ClientStream, error) {
+			registry := metrics.New("judge-worker")
+			stream, err := StreamClientObservability(log, "executor", registry)(ctx, &googlegrpc.StreamDesc{ServerStreams: true}, nil, "/pb.Executor/ExecStream", func(context.Context, *googlegrpc.StreamDesc, *googlegrpc.ClientConn, string, ...googlegrpc.CallOption) (googlegrpc.ClientStream, error) {
 				return peer, nil
 			})
 			if err != nil {
@@ -94,6 +100,7 @@ func TestStreamTerminalReadWinsConcurrentCancellation(t *testing.T) {
 				expected = codes.OK
 				level = "info"
 			}
+			assertTerminalMetric(t, registry, expected.String(), level == "error")
 			if row["grpc_code"] != expected.String() || row["level"] != level {
 				t.Fatalf("terminal read lost: %v", row)
 			}
@@ -138,6 +145,84 @@ func TestCallerTerminalClassifications(t *testing.T) {
 			if row["grpc_code"] != expected.String() || row["level"] != level || row["outcome"] != outcome {
 				t.Fatal(row)
 			}
+		})
+	}
+}
+
+func assertTerminalMetric(t *testing.T, registry *metrics.Registry, code string, failure bool) {
+	t.Helper()
+	families, err := registry.Registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls, failures float64
+	for _, f := range families {
+		for _, m := range f.Metric {
+			switch f.GetName() {
+			case "astra_grpc_requests_total":
+				calls += m.GetCounter().GetValue()
+				for _, label := range m.Label {
+					if label.GetName() == "grpc_code" && label.GetValue() != code {
+						t.Fatalf("wrong terminal metric %v", label)
+					}
+				}
+			case "astra_grpc_in_flight":
+				if m.GetGauge().GetValue() != 0 {
+					t.Fatal("terminal gauge leaked")
+				}
+			case "astra_platform_failures_total":
+				failures += m.GetCounter().GetValue()
+			}
+		}
+	}
+	wantFailure := float64(0)
+	if failure {
+		wantFailure = 1
+	}
+	if calls != 1 || failures != wantFailure {
+		t.Fatalf("calls=%v failures=%v", calls, failures)
+	}
+}
+
+type panicOperationStream struct{ googlegrpc.ClientStream }
+
+func (*panicOperationStream) RecvMsg(any) error            { panic("SHORT_STREAM_SENTINEL") }
+func (*panicOperationStream) SendMsg(any) error            { panic("SHORT_STREAM_SENTINEL") }
+func (*panicOperationStream) Header() (metadata.MD, error) { panic("SHORT_STREAM_SENTINEL") }
+func TestClientStreamPanicBalancesMetricsAndPreservesPanic(t *testing.T) {
+	for _, operation := range []string{"recv", "send", "header"} {
+		t.Run(operation, func(t *testing.T) {
+			registry := metrics.New("judge-worker")
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			stream, err := StreamClientObservability(zap.NewNop(), "executor", registry)(ctx, &googlegrpc.StreamDesc{ServerStreams: true}, nil, "/pb.Executor/ExecStream", func(context.Context, *googlegrpc.StreamDesc, *googlegrpc.ClientConn, string, ...googlegrpc.CallOption) (googlegrpc.ClientStream, error) {
+				return &panicOperationStream{}, nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			observed := false
+			func() {
+				defer func() {
+					if value := recover(); value != "SHORT_STREAM_SENTINEL" {
+						t.Fatalf("panic changed: %v", value)
+					} else {
+						observed = true
+					}
+				}()
+				switch operation {
+				case "recv":
+					stream.RecvMsg(nil)
+				case "send":
+					stream.SendMsg(nil)
+				case "header":
+					stream.Header()
+				}
+			}()
+			if !observed {
+				t.Fatal("panic swallowed")
+			}
+			assertTerminalMetric(t, registry, "Unknown", true)
 		})
 	}
 }

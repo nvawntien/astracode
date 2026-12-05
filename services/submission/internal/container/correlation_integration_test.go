@@ -18,6 +18,7 @@ import (
 	"go-judge-system/pkg/config"
 	sharedgrpc "go-judge-system/pkg/grpc"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
 	problemv1 "go-judge-system/pkg/pb/problem/v1"
@@ -66,6 +67,7 @@ func TestRunCodeSynchronousCorrelation(t *testing.T) {
 		t.Fatal("Worker peer not ready")
 	}
 	log := logger.NewLogger(config.LoggerConfig{Filename: filepath.Join(dir, "submission.jsonl"), MaxSize: 1, Service: "submission-service", Environment: "local", Version: "dev"}, "release")
+	registry := metrics.New("submission-service")
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -76,17 +78,17 @@ func TestRunCodeSynchronousCorrelation(t *testing.T) {
 	authv1.RegisterPublicUserServiceServer(server, &correlatedAuth{seen: make(chan string, 1)})
 	go server.Serve(listener)
 	defer server.Stop()
-	problemConn, err := ProvideProblemClientConn(config.ProblemGRPCConfig{Address: listener.Addr().String()}, log)
+	problemConn, err := ProvideProblemClientConn(config.ProblemGRPCConfig{Address: listener.Addr().String()}, log, registry)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer problemConn.Close()
-	judgeConn, err := ProvideJudgeClientConn(config.JudgeGRPCConfig{Address: address}, log)
+	judgeConn, err := ProvideJudgeClientConn(config.JudgeGRPCConfig{Address: address}, log, registry)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer judgeConn.Close()
-	authConn, err := ProvideAuthClientConn(config.AuthGRPCConfig{Address: listener.Addr().String()}, log)
+	authConn, err := ProvideAuthClientConn(config.AuthGRPCConfig{Address: listener.Addr().String()}, log, registry)
 	if err != nil {
 		t.Fatal(err)
 	}

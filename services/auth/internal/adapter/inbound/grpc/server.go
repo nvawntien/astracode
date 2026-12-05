@@ -7,6 +7,7 @@ import (
 
 	"go-judge-system/pkg/config"
 	sharedgrpc "go-judge-system/pkg/grpc"
+	"go-judge-system/pkg/metrics"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
 
 	"go.uber.org/zap"
@@ -21,9 +22,13 @@ type Server struct {
 }
 
 func NewServer(cfg config.ServerConfig, publicUserServer *PublicUserServer, log *zap.Logger) *Server {
+	return NewServerWithMetrics(cfg, publicUserServer, log, nil)
+}
+
+func NewServerWithMetrics(cfg config.ServerConfig, publicUserServer *PublicUserServer, log *zap.Logger, registry *metrics.Registry) *Server {
 	grpcServer := sharedgrpc.NewServer(
-		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "auth-service")),
-		sharedgrpc.WithStreamServerInterceptor(sharedgrpc.StreamServerObservability(log, "auth-service")),
+		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "auth-service", registry)),
+		sharedgrpc.WithStreamServerInterceptor(sharedgrpc.StreamServerObservability(log, "auth-service", registry)),
 	)
 	authv1.RegisterPublicUserServiceServer(grpcServer, publicUserServer)
 	return &Server{ready: make(chan struct{}), server: grpcServer, address: cfg.ListenAddress(cfg.GRPCPort)}
