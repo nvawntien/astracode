@@ -242,14 +242,14 @@ func TestRPCBoundsAndSingleResponseStream(t *testing.T) {
 	}
 	var mu sync.Mutex
 	count := 0
-	stream := observedClientStream{ClientStream: fakeSingleStream{}, singleResponse: true, finish: func(err error) {
+	stream := observedClientStream{ClientStream: fakeSingleStream{}, singleResponse: true, completion: &streamCompletion{finish: func(err error) {
 		mu.Lock()
 		defer mu.Unlock()
 		if err != nil {
 			t.Error(err)
 		}
 		count++
-	}}
+	}}}
 	if err := stream.RecvMsg(nil); err != nil || count != 1 {
 		t.Fatal("single response not completed")
 	}

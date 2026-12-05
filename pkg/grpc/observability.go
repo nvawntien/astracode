@@ -67,13 +67,15 @@ func rpcCompletion(ctx context.Context, log *zap.Logger, method, direction, dest
 		outcome = "cancelled"
 	case codes.InvalidArgument, codes.NotFound, codes.AlreadyExists, codes.PermissionDenied, codes.Unauthenticated, codes.OutOfRange, codes.FailedPrecondition:
 		outcome = "rejected"
+	case codes.DeadlineExceeded:
+		outcome, level = "platform_failure", zap.ErrorLevel
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			outcome, level = "cancelled", zap.InfoLevel
+		}
 	case codes.ResourceExhausted:
 		outcome, level = "throttled", zap.WarnLevel
 	default:
 		outcome, level = "platform_failure", zap.ErrorLevel
-		if ctx.Err() != nil {
-			outcome, level = "cancelled", zap.InfoLevel
-		}
 	}
 	logger.FromContext(ctx, log).Log(level, "RPC request completed",
 		zap.String("event", "grpc.request.completed"), zap.String("rpc_method", boundedMethod(method)),
@@ -118,31 +120,59 @@ func StreamServerObservability(log *zap.Logger, service string) googlegrpc.Strea
 
 type observedClientStream struct {
 	googlegrpc.ClientStream
-	finish         func(error)
+	completion     *streamCompletion
 	singleResponse bool
 }
 
 func (s *observedClientStream) RecvMsg(m any) error {
+	s.completion.begin()
 	err := s.ClientStream.RecvMsg(m)
-	if err != nil || s.singleResponse {
-		s.finish(err)
-	}
+	s.completion.end(err, err != nil || s.singleResponse)
 	return err
 }
 
 func (s *observedClientStream) Header() (metadata.MD, error) {
+	s.completion.begin()
 	md, err := s.ClientStream.Header()
-	if err != nil {
-		s.finish(err)
-	}
+	s.completion.end(err, err != nil)
 	return md, err
 }
 func (s *observedClientStream) SendMsg(m any) error {
+	s.completion.begin()
 	err := s.ClientStream.SendMsg(m)
-	if err != nil && err != io.EOF {
-		s.finish(err)
-	}
+	s.completion.end(err, err != nil && err != io.EOF)
 	return err
+}
+
+// Cancellation is provisional while a transport call is returning a terminal
+// result. Never serialize SendMsg with RecvMsg: bidirectional streams need both.
+// The existing once-only finish owns the final observation.
+type streamCompletion struct {
+	mu           sync.Mutex
+	active       int
+	cancellation error
+	finish       func(error)
+}
+
+func (c *streamCompletion) begin() { c.mu.Lock(); c.active++; c.mu.Unlock() }
+func (c *streamCompletion) end(err error, terminal bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if terminal {
+		c.finish(err)
+	}
+	c.active--
+	if c.active == 0 && c.cancellation != nil {
+		c.finish(c.cancellation)
+	}
+}
+func (c *streamCompletion) cancel(err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.cancellation = err
+	if c.active == 0 {
+		c.finish(err)
+	}
 }
 
 // A send-side EOF need not be the final RPC status. RecvMsg or Context
@@ -168,13 +198,14 @@ func StreamClientObservability(log *zap.Logger, destination string) googlegrpc.S
 				close(done)
 			})
 		}
+		completion := &streamCompletion{finish: finish}
 		go func() {
 			select {
 			case <-done:
 			case <-ctx.Done():
-				finish(status.FromContextError(ctx.Err()).Err())
+				completion.cancel(status.FromContextError(ctx.Err()).Err())
 			}
 		}()
-		return &observedClientStream{stream, finish, !desc.ServerStreams}, nil
+		return &observedClientStream{stream, completion, !desc.ServerStreams}, nil
 	}
 }

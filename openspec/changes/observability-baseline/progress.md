@@ -15,7 +15,7 @@
 
 ## Last session
 
-- Explicitly invoked openspec-apply-change for observability-baseline after scoped correction verification.
+- Explicitly invoked Apply; corrected T2-02 authoritative terminal status/cancellation races, review-task2-2.md.
 - Separated diagnostic failure quotas, bounded state, preserved lifecycle/fatal visibility and exact suppression summaries.
 - Audited static-message safety; short error/status/source/stdin/output sentinels excluded from actual log paths.
 - Added trusted gateway ID normalization, typed HTTP context and shared chained unary/stream RPC observations.
@@ -24,14 +24,14 @@
 
 ## Broken or unverified
 
-- New-head hosted CI and independent implementation review require their own observation.
+- Reviewed 2b46d57 hosted CI confirmed: 19 success/3 intentional skips. New correction head requires its own CI observation.
 - Unknown environment/build identity remains explicit until protected deployment input binding.
 - Local fixtures establish no live Kubernetes/CRD, Azure/S2, or sustained resource-capacity acceptance.
 - Existing OpenSpec warnings and M0-13 failed/deferred obligations remain unchanged.
 
 ## Next action
 
-- Review Task 2.2 checkpoint. Task 3.1 onward requires a new authorized scope; do not start it here.
+- Consolidated authorization received: execute Tasks 3.1, 4.1, 5.1, 6.1 sequentially; prepare 6.2 runbook, keep 6.2 open.
 - Preserve independent Gate 2, protected-main transition and separately authorized publication/live acceptance.
 
 ## Notes for the reviewer
