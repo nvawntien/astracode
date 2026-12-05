@@ -1,0 +1,31 @@
+# M0-14 Task 5.1 remaining implementation checkpoint
+
+Reviewed start: `385c0001a441912a66c9b7822bbc4506d494319a`. Earlier evidence in `m0-14-task-5-1-incomplete` and `m0-14-task-5-1-resume` remains authoritative within its recorded scope. Five completed tasks are preserved; Task 5.1 remains open until every native criterion passes. No Task 6.1 work is claimed.
+
+## Independent implementation
+
+- `reader_package.py` builds only the exact whitelisted Git objects at a full reviewed commit, with deterministic archive and complete per-file/source/version manifest. `reader_install.py` verifies approved SHA256/source, App/Judge role, protected paths, inactive services and runtime quiescence before reader mutation. It installs immutable generations, selects App atomically and verifies installed bytes. Both node observations must report the identical approved package/source and their own role before v2 activation.
+- Startup drop-ins plus a durable pending marker keep protected services/admission closed after interruption. Resume accepts only the same approved artifact; capability reads reject pending/tampered/partial installations. Idempotency leaves installed bytes unchanged. The legacy bootstrap installer refuses an existing compatible capability or pending marker, including dangling links. Reader compatibility is retained when choosing a v1 application rollback. No schema or executor setting is written; no SQL or service restart is executed.
+- Root-only `telemetry_retire.py --operation <current-operation-id>` uses the existing protected delivery socket to durably close monitoring and operator authorization, closes the four approved templates, withdraws monitoring grants, scales four Deployments to zero, waits for Pod/CRI quiescence and the maximum five-second permit lifetime, verifies filesystem/loop identity and normally unmounts under the storage lock. It confirms loop detachment. It preserves the image and UUID record. Failure retains the retirement marker and suppresses new mount attestations. This action is separate from startup, core rollout, clean-drain evaluation and emergency shutdown.
+- Historical v1 selection keeps strict original inventory verification. The production activation/Rollout/Authority fixture verifies a compatible rollback through core verification, operator closure and monitoring retirement. It uses controlled node/receipt observations; native Kubernetes rollback acceptance is still separate. Telemetry retirement failures never become a core readiness prerequisite or a false telemetry success result.
+
+## Verification
+
+- `reader-install.txt`: five passing tests under the pinned disposable tool image, root mirror, read-only source and no network. Actual file/mode/hash/atomic-selection/legacy-installer operations; service-state observations are explicit fixtures. No live host installation.
+- `lifecycle-tests.txt`: production lifecycle regressions, including both-role package admission, terminal operation retirement, initializer/Pod quiescence and compatible v1 rollback. Root-only filesystem tests are separately executed in the container.
+- `release-tests.txt`: 40 passing v1/v2 release tests, including frozen historical envelopes/readers, exact inventories and plugin/image/config tampering.
+- `storage/`: native disposable loop/ext4 fixture. Busy unmount and unconfirmed quiescence preserve the mount and close telemetry; ordinary detach/remount preserves retained bytes without formatting. Parent writes remain independent. ENOSPC stays within 4 GiB; the parent reserve remains above 8 GiB. Control-plane callbacks in this filesystem fixture are doubles, not native security evidence. This short fixture is not the 30-minute stack resource acceptance.
+
+## Protected-main review package
+
+`m0-14-task-5-1-completion/maintenance.diff` is the exact proposed diff against freshly fetched protected main `b58ebf414dcf399957d6abd69062488ea418393b`. `maintenance.json` records its SHA256 and exact file list. The isolated detached candidate passes 32 tests (`maintenance-tests.txt`). Nothing was applied to the protected branch, published or submitted as a maintenance PR.
+
+The minimal changes cover v1/v2 policy/envelope validation, protected build dispatch, exact derived Grafana/plugin verification, configuration inventories and the hash-bound installer. Existing catalog, transport, receipt/eligibility and delivery implementations delegate to the shared policy or exact source/bundle/image/configuration equality; their code is unchanged. Tests exercise v2 receipt/eligibility/delivery and strict unchanged v1 envelopes. Transport still verifies every image descriptor, including derived Grafana; no rehearsal exception, workflow/OIDC identity, pipeline flag or executor change is transferred. The complete sealed host package is built from the separately reviewed implementation commit, not from main's deliberately smaller host source inventory.
+
+Reproduce in a disposable checkout of the recorded base: `git apply --check maintenance.diff`, `git apply maintenance.diff`, then `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/release -p 'test_*.py'`. Build the host archive using `reader_install.py build --repo <implementation-checkout> --source <reviewed-full-SHA> --output <archive>` and retain its SHA256 independently with the approved source. Installation additionally needs explicit stopped-host/window and maintenance authorization, exact artifacts delivered by the existing protected management path, inactive protected services and no owned K3s/guard processes. No live installation is authorized here.
+
+Ordering remains: offline compatibility and independent Gate 2 preparation; separately reviewed maintenance merge to main; approved implementation merge; canonical v2 publication; separately authorized compatible App/Judge installation and fixed storage prerequisites; exact approved S2 activation and actual Task 6.2 acceptance. No publication may precede required main compatibility. All M0-13 failures/deferred obligations and normal independent review remain intact.
+
+## Native startup and acceptance
+
+Pending the bounded corrected startup procedure and the single newly authorized diagnostic attempt. No complete monitoring/security/browser/resource acceptance is claimed by the independent implementation above.

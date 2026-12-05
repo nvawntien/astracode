@@ -14,6 +14,8 @@ if os.environ.get("M014_NATIVE_FILESYSTEM_FIXTURE") != "1" or not Path("/.docker
     raise SystemExit("Requires the explicit disposable container fixture")
 sys.path.insert(0,"/src/infra/azure/lifecycle")
 import telemetry_storage as storage
+from telemetry_retire import detach
+from types import SimpleNamespace
 
 results={}
 def run(*args):
@@ -105,6 +107,33 @@ try:
     storage.ensure_mounted()
     if marker.read_text()!='retained fixture bytes':raise AssertionError('Retained bytes lost')
     passed('retained_mount_restart_without_format')
+    # The control-plane operations are explicit doubles here; actual native
+    # unmount/busy/identity/data retention operations below are not mocked.
+    events=[]
+    cluster=SimpleNamespace(close_monitoring_templates=lambda:events.append('templates-closed'),
+        revoke_monitoring=lambda:events.append('permits-withdrawn'),
+        scale=lambda name,replicas:events.append(('scale',name,replicas)))
+    close=lambda operation:events.append(('durable-retirement',operation))
+    refused('unconfirmed_quiescence_does_not_unmount',lambda:detach('fixture-retirement',cluster,close,is_quiet=lambda _:False,timeout=0))
+    (storage.PARENT/'core-write-during-retirement-failure').write_text('core independent')
+    passed('core_parent_write_independent_of_retirement_failure')
+    busy=subprocess.Popen(['sleep','60'],cwd=storage.MOUNT)
+    try:
+        refused('busy_unmount_fails_closed_without_force',lambda:detach('fixture-retirement',cluster,close,is_quiet=lambda _:True))
+        if not storage.mounted(storage.MOUNT):raise AssertionError('Busy mount detached')
+        refused('retirement_closes_attestation',storage.attest)
+        refused('retirement_closes_remount',storage.ensure_mounted)
+        if not storage.RETIRING.exists():raise AssertionError('Uncertain retirement marker lost')
+    finally:
+        busy.terminate();busy.wait(timeout=5)
+    result=detach('fixture-retirement',cluster,close,is_quiet=lambda _:True)
+    if result['status']!='retired-unmounted' or storage.mounted(storage.MOUNT):raise AssertionError('Detach failed')
+    if storage.STATE.exists() or storage.RETIRING.exists():raise AssertionError('Ephemeral state not cleared')
+    if events[0]!=('durable-retirement','fixture-retirement'):raise AssertionError('Authority was not closed first')
+    passed('coordinated_normal_unmount_retains_filesystem')
+    storage.ensure_mounted()
+    if marker.read_text()!='retained fixture bytes':raise AssertionError('Retirement lost retained data')
+    passed('retirement_remount_preserves_retained_bytes_without_format')
     saved=storage.private_file(storage.STATE)
     run('umount',str(storage.MOUNT))
     run('mount','--bind',str(storage.PARENT),str(storage.MOUNT))

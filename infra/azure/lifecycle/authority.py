@@ -31,6 +31,15 @@ class Authority:
         return self.catalog.verified_bundle(digest, self.slot)
 
     def verify_release(self, request, release):
+        from telemetry_runtime import V2
+        if release.get('release_format') == V2:
+            from reader_capabilities import require_v2
+            installed = require_v2()
+            for role, client in self.clients.items():
+                expected = {key: installed[key] for key in ('source', 'package_sha256', 'formats')}
+                expected['role'] = role
+                if client.observation().get('reader') != expected:
+                    raise RecoveryRequired('both exact compatible host reader installations must be observed before v2 activation')
         return release == self.release(request["release"])
 
     def revoke(self, request):
@@ -128,6 +137,12 @@ class Authority:
             self._pending.difference_update(MONITORING)
         # No telemetry API I/O under the core renewal lock. Existing telemetry
         # permits expire within five seconds; the poller scales Pods separately.
+
+    def close_monitoring(self, request):
+        # Separate telemetry maintenance; never part of core clean drain.
+        self.control.authorization(request)
+        self.clients["app"].close_monitoring_templates()
+        self.clients["app"].revoke_monitoring()
 
     def monitoring_evidence(self, request, release):
         approval = self.control.authorization(request)

@@ -143,6 +143,9 @@ class RemoteAuthority:
     def retire_monitoring(self, request):
         return self.invoke("retire-monitoring")
 
+    def close_monitoring(self, request):
+        return self.invoke("close-monitoring")
+
     def monitoring_evidence(self, request, release):
         return self.invoke("monitoring-evidence")
 
@@ -410,6 +413,7 @@ def run_issuer(settings):
                 "admit-testers": journal.admit_testers,
                 "grant-operator": journal.grant_operator,
                 "revoke-operator": journal.revoke_operator,
+                "retire-telemetry": lambda operation: journal.act("monitoring", operation=operation, status="retired"),
             },
         ),
         daemon=True,
@@ -442,6 +446,7 @@ def run_issuer(settings):
             "evidence": lambda: authority.observed_release(release()),
             "migrate": lambda: authority.migrate_or_verify(op, release()),
             "retire-monitoring": lambda: authority.retire_monitoring(op),
+            "close-monitoring": lambda: authority.close_monitoring(op),
             "monitoring-evidence": lambda: authority.monitoring_evidence(op, release()),
         }
         return routes[method](**params)
@@ -461,6 +466,7 @@ def run_issuer(settings):
         "evidence",
         "migrate",
         "retire-monitoring",
+        "close-monitoring",
         "monitoring-evidence",
     )
     local_rpc.serve(
@@ -475,7 +481,7 @@ def run_delivery(action, payload):
 
     if os.geteuid() != 0:
         raise RecoveryRequired("App platform operator required")
-    if action not in {"initialize", "open", "close", "submit", "admit-testers", "grant-operator", "revoke-operator"}:
+    if action not in {"initialize", "open", "close", "submit", "admit-testers", "grant-operator", "revoke-operator", "retire-telemetry"}:
         raise RecoveryRequired("unsupported guest command")
     result = local_rpc.call(DELIVERY, action, payload, timeout=55)
     if action != "submit":

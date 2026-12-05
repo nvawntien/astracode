@@ -22,14 +22,15 @@
 ## Broken or unverified
 - BLOCKED: intermittent native startup delegation; available controllers but early empty subtree_control and root processes.
 - Diagnostic timing/early exec is a hypothesis; neither this failure nor the earlier Alloy root cause is established.
-- No fourth attempt; all owned nodes/networks/probe containers removed; no global host/kernel/cgroup setting changed.
+- One changed startup attempt now authorized after independent work and readiness regression coverage; not yet run.
 - Read-only discovery confirmed no active local guest; libvirt read-only socket absent; no suitable existing runner confirmed.
 - Corrected native clean deletion, full monitoring/security/browser and 30-minute resource acceptance remain unverified.
-- Task 5.1 installer/unmount/rollback/maintenance and all Task 6.1/6.2 criteria remain incomplete.
+- Task 5.1 installer/retirement/compatible rollback and exact main maintenance candidate implemented with offline evidence.
+- Full native Task 5.1 acceptance and all Task 6.1/6.2 criteria remain incomplete.
 - New exact-head hosted CI needs separate readback; green CI cannot close the missing native criteria.
 
 ## Next action
-- Supply a suitable existing native Linux runner, or separately authorize a bounded repair of startup/delegation observation.
+- Complete the bounded read-only outer startup barrier, then use exactly the newly authorized diagnostic attempt.
 - Prove stable private delegation plus ordinary rollout/clean deletion before protected monitoring and remaining Task 5.1.
 - Then complete 6.1; keep 6.2 open. No Azure/live ingress/flags/publication/host install/protected merge is authorized.
 

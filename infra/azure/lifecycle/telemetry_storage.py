@@ -16,6 +16,7 @@ IMAGE = PARENT / "observability/telemetry.ext4"
 MOUNT = Path("/srv/astracode/telemetry")
 IDENTITY = Path("/etc/astracode/observability-storage.json")
 STATE = Path("/run/astracode/telemetry-mount.json")
+RETIRING = Path("/run/astracode/telemetry-retirement.json")
 ATTESTATION = Path("/run/astracode/telemetry-attestation.json")
 SIZE = 4294967296
 RESERVE = 8589934592
@@ -172,9 +173,9 @@ def initialize(approved_bytes):
     return image_identity()
 
 
-def verify_mount():
+def verify_mount(*, require_reserve=True):
     value = image_identity()
-    if free_bytes() < RESERVE:
+    if require_reserve and free_bytes() < RESERVE:
         raise ValueError("telemetry activation parent reserve unavailable")
     safe(MOUNT)
     row = mounted(MOUNT)
@@ -194,7 +195,13 @@ def verify_mount():
     return value
 
 
+def not_retiring():
+    if RETIRING.exists() or RETIRING.is_symlink():
+        raise ValueError("telemetry retirement pending; admission remains closed")
+
+
 def ensure_mounted():
+    not_retiring()
     value = image_identity()
     safe(MOUNT)
     MOUNT.mkdir(mode=0o700, exist_ok=True)
@@ -221,6 +228,7 @@ def ensure_mounted():
 
 
 def attest():
+    not_retiring()
     value = verify_mount()
     now = time.time()
     result = dict(uuid=value["uuid"], image_bytes=SIZE, verified_at=now, expires=now + 5,
@@ -230,6 +238,7 @@ def attest():
 
 
 def current_attestation(now=None):
+    not_retiring()
     value = private_file(ATTESTATION)
     now = time.time() if now is None else now
     if (set(value) != {"uuid", "image_bytes", "verified_at", "expires", "mount_id"}

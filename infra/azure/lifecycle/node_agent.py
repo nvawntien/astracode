@@ -106,6 +106,14 @@ def observe(role):
         "exited": sorted(exited, key=lambda row: row["finished_at"], reverse=True)[:32],
         "reported_at": int(time.time()),
     }
+    if Path('/etc/astracode/reader-capabilities.json').exists():
+        # Optional on historical v1 hosts, mandatory evidence for v2 admission.
+        try:
+            from reader_capabilities import require_v2
+            capability = require_v2(role=role)
+            result['reader'] = {key: capability[key] for key in ('role', 'source', 'package_sha256', 'formats')}
+        except (OSError, ValueError, RuntimeError):
+            result['reader'] = None
     if role == "app":
         from telemetry_storage import current_attestation
         from observer_proxy import current

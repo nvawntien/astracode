@@ -1,0 +1,7 @@
+............................................sssss..................................
+----------------------------------------------------------------------
+Ran 83 tests in 1.017s
+
+OK (skipped=5)
+Synthetic staging fixture bound to observed API results; application smoke remains pending
+Synthetic staging fixture bound to observed API results; application smoke remains pending

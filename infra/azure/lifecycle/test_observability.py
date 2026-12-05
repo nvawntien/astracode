@@ -122,6 +122,19 @@ class OperatorContracts(unittest.TestCase):
             if upgrade:h['Upgrade']=upgrade
             self.assertFalse(permitted(snapshot,h,'10.42.0.20',f.now))
 
+    def test_retirement_is_terminal_for_current_operation_and_preserves_core(self):
+        self.grant();f=self.fixture
+        before=f.journal.read()
+        f.journal.act('monitoring',operation=self.ticket,status='retired')
+        after=f.journal.read()
+        for key in ['last_verified','in_flight','clean_drain']:
+            self.assertEqual(after[key],before[key])
+        self.assertEqual(after['operation']['phase'],'verified')
+        self.assertFalse(f.journal.act('operator')['observability_operator'])
+        self.assertEqual(f.journal.act('authorization',operation=self.ticket)['allowed_monitoring'],[])
+        with self.assertRaises(RecoveryRequired):f.journal.act('monitoring',operation=self.ticket,status='ready')
+        with self.assertRaises(RecoveryRequired):f.journal.act('monitoring',operation=str(uuid.uuid4()),status='retired')
+
     def test_monitoring_failure_preserves_verified_core_and_never_reports_success(self):
         f=self.fixture
         f.journal.act('monitoring',operation=self.ticket,status='failed')
@@ -182,3 +195,23 @@ class TelemetryContracts(unittest.TestCase):
             signed_expiry=datetime.fromisoformat(grant['expires']).timestamp()
             self.assertLessEqual(signed_expiry,expires)
             self.assertGreater(signed_expiry,now.timestamp())
+
+
+class ReaderAdmission(unittest.TestCase):
+    def test_both_exact_installed_reader_observations_required_before_v2_activation(self):
+        from authority import Authority
+        from types import SimpleNamespace
+        installed=dict(source='1'*40,package_sha256='a'*64,formats=['v1','v2'])
+        views={role:dict(reader=dict(installed,role=role)) for role in ['app','judge']}
+        authority=Authority.__new__(Authority)
+        authority.clients={role:SimpleNamespace(observation=lambda role=role:views[role]) for role in views}
+        release=dict(release_format=V2)
+        authority.release=lambda _:release
+        with patch('reader_capabilities.require_v2',return_value=installed):
+            self.assertTrue(authority.verify_release(dict(release='fixture'),release))
+            for bad in [None,dict(installed,role='app'),dict(installed,role='judge',source='2'*40)]:
+                views['judge']['reader']=bad
+                with self.assertRaises(RecoveryRequired):authority.verify_release(dict(release='fixture'),release)
+        # Historical v1 selection remains independent of v2 reader admission.
+        release['release_format']='application/vnd.astracode.release.v1+json'
+        self.assertTrue(authority.verify_release(dict(release='fixture'),release))

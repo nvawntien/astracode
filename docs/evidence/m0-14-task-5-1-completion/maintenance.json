@@ -1,0 +1,25 @@
+{
+  "base": "b58ebf414dcf399957d6abd69062488ea418393b",
+  "patch_sha256": "9227928ed160accfa4ca8956e4cfecd08f318a795c33ca0843389e25e2a39219",
+  "files": [
+    "build/observability/Dockerfile",
+    "infra/azure/lifecycle/configuration.py",
+    "infra/azure/lifecycle/reader_install.py",
+    "infra/azure/lifecycle/reader_package.py",
+    "scripts/release/build.py",
+    "scripts/release/grafana.py",
+    "scripts/release/policy.py",
+    "scripts/release/test_reader_package.py",
+    "scripts/release/test_v2_compat.py",
+    "tools/observability/components.lock.json"
+  ],
+  "unchanged_delegating_readers": [
+    "scripts/release/catalog.py",
+    "scripts/release/transport.py",
+    "scripts/release/delivery.py",
+    "scripts/release/verify_receipts.py",
+    "scripts/release/promotion.py"
+  ],
+  "tests": "32 passing release/compatibility/package tests",
+  "status": "prepared for separate independent review; not submitted or merged"
+}

@@ -58,6 +58,10 @@ def retire(request, cluster, authority):
         authority.retire_monitoring(request)
     except Exception:
         failures.append('permits')
+    try:
+        authority.close_monitoring(request)
+    except Exception:
+        failures.append('templates')
     for name in MONITORING:
         try:
             cluster.scale(name, 0)
@@ -68,8 +72,7 @@ def retire(request, cluster, authority):
 
 def activate(request, release, cluster, authority, check, timeout=120):
     if release.get('release_format') != V2:
-        retire(request, cluster, authority)
-        return 'retired'
+        return 'retired' if retire(request, cluster, authority) else 'retirement-unconfirmed'
     try:
         check()
         if not mount_current(cluster.observation()):

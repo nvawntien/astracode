@@ -117,7 +117,7 @@ def transition(state, action, data, now, bundle):
         }
         if op["expected"].get("release_format") == V2:
             from configuration import MONITORING
-            result["allowed_monitoring"] = list(MONITORING) if op["phase"] in {"running", "verified"} else []
+            result["allowed_monitoring"] = list(MONITORING) if op["phase"] in {"running", "verified"} and op.get("monitoring") != "retired" else []
         return result
     if action == "open" and op["phase"] == "verified":
         state["tester_open"] = True
@@ -719,7 +719,15 @@ class Journal:
     def record_monitoring(self, state, data, now):
         from configuration import MONITORING
         op = state.get("operation") or {}
+        if data.get("status") == "retired":
+            if not op or op.get("request", {}).get("id") != data.get("operation"):
+                raise RecoveryRequired("current operation retirement required")
+            op["monitoring"] = "retired"
+            state.pop("operator", None)
+            self.save(state)
+            return {"monitoring": "retired"}
         if (not self._live(state, now) or op.get("phase") != "verified"
+                or op.get("monitoring") == "retired"
                 or op.get("request", {}).get("id") != data.get("operation")
                 or op.get("expected", {}).get("release_format") != V2
                 or data.get("status") not in {"ready", "failed"}):
