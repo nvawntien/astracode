@@ -39,15 +39,25 @@ def one(headers, name):
 
 def certificate_fingerprint(headers):
     value = one(headers, "X-Forwarded-Tls-Client-Cert")
-    if not value or "," in value:
+    if not value:
         return None
     try:
-        value = unquote(value)
-        if "-----BEGIN CERTIFICATE-----" in value:
-            raw = ssl.PEM_cert_to_DER_cert(value)
-        else:
-            raw = base64.b64decode("".join(value.split()), validate=True)
-        return hashlib.sha256(raw).hexdigest()
+        # Traefik emits the verified TLS peer chain in wire order, leaf first.
+        # Authenticate only the leaf; a rostered certificate later in an
+        # unrostered peer's chain must never confer that identity.
+        parts = unquote(value).split(",")
+        if not 0 < len(parts) <= 4 or any(not part.strip() for part in parts):
+            return None
+        certificates = []
+        for part in parts:
+            if "-----BEGIN CERTIFICATE-----" in part:
+                raw = ssl.PEM_cert_to_DER_cert(part.strip())
+            else:
+                raw = base64.b64decode("".join(part.split()), validate=True)
+            if not raw or raw in certificates:
+                return None
+            certificates.append(raw)
+        return hashlib.sha256(certificates[0]).hexdigest()
     except (ValueError, TypeError):
         return None
 

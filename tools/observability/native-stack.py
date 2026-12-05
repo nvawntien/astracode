@@ -20,7 +20,7 @@ def describe(c):
 with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True)) as c:
  def apply(group):return c.kubectl('apply','-f','-',content=yaml.safe_dump_all(group))
  def python(code):return c.exec('app','python3','-c',code,timeout=60)
- for name in ['launch-guard','load-fixture.tar']:shutil.copyfile(a.tools/name,c.work/name)
+ for name in ['launch-guard','load-fixture.tar','traefik.oci.tar','monitoring.oci.tar']:shutil.copyfile(a.tools/name,c.work/name)
  shutil.copyfile(a.grafana_oci,c.work/'grafana.oci.tar')
  # Seal the exact public rendered bytes independently of runtime Pod labels.
  from configuration import MONITORING_FILES,content_digest
@@ -37,8 +37,17 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
  print(c.exec('app','env','M014_NATIVE_STACK=1','python3','/src/tools/observability/native-stack-node.py','setup',timeout=120),flush=True)
  permit=subprocess.Popen(['docker','exec','-e','M014_NATIVE_STACK=1',c.nodes['app'],'python3','/src/tools/observability/native-stack-node.py','permits'],stdout=(a.output/'fixture-permits.txt').open('w'),stderr=subprocess.STDOUT)
  try:
+  c.exec('app','/bin/ctr','-n','k8s.io','images','import','--digests','--platform','linux/amd64','/fixture/monitoring.oci.tar',timeout=180)
+  cached=c.exec('app','/bin/ctr','-n','k8s.io','images','ls').splitlines()
   for name in NAMES[:3]:
-   print('pull',name,flush=True);c.exec('app','/bin/ctr','-n','k8s.io','images','pull','--platform','linux/amd64','docker.io/'+lock['components'][name]['image'],timeout=180)
+   image='docker.io/'+lock['components'][name]['image']
+   if not any(row.startswith(image+' ') for row in cached):
+    old=next(row.split()[0] for row in cached if len(row.split())>2 and row.split()[2]==image.partition('@')[2])
+    c.exec('app','/bin/ctr','-n','k8s.io','images','tag',old,image)
+    # OCI imports can retain a bare generated name in CRI's image cache.
+    # Supply its canonical alias before Pods are admitted, as for Traefik.
+    if '/' not in old.partition('@')[0]:
+     c.exec('app','/bin/ctr','-n','k8s.io','images','tag',old,'docker.io/library/'+old)
   print(c.exec('app','/bin/ctr','-n','k8s.io','images','import','--digests','/fixture/grafana.oci.tar',timeout=180),flush=True)
   for role in ['app','judge']:c.exec(role,'/bin/ctr','-n','k8s.io','images','import','--digests','/fixture/load-fixture.tar',timeout=60)
   # Exact local derived manifest already frozen by the local OCI build.
@@ -94,6 +103,10 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
    raise
   print('NATIVE_STACK_READY',flush=True)
   Path(a.output/'active-fixture.json').write_text(json.dumps(dict(nodes=c.nodes,work=str(c.work),fixture_image=fixture_image)))
+  identities={role:json.loads(c.docker('inspect',name))[0] for role,name in c.nodes.items()}
+  handoff=a.output/'healthy-cluster.json'
+  handoff.write_text(json.dumps(dict(image=c.image,prefix=c.prefix,nodes=c.nodes,work=str(c.work),ids={r:v['Id'] for r,v in identities.items()},host_pids={r:v['State']['Pid'] for r,v in identities.items()})))
+  handoff.chmod(0o600)
   # Resource acceptance is last. The implementation owner supplies actual
   # prerequisite evidence after runtime/security/browser verification. Until
   # then keep the same healthy stack and permit process for those checks.

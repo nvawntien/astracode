@@ -27,3 +27,17 @@ The resource fixture has not started. Separately, the reused diagnostic nodes ex
 ## Required disposition
 
 Independent review must accept, revise or reject the exact candidate and its recorded limitations. Preparation is not approval. After acceptance and explicit continuation, integrate the reviewed diff, rebuild the source/hash-bound host package and complete the remaining native criteria with effective 5Mi/2 rotation before starting the resource fixture. Then Task 5.1 can close and Task 6.1 can begin. Gate 2, protected-main maintenance review/merge, implementation merge, canonical publication, authorized host installation, exact S2 deployment and Task 6.2 remain separate gates.
+
+
+## Accepted amendment and offline integration — December 5, 2026
+
+The owner supplied the independent ChatGPT disposition **ACCEPT WITH REQUIRED REGRESSIONS** for exact head `5b6d49e4b4b9f591954fb6dee2c94fa0dc397036`, with 19 successful hosted checks and three intentional skips. The owner explicitly authorized integration of candidate SHA256 `03927fdbfc969c060fd5f25bd0e0dd0169c687fca23fd7abf96223ac55c23a3a`. The clean reviewed head, every recorded base-file hash, patch applicability and all three resulting candidate-file hashes were verified before integration. The original candidate, manifest and failed evidence above remain historical records.
+
+The production files now contain that exact patch. Production-path regressions replace patch-materializing tests. Testing/staging hostname substitution and disposable source substitution must retain the complete Live/upgrade exclusion matcher. Editor is the minimum tested ordinary OSS role; it can modify dashboards and is **not read-only**. Protected datasources and private backend connectivity remain required. The socket backlog of 32 limits queued connections, not active threads.
+
+Disposition: **accepted for offline integration; final required regressions pending**. Required native certificate/metadata, host-firewall, boot/session, shared-listener, API-readback and browser checks, source-bound package rebuild, collector/lifecycle checks and final 30-minute resource acceptance remain Task 5.1 criteria. Task count stays 5/8 until those pass. No Gate 2, protected-main maintenance merge, publication, live access or S2 authority is granted. Gate 1 records and all M0-13 failed/deferred obligations are preserved.
+
+
+### Integrated regression checkpoint — native acceptance paused
+
+The exact amendment is integrated and two production-path unit tests pass (12 total fixture tests). Strict S2/S3 rendering and actual Kubernetes API readback preserve the complete matcher, allowlist, middleware/TLS spec and omitted trust setting. The single fresh fixture records 32 security checks and 24 operator checks before a stale App-epoch timing assertion failed; the dedicated host-firewall helper records 23 checks before an incorrect HTTP-403 expectation encountered Judge network denial. Neither suite is claimed complete. Actual regenerated metadata and certificate-chain/spoof cases passed. The integrated browser rerun, remaining native lifecycle/collector checks and 30-minute resource window were not reached. See `docs/evidence/m0-14-operator-integration.md` for exact failures, scope and cleanup. Accepted amendment status remains unchanged; Task 5.1 stays open at 5/8, with no Task 6.1 or Gate 2 completion.

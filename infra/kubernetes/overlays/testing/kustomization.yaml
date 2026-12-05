@@ -33,7 +33,7 @@ patches:
     version: v1alpha1
     kind: IngressRoute
     name: observability-operator
-  patch: "- op: replace\n  path: /spec/routes/0/match\n  value: Host(`grafana.testing.invalid`)\n"
+  patch: "- op: replace\n  path: /spec/routes/0/match\n  value: Host(`grafana.testing.invalid`) && !PathPrefix(`/api/live`) && !HeaderRegexp(`Upgrade`, `.+`) && !HeaderRegexp(`Connection`, `(?i)upgrade`)\n"
 - target:
     kind: Deployment
     name: grafana

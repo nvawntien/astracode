@@ -69,15 +69,13 @@ The completed owner-authorized attempt and same-cluster native results are in
 rotation for a future authorized run; the recorded used attempt had 10Mi/5,
 which is explicitly not accepted as the required resource prerequisite.
 
-`operator_candidate.py` materializes the review-only compatibility diff in a
-throwaway tree. The production forwarding setting remains unchanged. Run its
-two tests with `python3 -m unittest discover -s tools/observability -p
- 'test_operator_candidate.py'`. Candidate deployment/testing needs an explicitly
-authorized disposable fixture. `native-operator-setup.py` adds the already pinned
-platform Traefik, synthetic certificates and a private Docker-node HTTPS route;
-`native-operator-node.py` uses real journal/RPC/lease code with an explicit
-synthetic prior core record. Its candidate modules may be supplied only at
-`/run/astracode/native-operator-candidate` under `M014_OPERATOR_CANDIDATE`.
+The accepted operator compatibility amendment is integrated into production files.
+The original reviewed patch remains historical evidence; no permanent test applies
+it. Run `python3 -B -m unittest discover -s tools/observability -p
+ 'test_operator_production.py'` for framing and configuration regressions.
+`native-operator-setup.py` adds pinned platform Traefik, synthetic certificates
+and a private Docker-node HTTPS route; `native-operator-node.py` uses production
+journal/RPC/lease code with an explicit synthetic prior core record.
 The browser helper checks a non-admin Editor, real dashboard frames, visible log
 rows, revocation and expiry. The protocol helper tests actual mTLS, source,
 spoof, release, outage, request-bound and closure denials. Private credential
@@ -91,3 +89,15 @@ Only a future complete same-cluster prerequisite record can open the 1800-second
 resource phase in `native-stack.py`. A failed criterion leaves that phase closed.
 Use the owner's `continuation.done` marker for final node/network cleanup, then
 verify exact cgroup/loop cleanup and remove the owned private working directory.
+
+
+The accepted integration and stopped fresh acceptance run are recorded in
+`docs/evidence/m0-14-operator-integration.md`. No further native attempt is
+implied. `native-stack.py` now consumes cached `monitoring.oci.tar` (the three
+locked upstream monitoring images) and `traefik.oci.tar` from its tools directory,
+in addition to the existing guard/load/Grafana archives. Import aliases must be
+prepared before admitting Pods; all selected image digests remain exact.
+The new host-firewall helper has an unresolved expectation mismatch for a Judge
+network denial; its partial result is not a complete acceptance pass. The
+App-epoch assertion also remains unresolved. Do not open resource prerequisites
+or rerun native acceptance merely because unit and repository checks are green.

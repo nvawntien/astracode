@@ -5,6 +5,7 @@ metadata:
   namespace: astracode-app
 spec:
   minVersion: VersionTLS12
+  alpnProtocols: [http/1.1]
   sniStrict: true
   clientAuth:
     secretNames: [observability-operator-ca]
@@ -59,11 +60,11 @@ metadata:
 spec:
   forwardAuth:
     address: http://tester-lease.astracode-app.svc:8080/observability-operator
-    trustForwardHeader: false
+    # Pinned v3.7.15 legacy omitted mode preserves only the allowlisted
+    # verified certificate while regenerating Host/Proto/Method/URI.
+    maxResponseBodySize: 4096
     authRequestHeaders:
       - X-Forwarded-Tls-Client-Cert
-      - Upgrade
-      - Connection
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -72,7 +73,7 @@ metadata:
   namespace: astracode-app
 spec:
   inFlightReq:
-    amount: 4
+    amount: 8
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -106,13 +107,13 @@ spec:
   entryPoints: [websecure]
   routes:
     - kind: Rule
-      match: Host(`grafana.inactive.invalid`)
+      match: Host(`grafana.inactive.invalid`) && !PathPrefix(`/api/live`) && !HeaderRegexp(`Upgrade`, `.+`) && !HeaderRegexp(`Connection`, `(?i)upgrade`)
       middlewares:
         - name: observability-operator-headers
         - name: observability-operator-source
         - name: observability-operator-certificate
-        - name: observability-operator-session
         - name: observability-operator-concurrency
+        - name: observability-operator-session
         - name: observability-operator-buffer
       services:
         - name: grafana

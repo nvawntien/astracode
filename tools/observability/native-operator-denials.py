@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Review-candidate denial/expiry tests through actual private HTTPS and host RPC."""
+"""Integrated production denial/expiry tests through actual private HTTPS and host RPC."""
 import argparse,base64,json,os,subprocess,time
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--public',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--public',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--audit',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
 meta=json.loads(a.public.read_text());directory=Path(meta['cert_directory']);node=meta['node'];origin='https://'+meta['host']
-result=dict(scope='review-only candidate; real TLS, ingress, source policy, journal/RPC/lease; synthetic credentials and prior core record',checks={})
+result=dict(scope='integrated production configuration; real TLS, ingress, source policy, journal/RPC/lease; synthetic credentials and prior core record',checks={})
 def control(method,params=None):
  code="import sys,json;sys.path.insert(0,'/src/infra/azure/lifecycle');import local_rpc;print(json.dumps(local_rpc.call('/run/astracode/native-operator-control.sock',"+repr(method)+","+repr(params or {})+")))"
  return json.loads(subprocess.check_output(['docker','--context','default','exec',node,'python3','-c',code],text=True))
@@ -12,7 +12,7 @@ def request(path='/login',cert='certificate',headers=None,host=None,data=None):
  hostname=host or meta['host']
  args=['curl','--noproxy','*','--silent','--show-error','--max-time','8','--cacert',str(directory/'operator-ca.crt'),'--resolve',hostname+':443:'+meta['node_ip'],'--output','/dev/null','--write-out','%{http_code}']
  if cert:args+=['--cert',str(directory/(cert+'.crt')),'--key',str(directory/(cert+'.key'))]
- for name,value in (headers or {}).items():args+=['--header',name+': '+value]
+ for name,value in ((headers or {}).items() if isinstance(headers,dict) else (headers or [])):args+=['--header',name+': '+value]
  if data:args+=['--data-binary','@'+str(data)]
  response=subprocess.run(args+['https://'+hostname+path],capture_output=True,text=True)
  return dict(exit=response.returncode,status=response.stdout,error=response.stderr)
@@ -34,7 +34,13 @@ try:
  control('grant',dict(seconds=60));until_status(200)
  check('grafana_login_separate_from_operator_admission',request('/api/user')['status']=='401')
  forged={'X-WEBAUTH-USER':'fixture-admin','X-Forwarded-User':'fixture-admin','X-User-ID':'1','X-Role':'admin','X-Forwarded-Host':'forged.invalid','X-Forwarded-Proto':'http','X-Forwarded-Method':'CONNECT','X-Forwarded-Uri':'/forged'}
- check('forged_identity_and_request_metadata_do_not_bypass_grafana',request('/api/user',headers=forged)['status']=='401')
+ forged['X-Forwarded-For']='203.0.113.99'
+ check('forged_identity_and_request_metadata_do_not_bypass_grafana',request('/api/user?fixture_metadata=1',headers=forged)['status']=='401')
+ rows=[json.loads(line) for line in a.audit.read_text().splitlines() if line.startswith('{')]
+ metadata=next(row for row in reversed(rows) if row.get('uri')=='/api/user?fixture_metadata=1')
+ assert {key:metadata[key] for key in ['host','proto','method','uri','client']}==dict(host=meta['host'],proto='https',method='GET',uri='/api/user?fixture_metadata=1',client=meta['allowed_source'].removesuffix('/32')),metadata
+ check('actual_regenerated_metadata_at_authorizer',metadata['accepted'] and metadata['peer_matches'])
+ result['regenerated_metadata']=metadata
  for path,headers in [('/api/live/ws',{}),('/api/ds/query',{'Connection':'Upgrade','Upgrade':'websocket'})]:check('upgrade_denied_'+path.replace('/','_'),request(path,headers=headers)['status']=='404')
  check('wrong_http_host_denied',request(headers={'Host':'other.invalid'})['status'] in ['404','421'])
  value=request(host='wrong.invalid');check('wrong_sni_host_denied',value['status']=='000' or value['status'] in ['404','421'])
@@ -45,6 +51,18 @@ try:
   ['openssl','x509','-req','-in',str(leaf)+'.csr','-CA',str(directory/'operator-ca.crt'),'-CAkey',str(directory/'operator-ca.key'),'-CAcreateserial','-out',str(leaf)+'.crt','-days','1','-extfile',str(directory/'certificate.ext')]]:subprocess.run(args,check=True,capture_output=True)
  fake=base64.b64encode((directory/'certificate.der').read_bytes()).decode()
  check('unrostered_leaf_cannot_forge_verified_certificate',request(cert='unrostered',headers={'X-Forwarded-Tls-Client-Cert':fake})['status']=='403')
+ duplicates=[('X-Forwarded-Tls-Client-Cert',fake),('x-forwarded-tls-client-cert',fake)]
+ check('duplicate_case_variant_browser_headers_stripped',request(headers=duplicates)['status']=='200')
+ check('unrostered_duplicate_case_variant_spoof_denied',request(cert='unrostered',headers=duplicates)['status']=='403')
+ for raw in ['', '%%%%', fake+','+fake, 'x'*16385]:
+  check('browser_bad_evidence_stripped_'+str(len(raw)),request(headers={'X-Forwarded-Tls-Client-Cert':raw})['status']=='200')
+ chain=directory/'four-certificate-chain.crt'
+ chain.write_bytes(b''.join((directory/name).read_bytes() for name in ['certificate.crt','operator-ca.crt','tester-ca.crt','smoke-ca.crt']))
+ (directory/'four-certificate-chain.key').write_bytes((directory/'certificate.key').read_bytes())
+ check('actual_tls_four_entry_chain_leaf_identity',request(cert='four-certificate-chain')['status']=='200')
+ wrong=directory/'unrostered-rostered-chain.crt';wrong.write_bytes((directory/'unrostered.crt').read_bytes()+(directory/'certificate.crt').read_bytes()+(directory/'operator-ca.crt').read_bytes())
+ (directory/'unrostered-rostered-chain.key').write_bytes((directory/'unrostered.key').read_bytes())
+ check('actual_tls_rostered_nonleaf_never_identity',request(cert='unrostered-rostered-chain',headers=duplicates)['status']=='403')
  # An alternate Docker-network source presents the real operator certificate.
  network=json.loads(subprocess.check_output(['docker','--context','default','inspect',node],text=True))[0]['NetworkSettings']['Networks']
  network=next(iter(network))
@@ -66,8 +84,30 @@ try:
   check('authority_outage_fails_closed',True)
  finally:signal(18)
  until_status(200,timeout=5)
+ # Change actual protected native epoch files. Judge's readback is transported
+ # into the authority's explicit offline observation input, without booting VMs.
+ def fresh_operation():
+  control('fixture_operation')
+  end=time.monotonic()+8
+  while time.monotonic()<end:
+   if control('status')['monitoring']=='ready':break
+   time.sleep(.1)
+  control('grant',dict(seconds=60));until_status(200)
+ for role in ['app','judge']:
+  target=node.removesuffix('-app')+'-'+role
+  code="from pathlib import Path;p=Path('/run/astracode/epoch');p.write_text(p.read_text().strip()+'-changed\\n');print(p.read_text(),end='')"
+  actual=subprocess.check_output(['docker','--context','default','exec',target,'python3','-c',code],text=True)
+  if role=='judge':(directory.parent/'judge-epoch').write_text(actual)
+  result[role+'_epoch_denial_seconds']=until_status(403,timeout=3)
+  check('actual_native_'+role+'_epoch_change_closes_authorization',True)
+  original='synthetic-'+role+'-epoch\n'
+  restore="from pathlib import Path;Path('/run/astracode/epoch').write_text("+repr(original)+")"
+  subprocess.run(['docker','--context','default','exec',target,'python3','-c',restore],check=True,capture_output=True)
+  if role=='judge':(directory.parent/'judge-epoch').write_text(original)
+  fresh_operation()
  control('mutate',dict(kind='close'));result['closure_seconds']=until_status(403)
  check('closing_window_denies_operator',True)
+ fresh_operation()
  result['status']='PASS'
 except BaseException as error:result['status']='BLOCKED';result['error']=str(error);raise
 finally:(a.output/'denials-result.json').write_text(json.dumps(result,indent=2)+'\n')

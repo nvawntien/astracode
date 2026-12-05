@@ -58,5 +58,11 @@ def serve(address, activation, operator_activation=None):
         def log_message(self, *args):
             pass
 
-    with ThreadingHTTPServer((str(ip), 18080), Handler) as server:
+    class Server(ThreadingHTTPServer):
+        # The existing default backlog of five reset legitimate browser bursts.
+        # The operator ingress bounds active requests before this authorizer;
+        # this remains a finite socket queue, with unchanged lease decisions.
+        request_queue_size = 32
+
+    with Server((str(ip), 18080), Handler) as server:
         server.serve_forever()

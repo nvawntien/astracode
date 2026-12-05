@@ -97,7 +97,9 @@ def verify(path, validators, slot):
         if kind == "IngressRoute":
             if obj["metadata"]["name"] == "observability-operator":
                 host = "grafana.testing.invalid" if slot == "s3" else "grafana.staging.astracode.app"
-                assert obj["spec"]["routes"][0]["match"] == f"Host(`{host}`)"
+                assert obj["spec"]["routes"][0]["match"] == (f"Host(`{host}`)" +
+                    " && !PathPrefix(`/api/live`) && !HeaderRegexp(`Upgrade`, `.+`)"
+                    " && !HeaderRegexp(`Connection`, `(?i)upgrade`)")
                 assert obj["spec"]["tls"]["options"]["name"] == "observability-operator-mtls"
                 assert obj["spec"]["routes"][0]["services"][0]["name"] == "grafana"
                 continue

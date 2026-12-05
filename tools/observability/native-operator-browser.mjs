@@ -1,4 +1,4 @@
-// Review-candidate browser proof only; synthetic credentials never enter evidence.
+// Integrated production browser proof only; synthetic credentials never enter evidence.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,7 @@ const certificate = new crypto.X509Certificate(fs.readFileSync(path.join(meta.ce
 const pin = crypto.createHash('sha256').update(certificate.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
 let activePage;
 const failures=[];
-const result = { scope: 'review-only compatibility candidate on existing private disposable nodes', checks: {} };
+const result = { scope: 'integrated production configuration on private disposable nodes', checks: {} };
 fs.mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath,
   args: [ `--host-resolver-rules=MAP ${meta.host} ${meta.node_ip}`, `--ignore-certificate-errors-spki-list=${pin}`] });

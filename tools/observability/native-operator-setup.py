@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Install the already selected Traefik entrypoint only in the disposable fixture."""
-import argparse,base64,hashlib,json,os,subprocess
+import argparse,base64,hashlib,json,os,secrets,subprocess
 from pathlib import Path
 import yaml
 from native_cluster import Cluster
@@ -46,12 +46,33 @@ gateway=addresses['Gateway'];ip=addresses['IPAddress']
 objects=list(yaml.safe_load_all(Path('infra/kubernetes/observability/ingress.yaml').read_text()))
 for obj in objects:
  if obj['metadata']['name']=='observability-operator-source':obj['spec']['ipAllowList']['sourceRange']=[gateway+'/32']
- if obj['kind']=='IngressRoute':obj['spec']['routes'][0]['match']='Host(`'+host+'`)'
+ if obj['kind']=='IngressRoute':obj['spec']['routes'][0]['match']=obj['spec']['routes'][0]['match'].replace('Host(`grafana.inactive.invalid`)','Host(`'+host+'`)')
  apply(obj)
 apply(dict(apiVersion='v1',kind='Service',metadata=dict(name='tester-lease',namespace='astracode-app'),spec=dict(ports=[dict(name='forward-auth',port=8080,targetPort=18080)])))
 apply(dict(apiVersion='discovery.k8s.io/v1',kind='EndpointSlice',metadata=dict(name='tester-lease',namespace='astracode-app',labels={'kubernetes.io/service-name':'tester-lease'}),addressType='IPv4',ports=[dict(name='forward-auth',protocol='TCP',port=18080)],endpoints=[dict(addresses=[ip],conditions=dict(ready=True))]))
 try:c.exec('app','id','-u','astra-poller')
 except RuntimeError:c.exec('app','useradd','--system','astra-poller')
 c.wait(lambda:json.loads(c.kubectl('-n','kube-system','get','deployment/native-traefik','-o','json')).get('status',{}).get('readyReplicas')==1,'pinned existing ingress fixture',timeout=120)
+# Read back the actual API objects, including omitted properties and unchanged
+# matcher exclusions after this narrowly scoped hostname/source substitution.
+readback=[]
+for obj in objects:
+ actual=json.loads(c.kubectl('-n','astracode-app','get',obj['kind'].lower()+'/'+obj['metadata']['name'],'-o','json'))
+ assert actual['spec']==obj['spec'],obj['metadata']['name']
+ readback.append(actual)
+(a.output/'production-ingress-readback.json').write_text(json.dumps(readback,indent=2)+'\n')
+login=dict(username='fixture-operator',password=secrets.token_urlsafe(24))
+credentials=directory/'browser-login.json';credentials.write_text(json.dumps(login));credentials.chmod(0o600)
+code="""import base64,json,subprocess,urllib.request
+from pathlib import Path
+secret=json.loads(subprocess.check_output(['/bin/kubectl','-n','astracode-app','get','secret/grafana-runtime','-o','json']))['data']
+user=base64.b64decode(secret['GF_SECURITY_ADMIN_USER']).decode();password=base64.b64decode(secret['GF_SECURITY_ADMIN_PASSWORD']).decode()
+ip=json.loads(subprocess.check_output(['/bin/kubectl','-n','astracode-app','get','service/grafana','-o','json']))['spec']['clusterIP']
+login=json.loads(Path('/fixture/operator/browser-login.json').read_text())
+value=dict(name='Synthetic operator',login=login['username'],password=login['password'],OrgId=1)
+request=urllib.request.Request('http://'+ip+':3000/api/admin/users',json.dumps(value).encode(),{'Host':'grafana.testing.invalid','Content-Type':'application/json','Authorization':'Basic '+base64.b64encode((user+':'+password).encode()).decode()})
+print(json.loads(urllib.request.urlopen(request,timeout=8).read())['id'])
+"""
+(directory/'account-id').write_text(c.exec('app','python3','-B','-c',code))
 (a.output/'public.json').write_text(json.dumps(dict(host=host,node=c.nodes['app'],node_ip=ip,allowed_source=gateway+'/32',cert_directory=str(directory),image=image,scope='private Docker node HTTPS only; no published host port or live ingress; synthetic CA/source configuration'),indent=2)+'\n')
 print('Pinned Traefik, synthetic certificates and private operator route ready')
