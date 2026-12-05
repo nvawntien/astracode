@@ -1,6 +1,6 @@
 # M0-14 Task 5.1 — bounded native fixture resume
 
-Status: **incomplete, 5/8 tasks**. This record preserves the two authorized diagnostic attempts after `db9703626f5f8645adbfb7b624e0ea2fa61dc7cc`. It supplements, and does not replace, the [original failed checkpoint](m0-14-task-5-1-incomplete.md). No monitoring workload was started during this diagnostic session.
+Status: **incomplete, 5/8 tasks**. This record preserves the initial two authorized diagnostic attempts and the explicitly approved additional attempt after `db9703626f5f8645adbfb7b624e0ea2fa61dc7cc`. It supplements, and does not replace, the [original failed checkpoint](m0-14-task-5-1-incomplete.md). No monitoring workload was started during this diagnostic session.
 
 ## Verified findings
 
@@ -19,10 +19,22 @@ The corrected test-only probe handles TERM/INT and explicitly has a five-second 
 
 `native_readiness.rollout_ready` now reuses production `deployment_ready` and also requires the intended generation/template, one current owned ReplicaSet/Pod, exact selected container/volume/service-account identity and no old or terminating replica. The monitoring runner uses this stronger predicate. Four regressions cover the original generation 2/observedGeneration 1 false positive, wrong configuration, missing updated/available replicas, extra terminating Pods and unrelated ownership. Native attempt 2 exercised the predicate successfully with actual server-defaulted initial and updated resources.
 
+## Explicitly approved attempt 3 — startup failure
+
+The owner explicitly authorized exactly one additional attempt using the corrected probe. It failed before API readiness, before Judge creation and before the ordinary Deployment/probe could run. The App kubelet reported `Failed to start ContainerManager`: `kubepods` lacked CPU, cpuset, hugetlb, memory and PID controllers, with an attempted `kubepods/pids.max` access returning no such file. [Actual result](m0-14-task-5-1-resume/attempt-3/result.json), [runtime snapshot](m0-14-task-5-1-resume/attempt-3/app-runtime.json) and [kubelet/controller diagnostics](m0-14-task-5-1-resume/attempt-3/app-node.txt) are retained.
+
+The early snapshot shows controllers available in `cgroup.controllers` but empty `cgroup.subtree_control`, with processes still present at the private root. Its PID-membership and outer scope observations were taken at different moments while K3s was moving into `/init`; they are not an atomic isolation measurement and do not prove scope contamination. Early Docker exec diagnostics/readiness polling could interfere with delegation; that is a hypothesis, not a verified causal explanation. A possible bounded repair would defer all in-node exec until a read-only outer observation confirms stable private delegation. No such change was tested and no fourth cluster was created. Attempt 2 proves reconciliation can work under private roots; attempt 3 proves the current harness is not yet reliable enough for acceptance. Neither result establishes the earlier Alloy failure's root cause.
+
+Read-only alternative-environment discovery found local virsh/QEMU binaries but no active QEMU/VirtualBox/Multipass guest process. The libvirt read-only query failed because its read-only socket was absent; no suitable existing isolated guest was confirmed. No service or VM was started to make it available. No approved remote native runner was identified or started. [Availability evidence](m0-14-task-5-1-resume/environment-availability.json). The exact prerequisite is a repeatably initialized native Linux K3s fixture with private, distinct, correctly delegated CPU/memory/PID cgroup roots, followed by successful ordinary rollout and clean deletion. The same pinned native RBAC/admission/network/firewall behavior must remain available. Docker Compose and mocked enforcement are not substitutes.
+
 ## Authorization boundary and remaining work
 
-The owner allowed one fresh private-cgroup fixture attempt and one additional attempt addressing a concrete finding. Both were used. One additional corrected native attempt was requested explicitly; no third Kubernetes attempt has been run. The diagnostic opt-in remains required. All owned nodes/networks and the standalone probe were removed. No global Docker/kernel/cgroup settings were changed and no unrelated process or resource was touched.
+The owner allowed one fresh private-cgroup fixture attempt and one additional attempt addressing a concrete finding. Both were used. The owner then authorized exactly one additional corrected attempt; it was used and failed during App startup as recorded above. No fourth attempt has been run. The diagnostic opt-in remains required. All owned nodes/networks and the standalone probe were removed. No global Docker/kernel/cgroup settings were changed and no unrelated process or resource was touched.
 
 Task 5.1 remains unchecked pending native clean deletion and the rest of its approved rollout, logging, policy, operator-browser, lifecycle/installer/rollback, maintenance-package and 30-minute resource criteria. Task 6.1 and the exact Task 6.2 operational runbook have not started. No new resource acceptance table or capacity claim exists. No Azure action, live ingress, publication, pipeline flag change, protected-main maintenance PR/merge or Gate 2 approval occurred. All previous evidence and M0-13 obligations remain intact.
 
 See [diagnostic summary](m0-14-task-5-1-resume/summary.json) for actual result classes. Readiness and standalone-probe checks are not native observability/security acceptance.
+
+## Final repository verification
+
+`GOTOOLCHAIN=go1.25.8 make test-quick` and full `GOTOOLCHAIN=go1.25.8 make test` PASS. The four readiness regressions PASS, including stale-generation, wrong configuration, unrelated ownership and orphaned/terminating old-Pod rejection. Strict change validation and all-spec validation PASS (12/12); planning artifacts remain complete while implementation remains 5/8. Diff checks PASS. Original OpenSpec advisory warnings remain. These repository/model checks do not turn any missing native, browser or resource criterion into a pass.

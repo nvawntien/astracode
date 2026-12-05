@@ -303,7 +303,7 @@ ok  	github.com/nvawntien/go-judge-system/tools/benchmark/judge/internal/stats	(
 ok  	github.com/nvawntien/go-judge-system/tools/benchmark/judge/internal/systemconfig	(cached)
 
 ==> Local JWK generator tests
-ok  	command-line-arguments	0.003s
+ok  	command-line-arguments	0.004s
 
 ==> Judge benchmark collector syntax
 
@@ -322,8 +322,8 @@ ok  	command-line-arguments	0.003s
 
  Test Files  24 passed (24)
       Tests  620 passed (620)
-   Start at  18:33:22
-   Duration  6.80s (transform 4.61s, setup 0ms, import 7.61s, tests 30.32s, environment 15.07s)
+   Start at  18:46:07
+   Duration  6.66s (transform 4.78s, setup 0ms, import 8.00s, tests 30.26s, environment 13.55s)
 
 
 > astracode-website@0.1.0 build
@@ -333,7 +333,7 @@ ok  	command-line-arguments	0.003s
    - Environments: .env.local
 
    Creating an optimized production build ...
- ✓ Compiled successfully in 1930ms
+ ✓ Compiled successfully in 1896ms
    Linting and checking validity of types ...
 
 ./src/app/admin/users/[id]/page.tsx
