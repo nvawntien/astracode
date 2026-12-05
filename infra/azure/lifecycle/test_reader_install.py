@@ -97,6 +97,16 @@ class Installation(unittest.TestCase):
                 self.assertTrue(path.is_symlink())
             finally:path.unlink()
 
+    def test_owning_activation_record_and_extracted_runtime_remain_quiescent(self):
+        record=self.root/'activation.json';record.write_text(json.dumps(dict(in_flight=None,clean_drain=False)));record.chmod(0o600)
+        before=record.read_bytes();installer.idle_record(record,0);self.assertEqual(record.read_bytes(),before)
+        for value in [{},dict(in_flight='interrupted-migration')]:
+            record.write_text(json.dumps(value))
+            with self.assertRaises(ValueError):installer.idle_record(record,0)
+        for executable in ['/var/lib/rancher/k3s/data/fixture/bin/k3s-server','/var/lib/rancher/k3s/data/fixture/bin/containerd','/usr/local/libexec/astra/launch-guard']:
+            with patch('reader_install.subprocess.check_output',return_value='LoadState=loaded\nActiveState=inactive\n'),patch.object(Path,'iterdir',return_value=iter([Path('/proc/42')])),patch('reader_install.os.readlink',return_value=executable),patch.object(Path,'exists',return_value=False):
+                with self.assertRaises(ValueError):installer.quiescent('judge')
+
     def test_corruption_symlink_and_inactive_service_requirement(self):
         self.role('app');value=self.install()
         path=self.root/next(iter(value['files']))

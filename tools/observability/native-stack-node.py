@@ -13,6 +13,7 @@ import uuid
 sys.path.insert(0,'/src/infra/azure/lifecycle')
 import telemetry_storage as storage
 from permits import sign,install
+from configuration import mounted_config, content_digest
 # Rancher image multicall CLI uses direct applets. This is a real CRI
 # transport passed into the production permit installer, not a CRI model.
 def cri(*args):
@@ -53,7 +54,12 @@ elif sys.argv[1]=='permits':
     if name not in ['alloy','victorialogs','prometheus','grafana']:continue
     if row.get('labels',{}).get('io.kubernetes.pod.namespace')!='astracode-app':continue
     state=cri('inspect','-o','json',row['id']);pid=state['info']['pid']
-    binding=dict(environment='s3',workload=name,pod_uid=row['labels']['io.kubernetes.pod.uid'],session='synthetic-session',operation='synthetic-operation',image=row['image']['userSpecifiedImage'].partition('@')[2],config='sha256:'+'a'*64,app_epoch='synthetic-app-epoch',judge_epoch='synthetic-judge-epoch',pid_namespace=os.readlink('/proc/'+str(pid)+'/ns/pid'))
+    expected=json.loads(Path('/fixture/expected-monitoring.json').read_text())
+    actual=mounted_config(name,row['labels']['io.kubernetes.pod.uid'],state['status']['mounts'])
+    if actual!=expected['workloads'][name] or row['image']['userSpecifiedImage']!=expected['images'][name]:
+     # Skip only this stale container; keep independently verified peers renewed.
+     continue
+    binding=dict(environment='s3',workload=name,pod_uid=row['labels']['io.kubernetes.pod.uid'],session='synthetic-session',operation='synthetic-operation',image=row['image']['userSpecifiedImage'].partition('@')[2],config=expected['config_digest'],app_epoch='synthetic-app-epoch',judge_epoch='synthetic-judge-epoch',pid_namespace=os.readlink('/proc/'+str(pid)+'/ns/pid'))
     grant=sign(binding,datetime.fromtimestamp(attest['expires'],timezone.utc)-timedelta(milliseconds=1),Path('/run/astracode/fixture.key'))
     install('app','s3',grant,Path('/run/astracode/fixture.pub'),inspect=cri,expected_workload=name)
   except Exception as error:

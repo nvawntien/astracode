@@ -24,7 +24,10 @@ def main():
     parser.add_argument('--node-image', required=True)
     parser.add_argument('--test-image', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--hold-seconds', type=int, default=0, help='Bounded reuse of a successful cluster; zero cleans immediately')
     args = parser.parse_args()
+    if not 0 <= args.hold_seconds <= 7200:
+        raise ValueError('Bounded healthy-cluster reuse required')
     if '@sha256:' not in args.test_image or len(args.test_image.rsplit('@sha256:', 1)[1]) != 64:
         raise ValueError('Pinned lightweight test image required')
     args.output.mkdir(parents=True, exist_ok=True)
@@ -36,7 +39,7 @@ def main():
         (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
 
     try:
-        with Cluster(args.node_image, args.output, judge=True) as cluster:
+        with Cluster(args.node_image, args.output, judge=True, rotation=('5Mi', 2)) as cluster:
             def capture(name):
                 for kind in ['deployment', 'replicasets', 'pods', 'events']:
                     try:
@@ -124,7 +127,24 @@ def main():
                 cluster.wait(lambda: not snapshot_remaining(cluster), 'ordinary owned Pod deletion', timeout=30)
                 result['checks']['bounded_clean_deletion'] = 'PASS'
                 result['status'] = 'PASS'
+                cluster.kubectl('delete', 'namespace/m014-reconcile', '--wait=true', '--timeout=30s')
+                result['checks']['diagnostic_namespace_removed'] = 'PASS'
                 print('PHASE_B_UPDATED_ROLLOUT_AND_DELETE_PASS', flush=True)
+                save()
+                if args.hold_seconds:
+                    # Private metadata for the implementation owner to reuse
+                    # these exact nodes; no credentials or additional node run.
+                    info = {role:json.loads(cluster.docker('inspect',name))[0] for role,name in cluster.nodes.items()}
+                    healthy = dict(nodes=cluster.nodes, work=str(cluster.work), prefix=cluster.prefix,
+                                   image=cluster.image, ids={role:value['Id'] for role,value in info.items()},
+                                   host_pids={role:value['State']['Pid'] for role,value in info.items()})
+                    handoff=args.output/'healthy-cluster.json'
+                    handoff.write_text(json.dumps(healthy,indent=2)+'\n');handoff.chmod(0o600)
+                    deadline = time.monotonic() + args.hold_seconds
+                    print('HEALTHY_CLUSTER_AVAILABLE_FOR_SAME_SESSION_REUSE', flush=True)
+                    while not (args.output/'continuation.done').exists() and time.monotonic() < deadline:
+                        time.sleep(.5)
+
             except BaseException:
                 capture('failure')
                 raise

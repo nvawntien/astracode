@@ -20,6 +20,7 @@ class Cluster:
         self.image, self.output, self.rotation, self.judge = image, Path(output), rotation, judge
         self.prefix = 'm014-native-' + secrets.token_hex(4)
         self.nodes = {}
+        self.delegated = set()
         self.network = False
         self.work = Path(tempfile.mkdtemp(prefix='m014-native-', dir='/var/tmp'))
         self.work.chmod(0o700)
@@ -54,8 +55,49 @@ class Cluster:
             args += ['--kubelet-arg=container-log-max-size=' + self.rotation[0],
                      '--kubelet-arg=container-log-max-files=' + str(self.rotation[1])]
         self.nodes[role] = name
-        self.docker(*args)
+        identity = self.docker(*args)
+        self.observe_startup(role, identity)
         self.capture_runtime(role)
+
+    def observe_startup(self, role, identity):
+        """Separate, constrained host observer; no docker exec inside the node."""
+        info = json.loads(self.docker('inspect', self.nodes[role]))[0]
+        if (info['Id'] != identity or info['Name'] != '/' + self.nodes[role]
+                or info['Image'] != self.image):
+            raise ValueError('unexpected newly created Docker fixture identity')
+        image = 'sha256:fa2dceb756a96256718666006951505aecde6f05610691619282aa79b9d2efc7'
+        observer = self.prefix + '-observe-' + role
+        command = ['run', '--rm', '--name', observer, '--user', '0', '--read-only',
+                   '--network', 'none', '--pid=host', '--cgroupns=host',
+                   '--cap-drop=ALL', '--cap-add=SYS_PTRACE', '--security-opt=no-new-privileges',
+                   '--memory=64m', '--cpus=.25', '--label', 'astracode.fixture=m014-task51',
+                   '-e', 'PYTHONDONTWRITEBYTECODE=1',
+                   '-v', '/proc:/host/proc:ro', '-v', '/sys/fs/cgroup:/host/cgroup:ro',
+                   '-v', str(Path(__file__).resolve().parent / 'native_startup.py') + ':/observe.py:ro',
+                   '--entrypoint', 'python3', image, '/observe.py', '--info', json.dumps(info)]
+        # Save only selected identity; Docker's complete inspect can contain
+        # environment credentials and is never published.
+        selected = {key: info[key] for key in ('Id','State','HostConfig','Config')}
+        selected['Config'] = dict(Labels=info['Config']['Labels'])
+        selected['HostConfig'] = dict(CgroupnsMode=info['HostConfig']['CgroupnsMode'])
+        command[-1] = json.dumps(selected)
+        try:
+            result = subprocess.run(['docker','--context','default',*command],text=True,
+                                    capture_output=True,timeout=75)
+            (self.output / (role + '-outer-startup.jsonl')).write_text(result.stdout)
+            (self.output / (role + '-outer-startup-error.txt')).write_text(result.stderr)
+            if result.returncode:
+                raise RuntimeError('Read-only outer startup unavailable or delegation unready: ' + result.stderr[-2000:])
+            rows = [json.loads(line) for line in result.stdout.splitlines()]
+            if not rows or rows[-1].get('ready') is not True:
+                raise RuntimeError('Outer startup did not provide stable delegation evidence')
+            after = json.loads(self.docker('inspect', self.nodes[role]))[0]
+            if after['Id'] != identity or after['State']['Pid'] != info['State']['Pid'] or not after['State']['Running']:
+                raise RuntimeError('Node identity changed during outer startup observation')
+            self.delegated.add(role)
+        finally:
+            # A timed-out observer must not survive the fixture.
+            subprocess.run(['docker','--context','default','rm','-f',observer],capture_output=True,timeout=15)
 
     def capture_runtime(self, role):
         """Read only the owned node's namespaces and delegated cgroup root."""
@@ -75,11 +117,7 @@ print(json.dumps(dict(namespaces={name:os.readlink('/proc/1/ns/'+name) for name 
             # K3s moves PID 1 into /init before delegating its private root.
             # Correlate that relative membership with the actual host subtree,
             # rather than assuming PID 1 stays in the namespace's root cgroup.
-            relative = result['membership'].strip().removeprefix('0::')
-            host_relative = result['host_cgroup_membership'].strip().removeprefix('0::')
-            host_root = Path('/sys/fs/cgroup') / host_relative.lstrip('/')
-            for unused in Path(relative).parts[1:]:
-                host_root = host_root.parent
+            host_root = Path('/sys/fs/cgroup/system.slice') / ('docker-' + info['Id'] + '.scope')
             result['host_cgroup_root'] = str(host_root)
             result['host_cgroup_root_inode'] = host_root.stat().st_ino
         except OSError as error:
@@ -88,6 +126,8 @@ print(json.dumps(dict(namespaces={name:os.readlink('/proc/1/ns/'+name) for name 
         return result
 
     def exec(self, role, *args, content=None, timeout=30):
+        if role not in self.delegated:
+            raise RuntimeError('In-node exec prohibited before stable outer delegation')
         return self.docker('exec', '-i', self.nodes[role], *args, content=content, timeout=timeout)
 
     def kubectl(self, *args, content=None, timeout=30):
@@ -109,7 +149,32 @@ print(json.dumps(dict(namespaces={name:os.readlink('/proc/1/ns/'+name) for name 
             time.sleep(.5)
         raise RuntimeError('Native fixture timed out: ' + description + ' (' + last + ')')
 
+    @classmethod
+    def reuse(cls, path, image, output):
+        """Attach only to exact healthy nodes retained by the diagnostic owner."""
+        import re
+        info = path.stat()
+        if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError('private healthy-cluster handoff required')
+        meta = json.loads(path.read_text())
+        if (meta['image'] != image or not re.fullmatch('m014-native-[a-f0-9]{8}',meta['prefix'])
+                or meta['nodes'] != {role:meta['prefix']+'-'+role for role in ['app','judge']}):
+            raise ValueError('unexpected healthy-cluster handoff')
+        result=cls(image,output,judge=True)
+        result.work.rmdir()
+        result.prefix=meta['prefix'];result.nodes=meta['nodes'];result.work=Path(meta['work'])
+        if result.work.parent != Path('/var/tmp') or result.work.stat().st_uid != os.getuid():
+            raise ValueError('owned fixture working directory required')
+        for role,name in result.nodes.items():
+            actual=json.loads(result.docker('inspect',name))[0]
+            if actual['Id']!=meta['ids'][role] or actual['State']['Pid']!=meta['host_pids'][role]:
+                raise ValueError('healthy node changed; no new startup authorized')
+            result.observe_startup(role,actual['Id'])
+        result.attached=True
+        return result
+
     def __enter__(self):
+        if getattr(self,'attached',False):return self
         try:
             self.docker('network', 'create', '--label', 'astracode.fixture=m014-task51', self.prefix)
             self.network = True
@@ -130,6 +195,7 @@ print(json.dumps(dict(namespaces={name:os.readlink('/proc/1/ns/'+name) for name 
             raise
 
     def __exit__(self, *unused):
+        if getattr(self,'attached',False):return  # Original diagnostic owner performs cleanup.
         for role, name in reversed(list(self.nodes.items())):
             try:
                 result = subprocess.run(['docker', '--context', 'default', 'logs', '--tail', '200', name], text=True, capture_output=True)

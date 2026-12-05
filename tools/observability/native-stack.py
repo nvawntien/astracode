@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual local K3s stack and synthetic load. Not live S2 or business-flow proof."""
-import argparse,base64,json,os,secrets,shutil,subprocess,sys,time
+import argparse,base64,hashlib,json,os,secrets,shutil,subprocess,sys,time
 from pathlib import Path
 from urllib.parse import urlencode
 import yaml
@@ -8,7 +8,7 @@ from native_cluster import Cluster
 from native_readiness import rollout_ready
 ROOT=Path(__file__).resolve().parents[2]
 NAMES=['alloy','victorialogs','prometheus','grafana']
-p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800)
+p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800);p.add_argument('--reuse',type=Path);p.add_argument('--prerequisites',type=Path,required=True)
 a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
 objects=list(yaml.safe_load_all(subprocess.check_output([a.kustomize,'build','infra/kubernetes/overlays/testing'],cwd=ROOT,text=True)))
 lock=json.loads((ROOT/'tools/observability/components.lock.json').read_text())
@@ -17,11 +17,23 @@ def docs(kind):return [o for o in objects if o['kind']==kind]
 def describe(c):
  for item in ['pods','events']:
   (a.output/(item+'.json')).write_text(c.kubectl('get',item,'-A','-o','json')+'\n')
-with Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True) as c:
+with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True)) as c:
  def apply(group):return c.kubectl('apply','-f','-',content=yaml.safe_dump_all(group))
  def python(code):return c.exec('app','python3','-c',code,timeout=60)
  for name in ['launch-guard','load-fixture.tar']:shutil.copyfile(a.tools/name,c.work/name)
  shutil.copyfile(a.grafana_oci,c.work/'grafana.oci.tar')
+ # Seal the exact public rendered bytes independently of runtime Pod labels.
+ from configuration import MONITORING_FILES,content_digest
+ expected=dict(images={},workloads={})
+ for name in NAMES:
+  deployment=next(o for o in docs('Deployment') if o['metadata']['name']==name)
+  spec=deployment['spec']['template']['spec']
+  expected['images'][name]=spec['containers'][0]['image']
+  selected=next(v['configMap']['name'] for v in spec['volumes'] if v['name']=='config')
+  config=next(o['data'] for o in docs('ConfigMap') if o['metadata']['name']==selected)
+  expected['workloads'][name]=content_digest({key:hashlib.sha256(config[key].encode()).hexdigest() for key in MONITORING_FILES[name][1]})
+ expected['config_digest']=content_digest(expected['workloads'])
+ (c.work/'expected-monitoring.json').write_text(json.dumps(expected))
  print(c.exec('app','env','M014_NATIVE_STACK=1','python3','/src/tools/observability/native-stack-node.py','setup',timeout=120),flush=True)
  permit=subprocess.Popen(['docker','exec','-e','M014_NATIVE_STACK=1',c.nodes['app'],'python3','/src/tools/observability/native-stack-node.py','permits'],stdout=(a.output/'fixture-permits.txt').open('w'),stderr=subprocess.STDOUT)
  try:
@@ -46,6 +58,16 @@ with Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True) as c:
   # they are explicitly not represented as accepted application templates.
   for kind in ['ServiceAccount','ConfigMap','StorageClass','PersistentVolume','PersistentVolumeClaim','Role','RoleBinding','NetworkPolicy','PodTemplate','ValidatingAdmissionPolicy','ValidatingAdmissionPolicyBinding']:
    apply(docs(kind))
+  # Exercise the same derived endpoint policy and firewall used by bootstrap,
+  # only inside these disposable private network namespaces.
+  addresses={role:json.loads(c.docker('inspect',node))[0]['NetworkSettings']['Networks'][c.prefix]['IPAddress'] for role,node in c.nodes.items()}
+  for role in ['app','judge']:
+   script="from pathlib import Path;Path('/etc/astracode/bootstrap-network').write_text("+repr(role+' '+addresses['app']+' '+addresses['judge']+' 10.43.0.1\n')+")"
+   c.exec(role,'python3','-c',script)
+   if role=='app':
+    for user in ['astra-activation','astra-secret-loader']:c.exec(role,'useradd','--system',user)
+   c.exec(role,'bash','/src/infra/azure/cloud-init/host-firewall.sh')
+  apply([dict(apiVersion='networking.k8s.io/v1',kind='NetworkPolicy',metadata=dict(name='alloy-api-endpoint',namespace='astracode-app'),spec=dict(podSelector=dict(matchLabels={'app.kubernetes.io/name':'alloy'}),policyTypes=['Egress'],egress=[dict(to=[dict(ipBlock=dict(cidr=addresses['app']+'/32'))],ports=[dict(protocol='TCP',port=6443)])]))])
   c.kubectl('-n','astracode-app','create','secret','generic','grafana-runtime','--from-literal=GF_SECURITY_ADMIN_USER=fixture-admin','--from-literal=GF_SECURITY_ADMIN_PASSWORD='+password)
   apply([o for o in docs('Service') if o['metadata']['name'] in NAMES])
   # Native closed admission positive/negative checks precede opening templates.
@@ -72,6 +94,18 @@ with Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True) as c:
    raise
   print('NATIVE_STACK_READY',flush=True)
   Path(a.output/'active-fixture.json').write_text(json.dumps(dict(nodes=c.nodes,work=str(c.work),fixture_image=fixture_image)))
+  # Resource acceptance is last. The implementation owner supplies actual
+  # prerequisite evidence after runtime/security/browser verification. Until
+  # then keep the same healthy stack and permit process for those checks.
+  prerequisites=['rollout','alloy-update','mapping','cross-node','rbac','admission','network-policy','host-firewall','operator-mtls','operator-session','browser-viewer','dashboards','explore','expiry-revocation','collector-recovery','sample-limits','freshness','native-lifecycle-rollback']
+  deadline=time.monotonic()+7200
+  while not a.prerequisites.exists():
+   if (a.output/'abort-validation').exists():raise RuntimeError('Native prerequisites failed; resource measurement not started')
+   if time.monotonic()>=deadline:raise RuntimeError('Native prerequisite evidence unavailable; no resource acceptance')
+   time.sleep(.5)
+  accepted=json.loads(a.prerequisites.read_text())
+  if accepted.get('nodes')!=c.nodes or any(accepted.get('checks',{}).get(name)!='PASS' for name in prerequisites):raise ValueError('Complete same-cluster native prerequisite evidence required')
+  if a.duration<1800:raise ValueError('Full 30-minute resource acceptance required')
   observations=[];started=time.monotonic()
   while time.monotonic()-started<a.duration:
    summary=json.loads(c.kubectl('get','--raw=/api/v1/nodes/app/proxy/stats/summary'))

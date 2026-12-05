@@ -1,6 +1,6 @@
 {
   "base": "b58ebf414dcf399957d6abd69062488ea418393b",
-  "patch_sha256": "9227928ed160accfa4ca8956e4cfecd08f318a795c33ca0843389e25e2a39219",
+  "patch_sha256": "7347f48076f274f27011dd8e5d1d8aefd5b9b63e3194ec77abc3df95a94c82b6",
   "files": [
     "build/observability/Dockerfile",
     "infra/azure/lifecycle/configuration.py",

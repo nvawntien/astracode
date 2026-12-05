@@ -143,6 +143,8 @@ class OperatorContracts(unittest.TestCase):
         self.assertIsNone(state['in_flight'])
         with self.assertRaisesRegex(RecoveryRequired,'core verification is retained'):f.journal.status(self.ticket)
         self.assertFalse(f.journal.act('operator')['observability_operator'])
+        self.assertEqual(f.journal.act('authorization',operation=self.ticket)['allowed_monitoring'],[])
+        with self.assertRaises(RecoveryRequired):f.journal.act('monitoring',operation=self.ticket,status='ready')
 
 
 class TelemetryContracts(unittest.TestCase):

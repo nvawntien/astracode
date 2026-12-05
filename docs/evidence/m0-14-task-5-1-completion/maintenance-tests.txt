@@ -1,6 +1,6 @@
 ................................
 ----------------------------------------------------------------------
-Ran 32 tests in 0.085s
+Ran 32 tests in 0.093s
 
 OK
 Verified canonical bundle sha256:33301882987f46c2be77fff67eb41a3a12ec3fe42504dad83f6e4bda68be3658

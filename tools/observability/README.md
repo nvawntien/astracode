@@ -52,3 +52,42 @@ The production storage helper's first-time initialization still requires an
 explicit capacity argument, exact parent identity and absence of retained
 image/identity state. Successful storage tests do not establish Kubernetes or
 application readiness.
+
+### Native startup and operator review checkpoint
+
+`native_cluster.py` requires stable read-only outer delegation evidence before
+any node exec. Its separate pinned observer uses host PID visibility,
+`SYS_PTRACE` and read-only proc/cgroup mounts; it never writes cgroup controls.
+The node root must be the exact private Docker systemd scope, evacuated into
+`/init`, with available/delegated controllers and an empty root across two
+seconds. Missing visibility or delegation fails closed. `test_native_startup.py`
+and `test_native_readiness.py` cover the barrier and intended revision checks.
+No further diagnostic cluster attempt is implied by these commands.
+
+The completed owner-authorized attempt and same-cluster native results are in
+`docs/evidence/m0-14-task-5-1-completion.md`. The diagnostic now supplies 5Mi/2
+rotation for a future authorized run; the recorded used attempt had 10Mi/5,
+which is explicitly not accepted as the required resource prerequisite.
+
+`operator_candidate.py` materializes the review-only compatibility diff in a
+throwaway tree. The production forwarding setting remains unchanged. Run its
+two tests with `python3 -m unittest discover -s tools/observability -p
+ 'test_operator_candidate.py'`. Candidate deployment/testing needs an explicitly
+authorized disposable fixture. `native-operator-setup.py` adds the already pinned
+platform Traefik, synthetic certificates and a private Docker-node HTTPS route;
+`native-operator-node.py` uses real journal/RPC/lease code with an explicit
+synthetic prior core record. Its candidate modules may be supplied only at
+`/run/astracode/native-operator-candidate` under `M014_OPERATOR_CANDIDATE`.
+The browser helper checks a non-admin Editor, real dashboard frames, visible log
+rows, revocation and expiry. The protocol helper tests actual mTLS, source,
+spoof, release, outage, request-bound and closure denials. Private credential
+files stay in the owner-only fixture directory and must never be committed.
+
+Keep the original diagnostic owner running while using its private handoff to
+reuse the same exact nodes. `native-alloy-update.py` checks immutable replacement;
+`native-retirement-policy.py` checks unchanged old ReplicaSet retirement plus
+mutation denial; `native-security.py` checks real API and Pod-network enforcement.
+Only a future complete same-cluster prerequisite record can open the 1800-second
+resource phase in `native-stack.py`. A failed criterion leaves that phase closed.
+Use the owner's `continuation.done` marker for final node/network cleanup, then
+verify exact cgroup/loop cleanup and remove the owned private working directory.

@@ -25,7 +25,7 @@ index e164d04..da8e8bc 100644
 +                                              "system-overview.json", "judging-overview.json")),
 +}
 +ALL_FILES = FILES | MONITORING_FILES
- 
+
  
  def mounted_config(workload, uid, mounts):
 -    if workload not in FILES:
@@ -38,16 +38,17 @@ index e164d04..da8e8bc 100644
          for m in mounts
 diff --git c/infra/azure/lifecycle/reader_install.py i/infra/azure/lifecycle/reader_install.py
 new file mode 100644
-index 0000000..b463f10
+index 0000000..60bf505
 --- /dev/null
 +++ i/infra/azure/lifecycle/reader_install.py
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,163 @@
 +#!/usr/bin/env python3
 +"""Protected offline-prepared reader installer; never starts/stops services or workloads."""
 +import argparse
 +import fcntl
 +import json
 +import os
++import pwd
 +from pathlib import Path
 +import stat
 +import subprocess
@@ -68,12 +69,26 @@ index 0000000..b463f10
 +    finally: os.close(fd)
 +
 +
++def idle_record(path, owner):
++    safe(path)
++    info = path.stat()
++    if (not stat.S_ISREG(info.st_mode) or info.st_uid != owner or info.st_nlink != 1
++            or info.st_mode & 0o077 or info.st_size > 1024 * 1024):
++        raise ValueError('protected activation record required before reader maintenance')
++    value = json.loads(path.read_bytes())
++    if 'in_flight' not in value or value['in_flight'] is not None:
++        raise ValueError('deployment or migration remains in flight')
++
++
 +def quiescent(role):
 +    for service in SERVICES[role]:
 +        raw = subprocess.check_output(['systemctl', 'show', service + '.service', '-p', 'LoadState', '-p', 'ActiveState'], text=True)
 +        values = dict(line.split('=', 1) for line in raw.splitlines() if '=' in line)
 +        if values.get('ActiveState') not in {'inactive', 'failed'} or values.get('LoadState') not in {'loaded', 'not-found'}:
 +            raise ValueError('reader maintenance requires inactive protected services')
++    record = Path('/srv/astracode/data/activation/deployment.json')
++    if role == 'app' and (record.exists() or record.is_symlink()):
++        idle_record(record, pwd.getpwnam('astra-activation').pw_uid)
 +    # K3s can leave containerd/guards after a service stop. Never install over
 +    # live owned runtime processes merely because systemd reports inactive.
 +    for path in Path('/proc').iterdir():
@@ -81,7 +96,8 @@ index 0000000..b463f10
 +        try:
 +            executable = os.readlink(path / 'exe').removesuffix(' (deleted)')
 +        except FileNotFoundError: continue
-+        if Path(executable).name in {'k3s', 'astra-launch-guard', 'launch-guard'}:
++        if (Path(executable).name in {'k3s', 'k3s-server', 'k3s-agent', 'astra-launch-guard', 'launch-guard'}
++                or executable.startswith('/var/lib/rancher/k3s/')):
 +            raise ValueError('protected runtime processes must be quiescent before reader installation')
 +
 +
@@ -355,9 +371,9 @@ index 27033c0..539216c 100644
  import tarfile
  import tempfile
 +import shutil
- 
+
  import yaml
- 
+
  from policy import (
      APPLICATIONS,
 +    ARTIFACT,
@@ -373,12 +389,12 @@ index 27033c0..539216c 100644
 +    observability_lock,
  )
  from transport import Registry
- 
+
  ROOT = Path(__file__).resolve().parents[2]
  sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
 -from configuration import FILES, content_digest
 +from configuration import FILES, ALL_FILES, content_digest
- 
+
  DOCKERFILES = {
      "website": ("website", "website/Dockerfile"),
 @@ -37,9 +42,50 @@ DOCKERFILES = {
@@ -387,7 +403,7 @@ index 27033c0..539216c 100644
      "migrate": (".", "infra/postgres/managed/Dockerfile"),
 +    "grafana": ("build/observability", "build/observability/Dockerfile"),
  }
- 
+
  
 +def expanded_source(root):
 +    # Historical candidates do not acquire monitoring merely because main's
@@ -466,7 +482,7 @@ index 27033c0..539216c 100644
      record = assemble(root, kind, ci, merge, sha, images, package)
 +
      return record
- 
+
  
  def assemble(root, kind, ci, merge, sha, images, package):
      environments = {}
@@ -522,7 +538,7 @@ index 27033c0..539216c 100644
 +        lock = observability_lock()
 +        payload["observability"] = {"plugin": lock["plugin"], "grafana_base": lock["components"]["grafana_base"]["image"]}
 +    return envelope(payload, ARTIFACT_V2 if expanded else ARTIFACT)
- 
+
  
  if __name__ == "__main__":
 diff --git c/scripts/release/grafana.py i/scripts/release/grafana.py
@@ -627,7 +643,7 @@ index b4a9464..00facda 100644
  import json
 +from pathlib import Path
  import re
- 
+
  SHA = re.compile(r"[a-f0-9]{40}")
  DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
  ARTIFACT = "application/vnd.astracode.release.v1+json"
@@ -645,7 +661,7 @@ index b4a9464..00facda 100644
      "website",
 @@ -44,6 +54,37 @@ class Refused(ValueError):
      pass
- 
+
  
 +def release_sets(media_type):
 +    """Keep the exported historical sets unchanged for v1 callers and receipts."""
@@ -683,7 +699,7 @@ index b4a9464..00facda 100644
          value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
 @@ -121,12 +162,13 @@ def rehearsal_preload(payload):
      return requirement
- 
+
  
 -def validate_payload(payload):
 +def validate_payload(payload, media_type=ARTIFACT):
@@ -737,7 +753,7 @@ index b4a9464..00facda 100644
              if value != digest(
 @@ -209,20 +266,20 @@ def validate_payload(payload):
      return payload
- 
+
  
 -def envelope(payload):
 -    raw = canonical(validate_payload(payload))

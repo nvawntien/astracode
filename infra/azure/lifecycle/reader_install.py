@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import json
 import os
+import pwd
 from pathlib import Path
 import stat
 import subprocess
@@ -24,12 +25,26 @@ def atomic(path, raw, mode=0o644):
     finally: os.close(fd)
 
 
+def idle_record(path, owner):
+    safe(path)
+    info = path.stat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != owner or info.st_nlink != 1
+            or info.st_mode & 0o077 or info.st_size > 1024 * 1024):
+        raise ValueError('protected activation record required before reader maintenance')
+    value = json.loads(path.read_bytes())
+    if 'in_flight' not in value or value['in_flight'] is not None:
+        raise ValueError('deployment or migration remains in flight')
+
+
 def quiescent(role):
     for service in SERVICES[role]:
         raw = subprocess.check_output(['systemctl', 'show', service + '.service', '-p', 'LoadState', '-p', 'ActiveState'], text=True)
         values = dict(line.split('=', 1) for line in raw.splitlines() if '=' in line)
         if values.get('ActiveState') not in {'inactive', 'failed'} or values.get('LoadState') not in {'loaded', 'not-found'}:
             raise ValueError('reader maintenance requires inactive protected services')
+    record = Path('/srv/astracode/data/activation/deployment.json')
+    if role == 'app' and (record.exists() or record.is_symlink()):
+        idle_record(record, pwd.getpwnam('astra-activation').pw_uid)
     # K3s can leave containerd/guards after a service stop. Never install over
     # live owned runtime processes merely because systemd reports inactive.
     for path in Path('/proc').iterdir():
@@ -37,7 +52,8 @@ def quiescent(role):
         try:
             executable = os.readlink(path / 'exe').removesuffix(' (deleted)')
         except FileNotFoundError: continue
-        if Path(executable).name in {'k3s', 'astra-launch-guard', 'launch-guard'}:
+        if (Path(executable).name in {'k3s', 'k3s-server', 'k3s-agent', 'astra-launch-guard', 'launch-guard'}
+                or executable.startswith('/var/lib/rancher/k3s/')):
             raise ValueError('protected runtime processes must be quiescent before reader installation')
 
 
