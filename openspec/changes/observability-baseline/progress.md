@@ -1,33 +1,37 @@
 # progress.md — observability-baseline
 
 ## Verified state
-- Branch/worktree — feature/observability-baseline, /home/vantien/Projects/go/go-judge-system.
-- Reviewed original 2b46d57a6224a213b404ed760b83425825aa4f26 and T2-02 db6dce9: hosted 19 success/3 skips.
-- Task 3.1 implementation 96b979cc0ece68769ef349922638fedead047a1d; evidence e8807f6: hosted 19 success/3 skips.
-- Gate 1 and T1-01/T2-01/T2-02 dispositions preserved; PR #84 remains draft.
-- Task 4.1: full make test, shared/owning race, actual HTTP/gRPC/SSE/executor/commit assertions PASS.
-- Actual owning PostgreSQL/Kafka backlog/lag/verdict/read-only/scrape-outage and DLT suites PASS, no required skips.
-- Existing owning PostgreSQL detail suite PASS; frozen models 9/9; strict OpenSpec 12/12; diff PASS.
-- Tasks complete — 1.1, 2.1, 2.2, 3.1, 4.1; overall 5/8.
-- Evidence — docs/evidence/m0-14-task-4-1.md and result folder; all prior evidence retained.
+- Branch/worktree — feature/observability-baseline, /home/vantien/Projects/go/go-judge-system; PR #84 remains draft.
+- T2-02 db6dce9; Task 3.1 96b979c / e8807f6; Task 4.1 76d8332: hosted 19 success/3 intentional skips each.
+- Last full `GOTOOLCHAIN=go1.25.8 make test` PASS; module/vet/race/website/configuration checks included.
+- Partial Task 5.1: lifecycle 74 PASS; release 40 PASS; native ext4/loop storage 21 PASS.
+- S2/S3 strict schemas: 175 resources/17 images each PASS; final Alloy parser PASS.
+- Mocked Terraform 11 PASS; host unit 11 PASS; App/Judge cloud-init schemas PASS; no Azure provider operation.
+- Frozen contracts/wire PASS; strict OpenSpec 12/12; artifact checks and diff PASS.
+- Tasks done — 1.1, 2.1, 2.2 (T2-02 resolved), 3.1, 4.1; overall 5/8.
+- Evidence — docs/evidence/m0-14-task-5-1-incomplete.md and result folder; prior evidence/reviews preserved.
 
 ## Last session
-- Explicit Apply under consolidated owner authority; T2-02 corrected before Tasks 3.1 and 4.1.
-- Added explicit per-process Prometheus registries, private listeners and existing DI/Wire instrumentation.
-- Balanced HTTP/SSE/unary/stream/executor accounting, including panic/cancellation and actual committed verdicts.
-- Added owning read-only backlog/lag observations with bounded time/no overlap, invalid omission and freshness.
-- Corrected histogram estimate to 5860 within unchanged 6000 ceiling; observed 84 native fixture series.
+- Explicit Apply under consolidated offline authority; corrected T2-02, completed Tasks 3.1 and 4.1 sequentially.
+- Drafted four-component manifests, operator scope, retained storage, exact v2 inventories and compatible-reader dispatch.
+- Verified actual ENOSPC/parent containment and historical v1 receipt compatibility; built locked local Grafana OCI.
+- Native diagnostics exposed tolerations, fractional permit expiry, API Service DNAT and duplicate service stream fields.
+- Corrected draft configuration/parser and expiry regression; final native mapping/enforcement rerun is not passed.
 
 ## Broken or unverified
-- New Task 4.1 checkpoint needs hosted CI observation and independent implementation review.
-- Native integration uses synthetic Problem/executor peers; single process scrape is not stack/Pod/VM capacity.
-- Deployment, dashboard freshness, native controls, storage/resource acceptance and central full-chain query remain Task 5.1.
-- Existing OpenSpec warnings and M0-13 failed/deferred obligations remain unchanged.
+- BLOCKED Task 5.1: native Alloy Deployment generation 2 remained observedGeneration 1 after configuration update.
+- Disposable nodes also reported orphaned-cgroup cleanup errors; causal explanation unresolved; native fixture stopped.
+- No accepted 30-minute resource/query fixture, native full negative-policy suite or authenticated operator browser acceptance.
+- Host installer, protected-main maintenance package, coordinated unmount and rollback integration remain incomplete.
+- Native diagnostic harness now requires explicit diagnostic opt-in/private cgroups; this revision has not been rerun.
+- New partial checkpoint needs exact-head hosted readback; neither successful CI nor this self-check is Gate 2 approval.
+- Existing warnings and all M0-13 failed/deferred obligations remain unchanged; no Task 6.1/6.2 completion claimed.
 
 ## Next action
-- Authorized Task 5.1, then 6.1, sequentially; prepare Task 6.2 runbook and keep 6.2 open.
-- Preserve independent Gate 2, protected-main maintenance, merge/publication and operational authorizations.
+- Resolve native fixture isolation/reconciliation, then finish every Task 5.1 criterion before ticking it or starting 6.1.
+- Subsequently complete 6.1 matrix/docs/maintenance/review handoff and prepare the exact 6.2 operational runbook.
+- Do not touch protected main, merge, publish, enable ingress/pipeline flags, start VMs or perform Azure operations.
 
 ## Notes for the reviewer
-- Core readiness/drain authority does not depend on telemetry listener availability or observation success.
-- No Azure, publication, live ingress, enable-flag change, maintenance merge or canonical spec edit.
+- Provisional limits/locks and the 4 GiB hard boundary are unchanged; offline proof is distinct from live S2.
+- Independent Gate 2, maintenance/merge/publication and separate operational authorizations remain mandatory.

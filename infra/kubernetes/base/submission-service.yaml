@@ -128,3 +128,6 @@ spec:
   - name: tcp-8083
     port: 8083
     targetPort: 8083
+  - name: metrics
+    port: 9400
+    targetPort: 9400

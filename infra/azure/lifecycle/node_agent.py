@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import time
 
-from configuration import mounted_config
+from configuration import mounted_config, MONITORING
 from node_state import cri
 from permits import install, revoke, running_image, ROLES
 
@@ -33,6 +33,7 @@ def api(role, *args, data=None):
 
 def observe(role):
     containers = []
+    monitoring = []
     exited = []
     backing = {}
     for c in cri("ps", "-a", "-o", "json")["containers"]:
@@ -40,6 +41,10 @@ def observe(role):
         if labels.get("io.kubernetes.pod.namespace") != "astracode-" + role:
             continue
         name = c["metadata"]["name"]
+        if role == "app" and name == "grafana-plugin":
+            # The sequential initializer and server use one component scope;
+            # the actual Pod/PID namespace binding prevents permit replay.
+            name = "grafana"
         if (
             role == "app"
             and name in {"postgres", "redis", "kafka", "minio"}
@@ -49,6 +54,18 @@ def observe(role):
                 raise RuntimeError("ambiguous backing-store identity")
             backing[name] = running_image(c)
         if name not in ROLES[role]:
+            continue
+        if name in MONITORING:
+            # Telemetry faults must never discard the core CRI observation.
+            if c["state"] == "CONTAINER_RUNNING":
+                try:
+                    detail = cri("inspect", "-o", "json", c["id"])
+                    uid = labels["io.kubernetes.pod.uid"]
+                    monitoring.append(dict(workload=name, uid=uid, container=c["id"],
+                        image=running_image(c), pid_namespace=os.readlink(f"/proc/{int(detail['info']['pid'])}/ns/pid"),
+                        config=mounted_config(name, uid, detail["status"].get("mounts", []))))
+                except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError):
+                    pass
             continue
         row = {
             "workload": name,
@@ -81,7 +98,7 @@ def observe(role):
                         finished_at=int(detail["finishedAt"]),
                     )
                 )
-    return {
+    result = {
         "epoch": Path("/run/astracode/epoch").read_text().strip(),
         "containers": containers,
         "backing": backing,
@@ -89,10 +106,26 @@ def observe(role):
         "exited": sorted(exited, key=lambda row: row["finished_at"], reverse=True)[:32],
         "reported_at": int(time.time()),
     }
+    if role == "app":
+        from telemetry_storage import current_attestation
+        from observer_proxy import current
+        result["telemetry"] = {"containers": monitoring, "mount": None}
+        try:
+            result["telemetry"]["mount"] = current_attestation()
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        try:
+            result["operator_proxy"] = current()
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return result
 
 
 def run(role, slot):
     root = Path("/run/astracode")
+    if role == "app":
+        from observer_proxy import start
+        start()
     while True:
         try:
             observed = observe(role)

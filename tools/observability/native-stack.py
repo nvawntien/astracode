@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Actual local K3s stack and synthetic load. Not live S2 or business-flow proof."""
+import argparse,base64,json,os,secrets,shutil,subprocess,sys,time
+from pathlib import Path
+from urllib.parse import urlencode
+import yaml
+from native_cluster import Cluster
+ROOT=Path(__file__).resolve().parents[2]
+NAMES=['alloy','victorialogs','prometheus','grafana']
+p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800)
+a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
+objects=list(yaml.safe_load_all(subprocess.check_output([a.kustomize,'build','infra/kubernetes/overlays/testing'],cwd=ROOT,text=True)))
+lock=json.loads((ROOT/'tools/observability/components.lock.json').read_text())
+password=secrets.token_hex(24)
+def docs(kind):return [o for o in objects if o['kind']==kind]
+def describe(c):
+ for item in ['pods','events']:
+  (a.output/(item+'.json')).write_text(c.kubectl('get',item,'-A','-o','json')+'\n')
+with Cluster(a.node_image,a.output,rotation=('5Mi',2),judge=True) as c:
+ def apply(group):return c.kubectl('apply','-f','-',content=yaml.safe_dump_all(group))
+ def python(code):return c.exec('app','python3','-c',code,timeout=60)
+ for name in ['launch-guard','load-fixture.tar']:shutil.copyfile(a.tools/name,c.work/name)
+ shutil.copyfile(a.grafana_oci,c.work/'grafana.oci.tar')
+ print(c.exec('app','env','M014_NATIVE_STACK=1','python3','/src/tools/observability/native-stack-node.py','setup',timeout=120),flush=True)
+ permit=subprocess.Popen(['docker','exec','-e','M014_NATIVE_STACK=1',c.nodes['app'],'python3','/src/tools/observability/native-stack-node.py','permits'],stdout=(a.output/'fixture-permits.txt').open('w'),stderr=subprocess.STDOUT)
+ try:
+  for name in NAMES[:3]:
+   print('pull',name,flush=True);c.exec('app','/bin/ctr','-n','k8s.io','images','pull','--platform','linux/amd64','docker.io/'+lock['components'][name]['image'],timeout=180)
+  print(c.exec('app','/bin/ctr','-n','k8s.io','images','import','--digests','/fixture/grafana.oci.tar',timeout=180),flush=True)
+  for role in ['app','judge']:c.exec(role,'/bin/ctr','-n','k8s.io','images','import','--digests','/fixture/load-fixture.tar',timeout=60)
+  # Exact local derived manifest already frozen by the local OCI build.
+  grafana=next(o for o in docs('Deployment') if o['metadata']['name']=='grafana')['spec']['template']['spec']['containers'][0]['image']
+  c.exec('app','/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/grafana:fixture',grafana)
+  rows=c.exec('app','/bin/ctr','-n','k8s.io','images','ls').splitlines()
+  fixture_digest=next(row.split()[2] for row in rows if row.startswith('offline.invalid/astracode/observability-load:fixture '))
+  fixture_image='offline.invalid/astracode/observability-load@'+fixture_digest
+  for role in ['app','judge']:c.exec(role,'/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/observability-load:fixture',fixture_image)
+  apply(docs('Namespace'))
+  for service in ['auth-service','problem-service','submission-service','judge-worker']:
+   ns='astracode-judge' if service=='judge-worker' else 'astracode-app';role='judge' if service=='judge-worker' else 'app'
+   pod=dict(apiVersion='v1',kind='Pod',metadata=dict(name=service,namespace=ns,labels={'app.kubernetes.io/name':service}),spec=dict(nodeSelector={'astracode.io/node-role':role},automountServiceAccountToken=False,containers=[dict(name=service,image=fixture_image,imagePullPolicy='Never',args=[service],resources=dict(requests=dict(cpu='10m',memory='32Mi'),limits=dict(cpu='100m',memory='128Mi')))]))
+   apply([pod])
+   apply([dict(apiVersion='v1',kind='Service',metadata=dict(name=service,namespace=ns),spec=dict(selector={'app.kubernetes.io/name':service},ports=[dict(name='metrics',port=9400,targetPort=9400)]))])
+  # The synthetic source Pods are created before production namespace admission;
+  # they are explicitly not represented as accepted application templates.
+  for kind in ['ServiceAccount','ConfigMap','StorageClass','PersistentVolume','PersistentVolumeClaim','Role','RoleBinding','NetworkPolicy','PodTemplate','ValidatingAdmissionPolicy','ValidatingAdmissionPolicyBinding']:
+   apply(docs(kind))
+  c.kubectl('-n','astracode-app','create','secret','generic','grafana-runtime','--from-literal=GF_SECURITY_ADMIN_USER=fixture-admin','--from-literal=GF_SECURITY_ADMIN_PASSWORD='+password)
+  apply([o for o in docs('Service') if o['metadata']['name'] in NAMES])
+  # Native closed admission positive/negative checks precede opening templates.
+  time.sleep(3)
+  for name in NAMES:
+   deployment=next(o for o in docs('Deployment') if o['metadata']['name']==name)
+   c.kubectl('create','--dry-run=server','-f','-',content=yaml.safe_dump(deployment))
+   c.kubectl('-n','astracode-app','annotate','podtemplate/approved-'+name,'astracode.io/activation=authorized','--overwrite')
+   deployment['spec']['replicas']=1
+   apply([deployment])
+  def ready():
+   data=json.loads(c.kubectl('-n','astracode-app','get','deployments','-o','json'))
+   return len(data['items'])==4 and all(o.get('status',{}).get('readyReplicas')==1 for o in data['items'])
+  try:c.wait(ready,'four native monitoring deployments',timeout=180)
+  except Exception:
+   describe(c)
+   for name in NAMES:
+    try:(a.output/(name+'-failure.txt')).write_text(c.kubectl('-n','astracode-app','logs','deployment/'+name,'--all-containers','--tail=80'))
+    except Exception:pass
+   raise
+  print('NATIVE_STACK_READY',flush=True)
+  Path(a.output/'active-fixture.json').write_text(json.dumps(dict(nodes=c.nodes,work=str(c.work),fixture_image=fixture_image)))
+  observations=[];started=time.monotonic()
+  while time.monotonic()-started<a.duration:
+   summary=json.loads(c.kubectl('get','--raw=/api/v1/nodes/app/proxy/stats/summary'))
+   observations.append(dict(elapsed=time.monotonic()-started,summary=summary))
+   if len(observations)%6==0:print('measured seconds',int(time.monotonic()-started),flush=True)
+   time.sleep(10)
+  (a.output/'samples.json').write_text(json.dumps(observations))
+  describe(c)
+ finally:
+  permit.terminate()
+  try:permit.wait(timeout=5)
+  except subprocess.TimeoutExpired:permit.kill();permit.wait()

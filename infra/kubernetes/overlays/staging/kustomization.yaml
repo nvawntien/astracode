@@ -1,27 +1,39 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base
+- ../../base
 labels:
-  - pairs:
-      astracode.io/environment: s2
-    includeSelectors: false
+- pairs:
+    astracode.io/environment: s2
+  includeSelectors: false
 patches:
-  - target:
-      group: traefik.io
-      version: v1alpha1
-      kind: IngressRoute
-      name: tester
-    patch: |-
-      - op: replace
-        path: /spec/routes/0/match
-        value: Host(`staging.invalid`)
-  - target:
-      group: traefik.io
-      version: v1alpha1
-      kind: IngressRoute
-      name: smoke
-    patch: |-
-      - op: replace
-        path: /spec/routes/0/match
-        value: Host(`smoke.staging.invalid`)
+- target:
+    group: traefik.io
+    version: v1alpha1
+    kind: IngressRoute
+    name: tester
+  patch: "- op: replace\n  path: /spec/routes/0/match\n  value: Host(`staging.invalid`)"
+- target:
+    group: traefik.io
+    version: v1alpha1
+    kind: IngressRoute
+    name: smoke
+  patch: "- op: replace\n  path: /spec/routes/0/match\n  value: Host(`smoke.staging.invalid`)"
+- target:
+    group: traefik.io
+    version: v1alpha1
+    kind: IngressRoute
+    name: observability-operator
+  patch: "- op: replace\n  path: /spec/routes/0/match\n  value: Host(`grafana.staging.astracode.app`)\n"
+- target:
+    kind: Deployment
+    name: grafana
+    namespace: astracode-app
+  patch: "- op: replace\n  path: /spec/template/spec/containers/0/env/1/value\n  value: grafana.staging.astracode.app\n\
+    - op: replace\n  path: /spec/template/spec/containers/0/env/2/value\n  value: https://grafana.staging.astracode.app/\n"
+- target:
+    kind: PodTemplate
+    name: approved-grafana
+    namespace: astracode-app
+  patch: "- op: replace\n  path: /template/spec/containers/0/env/1/value\n  value: grafana.staging.astracode.app\n\
+    - op: replace\n  path: /template/spec/containers/0/env/2/value\n  value: https://grafana.staging.astracode.app/\n"

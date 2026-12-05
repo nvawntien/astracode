@@ -9,7 +9,7 @@ import time
 
 from node_state import RecoveryRequired
 from permits import DIGEST, sign
-from configuration import FILES, content_digest
+from configuration import ALL_FILES, MONITORING, content_digest
 
 
 APP = ("auth-service", "problem-service", "submission-service", "website", "envoy")
@@ -92,7 +92,7 @@ class Cluster:
         return data
 
     def scale(self, workload, replicas):
-        allowed = APP if self.role == "app" else ("judge-worker",)
+        allowed = (*APP, *MONITORING) if self.role == "app" else ("judge-worker",)
         if workload not in allowed or replicas not in {0, 1}:
             raise ValueError("unknown managed deployment")
         return self.call(
@@ -100,10 +100,10 @@ class Cluster:
         )
 
     def install_config(self, name, environment):
-        if name not in FILES:
+        if name not in ALL_FILES:
             return
         data = environment["files"][name]
-        if set(data) != set(FILES[name][1]) or any(
+        if set(data) != set(ALL_FILES[name][1]) or any(
             not isinstance(v, str) for v in data.values()
         ):
             raise RecoveryRequired("wrong public config inputs")
@@ -141,7 +141,7 @@ class Cluster:
             # permits any application process, including on idempotent retry.
 
     def prepare_template(self, name, images, authorized, configs=None):
-        allowed = (*APP, "migrate") if self.role == "app" else ("judge-worker",)
+        allowed = (*APP, "migrate", *MONITORING) if self.role == "app" else ("judge-worker",)
         if name not in allowed:
             raise RecoveryRequired("unknown controlled template")
         obj = self.call("get", "podtemplate/approved-" + name)
@@ -152,8 +152,11 @@ class Cluster:
                 raise RecoveryRequired("missing approved image digest")
             container["image"] = pin
         spec = {"containers": containers}
-        if name in FILES:
+        configure_environment(name, containers, configs)
+        if name in ALL_FILES:
             spec["volumes"] = configured_volumes(name, obj["template"]["spec"], configs)
+        if name == "grafana":
+            spec["initContainers"] = configured_plugin(obj["template"]["spec"], images)
         self.call(
             "patch",
             "podtemplate/approved-" + name,
@@ -171,17 +174,20 @@ class Cluster:
         )
 
     def replace_images(self, name, images, configs):
-        if name not in (APP if self.role == "app" else ("judge-worker",)):
+        if name not in ((*APP, *MONITORING) if self.role == "app" else ("judge-worker",)):
             raise RecoveryRequired("unknown deployment")
         obj = self.call("get", "deployment/" + name)
         containers = obj["spec"]["template"]["spec"]["containers"]
         for c in containers:
             c["image"] = images[c["name"]]
         spec = {"containers": containers}
-        if name in FILES:
+        configure_environment(name, containers, configs)
+        if name in ALL_FILES:
             spec["volumes"] = configured_volumes(
                 name, obj["spec"]["template"]["spec"], configs
             )
+        if name == "grafana":
+            spec["initContainers"] = configured_plugin(obj["spec"]["template"]["spec"], images)
         self.call(
             "patch",
             "deployment/" + name,
@@ -197,6 +203,39 @@ class Cluster:
             "configmap/node-permits",
             patch={"data": {"grants": json.dumps(grants)}},
         )
+
+    def close_monitoring_templates(self):
+        if self.role != "app":
+            raise RecoveryRequired("monitoring belongs to App")
+        for name in MONITORING:
+            self.call("patch", "podtemplate/approved-" + name,
+                      patch={"metadata": {"annotations": {"astracode.io/activation": "closed"}}})
+
+    def revoke_monitoring(self):
+        value = self.call("get", "configmap/node-permits")
+        grants = json.loads(value.get("data", {}).get("grants", "{}"))
+        self.publish({name: value for name, value in grants.items() if name not in MONITORING})
+
+
+def configured_plugin(spec, images):
+    initializers = spec.get("initContainers", [])
+    if len(initializers) != 1 or initializers[0]["name"] != "grafana-plugin":
+        raise RecoveryRequired("exact baked-plugin initializer required")
+    initializers[0]["image"] = images["grafana"]
+    return initializers
+
+
+def configure_environment(name, containers, configs):
+    if name != "victorialogs":
+        return
+    for container in containers:
+        references = [entry["configMapRef"] for entry in container.get("envFrom", []) if "configMapRef" in entry]
+        if len(references) != 1:
+            raise RecoveryRequired("exact VictoriaLogs public flag source required")
+        target = configs[name]
+        if not re.fullmatch(re.escape(name + "-config-") + "[a-z0-9]{10}", target):
+            raise RecoveryRequired("unexpected public flag configuration")
+        references[0]["name"] = target
 
 
 def configured_volumes(name, spec, configs):
@@ -276,6 +315,30 @@ class Issuer:
                         expires,
                         self.key,
                     )
+                if role == "app":
+                    # An invalid telemetry source suppresses telemetry grants
+                    # only. Never revoke otherwise valid core permits for it.
+                    from telemetry_runtime import mount_current
+                    if mount_current(view, now.timestamp()):
+                        monitoring = {}
+                        try:
+                            for c in view.get("telemetry", {}).get("containers", []):
+                                name = c["workload"]
+                                approved = approval.get("monitoring", {}).get(name)
+                                if not approved:
+                                    continue
+                                if (name not in MONITORING or name in monitoring
+                                        or c["uid"] != approved["uid"] or c["image"] != approved["image"]
+                                        or c["pid_namespace"] != approved["pid_namespace"]):
+                                    raise ValueError("telemetry binding differs")
+                                b = {k: approval[k] for k in ("environment", "session", "operation", "app_epoch", "judge_epoch")}
+                                until = min(expires, datetime.fromtimestamp(view["telemetry"]["mount"]["expires"], timezone.utc) - timedelta(milliseconds=1))
+                                monitoring[name] = sign(dict(b, workload=name, pod_uid=c["uid"],
+                                    image=c["image"].partition("@")[2], config=approved["config"],
+                                    pid_namespace=c["pid_namespace"]), until, self.key)
+                            grants.update(monitoring)
+                        except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError):
+                            pass
                 self.clients[role].publish(grants)
         except Exception:
             self.revoke()
