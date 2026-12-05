@@ -9,13 +9,13 @@ def running_revision():
     spec = dict(containers=[dict(name='probe', image='fixture.invalid/probe@sha256:' + 'a' * 64)],
                 serviceAccountName='default')
     deployment = dict(metadata=dict(uid='deployment', generation=2),
-                      spec=dict(replicas=1, template=dict(spec=spec)),
+                      spec=dict(replicas=1, selector=dict(matchLabels=dict(app='probe')), template=dict(spec=spec)),
                       status=dict(observedGeneration=2, replicas=1, updatedReplicas=1,
                                   readyReplicas=1, availableReplicas=1))
     owner = lambda kind, uid: [dict(kind=kind, uid=uid, controller=True)]
     rs = dict(metadata=dict(uid='new-rs', ownerReferences=owner('Deployment', 'deployment')),
               spec=dict(replicas=1, template=dict(spec=copy.deepcopy(spec))), status=dict(replicas=1))
-    pod = dict(metadata=dict(uid='new-pod', ownerReferences=owner('ReplicaSet', 'new-rs')),
+    pod = dict(metadata=dict(uid='new-pod', labels=dict(app='probe'), ownerReferences=owner('ReplicaSet', 'new-rs')),
                spec=copy.deepcopy(spec), status=dict(phase='Running', conditions=[dict(type='Ready', status='True')]))
     return deployment, [rs], [pod], copy.deepcopy(deployment)
 
@@ -43,10 +43,14 @@ class NativeReadiness(unittest.TestCase):
                 self.assertFalse(rollout_ready(deployment, sets, pods, expected))
 
     def test_old_terminating_pod_or_foreign_owner_is_rejected(self):
-        for change in ['old_pod', 'terminating', 'foreign_owner']:
+        for change in ['old_pod', 'orphaned_old_pod', 'terminating', 'foreign_owner']:
             with self.subTest(change=change):
                 deployment, sets, pods, expected = running_revision()
                 if change == 'old_pod': pods.append(copy.deepcopy(pods[0]))
+                elif change == 'orphaned_old_pod':
+                    orphan = copy.deepcopy(pods[0])
+                    orphan['metadata']['ownerReferences'][0]['uid'] = 'deleted-old-rs'
+                    pods.append(orphan)
                 elif change == 'terminating': pods[0]['metadata']['deletionTimestamp'] = '2026-12-05T00:00:00Z'
                 else: pods[0]['metadata']['ownerReferences'][0]['uid'] = 'unrelated'
                 self.assertFalse(rollout_ready(deployment, sets, pods, expected))

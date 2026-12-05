@@ -27,7 +27,10 @@ def rollout_ready(deployment, replicasets, pods, expected):
                 or active[0]['spec']['template']['spec'] != expected['spec']['template']['spec']):
             return False
         selected = active[0]
-        actual = [row for row in pods if any(owned_by(row, 'ReplicaSet', rs['metadata']['uid']) for rs in sets)]
+        selector = deployment['spec'].get('selector', {}).get('matchLabels', {})
+        actual = [row for row in pods if any(owned_by(row, 'ReplicaSet', rs['metadata']['uid']) for rs in sets)
+                  or (selector and all(row['metadata'].get('labels', {}).get(key) == value
+                                       for key, value in selector.items()))]
         if len(actual) != 1:
             return False
         pod = actual[0]
