@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go-judge-system/pkg/config"
+	pkglogger "go-judge-system/pkg/logger"
 	"go-judge-system/services/problem/internal/adapter/inbound/grpc"
 	"go-judge-system/services/problem/internal/adapter/inbound/http"
 
@@ -34,6 +35,9 @@ func NewApp(
 }
 
 func (a *App) Run() error {
+	startupCtx, startupCancel := context.WithCancel(context.Background())
+	defer startupCancel()
+	pkglogger.ServiceStarted(startupCtx, a.Logger, a.Router.Ready(), a.GRPC.Ready())
 	a.Router.SetupRoutes()
 
 	httpPort := fmt.Sprintf("%d", a.Config.Server.Port)
@@ -57,22 +61,25 @@ func (a *App) Run() error {
 
 	select {
 	case err := <-httpErrCh:
+		a.GRPC.Stop()
+		grpcErr := <-grpcErrCh
 		if err != nil && !errors.Is(err, nethttp.ErrServerClosed) {
-			return fmt.Errorf("start HTTP server: %w", err)
+			return errors.Join(fmt.Errorf("start HTTP server: %w", err), grpcErr)
 		}
-		return nil
+		return grpcErr
 	case err := <-grpcErrCh:
 		if err == nil {
 			err = errors.New("gRPC server stopped")
 		}
-		return errors.Join(fmt.Errorf("start gRPC server: %w", err), a.shutdownHTTP(httpErrCh))
+		return errors.Join(fmt.Errorf("start gRPC server: %w", err), a.shutdownHTTP(httpErrCh, nil))
 	case sig := <-signalCh:
 		a.Logger.Info("shutdown signal received", zap.String("signal", sig.String()))
-		return a.shutdownHTTP(httpErrCh)
+		return a.shutdownHTTP(httpErrCh, grpcErrCh)
 	}
 }
 
-func (a *App) shutdownHTTP(serverErrCh <-chan error) error {
+func (a *App) shutdownHTTP(serverErrCh <-chan error, grpcErrCh <-chan error) error {
+	a.GRPC.Stop()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -84,5 +91,9 @@ func (a *App) shutdownHTTP(serverErrCh <-chan error) error {
 		serverErr = nil
 	}
 
-	return errors.Join(shutdownErr, serverErr)
+	var grpcErr error
+	if grpcErrCh != nil {
+		grpcErr = <-grpcErrCh
+	}
+	return errors.Join(shutdownErr, serverErr, grpcErr)
 }

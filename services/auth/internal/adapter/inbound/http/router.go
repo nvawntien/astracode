@@ -2,7 +2,9 @@ package http
 
 import (
 	"context"
+	"net"
 	"net/http"
+	"sync"
 
 	"go-judge-system/services/auth/internal/adapter/inbound/http/handler"
 
@@ -14,6 +16,8 @@ import (
 )
 
 type Router struct {
+	ready      chan struct{}
+	readyOnce  sync.Once
 	engine     *gin.Engine
 	auth       *handler.AuthHandler
 	user       *handler.UserHandler
@@ -29,6 +33,7 @@ func NewRouter(authHandler *handler.AuthHandler, userHandler *handler.UserHandle
 	r.Use(pkgmiddleware.Recovery(logger))
 
 	return &Router{
+		ready:      make(chan struct{}),
 		engine:     r,
 		auth:       authHandler,
 		user:       userHandler,
@@ -97,7 +102,16 @@ func (r *Router) Start(address string) error {
 		Handler: r.engine,
 	}
 
-	return r.server.ListenAndServe()
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return err
+	}
+	r.readyOnce.Do(func() {
+		if r.ready != nil {
+			close(r.ready)
+		}
+	})
+	return r.server.Serve(listener)
 }
 
 func (r *Router) Shutdown(ctx context.Context) error {
@@ -107,3 +121,5 @@ func (r *Router) Shutdown(ctx context.Context) error {
 
 	return r.server.Shutdown(ctx)
 }
+
+func (r *Router) Ready() <-chan struct{} { return r.ready }

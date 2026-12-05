@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"go-judge-system/pkg/config"
+	pkglogger "go-judge-system/pkg/logger"
 	"go-judge-system/services/submission/internal/adapter/inbound/http"
 	resultconsumer "go-judge-system/services/submission/internal/adapter/inbound/kafka"
 	"go-judge-system/services/submission/internal/adapter/outbound/outbox"
@@ -65,6 +66,9 @@ func NewApp(
 }
 
 func (a *App) Run() error {
+	startupCtx, startupCancel := context.WithCancel(context.Background())
+	defer startupCancel()
+	pkglogger.ServiceStarted(startupCtx, a.Logger, a.Router.Ready(), a.OutboxRelay.Ready(), a.ResultConsumer.Ready())
 	a.Router.SetupRoutes()
 	port := fmt.Sprintf("%d", a.Config.Server.Port)
 	a.Logger.Info("Starting Submission Service", zap.String("port", port))

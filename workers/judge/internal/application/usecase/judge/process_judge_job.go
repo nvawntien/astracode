@@ -3,6 +3,8 @@ package judge
 import (
 	"context"
 	"fmt"
+	logctx "go-judge-system/pkg/logger"
+	"time"
 
 	"go-judge-system/pkg/judge"
 	"go-judge-system/workers/judge/internal/application/port/outbound"
@@ -32,7 +34,8 @@ func NewProcessJudgeJobUseCase(executor outbound.CodeExecutor, resultPublisher o
 }
 
 func (u *ProcessJudgeJobUseCase) Execute(ctx context.Context, jobMsg *judge.JobMessage) error {
-	u.logger.Info(
+	ctx = judge.AttemptContext(ctx, jobMsg.CorrelationID, jobMsg.AttemptID)
+	logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Info(
 		"processing judge job",
 		zap.Int64("submission_id", jobMsg.SubmissionID),
 		zap.Int64("problem_id", jobMsg.ProblemID),
@@ -53,6 +56,8 @@ func (u *ProcessJudgeJobUseCase) Execute(ctx context.Context, jobMsg *judge.JobM
 		return u.handleProcessingError(ctx, jobMsg, "load official testcases", err)
 	}
 
+	started := time.Now()
+	logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Info("Judge execution started", zap.String("event", "judge.execution.started"), zap.Int64("submission_id", jobMsg.SubmissionID), zap.String("attempt_id", jobMsg.AttemptID))
 	result, err := u.executor.Execute(ctx, outbound.ExecutionRequest{
 		Language:           jobMsg.Language,
 		SourceCode:         jobMsg.SourceCode,
@@ -71,13 +76,18 @@ func (u *ProcessJudgeJobUseCase) Execute(ctx context.Context, jobMsg *judge.JobM
 	if err != nil {
 		return u.handleProcessingError(ctx, jobMsg, "execute submission", err)
 	}
+	level := zap.InfoLevel
+	if result.Status == "SYSTEM_ERROR" {
+		level = zap.ErrorLevel
+	}
+	logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Log(level, "Judge execution completed", zap.String("event", "judge.execution.completed"), zap.Int64("submission_id", jobMsg.SubmissionID), zap.String("attempt_id", jobMsg.AttemptID), zap.String("verdict", result.Status), zap.Float64("execution_duration_ms", float64(time.Since(started))/float64(time.Millisecond)))
 	sanitizeOfficialResult(result)
 	result.TestcaseVersion = intPtr(bundle.Version)
 	result.TestCount = intPtr(bundle.TestCount)
 	result.DatasetChecksum = nonEmptyStringPtr(bundle.DatasetChecksum)
 
 	if err := u.resultPublisher.PublishResult(ctx, jobMsg.SubmissionID, jobMsg.AttemptID, result); err != nil {
-		u.logger.Error(
+		logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Error(
 			"failed to publish judge result",
 			zap.Int64("submission_id", jobMsg.SubmissionID),
 			zap.Error(err),
@@ -85,7 +95,7 @@ func (u *ProcessJudgeJobUseCase) Execute(ctx context.Context, jobMsg *judge.JobM
 		return err
 	}
 
-	u.logger.Info(
+	logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Info(
 		"judge job completed",
 		zap.Int64("submission_id", jobMsg.SubmissionID),
 		zap.String("status", result.Status),
@@ -111,14 +121,23 @@ func (u *ProcessJudgeJobUseCase) handleProcessingError(
 	stage string,
 	err error,
 ) error {
-	u.logger.Error(
+	dependency, kind := "executor", "runtime"
+	switch stage {
+	case "fetch testcase metadata":
+		dependency, kind = "problem-service", "transport"
+	case "validate official execution limits":
+		dependency, kind = "executor", "configuration"
+	case "load official testcases":
+		dependency, kind = "filesystem", "storage"
+	}
+	logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Error(
 		"judge job processing failed",
 		zap.Int64("submission_id", jobMsg.SubmissionID),
 		zap.Int64("problem_id", jobMsg.ProblemID),
 		zap.String("attempt_id", jobMsg.AttemptID),
 		zap.String("stage", stage),
 		zap.Bool("non_retryable", workerdomain.IsNonRetryable(err)),
-		zap.Error(err),
+		zap.Error(err), zap.String("dependency", dependency), zap.String("error_type", kind),
 	)
 	if !workerdomain.IsNonRetryable(err) {
 		return err
@@ -132,7 +151,7 @@ func (u *ProcessJudgeJobUseCase) handleProcessingError(
 		ErrorMessage: &publicErrMsg,
 	}
 	if pubErr := u.resultPublisher.PublishResult(ctx, jobMsg.SubmissionID, jobMsg.AttemptID, result); pubErr != nil {
-		u.logger.Error("failed to publish non-retryable system error result", zap.Error(pubErr))
+		logctx.FromAttempt(ctx, u.logger, jobMsg.AttemptID).Error("failed to publish non-retryable system error result", zap.Error(pubErr))
 		return pubErr
 	}
 	return nil

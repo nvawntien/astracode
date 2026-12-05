@@ -15,7 +15,7 @@ Depends on 1.1.
 
 Depends on 2.2.
 
-- [ ] 3.1 Add tolerant optional metadata to both legacy judge messages, carry it through transactional create/rejudge, durable relay, retries, execution, result publication and verdict persistence, and add truthful business events at the design's success boundaries. Verify every OB-05–OB-07 scenario using old/new job and result compatibility matrices, malformed/null/duplicate/wrong-type properties, relay restart, transaction rollback, acknowledgement/status-write split, DLT diagnostics and stale/duplicate fencing tests. Include failure-result publication, context-aware downstream RPCs and persisted/reconstructed fallback equality retaining legacy_attempt provenance through both old/new message paths. Preserve retry limits, offset decisions and serialized relay payload bytes.
+- [x] 3.1 Add tolerant optional metadata to both legacy judge messages, carry it through transactional create/rejudge, durable relay, retries, execution, result publication and verdict persistence, and add truthful business events at the design's success boundaries. Verify every OB-05–OB-07 scenario using old/new job and result compatibility matrices, malformed/null/duplicate/wrong-type properties, relay restart, transaction rollback, acknowledgement/status-write split, DLT diagnostics and stale/duplicate fencing tests. Include failure-result publication, context-aware downstream RPCs and persisted/reconstructed fallback equality retaining legacy_attempt provenance through both old/new message paths. Preserve retry limits, offset decisions and serialized relay payload bytes.
 
 ## 4. Metrics and health instrumentation
 

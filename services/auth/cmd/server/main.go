@@ -35,4 +35,5 @@ func main() {
 	if err := app.Run(); err != nil {
 		app.Logger.Fatal("Service stopped with failure", zap.String("error_type", "runtime"))
 	}
+	app.Logger.Info("Service shutdown completed", zap.String("event", "service.shutdown.completed"))
 }

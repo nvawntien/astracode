@@ -218,9 +218,10 @@ func ProvideCreateSubmissionUseCase(
 	attemptIDs outbound.AttemptIDGenerator,
 	problemReader outbound.ProblemReader,
 	cooldown outbound.SubmissionCooldown,
+	log *zap.Logger,
 	attemptRepo outbound.SubmissionAttemptRepository,
 ) userinbound.CreateSubmissionUseCase {
-	return userusecase.NewCreateSubmissionUseCase(submissionRepo, txManager, judgePublisher, attemptIDs, problemReader, cooldown, attemptRepo)
+	return userusecase.NewCreateSubmissionUseCase(submissionRepo, txManager, judgePublisher, attemptIDs, problemReader, cooldown, log, attemptRepo)
 }
 
 func ProvideAdminHandler(

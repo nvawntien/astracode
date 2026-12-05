@@ -68,7 +68,7 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 		return nil, err
 	}
 	submissionAttemptRepository := postgres.NewSubmissionAttemptRepository(db)
-	createSubmissionUseCase := container.ProvideCreateSubmissionUseCase(submissionRepository, transactionManager, judgePublisher, attemptIDGenerator, problemReader, submissionCooldown, submissionAttemptRepository)
+	createSubmissionUseCase := container.ProvideCreateSubmissionUseCase(submissionRepository, transactionManager, judgePublisher, attemptIDGenerator, problemReader, submissionCooldown, zapLogger, submissionAttemptRepository)
 	createSubmissionHandler := user.NewCreateSubmissionHandler(createSubmissionUseCase)
 	judgeGRPCConfig, err := container.ProvideJudgeGRPCConfig(cfg)
 	if err != nil {
@@ -119,7 +119,7 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	submissionResultRepository := postgres.NewSubmissionResultRepository(db)
 	getAdminSubmissionDetailUseCase := container.ProvideGetAdminSubmissionDetailUseCase(submissionRepository, submissionResultRepository, submissionAttemptRepository)
 	getSubmissionDetailHandler := admin2.NewGetSubmissionDetailHandler(getAdminSubmissionDetailUseCase)
-	rejudgeAdminSubmissionUseCase := admin.NewRejudgeAdminSubmissionUseCase(submissionRepository, submissionAttemptRepository, transactionManager, judgePublisher, attemptIDGenerator, problemReader)
+	rejudgeAdminSubmissionUseCase := admin.NewRejudgeAdminSubmissionUseCase(submissionRepository, submissionAttemptRepository, transactionManager, judgePublisher, attemptIDGenerator, problemReader, zapLogger)
 	rejudgeSubmissionHandler := admin2.NewRejudgeSubmissionHandler(rejudgeAdminSubmissionUseCase)
 	adminHandler := container.ProvideAdminHandler(listSubmissionsHandler, getSubmissionDetailHandler, rejudgeSubmissionHandler)
 	jwtConfig := cfg.JWT

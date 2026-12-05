@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go-judge-system/pkg/config"
+	pkglogger "go-judge-system/pkg/logger"
 	authgrpc "go-judge-system/services/auth/internal/adapter/inbound/grpc"
 	"go-judge-system/services/auth/internal/adapter/inbound/http"
 
@@ -34,6 +35,9 @@ func NewApp(cfg *config.Config, router *http.Router, grpcServer *authgrpc.Server
 }
 
 func (a *App) Run() error {
+	startupCtx, startupCancel := context.WithCancel(context.Background())
+	defer startupCancel()
+	pkglogger.ServiceStarted(startupCtx, a.Logger, a.Router.Ready(), a.GRPC.Ready())
 	a.Router.SetupRoutes()
 	httpPort := fmt.Sprintf("%d", a.Config.Server.Port)
 	grpcPort := fmt.Sprintf("%d", a.Config.Server.GRPCPort)

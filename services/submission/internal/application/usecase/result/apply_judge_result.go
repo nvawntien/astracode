@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	pkgjudge "go-judge-system/pkg/judge"
+	"go-judge-system/pkg/logger"
 	inbound "go-judge-system/services/submission/internal/application/port/inbound/result"
 	"go-judge-system/services/submission/internal/application/port/outbound"
 	"go-judge-system/services/submission/internal/domain"
@@ -62,6 +63,7 @@ func NewApplyJudgeResultUseCase(
 }
 
 func (uc *applyJudgeResultUseCase) Execute(ctx context.Context, msg pkgjudge.ResultMessage) error {
+	ctx = pkgjudge.AttemptContext(ctx, msg.CorrelationID, msg.AttemptID)
 	if msg.SubmissionID <= 0 || strings.TrimSpace(msg.AttemptID) == "" {
 		return domain.ErrInvalidJudgeResult
 	}
@@ -126,6 +128,9 @@ func (uc *applyJudgeResultUseCase) Execute(ctx context.Context, msg pkgjudge.Res
 		return err
 	}
 
+	if eventToPublish != nil && uc.logger != nil {
+		logger.FromAttempt(ctx, uc.logger, msg.AttemptID).Info("Submission verdict persisted", zap.String("event", "submission.verdict.persisted"), zap.Int64("submission_id", msg.SubmissionID), zap.String("attempt_id", msg.AttemptID), zap.String("verdict", string(status)))
+	}
 	if eventToPublish != nil && uc.eventHub != nil {
 		uc.eventHub.Publish(*eventToPublish)
 		if uc.logger != nil {

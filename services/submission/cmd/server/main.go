@@ -28,6 +28,8 @@ func main() {
 	defer func() {
 		if err := app.Close(); err != nil {
 			app.Logger.Error("Service cleanup failed", zap.String("error_type", "shutdown"))
+		} else {
+			app.Logger.Info("Service shutdown completed", zap.String("event", "service.shutdown.completed"))
 		}
 	}()
 

@@ -63,3 +63,9 @@ func EnsureCorrelation(ctx context.Context) context.Context {
 	}
 	return WithCorrelation(ctx, uuid.NewString(), "internal_generated")
 }
+
+// WithoutCorrelation clears inherited diagnostics at a durable boundary while
+// preserving cancellation, deadlines and other process context values.
+func WithoutCorrelation(ctx context.Context) context.Context {
+	return context.WithValue(ctx, correlationKey{}, correlation{})
+}

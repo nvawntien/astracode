@@ -44,4 +44,7 @@ func main() {
 	if err := app.Close(); err != nil {
 		bootstrap.Fatal("Worker lifecycle failed", zap.String("error_type", "runtime"))
 	}
+	if app.ShutdownClean() {
+		bootstrap.Info("Service shutdown completed", zap.String("event", "service.shutdown.completed"))
+	}
 }

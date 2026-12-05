@@ -3,6 +3,7 @@ package logger
 import (
 	"context"
 	"encoding/json"
+	"github.com/google/uuid"
 	"io"
 	"os"
 	"strings"
@@ -90,4 +91,17 @@ func (w boundedWriter) Write(data []byte) (int, error) {
 		err = io.ErrShortWrite
 	}
 	return originalLength, err
+}
+
+// FromAttempt enriches an already-restored durable context. An unusable
+// diagnostic identity is classified without inventing authority.
+func FromAttempt(ctx context.Context, base *zap.Logger, attempt string) *zap.Logger {
+	result := FromContext(ctx, base)
+	if parsed, err := uuid.Parse(attempt); err == nil {
+		result = result.With(zap.String("attempt_id", parsed.String()))
+	}
+	if id, _ := requestctx.Correlation(ctx); id == "" {
+		result = result.With(zap.String("error_type", "invalid_metadata"))
+	}
+	return result
 }
