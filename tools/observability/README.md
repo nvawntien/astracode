@@ -205,3 +205,15 @@ observations remain unavailable. This checkpoint does not correct executable
 source or authorize another run. The resource gate remains closed and progress
 stays 5/8; preserve the complete failed record before any separately authorized
 source correction or future execution.
+
+### R03/R04 remediation under review
+
+The subsequent Phase A/B correction is recorded in
+[the remediation evidence](../../docs/evidence/m0-14-r03-r04-remediation.md).
+The fixture now uses one production Prometheus registry/serializer for bounded
+synthetic samples. Management probes fully decode/parse exposition and preserve
+structured failures before cleanup. Collector acceptance requires the exact
+fresh target sample-limit cause and successful recovery. Enhanced archived
+preflight requires actual 0 → 3100 → 0 transitions for all five modes. Its
+implementation does not authorize running containers. Keep historical failed
+observations distinct from regression results and future actual execution.

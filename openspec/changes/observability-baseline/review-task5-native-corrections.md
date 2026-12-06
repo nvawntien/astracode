@@ -19,3 +19,45 @@ The owner supplied independent **ACCEPT NATIVE READINESS** at exact head `0a3ca4
 The authorized fixture `m014-native-cd3fc933` ran once from that exact clean source. Thirteen phase receipts passed; collector sample-limit source health/metrics failed after its first three checks. The original runner captured diagnostics, aborted, reaped children and cleaned up; no replacement/repair/resume ran. Authorization-first retirement, retained restart and resource measurement were not reached. The resource gate stayed closed; accepted samples/seconds remain 0.
 
 A separate post-cleanup local HTTP diagnostic reproduces invalid gzip framing in the frozen synthetic metrics append-after-handler composition. Native probe output does not identify which endpoint/status/read error occurred, so this diagnostic is not substituted for missing native observations. No corrective executable change was made. See `docs/evidence/m0-14-final-native-attempt.md` and its 197-file archive. Task 5.1 stays OPEN; 6.1 did not begin; 6.2 remains separately gated. The one native execution allowance is exhausted.
+
+## R03/R04 final remediation instruction
+
+The owner supplied **ACCEPT FAILED EVIDENCE — REQUEST CHANGES** for checkpoint
+`7ba7b59d0beeb17f35566aa36f1f989bc14ab618` and authorized Phase A/B source
+corrections, normal reviewed develop integration, offline validation, evidence
+and draft-PR pushes. The prior native allowance remains exhausted. Focused
+archived-executable/isolated Prometheus verification and full native acceptance
+each require their own later authorization; this instruction grants neither.
+
+| Finding | Implemented correction pending validation/review | Required evidence |
+| --- | --- | --- |
+| R03, malformed synthetic metrics and ambiguous sample-limit check | Fixture-only constant collector uses the existing production registry/handler; deterministic bounded parsing probes retain structured primary-command failures; exact target/source identity, control readback, fresh specific rejection and recovery are required. Archived preflight covers 0→3100→0 for every mode. | Real HTTP composition/probe tests, old-fail/new-pass mutation, actual collector/transport boundary regressions, preflight-driver regressions; later separately authorized executable and real Prometheus proof. |
+| R04, integrated-develop incompatibility | Normal merge of develop `eff1bd491e5ac03d76248430652f09997cba9dbc`; required logger supplied in two incoming callers; explicit DSA in successful Run Code and durable-flow fixtures. Incoming production Track enforcement is preserved. | Focused Submission tests, complete integrated offline checks, exact-head hosted PostgreSQL/service CI and separately recorded tested merge SHA. |
+
+The active M1-13 reservation defers resource-intensive checks until explicit
+Codex 2 completion/cleanup/lock-release confirmation, regardless of elapsed
+reservation time. At this source-authoring point no new tests, container or
+native execution is claimed. Validation receipts will be recorded in
+`docs/evidence/m0-14-r03-r04-remediation.md` and its adjacent directory before
+this checkpoint is presented as ready for focused executable authorization.
+All historical failures, reviews and reader/package provenance remain intact.
+Progress remains **5/8**, resource duration/samples **0/0**.
+
+### Hosted validation of the implemented R03/R04 corrections
+
+Source `c5febb6ad103b5bb0f6b2dce8fad0740f20600eb`, tested merge
+`50890f9a9e34d862220cbc475442f86d58fb1bc3`, has 19 successful hosted checks and
+three intentional skips. Real Go HTTP/race/vet and old-composition mutation,
+12 collector/preflight boundary regressions, hosted owning-PostgreSQL suites and
+all module checks pass; strict OpenSpec is now 13/13. The initial diagnostic
+precedence regression and its fix are retained transparently. R04's integrated
+CI incompatibilities are corrected; R03 has focused source/regression evidence,
+with actual archived executable and real Prometheus proof still separately
+gated. No independent acceptance of these new corrections is fabricated.
+
+Phase B remains incomplete pending explicit Codex 2 resource-release
+confirmation and the remaining complete local checks. Reservation expiry and an
+available advisory lock do not authorize those checks under the owner's latest
+coordination instruction. The evidence record lists exactly what ran and what
+remains pending. Task/progress/resource status stays **5/8, 0/0**; this is not a
+request for Phase C or new native authorization.
