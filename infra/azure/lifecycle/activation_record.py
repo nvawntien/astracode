@@ -350,10 +350,12 @@ class Journal:
                 ):
                     state.update(phase="draining", tester_open=False)
                     self.save(state)
-            return {
+            result = {
                 key: state[key]
                 for key in ("phase", "generation", "submission_uid", "in_flight")
             }
+            result.update(epochs=state["epochs"], window_boots=state.get("window_boots", {}))
+            return result
 
     def close(self):
         with self.lock:

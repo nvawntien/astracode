@@ -1,4 +1,6 @@
 {
   "schemaVersion": 1,
-  "tags": {}
+  "tags": {
+    "v0.0.0-m013-acceptance": "sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179"
+  }
 }

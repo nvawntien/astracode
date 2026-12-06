@@ -348,6 +348,83 @@ class RolloutIntegration(unittest.TestCase):
 
 
 class OperatorFixture(unittest.TestCase):
+    def test_rejected_fixture_http_response_reports_status_without_secrets(self):
+        import contextlib
+        import io
+        response = Mock(status=401)
+        response.read.return_value = b'{"msg":"invalid username or password","private":"private-response-body"}'
+        output = io.StringIO()
+        with patch("bootstrap_fixture.ssl.create_default_context"), \
+             patch("bootstrap_fixture.http.client.HTTPSConnection") as connection, \
+             contextlib.redirect_stdout(output):
+            connection.return_value.getresponse.return_value = response
+            client = fixture_bootstrap.Client("https://smoke.staging.invalid",
+                dict(ca="ca", cert="cert", key="key"), lambda: None, "s2")
+            with self.assertRaises(fixture_bootstrap.APIStatus) as failure:
+                client.request("POST", "/api/v1/auth/login?private-query",
+                    {"password": "private-password"}, token="private-token")
+        self.assertEqual(failure.exception.code, 401)
+        self.assertTrue(output.getvalue().startswith("Protected fixture API POST /api/v1/auth/login: HTTP 401\n"))
+        self.assertIn('"json_response": true', output.getvalue())
+        self.assertIn('"invalid_credentials": true', output.getvalue())
+        for private in ("private-response-body", "private-query", "private-password", "private-token"):
+            self.assertNotIn(private, output.getvalue())
+        connection.return_value.close.assert_called_once()
+
+    def test_launcher_waits_read_only_for_recovery_run_before_authorization(self):
+        config, state = self.state()
+        old = copy.deepcopy(state)
+        old["operation"]["run"] = "41"
+        old["operation"]["phase"] = "recovery-required"
+        approved = copy.deepcopy(state)
+        approved["operation"]["phase"] = "approved"
+        approved["in_flight"] = "previous-interrupted-operation"
+        transitions = iter([approved, state])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "journal.json"
+            path.write_text(json.dumps(old))
+            with patch("bootstrap_fixture.JOURNAL", path), \
+                 patch("bootstrap_fixture.time.sleep", side_effect=lambda _: path.write_text(json.dumps(next(transitions)))) as sleep, \
+                 patch("bootstrap_fixture.subprocess.run") as sql, patch("bootstrap_fixture.Client") as api:
+                # The captured failure: strict authorization rejects the retained
+                # previous run. Waiting must not change that authorization rule.
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.current(config, "42")
+                fixture_bootstrap.wait_for_operation("42")
+                self.assertEqual(sleep.call_args_list, [unittest.mock.call(1), unittest.mock.call(1)])
+                sql.assert_not_called()
+                api.assert_not_called()
+                self.assertTrue(fixture_bootstrap.current(config, "42"))
+
+    def test_matching_approved_recovery_is_not_yet_the_running_owner(self):
+        config, state = self.state()
+        state["operation"]["phase"] = "approved"
+        state["in_flight"] = "previous-interrupted-operation"
+        with patch("bootstrap_fixture.JOURNAL", Mock(read_text=Mock(return_value=json.dumps(state)))), \
+             patch("bootstrap_fixture.time.monotonic", side_effect=[0, 0, 91]), \
+             patch("bootstrap_fixture.time.sleep"):
+            with self.assertRaises(RecoveryRequired):
+                fixture_bootstrap.current(config, "42")
+            with self.assertRaisesRegex(RecoveryRequired, "requested delivery run"):
+                fixture_bootstrap.wait_for_operation("42")
+
+    def test_launcher_wait_is_bounded_and_never_authorizes_wrong_run(self):
+        _, state = self.state()
+        with patch("bootstrap_fixture.JOURNAL", Mock(read_text=Mock(return_value=json.dumps(state)))), \
+             patch("bootstrap_fixture.time.monotonic", side_effect=[0, 0, 91]), \
+             patch("bootstrap_fixture.time.sleep"), patch("bootstrap_fixture.subprocess.run") as sql:
+            with self.assertRaisesRegex(RecoveryRequired, "requested delivery run"):
+                fixture_bootstrap.wait_for_operation("43")
+            sql.assert_not_called()
+
+    def test_launcher_run_arrival_does_not_replace_authorization(self):
+        config, state = self.state()
+        state["operation"]["sources"][config["release"]] = "c" * 40
+        with patch("bootstrap_fixture.JOURNAL", Mock(read_text=Mock(return_value=json.dumps(state)))):
+            fixture_bootstrap.wait_for_operation("42")
+            with self.assertRaises(RecoveryRequired):
+                fixture_bootstrap.current(config, "42")
+
     def state(self):
         config = dict(release="sha256:"+"a"*64,source="b"*40)
         future = (datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()
@@ -423,10 +500,12 @@ class OperatorFixture(unittest.TestCase):
                 dict(admin,is_hidden=True,testcase={"has_testcase":False}),{}, {},admin,{"id":7,"slug":fixture["slug"]}]
             with patch("bootstrap_fixture.CONFIG",root),patch("bootstrap_fixture.os.geteuid",return_value=0), \
                  patch("bootstrap_fixture.protected",side_effect=lambda p:Path(p).read_bytes()), \
+                 patch("bootstrap_fixture.wait_for_operation") as wait, \
                  patch("bootstrap_fixture.current",return_value=True),patch("bootstrap_fixture.Client",return_value=client), \
                  patch("bootstrap_fixture.subprocess.run",return_value=SimpleNamespace(returncode=0,stdout="1\n")) as sql, \
                  patch("bootstrap_fixture.os.fchown"),patch("bootstrap_fixture.pwd.getpwnam",return_value=SimpleNamespace(pw_gid=1000)):
-                fixture_bootstrap.provision(config,"42")
+                fixture_bootstrap.provision(config,"42",wait_for_run=True)
+                wait.assert_called_once_with("42")
                 self.assertEqual(sql.call_count,2)
                 self.assertIn("expected_system_id=123",sql.call_args.args[0])
                 self.assertEqual(json.loads((root/"smoke-fixture.json").read_text())["submission"]["problem_id"],7)
@@ -435,6 +514,12 @@ class OperatorFixture(unittest.TestCase):
                 with self.assertRaises(RecoveryRequired):
                     fixture_bootstrap.provision(dict(config,auth_sql_sha256="0"*64),"42")
                 sql.assert_not_called()
+                wait.side_effect = RecoveryRequired("requested delivery run did not arrive")
+                client.reset_mock()
+                with self.assertRaises(RecoveryRequired):
+                    fixture_bootstrap.provision(config,"42",wait_for_run=True)
+                sql.assert_not_called()
+                client.request.assert_not_called()
 
     def test_s2_exact_operation_binding_rejects_cross_slot_or_expired_authority(self):
         config, state = self.state()
@@ -474,6 +559,133 @@ class OperatorFixture(unittest.TestCase):
             source=Path(tmp)/"source";source.write_text("fixture-only")
             link=Path(tmp)/"link";link.symlink_to(source)
             with self.assertRaises(OSError):fixture_bootstrap.protected(link)
+
+
+class CleanDrain(unittest.TestCase):
+    """Reproduce the retained drain failure without Azure or a guest runtime."""
+
+    def setUp(self):
+        self.status = dict(phase="draining", generation="window", submission_uid="prior",
+                           in_flight=None, epochs={"app": "app", "judge": "judge"},
+                           window_boots={"app": "boot-app", "judge": "boot-judge"})
+        self.nodes = {r: Mock() for r in ("app", "judge")}
+        self.views = {r: dict(epoch=r, boot_id="boot-" + r, reported_at=100,
+                             containers=[], exited=[]) for r in self.nodes}
+        self.views["app"]["exited"] = [dict(workload="submission-service", uid="prior", finished_at=99)]
+        for role, node in self.nodes.items():
+            node.observation.side_effect = lambda role=role: copy.deepcopy(self.views[role])
+        self.activation = Mock()
+        self.cluster = patch("drain_work.Cluster", side_effect=lambda role, _: self.nodes[role]).start()
+        self.clock = patch("drain_work.time.time", return_value=100).start()
+        self.probe = patch("drain_work.subprocess.check_output", side_effect=[b'{"kafka":0}', b'{"outbox":0}']).start()
+        self.addCleanup(patch.stopall)
+
+    def finish(self):
+        import drain_work
+        drain_work.finish(self.activation, {"kafka_ip": "192.0.2.1"}, "/protected/rollout.kubeconfig", self.status)
+
+    def test_valid_observations_attest_only_after_positive_exit_and_retained_queries(self):
+        self.finish()
+        self.cluster.assert_any_call("app", "/protected/rollout.kubeconfig")
+        self.cluster.assert_any_call("judge", "/protected/rollout.kubeconfig")
+        self.nodes["app"].scale.assert_called_once_with("submission-service", 0)
+        self.nodes["judge"].scale.assert_called_once_with("judge-worker", 0)
+        self.assertEqual(self.probe.call_count, 2)
+        self.activation.call.assert_called_once_with("drained", generation="window", epoch="app",
+                                                   uid="prior", ceased=True, retained={"kafka": 0, "outbox": 0})
+
+    def test_missing_and_http_403_observations_do_not_attest(self):
+        import subprocess
+        for error in (KeyError("observation"), subprocess.CalledProcessError(1, "kubectl", stderr="Forbidden (403): astra-poller cannot get configmaps/node-observation")):
+            with self.subTest(error=type(error).__name__):
+                self.nodes["app"].observation.side_effect = error
+                with self.assertRaises((KeyError, subprocess.CalledProcessError)):
+                    self.finish()
+                self.activation.call.assert_not_called()
+                self.probe.assert_not_called()
+
+    def test_stale_malformed_or_inconsistent_observations_fail_closed(self):
+        changes = [{"reported_at": 89}, {"reported_at": 101}, {"containers": {}},
+                   {"exited": {}}, {"epoch": "other"}, {"boot_id": "reboot"},
+                   {"exited": [{"workload": "submission-service", "uid": "prior"}]},
+                   {"containers": [{}]}]
+        for role in self.nodes:
+            original = copy.deepcopy(self.views[role])
+            for change in changes:
+                with self.subTest(role=role, change=change):
+                    self.views[role] = dict(original, **change)
+                    with self.assertRaises(RecoveryRequired):
+                        self.finish()
+                    self.activation.call.assert_not_called()
+                    self.probe.assert_not_called()
+            self.views[role] = original
+
+    def test_running_submission_or_judge_never_attests(self):
+        for role, workload in (("app", "submission-service"), ("judge", "go-judge")):
+            with self.subTest(role=role):
+                self.views[role]["containers"] = [dict(workload=workload, uid="live")]
+                with patch("drain_work.time.monotonic", side_effect=[0, 21]):
+                    with self.assertRaisesRegex(RecoveryRequired, "termination"):
+                        self.finish()
+                self.views[role]["containers"] = []
+                self.activation.call.assert_not_called()
+
+    def test_missing_positive_prior_submission_exit_never_attests(self):
+        self.views["app"]["exited"] = []
+        with self.assertRaisesRegex(RecoveryRequired, "Submission UID exit"):
+            self.finish()
+        self.activation.call.assert_not_called()
+
+    def test_running_migration_with_no_in_flight_operation_never_attests(self):
+        self.assertIsNone(self.status["in_flight"])
+        self.views["app"]["containers"] = [dict(workload="migrate", uid="live-migration")]
+        with self.assertRaisesRegex(RecoveryRequired, "active migration"):
+            self.finish()
+        self.activation.call.assert_not_called()
+        self.probe.assert_not_called()
+
+    def test_migration_and_deployment_fences_block_drain_before_scaling(self):
+        for change in ({"in_flight": {"workload": "migrate"}}, {"in_flight": {"workload": "submission-service"}},
+                       {"phase": "ready"}, {"generation": None}, {"epochs": {}}, {"window_boots": {}}):
+            with self.subTest(change=change):
+                self.status.update(change)
+                with self.assertRaises(RecoveryRequired):
+                    self.finish()
+                self.activation.call.assert_not_called()
+                self.nodes["app"].scale.assert_not_called()
+                self.nodes["judge"].scale.assert_not_called()
+                self.status = dict(phase="draining", generation="window", submission_uid="prior", in_flight=None,
+                                   epochs={"app": "app", "judge": "judge"},
+                                   window_boots={"app": "boot-app", "judge": "boot-judge"})
+
+    def test_actual_kubernetes_read_uses_fixed_namespace_and_config(self):
+        from kube_rollout import Cluster
+        import time
+        for role in ("app", "judge"):
+            with self.subTest(role=role), patch("kube_rollout.subprocess.run", return_value=SimpleNamespace(stdout=json.dumps({"data": {"observation": json.dumps(dict(self.views[role], reported_at=time.time()))}}))) as command:
+                Cluster(role, "/protected/rollout.kubeconfig").observation()
+                args = command.call_args.args[0]
+                self.assertIn("astracode-" + role, args)
+                self.assertIn("/protected/rollout.kubeconfig", args)
+                self.assertEqual(args[-4:-2], ["get", "configmap/node-observation"])
+
+    def test_independent_emergency_path_still_operates_after_drain_403(self):
+        import subprocess
+        from emergency import run, vm_pair
+        subscription = "11111111-1111-1111-1111-111111111111"
+        self.nodes["app"].observation.side_effect = subprocess.CalledProcessError(1, "kubectl")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.finish()
+        self.activation.call.assert_not_called()
+        states = iter(["PowerState/running"] * 2 + ["PowerState/deallocated"] * 2)
+        with patch("emergency.cli", return_value={"id": subscription, "state": "Enabled"}), \
+                patch("emergency.observed", side_effect=lambda _: next(states)), \
+                patch("emergency.subprocess.run") as deallocate:
+            result = run("s2", subscription, False, wait=lambda _: None)
+        self.assertEqual(set(result.values()), {"PowerState/deallocated"})
+        self.assertEqual(deallocate.call_count, 2)
+        self.assertEqual({call.args[0][4] for call in deallocate.call_args_list},
+                         set(vm_pair("s2", subscription).values()))
 
 
 if __name__ == "__main__":
