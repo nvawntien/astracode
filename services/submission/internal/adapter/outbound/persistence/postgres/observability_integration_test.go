@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"go-judge-system/pkg/auth"
 	"go-judge-system/pkg/config"
+	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/pkg/database"
 	pkgjudge "go-judge-system/pkg/judge"
 	sharedkafka "go-judge-system/pkg/kafka"
@@ -377,7 +378,7 @@ func (durableCooldown) Acquire(context.Context, string, int64) (outbound.Submiss
 type durableProblemReader struct{}
 
 func (durableProblemReader) GetProblem(_ context.Context, id int64, _ dto.ProblemActor) (dto.ProblemMetadata, error) {
-	return dto.ProblemMetadata{ID: id, Title: "Fixture", Slug: "fixture"}, nil
+	return dto.ProblemMetadata{ID: id, Title: "Fixture", Slug: "fixture", Track: contenttrack.DSA}, nil
 }
 func (durableProblemReader) GetTestCaseMetadata(context.Context, int64) (dto.ProblemTestCaseMetadata, error) {
 	return dto.ProblemTestCaseMetadata{}, nil

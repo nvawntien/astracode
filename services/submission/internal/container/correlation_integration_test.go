@@ -16,6 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go-judge-system/pkg/auth"
 	"go-judge-system/pkg/config"
+	"go-judge-system/pkg/contenttrack"
 	sharedgrpc "go-judge-system/pkg/grpc"
 	"go-judge-system/pkg/logger"
 	"go-judge-system/pkg/metrics"
@@ -166,7 +167,7 @@ type correlatedProblem struct {
 func (p *correlatedProblem) GetProblem(ctx context.Context, req *problemv1.GetProblemRequest) (*problemv1.GetProblemResponse, error) {
 	id, _ := requestctx.Correlation(ctx)
 	p.seen <- id
-	return &problemv1.GetProblemResponse{ProblemId: req.ProblemId, Title: "fixture", Slug: "fixture"}, nil
+	return &problemv1.GetProblemResponse{ProblemId: req.ProblemId, Title: "fixture", Slug: "fixture", Track: string(contenttrack.DSA)}, nil
 }
 
 type correlatedAuth struct {
