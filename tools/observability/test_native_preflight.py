@@ -57,7 +57,9 @@ class WorkloadTransitions(unittest.TestCase):
    elif 'workload-control' in args:
     requested=json.loads(kwargs['input']);samples[0]=requested['Samples'];out=json.dumps(dict(samples=samples[0],burst=1,failed_observations=False,service='auth-service'))
    elif 'workload-probe' in args:
-    n=samples[0];out=json.dumps(dict(status='PASS',mode='auth-service',metrics_service='auth-service',health_status=200,metrics_status=200,endpoints=[dict(endpoint='health',http_status=200),dict(endpoint='metrics',http_status=200,fixture_sample_count=n-1 if fault=='count' and n else n,unique_slots=n,valid_exposition=True,required_families=True,identity_verified=True)]))
+    n=samples[0]
+    if fault=='timeout' and n==3100:raise subprocess.TimeoutExpired(command,15,output=json.dumps(dict(status='BLOCKED',endpoints=[dict(endpoint='health',http_status=200,observed_at='original')])).encode(),stderr=b'private')
+    out=json.dumps(dict(status='PASS',mode='auth-service',metrics_service='auth-service',health_status=200,metrics_status=200,endpoints=[dict(endpoint='health',http_status=200),dict(endpoint='metrics',http_status=200,fixture_sample_count=n-1 if fault=='count' and n else n,unique_slots=n,valid_exposition=True,required_families=True,identity_verified=True)]))
    elif args[0]=='stop':stopped[0]=True
    elif args[0]=='rm':removed[0]=True
    elif args[0]=='ps':
@@ -66,7 +68,13 @@ class WorkloadTransitions(unittest.TestCase):
    else:raise AssertionError(args)
    return subprocess.CompletedProcess(command,0,out,'')
   with patch('subprocess.run',side_effect=execute):
-   if fault:
+   if fault=='timeout':
+    from native_probe import WorkloadProbeError
+    with self.assertRaises(WorkloadProbeError) as caught:workload_runtime(image,'auth-service')
+    self.assertTrue(caught.exception.diagnostic['command_timeout']);self.assertIsNone(caught.exception.diagnostic['exit_status'])
+    self.assertEqual(caught.exception.diagnostic['endpoint_diagnostics'][0]['observed_at'],'original')
+    self.assertTrue(caught.exception.runtime_observation['cleanup']['remaining'] is False)
+   elif fault:
     with self.assertRaises(AssertionError):workload_runtime(image,'auth-service')
    else:
     result=workload_runtime(image,'auth-service')
@@ -77,3 +85,5 @@ class WorkloadTransitions(unittest.TestCase):
  def test_actual_runtime_driver_checks_zero_oversized_recovery_and_cleanup(self):self.runtime()
  def test_wrong_archived_sample_count_is_not_accepted(self):self.runtime('count')
  def test_cleanup_absence_is_required(self):self.runtime('cleanup')
+
+ def test_archived_probe_timeout_retains_primary_diagnostics(self):self.runtime('timeout')

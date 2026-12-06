@@ -50,7 +50,7 @@ def workload_runtime(image,mode):
             raise
         if response.returncode:
             if 'workload-probe' in args:
-                from native_probe import WorkloadProbeError,management_failure
+                from native_probe import management_failure
                 raise WorkloadProbeError(management_failure(command,response))
             raise subprocess.CalledProcessError(response.returncode,command,output=response.stdout,stderr=response.stderr)
         return response.stdout.strip()
