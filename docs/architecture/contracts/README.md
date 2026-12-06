@@ -1,8 +1,8 @@
 # Contracts
 
 Machine-readable interfaces between AstraCode components. The rules are defined in
-[ADR-0005](../adr/0005-api-and-event-conventions.md); this page indexes the files and summarises the rules. ADR-0005 remains **Proposed**; these are future
-contract obligations, not a claim that the runtime or all listed schemas already implement them.
+[ADR-0005](../adr/0005-api-and-event-conventions.md); this page indexes the files and summarises the rules. ADR-0005 is **Accepted** following Orchestrator approval and independent technical review. These are contract
+obligations, not a claim that the runtime or all listed schemas already implement them.
 
 ## Index
 

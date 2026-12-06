@@ -2,8 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-11-24 |
+| Accepted | 2026-12-06 — Orchestrator approval after independent technical review of `b7f4907352bb892798e12e93658dddeb305433a7`; PR #85 remains subject to independent GitHub review and required checks |
 | Milestone | M0-10 |
 | Requirement | Contract rules in `AGENTS.md` (BREAKING / NON-BREAKING); NFR-R04, NFR-O01, NFR-S13 |
 | Implementation | M1-06 (first event contracts), M1-13 (relay), M0-14 (correlation in logs); every change that adds or changes an interface |
@@ -375,6 +376,9 @@ capacity work and M1-13 delivery recovery. M0-10 authorizes no subsequent milest
 
 ## M0-10 documentation verification (2026-12-06)
 
+The following records verification of the Proposed revision. The acceptance record below supersedes its pending
+architectural approval statement; implementation obligations and separate workstream approvals remain unchanged.
+
 This revision resolves the correlation, legacy business-code and dual-publication review findings at the
 convention level. Self-review covered §§1–8 against the contracts index, existing response helpers, protobuf
 sources, judge structs and outbox entity/relay, plus the pinned M0-14 artifacts and PRD Appendix A. No runtime
@@ -403,3 +407,14 @@ builds, live proxy/broker/replay/load tests and deployment checks were not execu
 remains required; a push is not evidence that CI has passed. No services, native fixtures, shared resources,
 M0-14 working files or Azure resources were accessed or changed. Human review and explicit Orchestrator acceptance
 remain pending, as do the implementation evidence and technical decisions assigned in the roadmap.
+
+### Acceptance record
+
+The Orchestrator confirmed that independent technical review of `b7f4907352bb892798e12e93658dddeb305433a7` passed,
+all three findings were resolved, and GitHub CI and OpenSpec CI were independently verified. The Orchestrator
+approved these architectural decisions and authorized acceptance and completion of M0-10 subject to repository
+human-review and merge requirements. [PR #85](https://github.com/nvawntien/astracode/pull/85) records integration
+and final-commit verification evidence. Synchronization with `develop` at `8c377b0` introduced no documentation
+conflicts; the reviewed architectural decisions and member work were preserved. Acceptance does not imply runtime
+implementation, approval of M0-14, or completion of another milestone. Independent GitHub approval of the final
+push and required CI checks remain merge gates; this record does not waive them.
