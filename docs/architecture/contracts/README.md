@@ -1,7 +1,8 @@
 # Contracts
 
 Machine-readable interfaces between AstraCode components. The rules are defined in
-[ADR-0005](../adr/0005-api-and-event-conventions.md); this page indexes the files and summarises the rules.
+[ADR-0005](../adr/0005-api-and-event-conventions.md); this page indexes the files and summarises the rules. ADR-0005 is **Accepted** following Orchestrator approval and independent technical review. These are contract
+obligations, not a claim that the runtime or all listed schemas already implement them.
 
 ## Index
 
@@ -14,19 +15,34 @@ Machine-readable interfaces between AstraCode components. The rules are defined 
 
 ## Rules in brief
 
-- **HTTP body:** `{status, code, msg, data}`. Validation errors may add `errors: [{field, code, msg}]`. Business codes
-  live only in `pkg/response/codes.go`, and the HTTP status of a code is its first three digits. Clients rely on the
-  HTTP status first and must handle gateway errors with an empty body.
-- **Data:** snake_case fields, RFC 3339 UTC timestamps, `lower_snake_case` enums, UUID strings for new entities,
+- **HTTP JSON body** uses `{status, code, msg, data}`. Validation errors may add `errors: [{field, code, msg}]`.
+  Errors omit `data`; successes may omit it and `msg` may be empty. Non-JSON streams follow their own contracts. New business codes in `pkg/response/codes.go` use their first three
+  digits as the HTTP status, with explicit mapping and response tests. Preserve legacy `50001 → 400`; the
+  range fallback is not a prefix decoder. Changing an existing status requires a BREAKING rollout. Clients rely on the HTTP status first and handle empty gateway errors.
+- **REST JSON and event data:** snake_case fields, RFC 3339 UTC timestamps, `lower_snake_case` enums, UUID strings for new entities,
   `page`/`limit`/`total`/`total_pages` pagination (cursor allowed for unbounded lists).
-- **Events:** CloudEvents 1.0 structured JSON. `type` = `astracode.<domain>.<event-name>.v<N>`. One topic per
-  producing service (`astracode.<service>.events`), keyed by `subject`. Consumers deduplicate by `id` and ignore
-  unknown fields and types. `data` refers to people only by `user_id` and holds no personal data, secrets, source
-  code, testcase data or premium content. Each event is at most 64 KB.
-- **Correlation:** `X-Request-ID` from Envoy travels as gRPC metadata `x-request-id` and as the event attribute
-  `correlationid`.
-- **gRPC errors:** canonical codes mapped from the HTTP classes. Callers translate the code and never forward the
-  callee's message. Only `Unavailable` and `DeadlineExceeded` are retried.
+- **Protobuf:** native types/enums and explicit presence when absent differs from default; declare units and
+  unknown-enum behavior. ProtoJSON follows its own encoding rules. See ADR-0005 §2.
+- **Events** use CloudEvents 1.0 structured JSON and versioned types `astracode.<domain>.<event-name>.v<N>`.
+  The producer `astracode/<service>-service` writes to `astracode.<service>.events`. The Kafka key is the UTF-8
+  `subject` string. CloudEvents identity is `source` + `id`; AstraCode requires globally unique event UUIDs.
+  Distinct facts never intentionally reuse an ID. Replays keep `id`, and consumers deduplicate effects, skip unsupported types and accept unknown
+  optional fields. `data` refers to people only by `user_id` and excludes email addresses, names, secrets, source
+  code, testcase data and premium content. The encoded Kafka value is limited to 64 KiB (65,536 bytes).
+- **Correlation** uses exactly one canonical lowercase UUID in managed-ingress `X-Request-ID` and gRPC
+  `x-request-id`; missing/malformed/duplicate transport metadata creates a safe operation ID. It is diagnostic,
+  not authorization or proof of originating HTTP identity. Events carry known request correlation as
+  `correlationid`; scheduled events without a request omit it. M0-14's committed legacy `correlation_id` and
+  `legacy_attempt` fallback proposal remains pending, as documented with its source commit in ADR-0005 §5.
+  AttemptID fallback never proves HTTP origin and must not populate domain-event request correlation.
+- **Identities:** request correlation links operations; event identity identifies a fact; durable outbox publication
+  identity tracks one representation/destination with independent status; Judge AttemptID fences official results.
+  None replaces another. Legacy judge keys, business validation and AttemptID fencing remain unchanged.
+- **gRPC errors** use canonical codes. Callers translate the code and keep the callee's message internal. Retry
+  `Unavailable` or `DeadlineExceeded` within the deadline for read-only operations or operations whose contracts make retry safe.
+
+When registering an event, record its trigger, producer, consumers, topic and subject/key rule. Link its versioned
+`data` schema and synthetic examples. Check the envelope, key and byte limit separately from the payload schema.
 
 ## BREAKING or NON-BREAKING
 
@@ -35,8 +51,47 @@ Every contract change is labelled in its change and PR.
 | Interface | NON-BREAKING | BREAKING ships as |
 |---|---|---|
 | REST `/api/v1` | New endpoint, response field, optional input or business code | Same PR and release as the website update; `/api/v2` only for clients outside this repository |
-| Events | New optional field or new event type | New `.vN+1` type, published alongside the old one for at least one release |
-| gRPC | New field, RPC or enum value | New `v2` package; removed fields declared `reserved` |
+| Events | New optional field or new event type | Publish `.vN+1` alongside `.vN` for at least one release and until consumers migrate. Both representations keep the same `id` for the same fact. |
+| gRPC | New field, RPC or enum value callers can treat as unknown | New `v2` package; removed fields declared `reserved` |
 | Judge messages | New optional field | Migration to the event envelope, with its own rollout plan |
 
 See ADR-0005 §4 for the full definitions.
+
+## Dual publication
+
+ADR-0005 §4 is authoritative. Both versions keep the same `source`, event `id`, `subject`, `time` and known
+`correlationid`; they have separate durable publication identities for their destination/full versioned type.
+All required publications commit atomically with the state change. Each has independent status and retry state;
+v1 success cannot hide v2 failure. Retry/restart retains stored bytes and publication identity. Replay preserves
+fact identity and original publication evidence. Consumers select one version per effect, retain deduplication
+history across switching, account for unprocessed backlog, and skip unsupported versions before recording an effect.
+Deduplication is by event ID (or source + ID) within the consumer effect namespace, never by type/publication ID.
+Preserve ordered publication per aggregate and version; a failed earlier publication cannot be bypassed by a later
+fact in that stream. Consumers still tolerate duplicates and out-of-order delivery. M1-13 owns implementation.
+
+## Contract authoring and verification
+
+Use ADR-0005 §7's full checklist and §8's acceptance scenarios. Every change records BREAKING / NON-BREAKING,
+affected clients, rollout and exact verification evidence. Additive syntax alone does not prove compatibility.
+
+| Interface | Author must specify | Verification owned by the contract/implementation change |
+|---|---|---|
+| OpenAPI 3.1 | Operation IDs, methods/paths, media types; authentication/trusted gateway boundary and authorization; field constraints/units; required, omitted and nullable semantics; pagination; actual HTTP/business-code mappings including legacy exceptions; gateway errors and streams | Schema/example checks; valid/invalid and authorization cases; handler mappings, website behavior and gateway/router parity when exposure changes |
+| gRPC | Caller trust/authentication and authorization; native types/presence/units; validation; per-RPC errors and HTTP translation; deadlines, unavailable behavior and retry safety; unknown enums and reserved fields | Established protobuf toolchain when changed; caller compatibility, authorization, error, deadline/cancellation and retry cases |
+| Events | Trigger/transaction, producer/consumers, topic/key; envelope and versioned payload schemas with identity/dialect; constraints/units/nullability; additive unknown properties; ordering/revisions, replay and migration | Separate envelope/payload/key/byte checks; valid, missing, mistyped and extra-field examples; unsupported versions, minimization, metadata preservation, replay and durable effect deduplication |
+
+New event schemas use JSON Schema draft 2020-12. M1-06 must reconcile its envelope schema and all event contracts
+with the finalized conventions before claiming readiness. It supplies synthetic compatibility fixtures, including
+version switching and unsupported versions. M1-13 and producers/consumers verify atomic dual-publication creation,
+independent status, partial failure, retry/restart, acknowledgement/status-write failure, replay and aggregate
+ordering. M0-14 owns the mixed-version legacy judge diagnostic compatibility matrix. These are future checks;
+M0-10 validates their documentation, not their runtime implementation.
+
+## Handoffs
+
+See [ADR-0005's roadmap](../adr/0005-api-and-event-conventions.md#contest-handoffs-and-dependency-roadmap).
+M0-12 confirms boundaries and lifecycle decisions; M1-06 makes shared event contracts ready; M1-13 supplies durable
+publication runtime guarantees. M2-01 engineers Contest REST/RPC/event interfaces before integration; M2-02 and
+M2-03 can prepare contracts in parallel once standings/finalization semantics are stable, but runtime readiness
+requires M2-01 and the delivery-plan dependencies. Settled ranking, penalty, no-freeze and rating rules remain
+unchanged. No subsequent milestone is authorized by this index.

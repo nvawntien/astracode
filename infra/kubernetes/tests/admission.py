@@ -93,11 +93,40 @@ def exercise(render):
     pod["spec"]["containers"][0]["securityContext"] = {"privileged": True}
     check(pod, denied=True)
     for ns in ("astracode-app", "astracode-judge"):
+        observation = {"apiVersion": "v1", "kind": "ConfigMap",
+                       "metadata": {"name": "node-observation", "namespace": ns},
+                       "data": {"observation": "fixture"}}
+        kubectl("create", "-f", "-", obj=observation)
+        readback = kubectl("get", "configmap/node-observation", "-n", ns,
+                           "--as", "astra-poller", "-o", "json")
+        assert json.loads(readback.stdout)["data"]["observation"] == "fixture"
+        denied = kubectl("create", "--dry-run=server", "-f", "-", "--as", "astra-poller",
+                         obj=observation, success=False)
+        assert denied.returncode and "ValidatingAdmissionPolicy" in denied.stderr, \
+            "Existing ConfigMap-create permission must not create node observations"
+        result = kubectl("auth", "can-i", "get", "configmaps/node-observation",
+                         "-n", ns, "--as", "astra-poller")
+        assert result.stdout.strip() == "yes", "Poller cannot read the drain observation"
+        # Reapplying the existing namespaced roles must retain the same boundary.
+        for d in docs:
+            if d["kind"] in {"Role", "RoleBinding"} and d["metadata"]["namespace"] == ns:
+                kubectl("apply", "-f", "-", obj=d)
+        assert kubectl("auth", "can-i", "get", "configmaps/node-observation", "-n", ns,
+                       "--as", "astra-poller").stdout.strip() == "yes"
         for verb, resource in (("patch", "podtemplates"), ("get", "secrets"), ("create", "pods"),
-                               ("patch", "networkpolicies"), ("create", "rolebindings")):
+                               ("patch", "networkpolicies"), ("create", "rolebindings"),
+                               ("get", "configmaps/node-permits"), ("get", "configmaps/unrelated"),
+                               ("list", "configmaps"), ("watch", "configmaps"),
+                               ("patch", "configmaps/node-observation"),
+                               ("update", "configmaps/node-observation"),
+                               ("delete", "configmaps/node-observation")):
             result = kubectl("auth", "can-i", verb, resource, "-n", ns, "--as", "astra-poller", success=False)
             if result.stdout.strip() != "no":
                 raise AssertionError(f"Unexpected authorization result for {ns}/{resource}: {result.stdout}")
+        assert kubectl("auth", "can-i", "get", "configmaps/node-observation", "-n", ns,
+                       "--as", "untrusted", success=False).stdout.strip() == "no"
+    assert kubectl("auth", "can-i", "get", "configmaps/node-observation", "-n", "default",
+                   "--as", "astra-poller", success=False).stdout.strip() == "no"
     print("Native admission accepted the reviewed templates and rejected unauthorized changes. RBAC checks passed.")
 
 

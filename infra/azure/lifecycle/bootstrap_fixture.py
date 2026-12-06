@@ -14,6 +14,7 @@ import stat
 import subprocess
 import tempfile
 import time
+import traceback
 from urllib.parse import urlsplit
 
 from node_state import RecoveryRequired
@@ -86,9 +87,21 @@ class Client:
             conn.request(method, path, payload, headers)
             response = conn.getresponse()
             raw = response.read(1024 * 1024 + 1)
+            # Record the actual fixture step without bodies, credentials, query
+            # strings or authorization headers, including rejected responses.
+            print(f"Protected fixture API {method} {urlsplit(path).path}: HTTP {response.status}", flush=True)
             if len(raw) > 1024 * 1024:
                 raise RecoveryRequired("oversized fixture API response")
             if response.status not in expected:
+                # Classify known public authentication failures without logging
+                # response bodies or values returned by the application.
+                lower = raw.lower()
+                print("Protected fixture rejection: " + json.dumps({
+                    "json_response": raw.lstrip().startswith(b"{"),
+                    "invalid_credentials": (b"invalid credentials" in lower or b"invalid username or password" in lower),
+                    "jwt_rejected": b"jwt" in lower,
+                    "missing_identity": b"missing identity" in lower,
+                }), flush=True)
                 raise APIStatus(response.status)
             return json.loads(raw)["data"]
         finally:
@@ -112,7 +125,23 @@ def bind_fixture(config, fixture, admin, public):
     return result
 
 
-def provision(config, run):
+def wait_for_operation(run):
+    # Arm the one-shot helper before native approval frees the App Run Command
+    # slot. A retained failed operation is expected until recovery takes over.
+    # This read-only wait grants no authority; current() still gates every write.
+    until = time.monotonic() + 90
+    while time.monotonic() < until:
+        state = json.loads(JOURNAL.read_text())
+        operation = state.get("operation")
+        if (operation and operation.get("run") == run
+                and operation.get("phase") == "running"
+                and state.get("in_flight") == operation.get("request", {}).get("id")):
+            return
+        time.sleep(1)
+    raise RecoveryRequired("requested delivery run did not arrive before fixture deadline")
+
+
+def provision(config, run, *, wait_for_run=False):
     slot = (CONFIG / "slot").read_text().strip()
     if (os.geteuid() != 0 or slot not in {"s2", "s3"}
             or (CONFIG / "node-role").read_text().strip() != "app"
@@ -128,6 +157,8 @@ def provision(config, run):
             or type(config["auth_version"]) is not int or config["auth_version"] < 1):
         raise RecoveryRequired("fixture provenance or observed database binding differs")
     until = time.monotonic() + 300
+    if wait_for_run:
+        wait_for_operation(run)
     def pending():
         if time.monotonic() >= until:
             raise RecoveryRequired("fixture bootstrap deadline exceeded")
@@ -216,11 +247,19 @@ def provision(config, run):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True)
+    parser.add_argument("--wait-for-run", action="store_true",
+                        help="wait up to 90 seconds for this exact native run to own the running operation")
     args = parser.parse_args()
     try:
         slot = (CONFIG / "slot").read_text().strip()
         if slot not in {"s2", "s3"}:
             raise RecoveryRequired("staging slot required")
-        provision(json.loads(protected(CONFIG / (slot + "-fixture") / "config.json")), args.run)
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError):
-        parser.exit(1, "Protected staging fixture bootstrap refused or requires operator recovery\n")
+        provision(json.loads(protected(CONFIG / (slot + "-fixture") / "config.json")), args.run,
+                  wait_for_run=args.wait_for_run)
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+        site = traceback.extract_tb(error.__traceback__)[-1]
+        status = f" HTTP {error.code}" if isinstance(error, APIStatus) else ""
+        # Match the host poller's non-disclosing diagnostics: never log values,
+        # SQL, command arguments, API bodies or credentials.
+        parser.exit(1, f"Protected staging fixture refused: {type(error).__name__}{status} "
+                    f"at {Path(site.filename).name}:{site.lineno}\n")

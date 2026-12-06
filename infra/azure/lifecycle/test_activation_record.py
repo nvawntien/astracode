@@ -449,6 +449,26 @@ class LocalJournal(unittest.TestCase):
         )
         self.assertFalse(self.journal.act("tester")["tester"])
 
+    def test_drain_status_binds_both_boots_and_retains_incomplete_recovery(self):
+        self.journal.initialize()
+        self.open()
+        operation = self.submit()
+        self.journal.act("begin", operation=operation, release=self.digest)
+        self.journal.close()
+        status = self.journal.observe_current(**self.views)
+        self.assertEqual(status["epochs"], {r: self.views[r]["epoch"] for r in self.views})
+        self.assertEqual(status["window_boots"], {r: self.views[r]["boot"] for r in self.views})
+        self.assertEqual(status["in_flight"], operation)
+        with self.assertRaisesRegex(RecoveryRequired, "safe termination"):
+            self.journal.act("drained", generation=status["generation"],
+                             epoch=status["epochs"]["app"], uid=status["submission_uid"],
+                             ceased=True, retained={})
+        self.journal.act("recovery-required", operation=operation)
+        retained = self.journal.read()
+        self.assertFalse(retained["clean_drain"])
+        self.assertFalse(retained["tester_open"])
+        self.assertEqual(retained["operation"]["phase"], "recovery-required")
+
 
 if __name__ == "__main__":
     unittest.main()
