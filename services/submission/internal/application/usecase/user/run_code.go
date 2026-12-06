@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"go-judge-system/pkg/contenttrack"
 	"strings"
 	"time"
 
@@ -79,6 +80,12 @@ func (uc *runCodeUseCase) Execute(
 	})
 	if err != nil {
 		return dto.RunCodeResponse{}, err
+	}
+	if !problem.Track.Valid() {
+		return dto.RunCodeResponse{}, domain.ErrProblemServiceUnavailable
+	}
+	if problem.Track != contenttrack.DSA {
+		return dto.RunCodeResponse{}, domain.ErrProblemNotFound
 	}
 
 	callCtx, cancel := context.WithTimeout(ctx, uc.limits.RequestTimeout)

@@ -9,7 +9,7 @@ obligations, not a claim that the runtime or all listed schemas already implemen
 | Interface | Location | Contents |
 |---|---|---|
 | Domain events | `events/` (created by M1-06) | One JSON Schema of `data` per event type and version (`<type>.json`). The first event types come with M1-06. |
-| REST APIs | `openapi/` (created by the first change that documents an endpoint) | One OpenAPI 3.1 file per service (`<service>.yaml`), filled in as changes add or change endpoints. |
+| REST APIs | [`openapi/problem.yaml`](openapi/problem.yaml) | Problem catalog/authoring/package and affected Submission admission operations; incremental OpenAPI 3.1. |
 | gRPC | [`proto/`](../../../proto/) | Source of truth; generated Go in `pkg/pb/`. |
 | Judge command messages (legacy) | [`pkg/judge/`](../../../pkg/judge/) | `JobMessage`, `ResultMessage`. They keep their format and accept only NON-BREAKING changes. |
 
@@ -95,3 +95,19 @@ publication runtime guarantees. M2-01 engineers Contest REST/RPC/event interface
 M2-03 can prepare contracts in parallel once standings/finalization semantics are stable, but runtime readiness
 requires M2-01 and the delivery-plan dependencies. Settled ranking, penalty, no-freeze and rating rules remain
 unchanged. No subsequent milestone is authorized by this index.
+
+
+## M1-03 track compatibility
+
+REST optional fields/filter and protobuf response field 6 are NON-BREAKING wire
+additions. Interpreting formerly ignored supplied `track` is BREAKING input behavior;
+website and server ship together. Omission preserves DSA creation. Runtime compatibility
+requires closed ingress/drain/old Problem stop, migration, new Problem verification,
+then strict Submission consumers; an old server's missing field yields 503. The
+DSA-only CHECK does not detect ignored author intent. No new routes/headers/events.
+
+Validate both draft and implemented OpenAPI plus synthetic schema fixtures with
+`python scripts/check-content-track-contracts.py` in an environment containing
+`openapi-spec-validator==0.7.2` (and its dependencies). These are document checks;
+`make test-db`/`make test` verify runtime paths. No entitlement or teaser projection
+is defined by this contract. See the [M1-04 handoff](../../../openspec/changes/add-content-tracks/design.md#handoff-to-m1-04).

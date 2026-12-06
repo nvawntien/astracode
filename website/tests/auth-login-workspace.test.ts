@@ -40,6 +40,7 @@ const a: Me = {
 };
 const b: Me = { ...a, id: 'owner-b', username: 'owner-b', full_name: 'Fixture B' };
 const problem: Problem = {
+  track: 'dsa',
   id: 11,
   slug,
   title: 'Auth ownership fixture',

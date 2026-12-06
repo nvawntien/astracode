@@ -3,6 +3,7 @@ package testcase
 import (
 	"context"
 	"errors"
+	"go-judge-system/services/problem/internal/application/usecase"
 	"log/slog"
 	"strings"
 
@@ -34,6 +35,9 @@ func (uc *deleteTestCaseUseCase) Execute(ctx context.Context, claims auth.Claims
 
 	var key string
 	err := uc.problemRepo.WithLockedProblem(ctx, params.ID, func(txCtx context.Context, locked *entity.Problem) error {
+		if err := usecase.ValidateStoredTrack(locked); err != nil {
+			return err
+		}
 		if !canMutateTestcase(claims, locked) {
 			return domain.ErrForbidden
 		}

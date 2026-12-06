@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go-judge-system/pkg/contenttrack"
 	"regexp"
 	"strings"
 
@@ -40,6 +41,15 @@ func NewCreateProblemUseCase(problemRepo outbound.ProblemRepository, tagRepo out
 func (uc *createProblemUseCase) Execute(ctx context.Context, claims auth.Claims, req dto.CreateProblemRequest) (dto.ProblemDetailResponse, error) {
 	if strings.TrimSpace(claims.UserID) == "" || !claims.Role.AtLeast(rbac.RoleUser) {
 		return dto.ProblemDetailResponse{}, domain.ErrForbidden
+	}
+
+	if req.Track != nil {
+		if !req.Track.Valid() {
+			return dto.ProblemDetailResponse{}, domain.ErrInvalidInput
+		}
+		if *req.Track != contenttrack.DSA {
+			return dto.ProblemDetailResponse{}, domain.ErrForbidden
+		}
 	}
 
 	title := strings.TrimSpace(req.Title)

@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { TrackFilter } from '@/components/TrackFilter';
+import type { ContentTrack } from '@/lib/types';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { PageHeading } from '@/components/AppShell';
 import { ErrorState, SkeletonBar, buttonStyles } from '@/components/ui';
@@ -23,6 +25,7 @@ export default function ContributionsPage() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [track, setTrack] = useState<ContentTrack | ''>('');
   const [difficulty, setDifficulty] = useState<Difficulty | ''>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,7 +36,7 @@ export default function ContributionsPage() {
     setLoading(true);
     setError('');
     contributionProblemApi
-      .listOwn({ page, limit: PAGE_SIZE, search: appliedSearch, difficulty }, signal)
+      .listOwn({ page, limit: PAGE_SIZE, search: appliedSearch, difficulty, track: track || undefined }, signal)
       .then((response) => {
         setItems(response.items ?? []);
         setLimit(response.limit || PAGE_SIZE);
@@ -45,7 +48,7 @@ export default function ContributionsPage() {
       .finally(() => {
         if (!signal?.aborted) setLoading(false);
       });
-  }, [appliedSearch, difficulty, page]);
+  }, [appliedSearch, difficulty, track, page]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,6 +102,7 @@ export default function ContributionsPage() {
         <button type="submit" className="ac-hover-accent" style={buttonStyles.primary(38)}>
           Search
         </button>
+      <TrackFilter value={track} onChange={(value) => { setTrack(value); setPage(1); }} />
       </form>
 
       {loading ? (

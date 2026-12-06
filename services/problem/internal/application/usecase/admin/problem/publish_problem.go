@@ -38,6 +38,12 @@ func (uc *publishProblemUseCase) Execute(ctx context.Context, claims auth.Claims
 
 	var updated *entity.Problem
 	err := uc.problemRepo.WithLockedProblem(ctx, params.ID, func(txCtx context.Context, locked *entity.Problem) error {
+		if err := usecase.ValidateStoredTrack(locked); err != nil {
+			return err
+		}
+		if err := usecase.DenyPremiumMutation(locked); err != nil {
+			return err
+		}
 		if hasInactiveTags(locked.Tags) {
 			return domain.ErrProblemContainsInactiveTags
 		}
