@@ -31,6 +31,7 @@ def load_repository(root=ROOT):
         p=location(root/'openspec/changes',c['change_id'])
         rows=re.findall(r'^- \[([ xX])\] \d+\.\d+ ([A-Z]\d\d)\b',(p/'tasks.md').read_text(),re.M)
         need(len(rows)==len({i for _,i in rows}),'duplicate task checkbox')
+        need([i for _,i in rows]==[t['id'] for t in c['tasks']],'task order / ledger differs')
         model['task_states'][c['key']]={i:state.lower()=='x' for state,i in rows}
         model['locations'][c['key']]='archived' if p.parent.name=='archive' else 'active'
     for s in native['sets']:
@@ -83,6 +84,9 @@ def validate_accounting(model):
     for child in model['ledger']['children']:
         p=location(root/'openspec/changes',child['change_id']);meta=yaml.safe_load((p/'.openspec.yaml').read_text())
         need(bool(meta.get('skip_specs',False))==child['skip_specs'],'skip_specs mismatch')
+        for artifact in ['proposal.md','design.md','tasks.md','progress.md']:need((p/artifact).is_file(),'missing child artifact: '+artifact)
+        for field in ['gate1','gate2','merge','staging','archive','activation']:need(child['lifecycle'].get(field),'missing lifecycle obligation: '+field)
+        for task in child['tasks']:need(task.get('owned_files') and task.get('acceptance') and task.get('parent_cards'),'missing task ownership/acceptance/cards')
         ids=[]
         for spec in (p/'specs').rglob('spec.md'):
             for name,body in blocks(spec.read_text()).items():
@@ -94,8 +98,13 @@ def validate_accounting(model):
         need(not ids if child['skip_specs'] else bool(ids),'delta disposition mismatch')
         need(len((p/'progress.md').read_text().splitlines())<=40,'progress exceeds harness bound')
     need(len(owned)==12 and scenarios==46,'unexpected program behavioral accounting')
+    cards=set(model['ledger']['card_ids'])
+    need(cards=={f'T{n:02}' for n in range(1,15)},'stable program card inventory changed')
+    need(set(re.findall(r'^### (T\d\d)$',(root/'docs/architecture/notification/contributors.md').read_text(),re.M))==cards,'contributor card inventory differs')
+    need({ref for c in model['ledger']['children'] for t in c['tasks'] for ref in t['parent_cards']}==cards,'leaf/card mapping differs')
+    need(next(c for c in model['ledger']['children'] if c['key']=='foundation')['adapter_gates']==[],'external adapters block unrelated Foundation')
     text=(root/'docs/architecture/notification/program.md').read_text();diagram=re.search(r'```mermaid\n(.*?)```',text,re.S).group(1)
     labels={'F':'foundation','A':'inbox','B':'moderation','C':'realtime','D':'email','E':'reminder','S':'smtp','I':'integration'}
     got={(labels[a],labels[b]) for a,b in re.findall(r'^\s*([FABCDEIS])(?:\[.*?\])?\s*-->\s*([FABCDEIS])',diagram,re.M)}
-    need(got=={(p,c['key']) for c in model['ledger']['children'] for p in c['prerequisites']},'DAG diagram drift')
+    need(len(got)==11 and got=={(p,c['key']) for c in model['ledger']['children'] for p in c['prerequisites']},'DAG diagram drift')
     return scenarios
