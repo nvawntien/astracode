@@ -1,7 +1,7 @@
 """Fixture-bound evidence receipts. Exit zero alone is not acceptance."""
 import hashlib,json,time
 from pathlib import Path
-PHASES=('alloy-update','retirement-policy','security','mapping-submission-service','mapping-judge-worker','production-restored','operator','operator-denials','host-firewall','admitted','shared-listener','browser','collector','native-lifecycle-rollback','resource-state')
+PHASES=('source-startup','alloy-update','retirement-policy','security','mapping-submission-service','mapping-judge-worker','production-restored','operator','operator-denials','host-firewall','admitted','shared-listener','browser','collector','native-lifecycle-rollback','resource-state')
 
 def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def identity(meta):return {key:meta[key] for key in ('image','prefix','nodes','ids','host_pids','work')}

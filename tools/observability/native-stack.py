@@ -57,14 +57,21 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   c.exec('app','/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/grafana:fixture',grafana)
   rows=c.exec('app','/bin/ctr','-n','k8s.io','images','ls').splitlines()
   fixture_digest=next(row.split()[2] for row in rows if row.startswith('offline.invalid/astracode/observability-load:fixture '))
+  from native_preflight import archive_image
+  assert fixture_digest==archive_image(a.tools/'load-fixture.tar'),'Imported source differs from sealed archive'
   fixture_image='offline.invalid/astracode/observability-load@'+fixture_digest
-  for role in ['app','judge']:c.exec(role,'/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/observability-load:fixture',fixture_image)
+  for role in ['app','judge']:
+   imported=c.exec(role,'/bin/ctr','-n','k8s.io','images','ls').splitlines()
+   assert any(row.startswith('offline.invalid/astracode/observability-load:fixture ') and row.split()[2]==fixture_digest for row in imported),'Wrong node source archive identity'
+   c.exec(role,'/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/observability-load:fixture',fixture_image)
   apply(docs('Namespace'))
   for service in ['auth-service','problem-service','submission-service','judge-worker','envoy']:
    ns='astracode-judge' if service=='judge-worker' else 'astracode-app';role='judge' if service=='judge-worker' else 'app'
    pod=dict(apiVersion='v1',kind='Pod',metadata=dict(name=service,namespace=ns,labels={'app.kubernetes.io/name':service}),spec=dict(nodeSelector={'astracode.io/node-role':role},automountServiceAccountToken=False,containers=[dict(name=service,image=fixture_image,imagePullPolicy='Never',args=[service],resources=dict(requests=dict(cpu='10m',memory='32Mi'),limits=dict(cpu='100m',memory='128Mi')))]))
    apply([pod])
    apply([dict(apiVersion='v1',kind='Service',metadata=dict(name=service,namespace=ns),spec=dict(selector={'app.kubernetes.io/name':service},ports=[dict(name='metrics',port=9400,targetPort=9400),*([dict(name='http',port=8080,targetPort=8080)] if service=='envoy' else [])]))])
+  from native_sources import verify_sources
+  verify_sources(c,fixture_image,a.output/'source-startup.json')
   # The synthetic source Pods are created before production namespace admission;
   # they are explicitly not represented as accepted application templates.
   for kind in ['ServiceAccount','ConfigMap','StorageClass','PersistentVolume','PersistentVolumeClaim','Role','RoleBinding','NetworkPolicy','PodTemplate','ValidatingAdmissionPolicy','ValidatingAdmissionPolicyBinding']:

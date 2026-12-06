@@ -21,11 +21,13 @@ assert Path('/dev/loop-control').exists() and Path('/sys/module/loop').exists(),
 # child helpers. Keep both under the same existing fixture guard.
 os.environ['M014_NATIVE_DIAGNOSTIC']='1'
 env=dict(os.environ,M014_NATIVE_DIAGNOSTIC='1',PYTHONDONTWRITEBYTECODE='1',PYTHONPATH=str(ROOT/'infra/azure/lifecycle'))
+repairs_used=0
 children=[];streams=[];f=None;fixture=None;phases={};result=dict(checks={},scope='one fresh private native fixture; synthetic core workloads, actual monitoring controls')
 def process(command,log,extra=None):
     stream=(a.output/log).open('w');streams.append(stream)
     item=subprocess.Popen(command,cwd=ROOT,env=dict(env,**(extra or {})),stdout=stream,stderr=subprocess.STDOUT,start_new_session=True);children.append(item);return item
 def stage(name,script,*args):
+    global repairs_used
     attempt=0
     while True:
         attempt+=1
@@ -43,6 +45,7 @@ def stage(name,script,*args):
             (a.output/(directory.name+'-failure.json')).write_text(json.dumps(failure,indent=2)+'\n')
             repair=a.output/'repair-phase.json';end=time.monotonic()+a.repair_window_seconds
             print('PHASE_FAILED_DIAGNOSTICS_HELD',name,attempt,flush=True)
+            if repairs_used>=2:raise RuntimeError('Two authorized targeted phase repairs already used')
             while time.monotonic()<end and not repair.exists():
                 if (a.output/'stack/abort-validation').exists() or owner.poll() is not None:raise error
                 time.sleep(.25)
@@ -51,6 +54,7 @@ def stage(name,script,*args):
             assert request['fixture']==fixture and request['phase']==name and request['attempt']==attempt
             assert request['script_sha256']==hashlib.sha256((TOOLS/script).read_bytes()).hexdigest()
             assert validate_phase_parsers()==9
+            repairs_used+=1;result['targeted_repairs_used']=repairs_used
 def wait_for(check,description,timeout):
     end=time.monotonic()+timeout
     while not check():
@@ -64,6 +68,10 @@ handoff=a.output/'stack/healthy-cluster.json';public=a.output/'operator/public.j
 owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json')],'stack-console.txt')
 try:
     wait_for(handoff.exists,'four-component startup',360);f=Fixture(handoff,a.output/'initial-verification');fixture=identity(json.loads(handoff.read_text()));result['fixture']=fixture
+    startup=a.output/'stack/source-startup.json';source_proof=read_pass(startup);assert source_proof['nodes']==f.c.nodes
+    from native_sources import MODES
+    assert set(source_proof['modes'])==set(MODES) and all(row['status']=='PASS' for row in source_proof['modes'].values())
+    phases['source-startup']=receipt(a.output,fixture,'source-startup',['native_sources.verify_sources'],[startup],time.monotonic())
     for role in ['app','judge']:
         config=json.loads(f.c.kubectl('get','--raw=/api/v1/nodes/'+role+'/proxy/configz'))
         assert config['kubeletconfig']['containerLogMaxSize']=='5Mi' and config['kubeletconfig']['containerLogMaxFiles']==2

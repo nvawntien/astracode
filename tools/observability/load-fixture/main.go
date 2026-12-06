@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -89,6 +90,37 @@ func main() {
 		fmt.Println(resp.StatusCode)
 		return
 	}
+	if len(os.Args) == 3 && os.Args[1] == "workload-probe" {
+		client := http.Client{Timeout: time.Second}
+		metricService := os.Args[2]
+		// The shared application registry accepts four Go service identities.
+		// This synthetic Envoy source is not an actual Envoy metrics exporter.
+		if metricService == "envoy" {
+			metricService = "unknown"
+		}
+		values := map[string]any{"status": "PASS", "mode": os.Args[2], "metrics_service": metricService}
+		for name, url := range map[string]string{"health": "http://127.0.0.1:8080/health", "metrics": "http://127.0.0.1:9400/metrics"} {
+			response, err := client.Get(url)
+			if err != nil {
+				panic(err)
+			}
+			body, err := io.ReadAll(response.Body)
+			response.Body.Close()
+			if err != nil || response.StatusCode != 200 {
+				panic("synthetic endpoint unavailable")
+			}
+			values[name+"_status"] = response.StatusCode
+			if name == "metrics" {
+				if !strings.Contains(string(body), "go_goroutines") || !strings.Contains(string(body), "astra_http_requests_total") || !strings.Contains(string(body), `service="`+metricService+`"`) {
+					panic("synthetic metrics missing")
+				}
+				values["metrics"] = string(body)
+			}
+		}
+		json.NewEncoder(os.Stdout).Encode(values)
+		return
+	}
+
 	service := os.Args[1]
 	var sequence atomic.Int64
 	var extraSamples atomic.Int64
@@ -101,13 +133,15 @@ func main() {
 	registry := metrics.New(service)
 	registry.RegisterRoute("POST", "/api/v1/submissions")
 	registry.RegisterRoute("POST", "/api/v1/code/run")
+	metricServer := &http.Server{Addr: ":9400", Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		registry.Handler().ServeHTTP(w, r)
+		for i := int64(0); i < extraSamples.Load(); i++ {
+			fmt.Fprintf(w, "astra_fixture_sample{slot=\"%d\"} 1\n", i)
+		}
+	})}
+	defer metricServer.Close()
 	go func() {
-		if err := http.ListenAndServe(":9400", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			registry.Handler().ServeHTTP(w, r)
-			for i := int64(0); i < extraSamples.Load(); i++ {
-				fmt.Fprintf(w, "astra_fixture_sample{slot=\"%d\"} 1\n", i)
-			}
-		})); err != nil {
+		if err := metricServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			panic(err)
 		}
 	}()
@@ -135,40 +169,51 @@ func main() {
 		}
 		json.NewEncoder(w).Encode(map[string]any{"sequence": sequence.Load(), "samples": extraSamples.Load(), "burst": burst.Load(), "failed_observations": failObservations.Load(), "service": service})
 	})
+	healthServer := &http.Server{Addr: ":8080"}
+	defer healthServer.Close()
 	go func() {
-		if err := http.ListenAndServe(":8080", nil); err != nil {
+		if err := healthServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			panic(err)
 		}
 	}()
+	ctxStop, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
 	ticker := time.NewTicker(50 * time.Millisecond)
-	for now := range ticker.C {
-		for emitted := int64(0); emitted < burst.Load(); emitted++ {
-			id, attempt := uuid.NewString(), uuid.NewString()
-			gate.Lock()
-			if correlation != "" {
-				id = correlation
-			}
-			gate.Unlock()
-			ctx := requestctx.WithCorrelation(context.Background(), id, "propagated")
-			request := registry.BeginHTTP()
-			route := "/api/v1/submissions"
-			if sequence.Load()%2 == 0 {
-				route = "/api/v1/code/run"
-			}
-			rpc := registry.BeginRPC("/problem.ProblemService/GetProblemForJudging", "client", "problem-service")
-			rpc("OK", "success")
-			finish := registry.BeginJudge()
-			finish("ACCEPTED")
-			registry.PersistedVerdict("ACCEPTED")
-			for _, source := range []string{"application_health", "outbox", "kafka_lag"} {
-				var observationError error
-				if failObservations.Load() {
-					observationError = errors.New("synthetic observation failure")
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctxStop.Done():
+			_ = log.Sync()
+			return
+		case now := <-ticker.C:
+			for emitted := int64(0); emitted < burst.Load(); emitted++ {
+				id, attempt := uuid.NewString(), uuid.NewString()
+				gate.Lock()
+				if correlation != "" {
+					id = correlation
 				}
-				registry.Observe(source, metrics.Sample{Group: "submission-service-v1", Topic: "judge.submission.results"}, observationError, now)
+				gate.Unlock()
+				ctx := requestctx.WithCorrelation(context.Background(), id, "propagated")
+				request := registry.BeginHTTP()
+				route := "/api/v1/submissions"
+				if sequence.Load()%2 == 0 {
+					route = "/api/v1/code/run"
+				}
+				rpc := registry.BeginRPC("/problem.ProblemService/GetProblemForJudging", "client", "problem-service")
+				rpc("OK", "success")
+				finish := registry.BeginJudge()
+				finish("ACCEPTED")
+				registry.PersistedVerdict("ACCEPTED")
+				for _, source := range []string{"application_health", "outbox", "kafka_lag"} {
+					var observationError error
+					if failObservations.Load() {
+						observationError = errors.New("synthetic observation failure")
+					}
+					registry.Observe(source, metrics.Sample{Group: "submission-service-v1", Topic: "judge.submission.results"}, observationError, now)
+				}
+				request.Finish(route, "POST", 201, "success", "", time.Millisecond)
+				logger.FromContext(ctx, log).Info("Synthetic fixture verdict", zap.String("event", "submission.verdict.persisted"), zap.Int64("submission_id", sequence.Add(1)), zap.String("attempt_id", attempt), zap.String("verdict", "ACCEPTED"), zap.String("source_code", "M014_CENTRAL_SENSITIVE_SENTINEL"))
 			}
-			request.Finish(route, "POST", 201, "success", "", time.Millisecond)
-			logger.FromContext(ctx, log).Info("Synthetic fixture verdict", zap.String("event", "submission.verdict.persisted"), zap.Int64("submission_id", sequence.Add(1)), zap.String("attempt_id", attempt), zap.String("verdict", "ACCEPTED"), zap.String("source_code", "M014_CENTRAL_SENSITIVE_SENTINEL"))
 		}
 	}
 }

@@ -48,7 +48,9 @@ class Orchestration(unittest.TestCase):
      self.args=command;self.pid=1000+len(children);self.returncode=None;self.owner='native-stack.py' in ' '.join(command);self.background=command[-1] in ['authority','edge','judge-observer'];self.reaped=False
      assert options['env']['M014_NATIVE_DIAGNOSTIC']=='1';assert options['env']['PYTHONDONTWRITEBYTECODE']=='1';assert options['start_new_session']
      children.append(self);events.append(('launch',command))
-     if self.owner:write(out/'stack/healthy-cluster.json',fixture)
+     if self.owner:
+      write(out/'stack/healthy-cluster.json',fixture)
+      write(out/'stack/source-startup.json',dict(status='PASS',nodes=fixture['nodes'],modes={m:dict(status='PASS') for m in ['auth-service','problem-service','submission-service','judge-worker','envoy']}))
      script=next((Path(x).name for x in command if x.endswith('.py')),None)
      if script and '--output' in command and not self.owner:
       directory=Path(command[command.index('--output')+1]);name=directory.name
@@ -56,7 +58,7 @@ class Orchestration(unittest.TestCase):
        file='denials-result.json' if name=='operator-denials' else 'result.json'
        write(directory/file,dict(status='PASS',checks=dict(actual='PASS')))
       if name=='operator':write(out/'operator/public.json',dict(cert_directory=str(work),node='app',node_ip='private',host='fixture'))
-      if name==failure or (failure=='repair-security' and name=='security'):self.returncode=2
+      if name==failure or (failure=='repair-security' and name=='security') or (failure=='repair-exhausted' and name.startswith('security')):self.returncode=2
       if failure=='bad-result' and name=='security':write(directory/'result.json',dict(status='BLOCKED'))
      if command[-1]=='retire':options['stdout'].write(json.dumps(dict(status='PASS'))+'\n');options['stdout'].flush()
      if command[-1]=='resume':options['stdout'].write(json.dumps(dict(status='PASS',resumed=True))+'\n');options['stdout'].flush()
@@ -82,7 +84,7 @@ class Orchestration(unittest.TestCase):
     return subprocess.CompletedProcess(command,0,status,'')
    def capture(*a):
     events.append(('diagnostics',));write(out/'captured.json',dict(status='PASS'))
-    if failure=='repair-security':write(out/'repair-phase.json',dict(fixture=fixture,phase='security',attempt=1,script_sha256=hashlib.sha256((ROOT/'tools/observability/native-security.py').read_bytes()).hexdigest()))
+    if failure in ['repair-security','repair-exhausted']:write(out/'repair-phase.json',dict(fixture=fixture,phase='security',attempt=sum(1 for c in children if 'native-security.py' in ' '.join(c.args)),script_sha256=hashlib.sha256((ROOT/'tools/observability/native-security.py').read_bytes()).hexdigest()))
    def kill(pid,sig):
     events.append(('kill',pid,sig))
     next(c for c in children if c.pid==pid).returncode=-sig
@@ -91,7 +93,7 @@ class Orchestration(unittest.TestCase):
    original=Path.exists
    def exists(path):return True if str(path) in ['/dev/loop-control','/sys/module/loop'] else original(path)
    with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch.object(native_preflight,'verify',return_value={'status':'PASS'}),patch('subprocess.Popen',side_effect=Child),patch('subprocess.run',side_effect=run),patch.object(native_support,'Fixture',FakeFixture),patch.object(native_diagnostics,'capture',side_effect=capture),patch.object(Path,'exists',exists),patch('time.monotonic',side_effect=tick),patch('time.sleep',side_effect=tick),patch('os.killpg',side_effect=kill):
-    if failure=='repair-security':argv+=['--repair-window-seconds','10']
+    if failure in ['repair-security','repair-exhausted']:argv+=['--repair-window-seconds','10']
     # Real parser validation is covered separately; the launcher invokes the
     # same shared stage_command used there. Do not let doubles run real CLIs.
     with patch('native_plan.validate_phase_parsers',return_value=9):
@@ -99,6 +101,7 @@ class Orchestration(unittest.TestCase):
       with self.assertRaises((RuntimeError,AssertionError,FileNotFoundError)):runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
      else:runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
    self.assertEqual(sum(c.owner for c in children),1)
+   if failure=='repair-exhausted':self.assertEqual(sum('native-security.py' in ' '.join(c.args) for c in children),3)
    self.assertTrue(all(c.reaped for c in children))
    self.assertEqual(('resource-gate',) in events,successful)
    if not successful:self.assertLess(events.index(('diagnostics',)),events.index(('owner-cleanup',)))
@@ -112,6 +115,7 @@ class Orchestration(unittest.TestCase):
     self.assertTrue(any('native-lifecycle-node.py' in ' '.join(c.args) and c.args[-1]=='resume' for c in children))
  def test_complete_entrypoint_success(self):self.run_launcher()
  def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
+ def test_two_repairs_is_a_global_bound_and_never_opens_resource_gate(self):self.run_launcher('repair-exhausted')
  def test_mandatory_failure_diagnostics_cleanup_reaping_and_resource_refusal(self):
   for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result']:
    with self.subTest(boundary=boundary):self.run_launcher(boundary)
