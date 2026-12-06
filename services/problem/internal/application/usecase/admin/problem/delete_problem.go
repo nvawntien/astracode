@@ -2,6 +2,7 @@ package problem
 
 import (
 	"context"
+	"go-judge-system/services/problem/internal/application/usecase"
 	"strings"
 
 	"go-judge-system/pkg/auth"
@@ -36,8 +37,14 @@ func (uc *deleteProblemUseCase) Execute(ctx context.Context, claims auth.Claims,
 	}
 
 	err := uc.problemRepo.WithLockedProblem(ctx, params.ID, func(txCtx context.Context, locked *entity.Problem) error {
+		if err := usecase.ValidateStoredTrack(locked); err != nil {
+			return err
+		}
 		if !claims.Role.AtLeast(rbac.RoleModerator) && (locked.AuthorID != claims.UserID || !locked.IsHidden) {
 			return domain.ErrForbidden
+		}
+		if err := usecase.DenyPremiumMutation(locked); err != nil {
+			return err
 		}
 		if err := uc.problemRepo.Delete(txCtx, params.ID); err != nil {
 			return domain.ErrInternalServer.Wrap(err)

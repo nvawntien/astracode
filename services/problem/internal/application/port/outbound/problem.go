@@ -3,6 +3,7 @@ package outbound
 import (
 	"context"
 	"errors"
+	"go-judge-system/pkg/contenttrack"
 	"time"
 
 	"go-judge-system/services/problem/internal/domain/entity"
@@ -45,10 +46,17 @@ type ProblemRepository interface {
 	GetBySlug(ctx context.Context, slug string) (*entity.Problem, error)
 	Update(ctx context.Context, problem *entity.Problem) error
 	Delete(ctx context.Context, id int64) error // soft delete
-	List(ctx context.Context, offset, limit int, difficulty, search, tagSlug string, includeHidden bool) ([]*entity.Problem, error)
-	Count(ctx context.Context, difficulty, search, tagSlug string, includeHidden bool) (int64, error)
-	ListByAuthor(ctx context.Context, authorID string, offset, limit int, difficulty, search, tagSlug string) ([]*entity.Problem, error)
-	CountByAuthor(ctx context.Context, authorID string, difficulty, search, tagSlug string) (int64, error)
+	List(ctx context.Context, offset, limit int, difficulty, search, tagSlug string, includeHidden bool, tracks CatalogTracks) ([]*entity.Problem, error)
+	Count(ctx context.Context, difficulty, search, tagSlug string, includeHidden bool, tracks CatalogTracks) (int64, error)
+	ListByAuthor(ctx context.Context, authorID string, offset, limit int, difficulty, search, tagSlug string, tracks CatalogTracks) ([]*entity.Problem, error)
+	CountByAuthor(ctx context.Context, authorID string, difficulty, search, tagSlug string, tracks CatalogTracks) (int64, error)
 	ListForFormatBackfill(ctx context.Context) ([]*entity.Problem, error)
 	UpdateFormatsForBackfill(ctx context.Context, id int64, description, inputFormat, outputFormat string) (bool, error)
+}
+
+// CatalogTracks separates an explicit selection from caller eligibility.
+// The zero value permits DSA only. Unknown selections fail closed.
+type CatalogTracks struct {
+	Track        contenttrack.Track
+	AllowPremium bool
 }

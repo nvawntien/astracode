@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go-judge-system/pkg/contenttrack"
 	"strings"
 	"time"
 
@@ -126,23 +127,24 @@ func (c *ConstraintsJSON) Scan(src interface{}) error {
 }
 
 type ProblemDAO struct {
-	ID           int64           `gorm:"primaryKey;autoIncrement"`
-	TitleSlug    string          `gorm:"column:title_slug;uniqueIndex;not null;size:500"`
-	Title        string          `gorm:"not null;size:500"`
-	Description  string          `gorm:"type:text;not null"`
-	InputFormat  string          `gorm:"type:text;not null;default:''"`
-	OutputFormat string          `gorm:"type:text;not null;default:''"`
-	Difficulty   string          `gorm:"not null;size:20"`
-	Examples     ExamplesJSON    `gorm:"type:jsonb;not null;default:'[]'"`
-	Constraints  ConstraintsJSON `gorm:"type:jsonb;not null;default:'[]'"`
-	Hints        HintsJSON       `gorm:"type:jsonb;not null;default:'[]'"`
-	TimeLimit    float64         `gorm:"not null"`
-	MemoryLimit  int             `gorm:"not null"`
-	AuthorID     string          `gorm:"not null;size:100;index"`
-	IsHidden     bool            `gorm:"default:true"`
-	CreatedAt    time.Time       `gorm:"autoCreateTime"`
-	UpdatedAt    time.Time       `gorm:"autoUpdateTime"`
-	DeletedAt    gorm.DeletedAt  `gorm:"index"`
+	Track        contenttrack.Track `gorm:"not null"`
+	ID           int64              `gorm:"primaryKey;autoIncrement"`
+	TitleSlug    string             `gorm:"column:title_slug;uniqueIndex;not null;size:500"`
+	Title        string             `gorm:"not null;size:500"`
+	Description  string             `gorm:"type:text;not null"`
+	InputFormat  string             `gorm:"type:text;not null;default:''"`
+	OutputFormat string             `gorm:"type:text;not null;default:''"`
+	Difficulty   string             `gorm:"not null;size:20"`
+	Examples     ExamplesJSON       `gorm:"type:jsonb;not null;default:'[]'"`
+	Constraints  ConstraintsJSON    `gorm:"type:jsonb;not null;default:'[]'"`
+	Hints        HintsJSON          `gorm:"type:jsonb;not null;default:'[]'"`
+	TimeLimit    float64            `gorm:"not null"`
+	MemoryLimit  int                `gorm:"not null"`
+	AuthorID     string             `gorm:"not null;size:100;index"`
+	IsHidden     bool               `gorm:"default:true"`
+	CreatedAt    time.Time          `gorm:"autoCreateTime"`
+	UpdatedAt    time.Time          `gorm:"autoUpdateTime"`
+	DeletedAt    gorm.DeletedAt     `gorm:"index"`
 }
 
 func (ProblemDAO) TableName() string { return "problems" }
@@ -342,16 +344,17 @@ func (r *problemRepository) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (r *problemRepository) List(ctx context.Context, offset, limit int, difficulty, search, tagSlug string, includeHidden bool) ([]*entity.Problem, error) {
+func (r *problemRepository) List(ctx context.Context, offset, limit int, difficulty, search, tagSlug string, includeHidden bool, tracks outbound.CatalogTracks) ([]*entity.Problem, error) {
 	db := r.db.WithContext(ctx)
 	query := db.Model(&ProblemDAO{})
 	if !includeHidden {
 		query = query.Where("is_hidden = ?", false)
 	}
+	query = applyCatalogTracks(query, tracks)
 	query = applyFilters(db, query, difficulty, search, tagSlug, !includeHidden)
 
 	var daos []ProblemDAO
-	if err := query.Order("created_at DESC").Offset(offset).Limit(limit).Find(&daos).Error; err != nil {
+	if err := query.Order("created_at DESC, id DESC").Offset(offset).Limit(limit).Find(&daos).Error; err != nil {
 		return nil, err
 	}
 
@@ -363,25 +366,27 @@ func (r *problemRepository) List(ctx context.Context, offset, limit int, difficu
 	return toProblemEntities(daos, tagsByProblemID), nil
 }
 
-func (r *problemRepository) Count(ctx context.Context, difficulty, search, tagSlug string, includeHidden bool) (int64, error) {
+func (r *problemRepository) Count(ctx context.Context, difficulty, search, tagSlug string, includeHidden bool, tracks outbound.CatalogTracks) (int64, error) {
 	db := r.db.WithContext(ctx)
 	query := db.Model(&ProblemDAO{})
 	if !includeHidden {
 		query = query.Where("is_hidden = ?", false)
 	}
+	query = applyCatalogTracks(query, tracks)
 	query = applyFilters(db, query, difficulty, search, tagSlug, !includeHidden)
 
 	var count int64
 	return count, query.Count(&count).Error
 }
 
-func (r *problemRepository) ListByAuthor(ctx context.Context, authorID string, offset, limit int, difficulty, search, tagSlug string) ([]*entity.Problem, error) {
+func (r *problemRepository) ListByAuthor(ctx context.Context, authorID string, offset, limit int, difficulty, search, tagSlug string, tracks outbound.CatalogTracks) ([]*entity.Problem, error) {
 	db := r.db.WithContext(ctx)
 	query := db.Model(&ProblemDAO{}).Where("author_id = ?", authorID)
+	query = applyCatalogTracks(query, tracks)
 	query = applyFilters(db, query, difficulty, search, tagSlug, false)
 
 	var daos []ProblemDAO
-	if err := query.Order("created_at DESC").Offset(offset).Limit(limit).Find(&daos).Error; err != nil {
+	if err := query.Order("created_at DESC, id DESC").Offset(offset).Limit(limit).Find(&daos).Error; err != nil {
 		return nil, err
 	}
 
@@ -393,9 +398,10 @@ func (r *problemRepository) ListByAuthor(ctx context.Context, authorID string, o
 	return toProblemEntities(daos, tagsByProblemID), nil
 }
 
-func (r *problemRepository) CountByAuthor(ctx context.Context, authorID string, difficulty, search, tagSlug string) (int64, error) {
+func (r *problemRepository) CountByAuthor(ctx context.Context, authorID string, difficulty, search, tagSlug string, tracks outbound.CatalogTracks) (int64, error) {
 	db := r.db.WithContext(ctx)
 	query := db.Model(&ProblemDAO{}).Where("author_id = ?", authorID)
+	query = applyCatalogTracks(query, tracks)
 	query = applyFilters(db, query, difficulty, search, tagSlug, false)
 
 	var count int64
@@ -478,6 +484,7 @@ func filterProblemIDsByTagSlug(db *gorm.DB, tagSlug string, requireActiveTag boo
 
 func toProblemDAO(p *entity.Problem) *ProblemDAO {
 	return &ProblemDAO{
+		Track:        p.Track,
 		ID:           p.ID,
 		TitleSlug:    p.TitleSlug,
 		Title:        p.Title,
@@ -499,6 +506,7 @@ func toProblemDAO(p *entity.Problem) *ProblemDAO {
 
 func toProblemEntity(dao *ProblemDAO, tags []entity.Tag) *entity.Problem {
 	p := &entity.Problem{
+		Track:        dao.Track,
 		ID:           dao.ID,
 		TitleSlug:    dao.TitleSlug,
 		Title:        dao.Title,
@@ -554,4 +562,19 @@ func escapeLikePattern(s string) string {
 	s = strings.ReplaceAll(s, `%`, `\%`)
 	s = strings.ReplaceAll(s, `_`, `\_`)
 	return s
+}
+
+func applyCatalogTracks(query *gorm.DB, tracks outbound.CatalogTracks) *gorm.DB {
+	if tracks.AllowPremium {
+		query = query.Where("track IN ?", []contenttrack.Track{contenttrack.DSA, contenttrack.BeyondLeetcode})
+	} else {
+		query = query.Where("track = ?", contenttrack.DSA)
+	}
+	if tracks.Track != "" {
+		if !tracks.Track.Valid() {
+			return query.Where("FALSE")
+		}
+		query = query.Where("track = ?", tracks.Track)
+	}
+	return query
 }

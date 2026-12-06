@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"go-judge-system/pkg/auth"
+	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/pkg/rbac"
 	"go-judge-system/services/problem/internal/application/dto"
 	inbound "go-judge-system/services/problem/internal/application/port/inbound/admin"
@@ -60,6 +61,9 @@ func (uc *uploadTestCaseUseCase) Execute(ctx context.Context, claims auth.Claims
 		return dto.TestCaseMetadataResponse{}, domain.ErrInternalServer.Wrap(err)
 	}
 
+	if err := usecase.ValidateStoredTrack(problem); err != nil {
+		return dto.TestCaseMetadataResponse{}, err
+	}
 	if !canMutateTestcase(claims, problem) {
 		return dto.TestCaseMetadataResponse{}, domain.ErrForbidden
 	}
@@ -107,6 +111,9 @@ func (uc *uploadTestCaseUseCase) Execute(ctx context.Context, claims auth.Claims
 
 	var committed *entity.TestCase
 	err = uc.problemRepo.WithLockedProblem(ctx, params.ID, func(txCtx context.Context, locked *entity.Problem) error {
+		if err := usecase.ValidateStoredTrack(locked); err != nil {
+			return err
+		}
 		if !canMutateTestcase(claims, locked) {
 			return domain.ErrForbidden
 		}
@@ -141,7 +148,7 @@ func (uc *uploadTestCaseUseCase) Execute(ctx context.Context, claims auth.Claims
 }
 
 func canMutateTestcase(claims auth.Claims, problem *entity.Problem) bool {
-	return claims.Role.AtLeast(rbac.RoleModerator) || (problem.AuthorID == claims.UserID && problem.IsHidden)
+	return problem.Track == contenttrack.DSA && (claims.Role.AtLeast(rbac.RoleModerator) || (problem.AuthorID == claims.UserID && problem.IsHidden))
 }
 
 func validateTestCaseZip(filePath string) (int, error) {

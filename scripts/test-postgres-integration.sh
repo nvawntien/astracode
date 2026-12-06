@@ -17,7 +17,7 @@ image=astracode-migrations:integration
 run_suite() {
     local suite=$1 owner database password port variable state
     case "$suite" in
-        TestProblemMutationPostgresConcurrency|TestTestcaseMutationPostgresConcurrency)
+        TestProblemMutationPostgresConcurrency|TestTestcaseMutationPostgresConcurrency|TestContentTrackPostgresAccessMatrix)
             owner=problem database=problem_mutation_test password=problem_fixture
             variable=ASTRACODE_PROBLEM_MUTATION_TEST_PGPORT ;;
         TestGetCurrentDetailPostgresSnapshots)
@@ -60,6 +60,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"role";
 REVOKE INSERT, UPDATE, DELETE ON public.goose_db_version FROM :"role";
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO :"role";
 SQL
+    if [[ "$suite" == TestContentTrackPostgresAccessMatrix ]]; then
+        # ONLY this fresh, labeled disposable fixture permits premium/corrupt rows.
+        # The supported migration retains both CHECKs (tested separately).
+        "${docker_cmd[@]}" exec "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" \
+            -c 'ALTER TABLE problems DROP CONSTRAINT problems_track_dsa_only; ALTER TABLE problems DROP CONSTRAINT problems_track_supported;'
+    fi
     (
         export "$variable=$port"
         cd "services/$owner"
@@ -79,5 +85,6 @@ else
     run_suite TestProblemMutationPostgresConcurrency
     run_suite TestTestcaseMutationPostgresConcurrency
     run_suite TestGetCurrentDetailPostgresSnapshots
+    run_suite TestContentTrackPostgresAccessMatrix
 fi
 echo "PostgreSQL fixture evidence written to $work."

@@ -10,7 +10,7 @@ import (
 
 func TestTestCaseMetadataDoesNotSerializeStorageKey(t *testing.T) {
 	t.Parallel()
-	problem := &entity.Problem{ID: 42}
+	problem := &entity.Problem{Track: "dsa", ID: 42}
 	testcase := &entity.TestCase{ID: 7, ProblemID: 42, ZipObjectKey: "problems/42/testcases/v1.zip", TestCount: 2, Version: 1}
 
 	for name, value := range map[string]any{
