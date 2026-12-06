@@ -62,7 +62,7 @@ func testcaseClaims(role rbac.Role, userID string) auth.Claims {
 }
 
 func testcaseProblem(hidden bool) *entity.Problem {
-	return &entity.Problem{ID: 42, AuthorID: "owner", IsHidden: hidden}
+	return &entity.Problem{Track: "dsa", ID: 42, AuthorID: "owner", IsHidden: hidden}
 }
 
 func TestGetTestCaseRoleAndOwnershipMatrix(t *testing.T) {

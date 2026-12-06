@@ -70,6 +70,7 @@ function normalizeItems(items: string[]) {
 
 function buildCreate(values: ProblemFormValues): CreateAdminProblemRequest {
   return {
+    track: 'dsa',
     title: values.title.trim(),
     description: values.description.trim(),
     input_format: values.inputFormat.trim(),
@@ -270,8 +271,11 @@ export function AdminProblemForm({
     }
   };
 
+  if (mode === 'edit' && problem?.track !== 'dsa') return <p>Inspection only.</p>;
+
   return (
     <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
+      <p>Track: DSA (fixed)</p>
       <section style={{ ...adminCard, padding: 16 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 650 }}>

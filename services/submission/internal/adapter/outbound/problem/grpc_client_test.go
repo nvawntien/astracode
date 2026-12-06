@@ -39,6 +39,7 @@ func (f *fakeProblemServiceClient) GetProblem(
 
 func TestGRPCProblemReaderMapsSuccess(t *testing.T) {
 	client := &fakeProblemServiceClient{response: &problemv1.GetProblemResponse{
+		Track:     "dsa",
 		ProblemId: 42,
 		Title:     "Two Sum",
 		Slug:      "two-sum",
@@ -127,5 +128,26 @@ func TestGRPCProblemReaderAppliesConfiguredTimeout(t *testing.T) {
 	}
 	if elapsed := time.Since(started); elapsed < timeout || elapsed > 500*time.Millisecond {
 		t.Fatalf("elapsed = %s, want configured timeout near %s", elapsed, timeout)
+	}
+}
+
+func TestMetadataMixedVersionClassification(t *testing.T) {
+	for _, value := range []string{"", "system-design", "unknown", "DSA", "beyond-leetcode", "dsa"} {
+		reader := NewGRPCProblemReader(&fakeProblemServiceClient{response: &problemv1.GetProblemResponse{ProblemId: 42, Title: "Fixture", Slug: "fixture", Track: value}}, time.Second)
+		got, err := reader.GetProblem(context.Background(), 42, dto.ProblemActor{UserID: "fixture", Role: rbac.RoleAdmin})
+		switch value {
+		case "dsa":
+			if err != nil || got.Track != "dsa" {
+				t.Fatalf("DSA: %v", err)
+			}
+		case "beyond-leetcode":
+			if !errors.Is(err, domain.ErrProblemNotFound) {
+				t.Fatalf("premium: %v", err)
+			}
+		default:
+			if !errors.Is(err, domain.ErrProblemServiceUnavailable) {
+				t.Fatalf("old/unknown response %q: %v", value, err)
+			}
+		}
 	}
 }

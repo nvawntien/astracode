@@ -3,6 +3,7 @@ package problem
 import (
 	"context"
 	"errors"
+	"go-judge-system/pkg/contenttrack"
 	"strings"
 
 	"go-judge-system/services/problem/internal/application/dto"
@@ -34,7 +35,7 @@ func (uc *getProblemUseCase) Execute(ctx context.Context, params dto.ProblemSlug
 		return dto.ProblemDetailResponse{}, domain.ErrInternalServer.Wrap(err)
 	}
 
-	if problem.IsHidden {
+	if problem.IsHidden || problem.IsDeleted() || problem.Track != contenttrack.DSA {
 		return dto.ProblemDetailResponse{}, domain.ErrProblemNotFound
 	}
 

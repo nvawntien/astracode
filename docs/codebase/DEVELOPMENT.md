@@ -106,8 +106,8 @@ verify the fixture role, database, schema version and
 empty application data before writing with fixed runtime roles. The job
 requires a pass without any skipped suite for
 `TestProblemMutationPostgresConcurrency`,
-`TestTestcaseMutationPostgresConcurrency`, and
-`TestGetCurrentDetailPostgresSnapshots`.
+`TestTestcaseMutationPostgresConcurrency`, `TestGetCurrentDetailPostgresSnapshots`, and
+`TestContentTrackPostgresAccessMatrix`. The last suite provisions its own disposable Redis 7.2 and deliberately omits track CHECKs only in its enrolled disposable PostgreSQL fixture for premium/corrupt read tests. Supported migrations retain both CHECKs. The default `make test-db` also runs `scripts/test-content-tracks-inventory.sh`: separate owning read-only exports, soft-deleted provenance and incompatible imported-history STOP cases. See the [cutover inventory procedure](../../scripts/content-track-inventory/README.md); its offline prerequisite is separate from migration rollback and managed deployment evidence.
 
 GitHub Actions workflows in `.github/workflows/`:
 
@@ -140,7 +140,7 @@ go test ./pkg/...
 docker compose config --quiet
 ```
 
-Format modified Go files with `gofmt -w <files>`. Wire injectors are in each `cmd/server/wire.go` and generated output is checked in as `wire_gen.go`; no Wire generation command or `buf`/`protoc` configuration was found, so do not guess a generation command. Proto sources are `proto/problem/v1/problem.proto` and `proto/judge/v1/run.proto`; generated Go is checked in under `pkg/pb/`.
+Format modified Go files with `gofmt -w <files>`. Wire injectors are in each `cmd/server/wire.go`; no Wire generation command is established. Problem protobuf generation is reproducible with libprotoc 36.1, protoc-gen-go v1.36.11 and protoc-gen-go-grpc 1.6.2: run `scripts/generate-problem-proto.sh` or `scripts/generate-problem-proto.sh --check` from root. The script verifies versions and generates only `proto/problem/v1/problem.proto` into `pkg/pb/problem/v1`. Other protobuf/Wire generation is not implied.
 
 For website development, use `npm run dev` (`next dev -p 3000`), `npm run build` (`next build`), `npm run start` (`next start -p 3000`), `npm run typecheck` (`tsc --noEmit`), and `npm test` (`vitest run`) from `website/`. `node_modules` and `.next` are generated local artifacts and should not be used as architecture evidence.
 

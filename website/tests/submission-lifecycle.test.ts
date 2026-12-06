@@ -108,6 +108,7 @@ const user: Me = {
   updated_at: '2026-11-17T00:00:00Z',
 };
 const problem: Problem = {
+  track: 'dsa',
   id: 1,
   slug: 'fixture-problem',
   title: 'Fixture problem',

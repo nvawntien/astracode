@@ -28,7 +28,7 @@ func (r *fakeProblemRepository) GetByID(_ context.Context, problemID int64) (*en
 }
 
 func canonicalProblem(hidden bool, authorID string) *entity.Problem {
-	return &entity.Problem{
+	return &entity.Problem{Track: "dsa",
 		ID:        42,
 		Title:     "Two Sum",
 		TitleSlug: "two-sum",

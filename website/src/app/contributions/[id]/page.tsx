@@ -89,6 +89,8 @@ export default function ContributionDetailPage() {
   if (error) return <ErrorState title="Could not load this contribution" detail={error} onRetry={() => load()} />;
   if (!problem) return <ErrorState title="Contribution not found" detail="No problem detail was returned." onRetry={() => load()} />;
 
+  if (problem.track !== 'dsa') return <ErrorState title="Contribution unavailable" detail="This contribution is unavailable." />;
+
   if (!problem.is_hidden) {
     return (
       <>

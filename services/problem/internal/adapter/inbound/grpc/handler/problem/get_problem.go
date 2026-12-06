@@ -54,6 +54,7 @@ func (h *GetProblemHandler) Handle(
 	}
 
 	return &problemv1.GetProblemResponse{
+		Track:       string(result.Track),
 		ProblemId:   result.ID,
 		Title:       result.Title,
 		Slug:        result.Slug,

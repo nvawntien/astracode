@@ -2,6 +2,7 @@ package problem
 
 import (
 	"context"
+	"go-judge-system/pkg/contenttrack"
 	"strings"
 	"time"
 
@@ -67,7 +68,16 @@ func (r *grpcProblemReader) GetProblem(
 		return dto.ProblemMetadata{}, domain.ErrProblemServiceUnavailable
 	}
 
+	track, valid := contenttrack.Parse(response.GetTrack())
+	if !valid {
+		return dto.ProblemMetadata{}, domain.ErrProblemServiceUnavailable
+	}
+	if track != contenttrack.DSA {
+		return dto.ProblemMetadata{}, domain.ErrProblemNotFound
+	}
+
 	return dto.ProblemMetadata{
+		Track:       track,
 		ID:          response.GetProblemId(),
 		Title:       response.GetTitle(),
 		Slug:        response.GetSlug(),

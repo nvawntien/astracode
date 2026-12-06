@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"go-judge-system/pkg/contenttrack"
 	"strings"
 	"time"
 
@@ -85,6 +86,13 @@ func (uc *createSubmissionUseCase) Execute(
 	if err != nil {
 		return dto.CreateSubmissionResponse{}, err
 	}
+	if !problem.Track.Valid() {
+		return dto.CreateSubmissionResponse{}, domain.ErrProblemServiceUnavailable
+	}
+	if problem.Track != contenttrack.DSA {
+		return dto.CreateSubmissionResponse{}, domain.ErrProblemNotFound
+	}
+
 	if uc.cooldown == nil {
 		return dto.CreateSubmissionResponse{}, domain.ErrSubmissionCooldownUnavailable
 	}

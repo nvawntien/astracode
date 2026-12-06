@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { act, createElement, type ReactNode } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import AdminProblems from '../src/app/admin/problems/page';
+import AdminProblemDetail from '../src/app/admin/problems/[id]/page';
+import type { AdminProblemDetail as Detail, ContentTrack } from '../src/lib/types';
+import { renderReact } from './helpers/react-dom';
+
+const mocks = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), toast: vi.fn() }));
+vi.mock('next/navigation', () => ({ useParams: () => ({ id: '42' }) }));
+vi.mock('next/link', () => ({
+  default: ({ href, children }: { href: string; children: ReactNode }) =>
+    createElement('a', { href }, children),
+}));
+vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('../src/lib/api')>()),
+  adminProblemApi: { list: mocks.list, get: mocks.get },
+  problemApi: { tags: vi.fn().mockResolvedValue({ items: [] }) },
+}));
+
+let mounted: Awaited<ReturnType<typeof renderReact>> | undefined;
+beforeEach(() => vi.clearAllMocks());
+afterEach(async () => {
+  await mounted?.unmount();
+  mounted = undefined;
+});
+function fixture(hidden: boolean, track: ContentTrack = 'beyond-leetcode'): Detail {
+  return {
+    id: 42,
+    track,
+    title: 'Synthetic fixture',
+    slug: 'fixture',
+    description: 'Authorized inspection',
+    input_format: 'Input',
+    output_format: 'Output',
+    difficulty: 'easy',
+    examples: [],
+    constraints: [],
+    hints: [],
+    tags: [],
+    time_limit: 1,
+    memory_limit: 128,
+    author_id: 'synthetic-author',
+    is_hidden: hidden,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    testcase: { has_testcase: true, test_count: 2 },
+  };
+}
+for (const hidden of [true, false]) {
+  it(`premium ${hidden ? 'Hidden' : 'Published'} row offers inspection without mutations`, async () => {
+    mocks.list.mockResolvedValue({ items: [fixture(hidden)], total: 1, page: 1, limit: 12 });
+    mounted = await renderReact(createElement(AdminProblems));
+    const row = mounted.container.querySelector('tbody tr');
+    expect(row).not.toBeNull();
+    expect(row?.querySelector('a')?.getAttribute('href')).toBe('/admin/problems/42');
+    expect(row?.querySelectorAll('button').length).toBe(0);
+    expect(row?.querySelector('a[href^="/problems/"]')).toBeNull();
+  });
+  it(`premium ${hidden ? 'Hidden' : 'Published'} detail has no edit/package/judging actions`, async () => {
+    mocks.get.mockResolvedValue(fixture(hidden));
+    mounted = await renderReact(createElement(AdminProblemDetail));
+    expect(mounted.container.textContent).toContain('Authorized inspection');
+    expect(mounted.container.textContent).toContain('Inspection only');
+    expect(mounted.container.querySelector('form')).toBeNull();
+    expect(mounted.container.querySelector('button')).toBeNull();
+    expect(mounted.container.querySelector('input[type="file"]')).toBeNull();
+    expect(mounted.container.querySelector('a[href^="/problems/"]')).toBeNull();
+  });
+}
+it('DSA rows preserve mutation controls', async () => {
+  mocks.list.mockResolvedValue({ items: [fixture(true, 'dsa')], total: 1, page: 1, limit: 12 });
+  mounted = await renderReact(createElement(AdminProblems));
+  const row = mounted.container.querySelector('tbody tr');
+  expect(row?.textContent).toContain('Publish');
+  expect(row?.textContent).toContain('Delete');
+});
+it('track selection resets pagination and reaches the catalog API', async () => {
+  mocks.list.mockResolvedValue({ items: [fixture(true, 'dsa')], total: 50, page: 1, limit: 12 });
+  mounted = await renderReact(createElement(AdminProblems));
+  const next = [...mounted.container.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Next',
+  );
+  await act(async () => next?.click());
+  expect(mocks.list.mock.lastCall?.[0].page).toBe(2);
+  const selector = mounted.container.querySelector(
+    'select[aria-label="Filter by track"]',
+  ) as HTMLSelectElement;
+  await act(async () => {
+    selector.value = 'beyond-leetcode';
+    selector.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(mocks.list.mock.lastCall?.[0]).toMatchObject({ page: 1, track: 'beyond-leetcode' });
+});
+
+it('DSA staff detail preserves editing and package controls', async () => {
+  mocks.get.mockResolvedValue(fixture(true, 'dsa'));
+  mounted = await renderReact(createElement(AdminProblemDetail));
+  expect(mounted.container.querySelector('form')).not.toBeNull();
+  expect(mounted.container.querySelector('input[type="file"]')).not.toBeNull();
+  expect(mounted.container.textContent).toContain('Track: DSA (fixed)');
+});
