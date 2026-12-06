@@ -56,6 +56,7 @@ vi.mock('@/lib/api', async (original) => ({
 
 const timestamp = '2026-11-21T00:00:00Z';
 const problem = {
+  track: 'dsa',
   id: 42,
   title: 'Fixture problem',
   slug: 'fixture-problem',

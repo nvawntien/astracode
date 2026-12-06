@@ -14,11 +14,13 @@
 
 - Task 3.1 complete: established protoc generation adds response field 6; Problem gRPC and Submission module suites PASS. Submission targeted `go test -race` user/adapter/result/admin PASS, including TestPremiumAdmissionHasNoExecutionOrDurableEffects and TestMetadataMixedVersionClassification (empty/unknown→503, premium→404, DSA success), existing deadlines/outbox/AttemptID/rejudge. Logs /tmp/m103-admission-final.log, /tmp/m103-submission-tests.log, /tmp/m103-grpc-tests.log.
 
+- Task 3.2 complete: website typecheck and all 626 tests/25 files PASS (new rendered premium Hidden/Published list/detail restrictions, preserved DSA controls and track selection/page reset). Formal draft+implemented OpenAPI validation and 26 schema fixtures PASS via scripts/check-content-track-contracts.py; gateway generation/route parity PASS. Initial JSX/type and inconsistent pagination fixture issues corrected before successful rerun; no failed run claimed as passing.
+
 ## Last session
 - PR #84 draft 491862d; #88 draft 692b939; #89 draft b96d7e6 inspected. Preserve Problem-only schema advance and Submission/outbox boundaries; no unapproved integration.
 
 ## Broken or unverified
-- Tasks 3.2–4.3 pending implementation and named access-matrix evidence. No feature completion claimed.
+- Tasks 4.1–4.3 pending implementation and named access-matrix evidence. No feature completion claimed.
 
 ## Next action
-- Task 3.2 website/contracts. No merge/deploy/archive; independent Gate 2 required.
+- Task 4.1 integrated acceptance and cutover evidence. No merge/deploy/archive; independent Gate 2 required.
