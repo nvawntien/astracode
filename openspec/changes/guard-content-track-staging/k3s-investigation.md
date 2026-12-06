@@ -1,5 +1,17 @@
 # S3 K3s investigation — retained evidence and proposed bounded diagnosis
 
+## Executed follow-up — December6
+
+The Orchestrator confirmed exact plan9d71720d.../HEAD788bed3. Dispatch16:02:55 UTC;
+ARM/access PASS, immediate diagnostics confirmed legacy K3s/firewall bytes on both
+nodes and their loaded cyclic ordering relations. No PG connection was attempted.
+Private evidence/integrity PASS; cleanup16:11:10→16:11:51 UTC both deallocated/all
+operations terminal PASS. The single attempt is consumed; no repair/restart.
+See [actual evidence and exact remediation review](k3s-remediation-review.md).
+The following findings/plan retain the pre-execution context; current installed
+bytes are now verified as described in that result, not merely provisioning data.
+
+
 ## Findings and limits
 
 The December2 [M0-13 fixture recovery correction](../../../docs/evidence/m0-13-phase-a.md#december-2-fixture-recovery-correction)

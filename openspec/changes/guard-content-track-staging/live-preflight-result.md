@@ -143,3 +143,13 @@ power operation or repair requires its own exact authorization, not reuse of thi
 window. Support remains a conditional escalation path without a case or purchase.
 Parallel heads and source-check CI are recorded in progress.md; completed
 disposable verification was not repeated. This closure update is documentation only.
+
+
+## Comprehensive K3s follow-up — December6 16:00 window
+
+Approved source788bed3/plan9d71720d... dispatched16:02:55 UTC. ARM/access PASS;
+both-node installed legacy-unit diagnostics STOP before PG; private evidence PASS;
+cleanup began16:11:10 and both deallocated/all operations terminal16:11:51 UTC.
+No repair/restart/DB operation. The consumed single attempt and exact four-file
+remediation evidence are in [the dedicated review record](k3s-remediation-review.md).
+Task1.1 remains incomplete; independent remediation review is requested, not Gate2.
