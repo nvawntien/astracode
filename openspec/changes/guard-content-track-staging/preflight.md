@@ -55,3 +55,23 @@ Original M1-03 remains merged/unarchived and is not fully delivered. No live
 inventory, owner provenance approval, backup verification, canonical receipt,
 deployed source/image/schema, application assertion or shutdown exercise is
 claimed by these control-plane reads.
+
+
+## Round 1 correction context (repository reads only)
+
+Develop remains eff1bd491e5ac03d76248430652f09997cba9dbc. Refreshed heads:
+M0-14 #84 `7ba7b59d0beeb17f35566aa36f1f989bc14ab618`,
+M1-06 #88 `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`,
+M1-13 #89 `f2b46a3a524d3dc0a07118cf31277d36c70ad352` (advanced beyond the
+reviewer's 8e13b47 checkpoint; its baseline reconciliation imports merged M1-03
+normally, shared outbox remains separate, 3/13 tasks). No branch/worktree import
+or modification here; preserve M0-14 correlation and existing permit/probe tests,
+M1-13 ownership and M1-04 containment.
+
+The Orchestrator subsequently allowed an earlier start **only when scheduling is
+the sole remaining blocker**, through the existing protected window mechanism.
+Shutdown deadlines, off-time and cost controls do not change. This exception is
+not exercised: independent Gate 1 is still pending, and this review correction
+explicitly authorizes no startup, installation, publication, dispatch, data
+mutation, apply, merge or deployment. Azure observations above remain historical;
+no new guest, database or power-state assertion was executed in this correction.

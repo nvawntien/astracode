@@ -1,27 +1,27 @@
 # progress.md — guard-content-track-staging
 
 ## Verified state
-- Branch feature/guard-content-track-staging from origin/develop eff1bd491e5ac03d76248430652f09997cba9dbc; original feature branch preserved; no other worktree modified.
-- Original M1-03 merged after independent Gate 1/2 PASS; not staged/archived. This follow-up has 0/10 implementation tasks complete; Gate 1 pending.
-- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; strict change/all OpenSpec PASS (13 items); formal inventory/proof JSON Schema and synthetic shape checks PASS. No feature/live test claimed.
+- Branch feature/guard-content-track-staging; base eff1bd491e5ac03d76248430652f09997cba9dbc unchanged. Round 1 reviewed fa50cfc38e298f638c69a8bf04c8a0b2690bcb02: REQUEST_CHANGES, five findings; core architecture accepted in principle, not Gate 1 PASS.
+- Original M1-03 approved/merged and unarchived; 0/10 follow-up tasks. Seven pre-merge tasks 1.1–3.2; three post-merge operational tasks 4.1–4.3 intentionally not required for implementation Gate 2.
+- PASS: GOTOOLCHAIN=go1.25.8 make test-quick; strict change/all OpenSpec (13 items); two formal JSON schemas, 33 shape assertions/local refs; all 27 scenarios mapped, 15 old headings retained, 10 unchecked tasks, planning-only scope and git diff --check. No feature/live assertion claimed.
 
-## Last session
-- Used openspec-propose; prepared proposal/design/delta/tasks/private contract drafts and explicit NOT EXECUTED acceptance map.
-- Read current activation/issuer/coordinator/probe/ACL, Accepted ADR-0013, relevant architecture/codebase and environment-delivery spec. Source confirms R02/R03 plus narrow Redis v1→v2 ACL mismatch.
-- Actual read-only Azure: S2/S3 pairs deallocated, four schedules enabled with notifications, S2 11:00 UTC/S3 18:30 UTC cutoff; targeted seven-day activity supports >12h off at observation, recheck before startup.
-- Correct approved S4 account management read succeeded; Entra-only blob read denied to this CLI. Initial profile-default S4 lookup was wrong scope and superseded by protected resource binding. No grant/key fallback.
-- GitHub publication/delivery flags false; native S2/S3 environments exist, two reviewers, admin bypass disabled. No flag, host, data, permission, resource or power changed.
-- Orchestrator explicitly approved S3 2026-12-06 12:00–14:00 UTC and S2 2026-12-07 02:00–04:00 UTC. No extension; both pairs remain off. Verify actual host window/deadline representation before startup.
-- Parallel heads refreshed: #84 0a3ca4429c68e9a7ca66409125f09b90502879e2; #88 a7743a5890d01892a3545b0502ff5743448e1ff8; #89 db21357d0f661e6ba4d6a6668a0a5498c3f4f111. No imports; preserve correlation/admission and independent schema/outbox boundaries.
+## Last session — planning corrections only
+- Used openspec-update-change with the user's explicit correction authorization; revised existing planning artifacts/contracts and added finding-by-finding review-gate1-round1.md.
+- G1-01: new independent current-challenge approval body/source identity separate from issuer receipt; full tuple equality, fresh source check and identical-byte replay denial. No self-authored approval or new identity infrastructure.
+- G1-02: retained coordinator owner sessions and deferred allow_runtime/finish; proposed existing-operator durable NOLOGIN + actual held tables/keeper checks and operator-write closure until first signed process permit. Source bootstrap requires existing bound superuser; actual authority remains prerequisite. Missing containment -> STOP/escalation, no new grants or file-hash substitute.
+- G1-03: current container/main-process start/PID-namespace proof and separate activation versus verified-session runtime. No session revoked solely because successful activation's 600 seconds elapsed; replacements/session loss require existing phase-specific checks.
+- G1-04: exact reviewed version-2 C→C forward anchor via existing policy, no false rollback or v1 fallback; real compatible A/B requires actual receipts/maps/packages/history. Original ten-minute operation unchanged; final review after locked exports, preparation before admission, STOP on insufficient budget.
+- G1-05: reviewed effective Redis reload/Recreate on retained PVC/AOF and unchanged credentials; active-process authenticated allow/deny/persistence, failed-application and replacement tests. No runtime ACL administration/flush.
+- acceptance.md maps all 27 scenarios to planned tests; all tasks unchecked. Formal examples distinguish 26 ordinary shape cases and seven schema-valid future contextual vectors.
+- Parallel heads: #84 7ba7b59d0beeb17f35566aa36f1f989bc14ab618; #88 81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d; #89 f2b46a3a524d3dc0a07118cf31277d36c70ad352 (new M1-03 baseline reconciliation). No imports/other worktree edits; preserve correlation/schema/outbox and M1-04 containment.
 
 ## Broken or unverified
-- R01: no published/verified immutable canonical receipt for M1-03 successor; Admin protected publication action after reviewed source readiness.
-- R02/R03/cache correction: proposal only; no privileged code merged or installed. Gate 1 then Gate 2 independent reviews required.
-- Guest installed hashes/readiness/logs/recovery, owning operator read access, real provenance/backups, current image/schema/cache and all live acceptance unverified while off.
-- Operating-window approval is not native deployment approval. If prerequisites miss a window remain off and request a fresh window; never extend authorization or assume old owner-only exception applies.
+- Gate 1 Round 2 pending; no privileged implementation/installation/publication/dispatch/apply/merge/deployment permitted by this review. Actual fence/source/process/Redis behavior and installed operator authority remain unexecuted prerequisites/tests.
+- R01 canonical publication still pending. No real inventory/provenance, backup, receipt, deployed revision or live assertion claimed; prior Azure observations in preflight.md are historical, not rerun here.
+- Scheduled S3 Dec 6 12:00–14:00 UTC / S2 Dec 7 02:00–04:00 UTC unchanged. Later early-start exception is scheduling-only if sole blocker; not exercised. No startup, database action or flag change. Preserve end/off-time/cost/native approval and security boundaries.
 
 ## Next action
-- Independent Gate 1 on the separate draft PR; then authorized implementation/verification and independent Gate 2 before install/merge. Execute real S3/S2 only after exact artifact/native/operator prerequisites; request final independent staging review, STOP before archive/production.
+- Push planning-only correction to existing draft PR #92; verify exact-head CI and request independent Gate 1 Round 2. STOP after corrections; no self-approval, production, premium activation or archive.
 
 ## Notes for reviewer
-- preflight.md contains sanitized actual observations; private raw evidence is outside Git in the protected operator evidence directory. Baseline /tmp/m103-staging-baseline.log, validation /tmp/m103-guard-openspec.log. No real inventory, secret, credential, address or personal data committed.
+- Local logs: /tmp/m103-guard-r1-baseline.log; /tmp/m103-guard-r1-change.log, /tmp/m103-guard-r1-all.log, /tmp/m103-guard-r1-formal.log, /tmp/m103-guard-r1-scope.log. Raw historical Azure evidence stays protected outside Git; no credential, personal data or real inventory committed.

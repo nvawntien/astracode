@@ -6,9 +6,10 @@ M1-03 merged at `eff1bd491e5ac03d76248430652f09997cba9dbc`, but its mandatory hi
 
 ## What Changes
 
-- **BREAKING operator activation behavior:** for the reviewed track-aware release/schema, withhold all serving/judging permits after owning migrations until separate quiescent owning inventories match independently reviewed provenance bound to this exact operation, release and node identities. Missing evidence stops recovery-safe; never infer provenance from DSA backfill.
-- Start and verify Auth/Problem before granting Submission startup permission. Validate actual GetProblem field 6 as exact `dsa` and preserve the existing private GetTestCase execution-limit check. No public RPC/REST/event wire change.
-- Replace the Problem metadata Redis ACL's v1 prefix with exact v2 permissions; preserve all other ACL restrictions.
+- **BREAKING operator activation behavior:** for the reviewed track-aware release/schema, withhold all serving/judging permits after owning migrations until separate quiescent owning inventories match independently reviewed provenance whose independent decision is bound to a fresh current challenge, exact operation/release/environment/snapshot/provenance tuple; retain authoritative database write containment through first serving admission. Missing evidence stops recovery-safe; never infer provenance from DSA backfill.
+- Start and verify the exact Auth/Problem process/container before granting Submission startup permission; distinguish activation expiry from valid verified-session runtime. Validate actual GetProblem field 6 as exact `dsa` and preserve the existing private GetTestCase execution-limit check. No public RPC/REST/event wire change.
+- Replace the Problem metadata Redis ACL's v1 prefix with exact v2 permissions; preserve all other ACL restrictions and verify active-instance allow/deny after a reviewed persistent-data-preserving reload.
+- Require an independently reviewed schema-compatible fallback or existing same-candidate forward-recovery anchor, with final challenge review inside the existing ten-minute operation.
 - Prepare deterministic host/probe installation evidence and negative tests; rehearse the approved correction in S3, then use protected canonical publication and native deployment approval for S2.
 - Record actual inventory, source/image/schema, DSA/secondary-path and cleanup results. Publication controls remain protected Admin actions; a green packaging workflow with a skipped publisher is not a release.
 
@@ -24,6 +25,6 @@ None.
 
 ## Impact
 
-Bounded follow-up to M1-03, on `feature/guard-content-track-staging`; separate PR and independent Gate 1/Gate 2 before privileged installation or merge. Scope: existing host activation/permit and owner-operator interfaces, the private deployment probe, exact Redis ACL, focused tests and deployment/security/runbook documentation. Existing operator privileges are reused; no new Azure role, DB reader grant, public endpoint, scheduler or fleet controller.
+Bounded follow-up to M1-03, on `feature/guard-content-track-staging`; separate PR and independent Gate 1/Gate 2 before privileged installation or merge. Tasks 1.1–3.2 are pre-merge implementation/readiness; tasks 4.1–4.3 are post-merge operations and are not a prerequisite for Gate 2. Scope: existing host activation/permit and owner-operator interfaces, the private deployment probe, exact Redis ACL, focused tests and deployment/security/runbook documentation. Existing operator privileges are reused; no new Azure role, DB reader grant, public endpoint, scheduler or fleet controller.
 
 Not authorized here: production, premium/entitlement activation, service business-rule changes, notification contracts/producers, Submission schema/outbox redesign, database repair/down migration, lease/epoch bypass, executor policy changes, resource replacement or changes to another member's worktree. Accepted ADRs and canonical specs remain untouched. Original M1-03 stays merged and unarchived; this proposal does not claim live acceptance.
