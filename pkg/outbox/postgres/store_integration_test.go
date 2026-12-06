@@ -297,23 +297,31 @@ func TestPostgresOrderedCommitRollbackAndLaneProgress(t *testing.T) {
 	if e = <-done; e != nil {
 		t.Fatal(e)
 	}
+	// Fixture-only corruption before dispatch: quarantine must not erase a reservation.
+	if _, e = db.Exec(`UPDATE outbox_publications p SET payload='broken'::bytea FROM outbox_facts f WHERE p.fact_id=f.id AND f.sequence=1 AND p.lane='v1'`); e != nil {
+		t.Fatal(e)
+	}
 	cs, e := s.ClaimHeads(context.Background(), 4, "x", time.Minute)
 	if e != nil || len(cs) != 2 {
 		t.Fatal("claimed beyond predecessor", e, len(cs))
 	}
 	for _, c := range cs {
-		v, e := s.Preflight(context.Background(), c, time.Second)
-		if e != nil {
+		var lane string
+		if e = db.QueryRow(`SELECT lane FROM outbox_publications WHERE id=$1`, c.ID).Scan(&lane); e != nil {
 			t.Fatal(e)
 		}
-		if v.Record().Sequence != 1 {
-			t.Fatal("sequence overtook commit")
-		}
-		if v.Record().Input.Lane == "v1" {
+		v, e := s.Preflight(context.Background(), c, time.Second)
+		if lane == "v1" {
+			if !errors.Is(e, outbox.ErrInvalid) {
+				t.Fatal("corrupt record dispatched", e)
+			}
 			if e = s.Quarantine(context.Background(), c); e != nil {
 				t.Fatal(e)
 			}
 		} else {
+			if e != nil || v.Record().Sequence != 1 {
+				t.Fatal("sequence overtook commit", e)
+			}
 			if e = s.Complete(context.Background(), c, outbox.Ack{}); e != nil {
 				t.Fatal(e)
 			}
@@ -337,6 +345,9 @@ func TestPostgresMappingEvolutionRequiresDrain(t *testing.T) {
 		t.Fatal("failed/pending mapping bypass")
 	}
 	c := claim(t, s, time.Minute)
+	if _, e := s.Preflight(context.Background(), c, time.Second); e != nil {
+		t.Fatal(e)
+	}
 	if s.Complete(context.Background(), c, outbox.Ack{}) != nil {
 		t.Fatal("complete")
 	}
@@ -437,6 +448,9 @@ func TestPostgresSameVersionDriftAndConcurrentEvolution(t *testing.T) {
 		}
 	}
 	c := claim(t, s, time.Minute)
+	if _, e := s.Preflight(context.Background(), c, time.Second); e != nil {
+		t.Fatal(e)
+	}
 	if e = s.Complete(context.Background(), c, outbox.Ack{}); e != nil {
 		t.Fatal(e)
 	}
@@ -461,5 +475,139 @@ func TestPostgresSameVersionDriftAndConcurrentEvolution(t *testing.T) {
 	}
 	if e = next.AdvanceMapping(context.Background(), "fixture", "item", "one", "two"); e != outbox.ErrMapping {
 		t.Fatal("same version transition allowed", e)
+	}
+}
+
+func TestPostgresDispatchStateEnforcement(t *testing.T) {
+	db, s := fixture(t)
+	ctx := context.Background()
+	enqueue(t, db, s, input(t, s.registry, "one", "v1"))
+	c := claim(t, s, time.Minute)
+	if e := s.Complete(ctx, c, outbox.Ack{}); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("completed without dispatch", e)
+	}
+	for _, o := range []outbox.Outcome{outbox.Retryable, outbox.Uncertain} {
+		if e := s.Retry(ctx, c, 0, o); !errors.Is(e, outbox.ErrOwnership) {
+			t.Fatal("fabricated outcome", o, e)
+		}
+	}
+	if e := s.Release(ctx, c); e != nil {
+		t.Fatal(e)
+	}
+	c = claim(t, s, time.Minute)
+	if _, e := s.Preflight(ctx, c, time.Second); e != nil {
+		t.Fatal(e)
+	}
+	for _, ack := range []outbox.Ack{{Partition: -1}, {Offset: -1}} {
+		if e := s.Complete(ctx, c, ack); !errors.Is(e, outbox.ErrInvalid) {
+			t.Fatal("invalid coordinates accepted", e)
+		}
+	}
+	if e := s.Release(ctx, c); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("unresolved reservation released", e)
+	}
+	if e := s.Retry(ctx, c, 0, outbox.Deferred); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("reservation erased as deferred", e)
+	}
+	if e := s.Quarantine(ctx, c); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("reservation erased as quarantine", e)
+	}
+	if e := s.Retry(ctx, c, 0, outbox.Retryable); e != nil {
+		t.Fatal(e)
+	}
+	if e := s.Retry(ctx, c, 0, outbox.Retryable); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("failure counted twice", e)
+	}
+	if queryCount(t, db, `SELECT failed_send_count FROM outbox_publications`) != 1 || queryCount(t, db, `SELECT uncertain_count FROM outbox_publications`) != 0 {
+		t.Fatal("known failure became uncertain")
+	}
+	next := claim(t, s, time.Minute)
+	if e := s.Complete(ctx, next, outbox.Ack{}); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("old generation dispatch used", e)
+	}
+	if _, e := s.Preflight(ctx, next, time.Second); e != nil {
+		t.Fatal(e)
+	}
+	if e := s.Complete(ctx, next, outbox.Ack{Partition: 0, Offset: 0}); e != nil {
+		t.Fatal(e)
+	}
+	if e := s.Complete(ctx, c, outbox.Ack{}); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("stale completion", e)
+	}
+}
+
+func TestPostgresExpiredDispatchUncertaintyExactlyOnce(t *testing.T) {
+	db, s := fixture(t)
+	ctx := context.Background()
+	enqueue(t, db, s, input(t, s.registry, "one", "v1"))
+	c := claim(t, s, time.Minute)
+	if _, e := s.Preflight(ctx, c, time.Second); e != nil {
+		t.Fatal(e)
+	}
+	// Fixture fault: the acknowledgement state write fails atomically.
+	_, e := db.Exec(`CREATE FUNCTION reject_ack() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state='PUBLISHED' THEN RAISE EXCEPTION 'fixture'; END IF; RETURN NEW; END; $$; CREATE TRIGGER reject_ack BEFORE UPDATE ON outbox_publications FOR EACH ROW EXECUTE FUNCTION reject_ack()`)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = s.Complete(ctx, c, outbox.Ack{}); !errors.Is(e, outbox.ErrStorage) {
+		t.Fatal("ACK write failure not injected", e)
+	}
+	if _, e = db.Exec(`DROP TRIGGER reject_ack ON outbox_publications; UPDATE outbox_publications SET expires_at=clock_timestamp()-interval '1 second'`); e != nil {
+		t.Fatal(e)
+	}
+	var wg sync.WaitGroup
+	recovered := make(chan outbox.Claim, 8)
+	errs := make(chan error, 8)
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			cs, e := s.ClaimHeads(ctx, 1, "recovery", time.Minute)
+			errs <- e
+			for _, v := range cs {
+				recovered <- v
+			}
+		}()
+	}
+	wg.Wait()
+	close(recovered)
+	close(errs)
+	for e := range errs {
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	var current outbox.Claim
+	count := 0
+	for v := range recovered {
+		current = v
+		count++
+	}
+	if count != 1 || queryCount(t, db, `SELECT uncertain_count FROM outbox_publications`) != 1 {
+		t.Fatal("recovery not exactly once", count)
+	}
+	if e = s.Complete(ctx, c, outbox.Ack{}); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("stale outcome accepted", e)
+	}
+	// The recovered claim never dispatches; its expiry must add no uncertainty.
+	if _, e = db.Exec(`UPDATE outbox_publications SET expires_at=clock_timestamp()-interval '1 second'`); e != nil {
+		t.Fatal(e)
+	}
+	current = claim(t, s, time.Minute)
+	if queryCount(t, db, `SELECT uncertain_count FROM outbox_publications`) != 1 {
+		t.Fatal("undispatched claim counted")
+	}
+	if _, e = s.Preflight(ctx, current, time.Second); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.Retry(ctx, current, 0, outbox.Uncertain); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.Retry(ctx, current, 0, outbox.Uncertain); !errors.Is(e, outbox.ErrOwnership) {
+		t.Fatal("outcome duplicated", e)
+	}
+	_ = claim(t, s, time.Minute)
+	if queryCount(t, db, `SELECT uncertain_count FROM outbox_publications`) != 2 || queryCount(t, db, `SELECT failed_send_count FROM outbox_publications`) != 0 {
+		t.Fatal("uncertainty/failure conflated")
 	}
 }

@@ -92,3 +92,12 @@ intersection remains 10 direct overlaps and 15 protected dependencies. `pkg/outb
 The original target/matrix rows remain accurate at this refreshed head. Only local shared code/tests/fixture
 definitions and bounded-apply evidence were changed. Existing relay, publisher, schema version/migrations, wiring,
 Dockerfile, judge contracts and module manifests remain untouched. Tasks 2.1–3.3 remain blocked.
+
+## Revised-workload continuation refresh
+
+PR #84 OPEN head `0a3ca4429c68e9a7ca66409125f09b90502879e2`; develop remains a395294.
+`git diff --stat 8af49e2406530d5522af4c500427d20924126884..0a3ca4429c68e9a7ca66409125f09b90502879e2 -- pkg services/submission workers/judge`
+is empty. The complete committed path intersection remains 10 future direct overlaps / 15 protected dependencies;
+no pkg/outbox path overlaps. Current updates remain shared-only plus this change's records. No member branch,
+worktree, native fixture, service, manifest or production schema/wiring was modified. PostgreSQL execution is held
+for explicit M0-14 exclusive timing coordination; no fixture was started or borrowed. Product PR #91 is separate.

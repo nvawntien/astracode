@@ -63,6 +63,21 @@ and budget; no M0-14 fixture/native runner or shared benchmark is used.
 ## Bounded apply checkpoint
 
 Tasks 1.1, 1.2 and 1.4 have isolated unit/race evidence; 1.3 is implemented but remains unchecked because
-all nine PostgreSQL integration tests skipped without separately authorized resources. A test-port model and
+all eleven PostgreSQL integration tests skipped without separately authorized resources. A test-port model and
 filesystem consumer are not database/Kafka acceptance evidence. Tasks 2.1–3.3 remain blocked on reviewed M0-14
 integration and further apply authorization. No Gate 2, merge, archive, deployment or fixture startup is implied.
+
+## Revised findings: scenario-to-evidence additions
+
+| Delta scenario | Task evidence |
+|---|---|
+| Busy slot and eligible backlog | 1.2 TestSchedulerIndependentSlotsAndBacklog (isolated race PASS; real Kafka performance pending) |
+| Completion without dispatch or valid acknowledgement | 1.2 model test PASS; 1.3 TestPostgresDispatchStateEnforcement (UNEXECUTED) |
+| Unresolved dispatch cannot be released or deferred | 1.2 model test PASS; 1.3 TestPostgresDispatchStateEnforcement (UNEXECUTED) |
+| Expired dispatch counted once | 1.2 model test PASS; 1.3 TestPostgresExpiredDispatchUncertaintyExactlyOnce (UNEXECUTED) |
+| Expired undispatched claim does not imply send | 1.2 model test PASS; 1.3 TestPostgresExpiredDispatchUncertaintyExactlyOnce (UNEXECUTED) |
+| Child exit before cleanup and recycled identity | 1.2 TestCleanupCannotSignalRecycledIdentity + process race tests PASS |
+
+PostgreSQL execution is pending explicit M0-14 timing coordination, per the user's subsequent instruction.
+Task 1.3 stays unchecked; target remains 3/13 completed. Workload PR #91 is unmerged and changes no accepted
+requirement for this change. See review-continuation.md for finding dispositions and sender alternatives.

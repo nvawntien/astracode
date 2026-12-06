@@ -1,7 +1,8 @@
 # Planning verification and Gate 1 evidence
 
 Historical planning record. The subsequent authorized bounded apply and its current evidence are in
-[bounded-apply-evidence.md](bounded-apply-evidence.md); statements below describe planning time only.
+[bounded-apply-evidence.md](bounded-apply-evidence.md); statements below describe planning time only. The latest revised checkpoint is
+[review-continuation.md](review-continuation.md).
 
 No implementation tasks or runtime acceptance tests were executed. This is an implementation proposal, not an
 apply session. M0-12 is complete via PR #86, merge a395294; M1-13 is a separate planning branch from that develop.

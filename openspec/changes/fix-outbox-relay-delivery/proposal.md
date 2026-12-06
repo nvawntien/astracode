@@ -1,3 +1,7 @@
+Current status: Gate 1 approved; bounded apply authorized for isolated tasks 1.1–1.4 only. The original proposal
+below describes full intended delivery; progress.md and review-continuation.md record the bounded implementation
+and remaining gates. Product workload PR #91 is a separate unmerged proposal, not an accepted requirement.
+
 Addresses: NFR-R01, NFR-A03, NFR-R02, NFR-R04, NFR-O01, NFR-S13, NFR-D05 | Follows: ADR-0005, ADR-0007, ADR-0011
 
 ## Why
@@ -44,8 +48,7 @@ implementation, no entitlement work, no runtime resource changes in this plannin
 Planning is based on `develop` a395294d89933c96354ab38512609b1d08178a39 and M0-14 PR #84 head
 491862d485803f103529bf4b34abf0067f9fdbce. See `assessment.md`, `integration.md`, `contracts/relay.md`,
 `contracts/observability.md` and `handoffs.md` for exact evidence, overlap, contract boundaries and proposed
-Orchestrator-owned delivery-plan corrections. All implementation tasks remain unchecked. Gate 1 review is required;
-no apply, runtime refactoring, merge or deployment is authorized.
+Orchestrator-owned delivery-plan corrections. Full integration remains gated; current bounded task evidence is in progress.md. No merge or deployment is authorized.
 
 ## Gate 1 review follow-up
 

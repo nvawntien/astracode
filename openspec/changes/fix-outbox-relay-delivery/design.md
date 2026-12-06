@@ -223,3 +223,19 @@ Deferrable details: final test helper names, tuning within the validated timing 
 alert receiver/installation identity in a separately authorized environment. These do not change delivery semantics.
 Gate 1 must review the new layout, lease/ordering contract, explicit old-reader cutover, alert loading prerequisite
 and M0-14 waiting boundary; unresolved approval is a gate, not assumed consent.
+
+## Authorized bounded continuation
+
+Gate 1 was approved at 3df0fbf4fc809284aaa8418d450339b0fce67c05; current implementation status is in progress.md.
+M1-13-I01…04 refine the isolated tasks only: independent one-claim workers without a global batch sleep, enforced
+current-generation dispatch/outcome transitions, atomic expired-dispatch uncertainty, and signal-before-reap
+child identity ownership. Exact rules are in contracts/relay.md and review-continuation.md. Shared fixture schema
+adds outcome_generation; it is not a production migration. Tasks 2.1–3.3 still require reviewed M0-14 integration
+and separate apply authorization. Phase C execution is held for timing coordination at the user's instruction.
+
+Product workload PR #91 is a separate unmerged draft, not an accepted replacement NFR here. Its proposed 0.5/s
+sustained contest peak removes the previous numerical assertion that a theoretical 2-publication/s scheduler is
+already below submission demand. Publication multiplicity, short bursts and recovery are separate. Avoidable
+batch barriers/poll sleeps are corrected without claiming throughput or dropping reliability/ownership bounds.
+Per-publication supervised processes remain the candidate; review-continuation.md evaluates costs and simpler
+alternatives without replacing it or prescribing production resource settings. Actual Kafka evidence is pending.

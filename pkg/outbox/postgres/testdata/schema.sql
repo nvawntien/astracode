@@ -18,12 +18,14 @@ CREATE TABLE outbox_publications (
  CHECK(state IN ('PENDING','CLAIMED','RETRY_WAIT','FAILED','PUBLISHED')),
  generation bigint NOT NULL DEFAULT 0, token text NOT NULL DEFAULT '', owner text NOT NULL DEFAULT '',
  expires_at timestamptz, next_attempt_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- dispatch_generation bigint NOT NULL DEFAULT -1, dispatch_count bigint NOT NULL DEFAULT 0,
+ dispatch_generation bigint NOT NULL DEFAULT -1, outcome_generation bigint NOT NULL DEFAULT -1, dispatch_count bigint NOT NULL DEFAULT 0,
  retry_steps bigint NOT NULL DEFAULT 0,
  failed_send_count bigint NOT NULL DEFAULT 0, uncertain_count bigint NOT NULL DEFAULT 0,
  legacy_retry_baseline bigint NOT NULL DEFAULT 0,
  disposition text NOT NULL DEFAULT '', reason text NOT NULL DEFAULT '',
  partition integer, broker_offset bigint, published_at timestamptz,
+ CHECK(dispatch_generation<=generation AND outcome_generation<=generation),
+ CHECK(state<>'PUBLISHED' OR (dispatch_generation=generation AND outcome_generation=generation AND partition IS NOT NULL AND broker_offset IS NOT NULL AND partition>=0 AND broker_offset>=0)),
  UNIQUE(fact_id,destination,full_type), UNIQUE(fact_id,destination,lane)
 );
 CREATE INDEX outbox_eligibility ON outbox_publications(state,next_attempt_at);

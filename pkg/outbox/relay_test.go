@@ -97,12 +97,14 @@ func TestPolicyFakeClockBackoff(t *testing.T) {
 
 // modelStore is a synthetic port model, not PostgreSQL/concurrency evidence.
 type modelRow struct {
-	record            Record
-	state             string
-	gen               int64
-	token             string
-	expiry, due       time.Time
-	failures, retries int
+	record               Record
+	state                string
+	gen                  int64
+	token                string
+	expiry, due          time.Time
+	failures, retries    int
+	dispatched, resolved int64
+	uncertain            int
 }
 type modelStore struct {
 	mu         sync.Mutex
@@ -125,7 +127,7 @@ func (m *modelStore) enqueue(p Prepared) {
 	m.seq[key]++
 	for _, r := range p.Records() {
 		r.Sequence = m.seq[key]
-		m.rows = append(m.rows, &modelRow{record: r, state: "PENDING"})
+		m.rows = append(m.rows, &modelRow{record: r, state: "PENDING", dispatched: -1, resolved: -1})
 	}
 }
 func (m *modelStore) ClaimHeads(ctx context.Context, n int, _ string, lease time.Duration) ([]Claim, error) {
@@ -148,6 +150,10 @@ func (m *modelStore) ClaimHeads(ctx context.Context, n int, _ string, lease time
 		}
 		if blocked {
 			continue
+		}
+		if v.state == "CLAIMED" && v.dispatched == v.gen && v.resolved != v.gen {
+			v.uncertain++
+			v.resolved = v.gen
 		}
 		v.gen++
 		v.token = uuid.NewString()
@@ -175,7 +181,14 @@ func (m *modelStore) Preflight(_ context.Context, c Claim, margin time.Duration)
 	if m.expired || !v.expiry.After(m.now.Add(margin)) {
 		return Publication{}, ErrOwnership
 	}
-	return m.r.FromRecord(v.record)
+	if v.dispatched == v.gen || v.resolved == v.gen {
+		return Publication{}, ErrOwnership
+	}
+	pub, e := m.r.FromRecord(v.record)
+	if e == nil {
+		v.dispatched = v.gen
+	}
+	return pub, e
 }
 func (m *modelStore) Renew(_ context.Context, c Claim, d time.Duration) error {
 	m.mu.Lock()
@@ -186,7 +199,10 @@ func (m *modelStore) Renew(_ context.Context, c Claim, d time.Duration) error {
 	}
 	return e
 }
-func (m *modelStore) Complete(_ context.Context, c Claim, _ Ack) error {
+func (m *modelStore) Complete(_ context.Context, c Claim, ack Ack) error {
+	if ack.Partition < 0 || ack.Offset < 0 {
+		return ErrInvalid
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.ackFailure {
@@ -195,15 +211,29 @@ func (m *modelStore) Complete(_ context.Context, c Claim, _ Ack) error {
 	}
 	v, e := m.row(c)
 	if e == nil {
+		if v.dispatched != v.gen || v.resolved == v.gen {
+			return ErrOwnership
+		}
+		v.resolved = v.gen
 		v.state = "PUBLISHED"
 	}
 	return e
 }
 func (m *modelStore) Retry(_ context.Context, c Claim, d time.Duration, o Outcome) error {
+	if d < 0 || (o != Retryable && o != Uncertain && o != Deferred) {
+		return ErrInvalid
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	v, e := m.row(c)
 	if e == nil {
+		if (o == Deferred && v.dispatched == v.gen) || (o != Deferred && v.dispatched != v.gen) || v.resolved == v.gen {
+			return ErrOwnership
+		}
+		v.resolved = v.gen
+		if o == Uncertain {
+			v.uncertain++
+		}
 		v.state = "RETRY_WAIT"
 		v.retries++
 		v.due = m.now.Add(d)
@@ -218,6 +248,9 @@ func (m *modelStore) Release(_ context.Context, c Claim) error {
 	defer m.mu.Unlock()
 	v, e := m.row(c)
 	if e == nil {
+		if v.dispatched == v.gen || v.resolved == v.gen {
+			return ErrOwnership
+		}
 		v.state = "PENDING"
 	}
 	return e
@@ -227,6 +260,9 @@ func (m *modelStore) Quarantine(_ context.Context, c Claim) error {
 	defer m.mu.Unlock()
 	v, e := m.row(c)
 	if e == nil {
+		if v.dispatched == v.gen || v.resolved == v.gen {
+			return ErrOwnership
+		}
 		v.state = "FAILED"
 	}
 	return e
@@ -560,5 +596,123 @@ func TestLongDependencyOutageUsesCappedBackoff(t *testing.T) {
 				t.Fatal("recovery failed", e)
 			}
 		})
+	}
+}
+
+func TestSchedulerIndependentSlotsAndBacklog(t *testing.T) {
+	m := newModel(registry(t, "v"))
+	m.enqueue(batch(t, m.r, "slow", "v1"))
+	for i := 0; i < 24; i++ {
+		m.enqueue(batch(t, m.r, fmt.Sprint(i), "v1"))
+	}
+	slow, finished := make(chan struct{}), make(chan struct{}, 24)
+	r := runner(t, m, senderFunc(func(ctx context.Context, p Publication) (Result, error) {
+		if p.Record().Fact.AggregateKey == "slow" {
+			close(slow)
+			<-ctx.Done()
+			return Result{}, ErrUncertain
+		}
+		finished <- struct{}{}
+		return Result{Outcome: Acknowledged}, nil
+	}), 2)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+	select {
+	case <-slow:
+	case <-time.After(time.Second):
+		t.Fatal("slow slot not started")
+	}
+	if e := r.Run(ctx); !errors.Is(e, ErrInvalid) {
+		t.Fatal("two Run owners accepted", e)
+	}
+	for i := 0; i < 24; i++ {
+		select {
+		case <-finished:
+		case <-time.After(time.Second):
+			t.Fatal("fast slot waited for batch or poll", i)
+		}
+	}
+	cancel()
+	select {
+	case e := <-done:
+		if !errors.Is(e, context.Canceled) {
+			t.Fatal(e)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("shutdown not bounded")
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	count := 0
+	for _, row := range m.rows {
+		if row.state == "PUBLISHED" {
+			count++
+		}
+	}
+	if count != 24 || len(r.slots) != 0 {
+		t.Fatal("backlog lost or slots retained", count)
+	}
+}
+
+func TestDispatchStateAndDurableUncertaintyModel(t *testing.T) {
+	ctx := context.Background()
+	m := newModel(registry(t, "v"))
+	m.enqueue(batch(t, m.r, "one", "v1"))
+	cs, _ := m.ClaimHeads(ctx, 1, "a", time.Minute)
+	c := cs[0]
+	if e := m.Complete(ctx, c, Ack{}); !errors.Is(e, ErrOwnership) {
+		t.Fatal("completion without preflight", e)
+	}
+	for _, o := range []Outcome{Uncertain, Retryable} {
+		if e := m.Retry(ctx, c, 0, o); !errors.Is(e, ErrOwnership) {
+			t.Fatal("fabricated outcome", e)
+		}
+	}
+	if _, e := m.Preflight(ctx, c, time.Second); e != nil {
+		t.Fatal(e)
+	}
+	for _, ack := range []Ack{{Partition: -1}, {Offset: -1}} {
+		if e := m.Complete(ctx, c, ack); !errors.Is(e, ErrInvalid) {
+			t.Fatal("bad coordinates", e)
+		}
+	}
+	if e := m.Release(ctx, c); !errors.Is(e, ErrOwnership) {
+		t.Fatal("unresolved dispatch released", e)
+	}
+	if e := m.Retry(ctx, c, 0, Deferred); !errors.Is(e, ErrOwnership) {
+		t.Fatal("unresolved dispatch deferred", e)
+	}
+	m.ackFailure = true
+	if e := m.Complete(ctx, c, Ack{}); !errors.Is(e, ErrStorage) {
+		t.Fatal(e)
+	}
+	m.now = m.now.Add(2 * time.Minute)
+	cs, _ = m.ClaimHeads(ctx, 1, "b", time.Minute)
+	if len(cs) != 1 || m.rows[0].uncertain != 1 {
+		t.Fatal("expired dispatch not counted")
+	}
+	if e := m.Complete(ctx, c, Ack{}); !errors.Is(e, ErrOwnership) {
+		t.Fatal("old generation completed", e)
+	}
+	m.now = m.now.Add(2 * time.Minute)
+	cs, _ = m.ClaimHeads(ctx, 1, "c", time.Minute)
+	if len(cs) != 1 || m.rows[0].uncertain != 1 {
+		t.Fatal("undispatched expiry counted")
+	}
+	c = cs[0]
+	if _, e := m.Preflight(ctx, c, time.Second); e != nil {
+		t.Fatal(e)
+	}
+	if e := m.Retry(ctx, c, 0, Retryable); e != nil {
+		t.Fatal(e)
+	}
+	cs, _ = m.ClaimHeads(ctx, 1, "d", time.Minute)
+	if len(cs) != 1 || m.rows[0].uncertain != 1 || m.rows[0].failures != 1 {
+		t.Fatal("known failure became uncertainty")
+	}
+	if e := m.Retry(ctx, cs[0], 0, Deferred); e != nil {
+		t.Fatal("undispatched deferral", e)
 	}
 }

@@ -161,3 +161,33 @@ The system SHALL distinguish actual invocation observations, durable dispatch re
 #### Scenario: Failure threshold versus permanent state
 - **WHEN** retrying work exceeds five recorded failures while another corrupt obligation fails before any send
 - **THEN** legacy threshold and new failed-state observations remain distinct, no-send failures add no send count, and freshness failures cannot appear as success
+
+### Requirement: Independent bounded scheduling and dispatch outcomes
+The system SHALL let each available execution slot progress independently without waiting for a slow sibling or a fixed sleep when successful work leaves eligible backlog. It SHALL require a current unresolved dispatch reservation and valid nonnegative broker coordinates for durable published completion. Undispatched claims SHALL NOT fabricate send outcomes, and unresolved reservations SHALL NOT be erased by release or deferral.
+
+#### Scenario: Busy slot and eligible backlog
+- **WHEN** one bounded sender slot stays occupied while another completes publications and more independent heads are eligible
+- **THEN** the free slot continues claiming and delivering without a batch barrier or idle poll delay and shutdown still waits for bounded cleanup
+
+#### Scenario: Completion without dispatch or valid acknowledgement
+- **WHEN** a claimant completes without current-generation preflight, supplies negative acknowledgement coordinates or uses a stale generation
+- **THEN** durable completion is rejected and publication progress remains unchanged
+
+#### Scenario: Unresolved dispatch cannot be released or deferred
+- **WHEN** a generation has a dispatch reservation without a durable outcome and a caller attempts release or undispatched deferral
+- **THEN** the transition is rejected and the reservation remains available for explicit uncertain outcome or expiry recovery
+
+### Requirement: Durable generation uncertainty and identity-safe cleanup
+The system SHALL atomically account uncertainty once when recovering an expired reserved generation without a durable outcome, separately from undispatched claims and confirmed failures. Cleanup SHALL own the child identity through signaling and reaping and SHALL NOT signal recycled identities after reaping starts.
+
+#### Scenario: Expired dispatch counted once
+- **WHEN** an acknowledgement write fails or a publisher stops after dispatch and concurrent recovery claims contend after expiry
+- **THEN** only one takeover accounts that generation as uncertain and stale or repeated outcomes cannot count it again
+
+#### Scenario: Expired undispatched claim does not imply send
+- **WHEN** an undispatched claim expires or a generation already has a durable retry outcome
+- **THEN** recovery adds no new uncertainty or known-send failure for that generation
+
+#### Scenario: Child exit before cleanup and recycled identity
+- **WHEN** a child exits before IPC processing ends or cleanup is requested repeatedly after reaping
+- **THEN** signaling is restricted to the owned unreaped child identity and no recycled PID or unrelated process group receives cleanup signals

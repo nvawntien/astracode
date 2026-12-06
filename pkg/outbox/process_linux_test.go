@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -354,5 +356,31 @@ func TestProcessSingleRunnerCapacityOwner(t *testing.T) {
 	}
 	if e = s.Close(context.Background()); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func TestCleanupCannotSignalRecycledIdentity(t *testing.T) {
+	var signals atomic.Int32
+	var recycled atomic.Bool
+	c := childLifecycle{
+		terminate: func() error {
+			if recycled.Load() {
+				t.Error("signal targeted recycled identity")
+			}
+			signals.Add(1)
+			return nil
+		},
+		wait: func() error { recycled.Store(true); return nil },
+	}
+	done := c.stopAndReap()
+	<-done
+	var callers sync.WaitGroup
+	for i := 0; i < 32; i++ {
+		callers.Add(1)
+		go func() { defer callers.Done(); <-c.stopAndReap() }()
+	}
+	callers.Wait()
+	if signals.Load() != 1 {
+		t.Fatal("cleanup signaled after first reaping", signals.Load())
 	}
 }

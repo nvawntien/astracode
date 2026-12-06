@@ -68,3 +68,22 @@ Unit/race tests and synthetic filesystem consumer tests need no database or brok
 GOTOOLCHAIN=go1.25.8 go test -race -count=1 -v ./outbox/...
 GOTOOLCHAIN=go1.25.8 go vet ./...
 ```
+
+## Revised isolated checkpoint
+
+See [continuation evidence](../../openspec/changes/fix-outbox-relay-delivery/review-continuation.md).
+Run now has one bounded worker per available slot. It claims one head, delivers/cleans up and immediately checks
+backlog; idle/error paths poll, with no global batch completion barrier. Once remains a finite test/adapter helper.
+Current-generation dispatch reservations must precede PUBLISHED, whose partition/offset must be nonnegative.
+Reserved generations cannot be released/deferred/quarantined as undispatched. Durable outcomes have an
+outcome_generation marker; atomic expiry takeover accounts unresolved dispatch uncertainty exactly once. It is
+not evidence of an actual send or known failure. Post-preflight no-start reports resolve conservatively as uncertain.
+
+The supervisor now sends its only group termination signal before starting its only Wait. An exited-but-unreaped
+child still holds the PID/PGID; repeated cleanup returns the same completion without another numeric signal.
+A complete helper reply follows transport Close; the supervisor then terminates the helper and reaps it before
+slot reuse. Intentional supervisor termination does not negate the reply. Cancellation/IPC failure remains
+uncertain. This fixes identity ownership without a new sender architecture, privilege or dependency.
+
+Product workload PR #91 remains unmerged; no accepted NFR is relaxed here. No Kafka/container performance is
+claimed. All eleven PostgreSQL tests remain unexecuted while the user holds exclusive timing coordination.

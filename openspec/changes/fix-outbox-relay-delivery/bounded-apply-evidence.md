@@ -1,5 +1,8 @@
 # M1-13 bounded apply checkpoint
 
+Historical evidence at db21357d0f661e6ba4d6a6668a0a5498c3f4f111. The subsequent authorized revision is
+[review-continuation.md](review-continuation.md); its task status/test counts supersede this checkpoint.
+
 Gate 1 was independently approved at `3df0fbf4fc809284aaa8418d450339b0fce67c05`. This record covers only the
 subsequently authorized tasks 1.1–1.4 on PR #89. Nothing here authorizes tasks 2.1–3.3 or fixture startup.
 The [planning verification](verification.md) is historical; [progress](progress.md) describes the current state.

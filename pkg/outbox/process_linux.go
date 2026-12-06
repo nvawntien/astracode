@@ -223,18 +223,6 @@ func (s *ProcessSender) Send(ctx context.Context, p Publication) (Result, error)
 	s.mu.Lock()
 	s.stats.Starts++
 	s.mu.Unlock()
-	waited := make(chan error, 1)
-	go func() {
-		e := cmd.Wait()
-		s.mu.Lock()
-		s.stats.Reaped++
-		s.stats.TotalDuration += time.Since(started)
-		if u, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok && u.Maxrss > s.stats.MaxRSSKiB {
-			s.stats.MaxRSSKiB = u.Maxrss
-		}
-		s.mu.Unlock()
-		waited <- e
-	}()
 	wrote := make(chan error, 1)
 	go func() { wrote <- WriteFrame(cin, req, s.config.MaxFrame); cin.Close() }()
 	type reply struct {
@@ -246,14 +234,11 @@ func (s *ProcessSender) Send(ctx context.Context, p Publication) (Result, error)
 	deadline := time.NewTimer(s.config.Deadline)
 	defer deadline.Stop()
 	var result Result
-	var waitErr, writeErr, readErr error
-	var gotWait, gotWrite, gotRead bool
+	var writeErr, readErr error
+	var gotWrite, gotRead bool
 	aborted := false
-	for !gotWait || !gotWrite || !gotRead {
+	for !gotWrite || !gotRead {
 		select {
-		case waitErr = <-waited:
-			gotWait = true
-			waited = nil
 		case writeErr = <-wrote:
 			gotWrite = true
 			wrote = nil
@@ -273,38 +258,85 @@ func (s *ProcessSender) Send(ctx context.Context, p Publication) (Result, error)
 			break
 		}
 	}
-	if aborted || waitErr != nil || writeErr != nil || readErr != nil {
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		cin.Close()
-		cout.Close()
-		cleanup := time.NewTimer(s.config.Cleanup)
-		defer cleanup.Stop()
-		for !gotWait || !gotWrite || !gotRead {
-			select {
-			case <-waited:
-				gotWait = true
-				waited = nil
-			case <-wrote:
-				gotWrite = true
-				wrote = nil
-			case <-read:
-				gotRead = true
-				read = nil
-			case <-cleanup.C:
-				s.mu.Lock()
-				s.unhealthy = true
-				s.mu.Unlock()
-				return Result{}, ErrUnhealthy
+	// No waiter has run: even an exited child still reserves its PID/PGID.
+	// Signal exactly once BEFORE starting Wait; never signal a numeric group after reaping.
+	life := childLifecycle{
+		terminate: func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) },
+		wait: func() error {
+			e := cmd.Wait()
+			s.mu.Lock()
+			s.stats.Reaped++
+			s.stats.TotalDuration += time.Since(started)
+			if cmd.ProcessState != nil {
+				if u, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok && u.Maxrss > s.stats.MaxRSSKiB {
+					s.stats.MaxRSSKiB = u.Maxrss
+				}
 			}
+			s.mu.Unlock()
+			return e
+		},
+	}
+	waited := life.stopAndReap()
+	cin.Close()
+	cout.Close()
+	cleanup := time.NewTimer(s.config.Cleanup)
+	defer cleanup.Stop()
+	gotWait := false
+	for !gotWait || !gotWrite || !gotRead {
+		select {
+		case <-waited:
+			gotWait = true
+			waited = nil
+		case writeErr = <-wrote:
+			gotWrite = true
+			wrote = nil
+		case v := <-read:
+			result = v.v
+			readErr = v.e
+			gotRead = true
+			read = nil
+		case <-cleanup.C:
+			s.mu.Lock()
+			s.unhealthy = true
+			s.mu.Unlock()
+			return Result{}, ErrUnhealthy
 		}
-		reaped = true
-		return Result{Outcome: Uncertain}, ErrUncertain
 	}
 	reaped = true
+	if aborted || writeErr != nil || readErr != nil {
+		return Result{Outcome: Uncertain}, ErrUncertain
+	}
+	// ServeSender writes its one result only after transport Send and Close finish.
+	// The supervisor then terminates the helper; its exit code cannot replace that result.
 	if result.Outcome != Acknowledged && result.Outcome != Retryable && result.Outcome != Uncertain && result.Outcome != Deferred {
 		return Result{Outcome: Uncertain}, ErrUncertain
 	}
+	if result.Outcome == Acknowledged && (result.Ack.Partition < 0 || result.Ack.Offset < 0) {
+		return Result{Outcome: Uncertain}, ErrUncertain
+	}
+
 	return result, nil
+}
+
+// childLifecycle owns the only Wait call and the only numeric group signal.
+// All callers share one completion; observing/recycling a reaped PID cannot trigger another signal.
+type childLifecycle struct {
+	mu        sync.Mutex
+	terminate func() error
+	wait      func() error
+	done      chan error
+}
+
+func (c *childLifecycle) stopAndReap() <-chan error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.done != nil {
+		return c.done
+	}
+	c.done = make(chan error, 1)
+	_ = c.terminate()
+	go func() { c.done <- c.wait(); close(c.done) }()
+	return c.done
 }
 
 type Transport interface {

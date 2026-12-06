@@ -1,6 +1,6 @@
 # Draft internal publication contract
 
-Gate 1 draft. No runtime API or schema is implemented here. **NON-BREAKING** legacy judge wire; **BREAKING internal**
+Production integration draft; the authorized isolated shared core exists under pkg/outbox, without service integration. **NON-BREAKING** legacy judge wire; **BREAKING internal**
 store/relay interface replacement, coordinated owning-schema/reader cutover. No HTTP, gRPC, protobuf or business
 Kafka contract change. M0-14's optional diagnostic extension remains owned by its author.
 
@@ -117,3 +117,31 @@ and ordering barrier. Replacing/amending a corrupt obligation, compensating a bu
 barrier requires a **separate remediation proposal**, owning-service/consumer impact review, product policy where
 needed and explicit Orchestrator approval. M1-13 provides inspection and refusal, not destructive deletion,
 arbitrary payload editing, automatic skip, new fact fabrication or general DLT replay.
+
+## Revised dispatch and lifecycle enforcement — M1-13-I01…04
+
+Run uses at most W independent workers, one capacity reservation and at most one claim per worker. A successful
+worker immediately checks eligible backlog; only an idle or dependency-error path waits for Poll. Finite Once
+is a test/adapter operation, not the continuous scheduler. A slow slot cannot impose a batch barrier on others.
+Capacity remains held through sender cleanup; one runner owns a process sender and concurrent Run is rejected.
+
+Preflight durably reserves dispatch_generation=current generation once. Complete requires that current unresolved
+reservation, a live token/generation and partition/offset >=0 (zero is valid); it records outcome_generation with
+PUBLISHED atomically. Retryable/Uncertain require an unresolved reserved generation and atomically record its
+outcome/counter once. These are trusted owning-adapter observations, not SQL proof of a Kafka acknowledgement.
+Deferred is only for undispatched claims; Release and pre-send quarantine likewise reject current reservations.
+After preflight, a no-start/capacity/deferred sender report is conservatively uncertain; no release erases evidence.
+
+Takeover of an expired CLAIMED generation increments uncertain_count only if dispatch_generation equals the old
+generation and outcome_generation does not. Recording that outcome and granting the new token/generation happen
+in one database transaction under the same row lock. Rollback rolls both back. New/undispatched expiry and already
+resolved failures do not add uncertainty. Repeated or stale outcome writes fail token/state/generation guards.
+Uncertainty is unresolved dispatch evidence, never proof of actual invocation, Kafka delivery or known failure.
+
+Process cleanup owns the only Wait call. It sends its one process-group termination signal while the child is
+still unreaped (including a zombie holding its PID/PGID), then starts Wait. Every completion/cancel path shares
+that one-way lifecycle; no numeric group signal occurs after reaping starts. A valid helper reply is emitted only
+after transport Send and Close finish; the supervisor terminates even a reply-complete helper before reaping.
+The reply determines the observed transport outcome; the supervisor's intentional SIGKILL exit does not negate it.
+All IPC work and reaping must still complete within cleanup or admission stays unhealthy with its slot retained.
+This preserves the candidate architecture; production packaging/container evidence remains deferred.

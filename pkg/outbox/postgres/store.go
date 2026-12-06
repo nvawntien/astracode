@@ -144,7 +144,19 @@ func (s *Store) ClaimHeads(ctx context.Context, n int, owner string, lease time.
 		}
 		for _, id := range ids {
 			c := outbox.Claim{ID: id, Token: uuid.NewString()}
-			e = tx.QueryRowContext(ctx, `UPDATE outbox_publications SET state='CLAIMED',owner=$2,token=$3,generation=generation+1,expires_at=clock_timestamp()+$4*interval '1 microsecond' WHERE id=$1 AND ((state IN ('PENDING','RETRY_WAIT') AND next_attempt_at<=clock_timestamp()) OR (state='CLAIMED' AND expires_at<=clock_timestamp())) RETURNING generation,retry_steps`, id, owner, c.Token, lease.Microseconds()).Scan(&c.Generation, &c.RetrySteps)
+			// SET expressions inspect the old generation; outcome and replacement ownership commit together.
+			e = tx.QueryRowContext(ctx, `UPDATE outbox_publications SET
+ uncertain_count=uncertain_count+CASE
+  WHEN state='CLAIMED' AND dispatch_generation=generation AND outcome_generation<>generation THEN 1 ELSE 0 END,
+ outcome_generation=CASE
+  WHEN state='CLAIMED' AND dispatch_generation=generation AND outcome_generation<>generation THEN generation ELSE outcome_generation END,
+ reason=CASE
+  WHEN state='CLAIMED' AND dispatch_generation=generation AND outcome_generation<>generation THEN 'expired_dispatch' ELSE reason END,
+ state='CLAIMED',owner=$2,token=$3,generation=generation+1,
+ expires_at=clock_timestamp()+$4*interval '1 microsecond'
+ WHERE id=$1 AND ((state IN ('PENDING','RETRY_WAIT') AND next_attempt_at<=clock_timestamp())
+  OR (state='CLAIMED' AND expires_at<=clock_timestamp()))
+ RETURNING generation,retry_steps`, id, owner, c.Token, lease.Microseconds()).Scan(&c.Generation, &c.RetrySteps)
 			if errors.Is(e, sql.ErrNoRows) {
 				continue
 			}
@@ -211,7 +223,7 @@ func (s *Store) Preflight(ctx context.Context, c outbox.Claim, margin time.Durat
 			return e
 		}
 		var count int
-		e = tx.QueryRowContext(ctx, `UPDATE outbox_publications SET dispatch_generation=generation,dispatch_count=dispatch_count+1 WHERE id=$1 AND dispatch_generation<>generation AND expires_at>clock_timestamp()+$2*interval '1 microsecond' RETURNING dispatch_count`, c.ID, margin.Microseconds()).Scan(&count)
+		e = tx.QueryRowContext(ctx, `UPDATE outbox_publications SET dispatch_generation=generation,dispatch_count=dispatch_count+1 WHERE id=$1 AND dispatch_generation<>generation AND outcome_generation<>generation AND expires_at>clock_timestamp()+$2*interval '1 microsecond' RETURNING dispatch_count`, c.ID, margin.Microseconds()).Scan(&count)
 		if errors.Is(e, sql.ErrNoRows) {
 			return outbox.ErrOwnership
 		}
@@ -246,7 +258,10 @@ func (s *Store) Renew(ctx context.Context, c outbox.Claim, lease time.Duration) 
 	return s.update(ctx, c, `UPDATE outbox_publications SET expires_at=clock_timestamp()+$2*interval '1 microsecond' WHERE id=$1`, lease.Microseconds())
 }
 func (s *Store) Complete(ctx context.Context, c outbox.Claim, a outbox.Ack) error {
-	return s.update(ctx, c, `UPDATE outbox_publications SET state='PUBLISHED',published_at=clock_timestamp(),partition=$2,broker_offset=$3 WHERE id=$1`, a.Partition, a.Offset)
+	if a.Partition < 0 || a.Offset < 0 {
+		return outbox.ErrInvalid
+	}
+	return s.update(ctx, c, `UPDATE outbox_publications SET state='PUBLISHED',outcome_generation=generation,reason='acknowledged',published_at=clock_timestamp(),partition=$2,broker_offset=$3 WHERE id=$1 AND dispatch_generation=generation AND outcome_generation<>generation`, a.Partition, a.Offset)
 }
 func (s *Store) Retry(ctx context.Context, c outbox.Claim, d time.Duration, o outbox.Outcome) error {
 	if d < 0 || (o != outbox.Retryable && o != outbox.Uncertain && o != outbox.Deferred) {
@@ -259,13 +274,17 @@ func (s *Store) Retry(ctx context.Context, c outbox.Claim, d time.Duration, o ou
 	if o == outbox.Uncertain {
 		uncertain = 1
 	}
-	return s.update(ctx, c, `UPDATE outbox_publications SET state='RETRY_WAIT',retry_steps=retry_steps+1,next_attempt_at=clock_timestamp()+$2*interval '1 microsecond',failed_send_count=failed_send_count+$3,uncertain_count=uncertain_count+$4,reason=$5 WHERE id=$1`, d.Microseconds(), failed, uncertain, string(o))
+	guard := `dispatch_generation=generation AND outcome_generation<>generation`
+	if o == outbox.Deferred {
+		guard = `dispatch_generation<>generation AND outcome_generation<>generation`
+	}
+	return s.update(ctx, c, `UPDATE outbox_publications SET state='RETRY_WAIT',outcome_generation=generation,retry_steps=retry_steps+1,next_attempt_at=clock_timestamp()+$2*interval '1 microsecond',failed_send_count=failed_send_count+$3,uncertain_count=uncertain_count+$4,reason=$5 WHERE id=$1 AND `+guard, d.Microseconds(), failed, uncertain, string(o))
 }
 func (s *Store) Release(ctx context.Context, c outbox.Claim) error {
-	return s.update(ctx, c, `UPDATE outbox_publications SET state='PENDING' WHERE id=$1`)
+	return s.update(ctx, c, `UPDATE outbox_publications SET state='PENDING' WHERE id=$1 AND dispatch_generation<>generation AND outcome_generation<>generation`)
 }
 func (s *Store) Quarantine(ctx context.Context, c outbox.Claim) error {
-	return s.update(ctx, c, `UPDATE outbox_publications SET state='FAILED',disposition='quarantined',reason='invalid_persisted_data' WHERE id=$1`)
+	return s.update(ctx, c, `UPDATE outbox_publications SET state='FAILED',disposition='quarantined',reason='invalid_persisted_data' WHERE id=$1 AND dispatch_generation<>generation AND outcome_generation<>generation`)
 }
 
 // Requeue is a store primitive, not a production management endpoint or CLI.

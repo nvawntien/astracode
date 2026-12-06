@@ -99,6 +99,7 @@ type Runner struct {
 	slots     chan struct{}
 	mu        sync.Mutex
 	unhealthy bool
+	running   bool
 }
 
 func NewRunner(s Store, sender Sender, clock Clock, p Policy, owner string) (*Runner, error) {
@@ -123,32 +124,74 @@ func NewRunner(s Store, sender Sender, clock Clock, p Policy, owner string) (*Ru
 	}
 	return &Runner{store: s, sender: sender, clock: clock, policy: p, owner: owner, slots: make(chan struct{}, p.Capacity)}, nil
 }
+
+// Run gives each bounded slot independent progress. Only idle/error paths poll.
 func (r *Runner) Run(ctx context.Context) error {
-	for {
-		if err := r.Once(ctx); errors.Is(err, ErrUnhealthy) || errors.Is(err, ErrInvalid) || errors.Is(err, ErrMapping) {
-			return err
-		}
-		// Transient storage and stale ownership failures retain durable work; poll again.
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-r.clock.After(r.policy.Poll):
-		}
+	r.mu.Lock()
+	if r.running {
+		r.mu.Unlock()
+		return ErrInvalid
+	}
+	r.running = true
+	r.mu.Unlock()
+	defer func() { r.mu.Lock(); r.running = false; r.mu.Unlock() }()
+	child, cancel := context.WithCancel(ctx)
+	defer cancel()
+	failures := make(chan error, r.policy.Capacity)
+	var workers sync.WaitGroup
+	for i := 0; i < r.policy.Capacity; i++ {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for {
+				worked, err := r.once(child, 1)
+				if errors.Is(err, ErrUnhealthy) || errors.Is(err, ErrInvalid) || errors.Is(err, ErrMapping) {
+					failures <- err
+					cancel()
+					return
+				}
+				if child.Err() != nil {
+					return
+				}
+				if worked && err == nil {
+					continue
+				}
+				select {
+				case <-child.Done():
+					return
+				case <-r.clock.After(r.policy.Poll):
+				}
+			}
+		}()
+	}
+	workers.Wait()
+	select {
+	case e := <-failures:
+		return e
+	default:
+		return ctx.Err()
 	}
 }
 func (r *Runner) Once(ctx context.Context) error {
+	_, err := r.once(ctx, r.policy.Capacity)
+	return err
+}
+
+// once is bounded finite work for tests/adapters. Run uses one record per worker.
+func (r *Runner) once(ctx context.Context, limit int) (bool, error) {
+
 	r.mu.Lock()
 	bad := r.unhealthy
 	r.mu.Unlock()
 	if bad {
-		return ErrUnhealthy
+		return false, ErrUnhealthy
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return false, err
 	}
 	n := 0
 reserve:
-	for n < r.policy.Capacity {
+	for n < limit {
 		select {
 		case r.slots <- struct{}{}:
 			n++
@@ -157,7 +200,7 @@ reserve:
 		}
 	}
 	if n == 0 {
-		return nil
+		return false, nil
 	}
 	claims, err := r.store.ClaimHeads(ctx, n, r.owner, r.policy.Lease)
 	if len(claims) > n {
@@ -168,7 +211,7 @@ reserve:
 		for i := 0; i < n; i++ {
 			<-r.slots
 		}
-		return err
+		return false, err
 	}
 	for i := len(claims); i < n; i++ {
 		<-r.slots
@@ -187,7 +230,7 @@ reserve:
 	}
 	wg.Wait()
 	close(errs)
-	return errors.Join(readErrors(errs)...)
+	return len(claims) > 0, errors.Join(readErrors(errs)...)
 }
 func readErrors(ch <-chan error) []error {
 	var es []error
@@ -247,9 +290,8 @@ func (r *Runner) deliver(ctx context.Context, c Claim) error {
 		r.mu.Unlock()
 		return e
 	}
-	if errors.Is(e, ErrCapacity) {
-		return r.cleanup(c, r.store.Release)
-	}
+	// After preflight, even a no-start report cannot erase a durable dispatch reservation.
+	// Conservatively resolve it as uncertain; Release is only for undispatched claims.
 	if e != nil || result.Outcome == Uncertain {
 		return r.cleanup(c, func(x context.Context, c Claim) error {
 			return r.store.Retry(x, c, r.policy.Backoff(c.RetrySteps), Uncertain)
@@ -260,14 +302,16 @@ func (r *Runner) deliver(ctx context.Context, c Claim) error {
 		return r.cleanup(c, func(x context.Context, c Claim) error { return r.store.Complete(x, c, result.Ack) })
 	case Deferred:
 		return r.cleanup(c, func(x context.Context, c Claim) error {
-			return r.store.Retry(x, c, r.policy.Backoff(c.RetrySteps), Deferred)
+			return r.store.Retry(x, c, r.policy.Backoff(c.RetrySteps), Uncertain)
 		})
 	case Retryable:
 		return r.cleanup(c, func(x context.Context, c Claim) error {
 			return r.store.Retry(x, c, r.policy.Backoff(c.RetrySteps), Retryable)
 		})
 	case Quarantined:
-		return r.cleanup(c, r.store.Quarantine)
+		return r.cleanup(c, func(x context.Context, c Claim) error {
+			return r.store.Retry(x, c, r.policy.Backoff(c.RetrySteps), Uncertain)
+		})
 	default:
 		return ErrInvalid
 	}

@@ -5,7 +5,7 @@ from pathlib import Path
 
 change = Path('openspec/changes/fix-outbox-relay-delivery')
 base = 'a395294d89933c96354ab38512609b1d08178a39'
-member = '8af49e2406530d5522af4c500427d20924126884'
+member = '0a3ca4429c68e9a7ca66409125f09b90502879e2'
 
 def git(*args):
     return subprocess.check_output(['git', *args], text=True).splitlines()
@@ -36,7 +36,7 @@ assert {n for state, n in marks if state == 'x'} == {'1.1', '1.2', '1.4'}
 scenarios = []
 for p in (change / 'specs').rglob('spec.md'):
     scenarios += re.findall(r'^#### Scenario: (.+)$', p.read_text(), re.M)
-assert len(scenarios) == 30
+assert len(scenarios) == 36
 for scenario in scenarios:
     assert '| ' + scenario + ' |' in tasks, scenario
 assert len((change / 'progress.md').read_text().splitlines()) < 40
@@ -55,4 +55,4 @@ assert not git('diff', '--name-only', '491862d485803f103529bf4b34abf0067f9fdbce.
 paths = set(git('diff', '--name-only', base)) | set(git('ls-files', '--others', '--exclude-standard'))
 assert all(p.startswith(str(change) + '/') or p.startswith('pkg/outbox/') for p in paths), paths
 print(f'PASS: {len(files)} Markdown files, {links} local links, tables, 3/13 completed tasks, '
-      '30 mapped scenarios, 10 direct + 15 protected overlaps, zero shared-code overlap, bounded scope')
+      '36 mapped scenarios, 10 direct + 15 protected overlaps, zero shared-code overlap, bounded scope')
