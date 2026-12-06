@@ -1,6 +1,6 @@
 # M1-10 contract drafts
 
-All files here are **planning-only**. New REST/private RPC surfaces are NON-BREAKING additions; no existing
+The unchanged self-owned Notification REST r1 is **reviewed for Foundation use**, with no implemented public API. External native/Problem candidates remain planning-only. New REST/private RPC surfaces are NON-BREAKING additions; no existing
 wire field, judge message, event schema, route, public identity lookup or Accepted ADR is changed.
 Read [design](../../notification/design.md), [persistence](../../notification/persistence.md), [decisions](../../notification/decisions.md) and the permanent
 [event registry](../events/registry.json).

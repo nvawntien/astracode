@@ -75,6 +75,9 @@ if [ "${QUICK:-0}" != "1" ]; then
   bash -n tools/benchmark/judge/scripts/collect-kafka-lag.sh
 fi
 
+step "Notification permanent contracts and lifecycle"
+bash scripts/notification/check-contracts.sh
+
 step "Website"
 (
   cd website

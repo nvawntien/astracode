@@ -57,3 +57,24 @@ real CLI rejects them. The fixed `fixtures/lifecycle-proposal.json` baseline is 
 
 See [REST ownership/publication](../contract-management.md), [program](../../../notification/program.md),
 [decision record](../../../notification/decision-record.md) and [onboarding](../../../notification/onboarding.md).
+
+## Foundation operational integration
+
+Foundation now registers permanent checks in quick/full verification and the hosted Notification contract job;
+the proposal snapshot guard is deliberately excluded. Repository-shaped fixtures copy only nonignored source,
+run the official archive CLI in an isolated temporary repository, repair relative links for the move, and verify
+shared REST resolution plus permanent validators. They never archive the actual active change. The future archive
+owner must include that link repair in the authorized archive PR; no staging/archive requirement is waived.
+
+Task progress has one authority per child: `docs/architecture/notification/children/<change-id>.json` plus that
+child's task checkbox. The central ledger retains task metadata and gate/lifecycle ownership, and resolves these
+child records. A child owner records actual test evidence with `record-task.py --change <id> --task <id>
+--receipt <executed-result.json>`, then commits BOTH paths in one changeset. The helper takes a per-child lock,
+checks committed-source ancestry and rolls back validation failures. Filesystem writes are not falsely claimed
+atomic; CI rejects a half-update. Members do not edit unrelated children or the central lifecycle ledger.
+
+The central owner alone records gate/merge/staging/archive transitions. Review receipts identify implementation
+source and covered paths. A subsequent receipt-only commit may refer to that ancestor; it never needs its own
+SHA. Pre-merge lifecycle validation rejects runtime/contract diffs after the covered source; human/last-push review
+and actual hosted evidence remain mandatory. The repository-shaped Git test proves metadata-follow-up acceptance
+and rejects a later implementation edit. This does not make a new PR head independently approved automatically.

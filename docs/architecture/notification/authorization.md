@@ -1,7 +1,7 @@
 # Shared Notification actor and session policy — draft
 
 This contract resolves M110-R02. It is NON-BREAKING for the new Notification surfaces and does not modify
-Accepted ADR-0007, existing Auth refresh, or Submission tickets. All implementation remains unauthorized.
+Accepted ADR-0007, existing Auth refresh, or Submission tickets. Foundation-only implementation is authorized; feature/router activation and external readiness remain gated.
 
 ## One actor and visibility predicate
 
@@ -24,8 +24,10 @@ The current gateway forwards iat but not exp. Foundation must establish the revi
 Notification actor transport: verified JWT `exp` forwarded as `X-Token-Exp`, stripped before JWT extraction
 alongside caller identity headers, validated as exact integer seconds, and carried into Notification's
 actor adapter. Do not infer expiry from iat+15min, trust an arbitrary header or copy ticket issuance time.
-Existing core consumers can ignore the added header. Actual gateway/native changes require Foundation's
-contract/ingress tests and platform review; no configuration is edited in this proposal.
+Existing core consumers can ignore the added header. The accountable platform/ingress owner explicitly approved this bounded transport in foundation-apply-evidence.md.
+Native integer precision is additionally protected by the same-credential lexical guard; Notification requires
+verified gateway TLS identity, exact metadata and fresh session/revocation evidence. Actual Notification listener,
+certificate and route activation remain integration/platform gates.
 
 ## Ticket claims and bounds
 

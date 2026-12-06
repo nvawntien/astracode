@@ -3626,6 +3626,7 @@ static_resources:
                 - remove: x-role
                 - remove: x-username
                 - remove: x-token-iat
+                - remove: x-token-exp
                 - remove: x-client-ip
                 - remove: x-forwarded-for
                 - remove: x-forwarded-host
@@ -3665,6 +3666,8 @@ static_resources:
                     header_name: x-username
                   - claim_name: iat
                     header_name: x-token-iat
+                  - claim_name: exp
+                    header_name: x-token-exp
               requirement_map:
                 access_token:
                   provider_name: access_token
@@ -3691,9 +3694,13 @@ static_resources:
               '@type': type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
               clear_route_cache: false
               default_source_code:
-                inline_string: "function envoy_on_request(handle)\n  if handle:headers():get(\":method\") == \"\
-                  OPTIONS\" and handle:headers():get(\":path\"):sub(1, 5) == \"/api/\" then\n    handle:respond({[\"\
-                  :status\"] = \"404\"}, \"\")\n    return\n  end\n\nend\n"
+                inline_string: "function envoy_on_request(handle)\n  local edge = handle:streamInfo():dynamicMetadata():get(\"\
+                  astracode.edge\")\n  local jwt = handle:streamInfo():dynamicMetadata():get(\"envoy.filters.http.jwt_authn\"\
+                  )\n  local exp = edge and edge.exact_exp\n  if handle:metadata():get(\"protected\") and exp and\
+                  \ exp ~= \"\" and jwt and jwt.verified and jwt.verified.exp == tonumber(exp) then\n    handle:headers():replace(\"\
+                  x-token-exp\", exp)\n  else\n    handle:headers():remove(\"x-token-exp\")\n  end\n  if handle:headers():get(\"\
+                  :method\") == \"OPTIONS\" and handle:headers():get(\":path\"):sub(1, 5) == \"/api/\" then\n  \
+                  \  handle:respond({[\":status\"] = \"404\"}, \"\")\n    return\n  end\n\nend\n"
           - name: envoy.filters.http.router
             typed_config:
               '@type': type.googleapis.com/envoy.extensions.filters.http.router.v3.Router

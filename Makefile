@@ -75,3 +75,10 @@ test-notification-unit:
 
 test-notification-db:
 	SLICE=$(SLICE) bash scripts/test-notification-postgres.sh
+
+.PHONY: test-notification-contracts generate-notification-contracts
+test-notification-contracts:
+	bash scripts/notification/check-contracts.sh
+
+generate-notification-contracts:
+	python3 scripts/notification/generate-contracts.py $(if $(CONTRACT_SET),--set $(CONTRACT_SET),--check)

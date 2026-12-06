@@ -17,11 +17,29 @@ def location(base,change_id):
     return archived[0]
 def rest_path(root,entry):
     return root/entry['canonical_path'] if entry['state']=='published' else location(root/'openspec/changes',entry['owner_change'])/entry['draft_relative_path']
+def artifact_path(root,contracts,item,rest_paths):
+    if item.startswith('@repo:'):
+        relative=item.removeprefix('@repo:')
+        need(relative.startswith('proto/') and '..' not in relative.split('/'),'invalid promoted native source')
+        return root/relative
+    return rest_paths[item[1:]] if item.startswith('@') else contracts/item
 def blocks(text):
     return {b.splitlines()[0].strip():('### Requirement: '+b.strip()).strip() for b in re.split(r'^### Requirement: ',text,flags=re.M)[1:]}
 def load_repository(root=ROOT):
     contracts=root/'docs/architecture/contracts/notification';program=root/'docs/architecture/notification'
     ledger=read_json(program/'ledger.json');rest=read_json(contracts/'rest-contracts.json');native=read_json(contracts/'contract-sets.json')
+    # Each child owns task evidence/checkboxes; the central owner alone owns gate/lifecycle metadata.
+    for child in ledger['children']:
+        path=root/child['task_evidence_path'];record=read_json(path)
+        need(record['schema_version']==1 and record['change_id']==child['change_id'],'child task record identity mismatch')
+        need(set(record['tasks'])=={t['id'] for t in child['tasks']},'child task record accounting mismatch')
+        for ref,e in record['evidence'].items():
+            need(ref.startswith(child['key']+'.') and ref not in ledger['evidence'],'task evidence namespace collision')
+            need(e.get('change_id')==child['change_id'],'foreign child evidence')
+            ledger['evidence'][ref]=e
+        for task in child['tasks']:
+            need('status' not in task and 'evidence' not in task,'duplicate central task status authority')
+            task.update(record['tasks'][task['id']])
     paths={k:rest_path(root,v) for k,v in rest['contracts'].items()}
     model={'root':root,'ledger':ledger,'rest':rest,'native':native,'task_states':{},'locations':{},'contract_paths':{k:str(p.relative_to(root)) for k,p in paths.items()},'contract_hashes':{k:digest(p.read_bytes()) for k,p in paths.items()},'native_hashes':{},'generated_sets':{}}
     candidates=list((root/'openspec/changes').rglob('notification.openapi.yaml'))
@@ -37,7 +55,7 @@ def load_repository(root=ROOT):
     for s in native['sets']:
         hashes={};generated=[]
         for item in s['artifacts']:
-            p=paths[item[1:]] if item.startswith('@') else contracts/item
+            p=artifact_path(root,contracts,item,paths)
             hashes[item]=digest(p.read_bytes())
             if p.suffix=='.proto':
                 package=re.search(r'option go_package = "go-judge-system/([^;]+);',p.read_text()).group(1)
@@ -58,7 +76,7 @@ def validate_sources_and_docs(model):
     root=model['root'];contracts=root/'docs/architecture/contracts/notification';program=root/'docs/architecture/notification'
     baseline=read_json(contracts/'checks/source-baseline.json')
     validate_immutable_sources(root,baseline)
-    files=set(program.rglob('*.md'))|set(contracts.rglob('*.md'))|{root/'docs/architecture/README.md',root/'docs/architecture/contracts/README.md',root/'docs/architecture/adr/0015-notification-moderator-directory.md'}
+    files={root/'services/notification/README.md'}|set(program.rglob('*.md'))|set(contracts.rglob('*.md'))|{root/'docs/architecture/README.md',root/'docs/architecture/contracts/README.md',root/'docs/architecture/adr/0015-notification-moderator-directory.md'}
     for c in model['ledger']['children']:files.update(location(root/'openspec/changes',c['change_id']).rglob('*.md'))
     def anchors(path):
         result=set();seen={};fence=False
@@ -108,3 +126,26 @@ def validate_accounting(model):
     got={(labels[a],labels[b]) for a,b in re.findall(r'^\s*([FABCDEIS])(?:\[.*?\])?\s*-->\s*([FABCDEIS])',diagram,re.M)}
     need(len(got)==11 and got=={(p,c['key']) for c in model['ledger']['children'] for p in c['prerequisites']},'DAG diagram drift')
     return scenarios
+
+
+def verify_source_checkpoint(root,source,covered_paths,receipt_paths):
+    """A review binds an implementation ancestor. A later receipt commit need not know its own SHA."""
+    import subprocess
+    need(bool(covered_paths),'review coverage paths missing')
+    subprocess.run(['git','merge-base','--is-ancestor',source,'HEAD'],cwd=root,check=True,capture_output=True)
+    changed=subprocess.check_output(['git','diff',source,'--name-only','--',*covered_paths],cwd=root,text=True).splitlines()
+    need(all(p in receipt_paths for p in changed),'implementation/contract changed after covered source review')
+
+
+def validate_review_coverage(model):
+    # Before merge, later receipt-only commits are permitted; code/contract changes need a new source review.
+    for child in model['ledger']['children']:
+        if child['status']!='Gate2Approved':continue
+        review=model['ledger']['evidence'][child['receipts']['gate2']]
+        directory=location(model['root']/'openspec/changes',child['change_id'])
+        metadata=['docs/architecture/notification/ledger.json',child['task_evidence_path'],
+                  str((directory/'tasks.md').relative_to(model['root'])),str((directory/'progress.md').relative_to(model['root']))]
+        # A bounded evidence directory is permitted, not arbitrary architecture or API edits.
+        changed=__import__('subprocess').check_output(['git','diff',child['head_sha'],'--name-only'],cwd=model['root'],text=True).splitlines()
+        metadata.extend(p for p in changed if p.startswith(str(directory.relative_to(model['root']))+'/evidence/'))
+        verify_source_checkpoint(model['root'],child['head_sha'],review.get('covered_paths',[]),metadata)

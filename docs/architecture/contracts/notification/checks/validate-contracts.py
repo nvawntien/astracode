@@ -4,7 +4,7 @@ import copy,json,re
 import yaml
 from jsonschema import Draft202012Validator,FormatChecker
 from openapi_spec_validator import validate
-from repository import CONTRACTS as contracts,load_repository,validate_sources_and_docs
+from repository import ROOT,CONTRACTS as contracts,load_repository,validate_sources_and_docs,artifact_path
 from lifecycle import validate_contract_lifecycle
 model,paths=load_repository()
 # Existing OpenAPI framework: validate both documents and every request/response example.
@@ -66,16 +66,17 @@ for c in fixtures['offset_cases']:
         prefix=off+1
     assert prefix==c['expected_commit_next']
 assert len(fixtures['native_recovery_cases'])==4 and len(fixtures['digest_cases'])==3
-protos=list((contracts/'proto').rglob('*.proto'));assert len(protos)==4
+native_paths={s['id']:[artifact_path(ROOT,contracts,p,paths) for p in s['artifacts']] for s in model['native']['sets']}
+protos=[p for values in native_paths.values() for p in values if p.suffix=='.proto'];assert len(protos)==4
 assert sum(len(re.findall(r'\brpc\s+\w+',p.read_text())) for p in protos)==6
-proto=(contracts/'proto/contest/v1/reminder_authorization.proto').read_text()
+proto=next(p for p in native_paths['contest-reminder'] if p.suffix=='.proto').read_text()
 assert 'rpc ResolveReminderAttempt(ResolveReminderAttemptRequest) returns (ReminderAttemptState)' in proto
 assert 'message ReminderOutcomeEvidence' in proto and 'int64 outcome_revision' in proto
 assert 'ReminderAttemptState state = 1' in proto
 sets=json.loads((contracts/'contract-sets.json').read_text())
 for s in sets['sets']:
-    assert all((paths[p[1:]] if p.startswith('@') else contracts/p).is_file() for p in s['artifacts'])
-assert 'directory' not in (contracts/'proto/auth/v1/notification_recipient.proto').read_text().lower()
+    assert all(artifact_path(ROOT,contracts,p,paths).is_file() for p in s['artifacts'])
+assert 'directory' not in next(p for p in native_paths['auth-email'] if p.suffix=='.proto').read_text().lower()
 
 
 validate_contract_lifecycle(model)

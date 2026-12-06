@@ -125,3 +125,15 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1 remains pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
 No Apply, business handlers, migration execution, deployment, resources or managed email occur in this phase.
+
+
+## Foundation Apply checkpoint
+
+The Orchestrator records independent Foundation-only Gate 1 PASS and authorizes F01–F09 at
+`a354bac37ce7df7d97c6add5e12407d38d73b90a`. No other child's Apply is approved. Task status is derived from
+its task checkbox and its exclusive `children/<change-id>.json` record. The central ledger owns only shared
+scope and gate/lifecycle receipts; child owners submit task evidence without a shared-ledger edit. Commit the
+two child-owned paths together; permanent CI rejects partial or foreign updates. See the validation README.
+
+The Foundation implementation/SQL candidate is executable, but F-READY remains unpublished and normal Gate 2,
+merge, staging, archive and post-merge verification are still pending. See [Foundation implementation](../../../services/notification/README.md).

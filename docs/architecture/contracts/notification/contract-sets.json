@@ -15,12 +15,14 @@
       "artifacts": [
         "@notification-rest"
       ],
-      "review": "Gate 1 pending",
+      "review": "Foundation-only Gate 1 approved at a354bac; unchanged self-owned REST r1 only; concrete Go implementation still awaits Gate 2",
       "scope": "self-owned Actor/REST/DTO/testkit; no external native client import",
-      "state": "draft",
-      "review_evidence": null,
+      "state": "approved",
+      "review_evidence": "foundation-core-native-review",
       "generation_evidence": null,
-      "approved_hashes": {}
+      "approved_hashes": {
+        "@notification-rest": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340"
+      }
     },
     {
       "id": "auth-email",

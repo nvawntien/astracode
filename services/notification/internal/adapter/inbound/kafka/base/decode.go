@@ -201,6 +201,10 @@ func (d *Decoder) Decode(r Record) Result {
 	}{p.Source, event["id"].(string), typ, r.Key, event["time"].(string), known})
 	id, _ := uuid.Parse(event["id"].(string))
 	out.Fact = &entity.Fact{Source: p.Source, ID: id, Type: typ, Subject: r.Key, Digest: sha256.Sum256(canonical), OccurredAt: occurred}
+	if raw, ok := event["correlationid"].(string); ok {
+		id, _ := uuid.Parse(raw)
+		out.Fact.CorrelationID = &id
+	}
 	out.Data = known
 	out.Category = "accepted"
 	return out

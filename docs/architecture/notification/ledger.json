@@ -44,9 +44,7 @@
           "parent_cards": [
             "T01",
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F02",
@@ -55,9 +53,7 @@
           "acceptance": "TestFoundationSchemaInvariants and role/rollback/version-mismatch cases pass in separately approved owning SQL fixture; no runtime DDL",
           "parent_cards": [
             "T01"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F03",
@@ -67,9 +63,7 @@
           "parent_cards": [
             "T02",
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F04",
@@ -80,9 +74,7 @@
             "T02",
             "T05",
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F05",
@@ -92,9 +84,7 @@
           "parent_cards": [
             "T03",
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F06",
@@ -103,9 +93,7 @@
           "acceptance": "Each make test-notification-unit SLICE=inbox/moderation/realtime command compiles/runs meaningful shared-policy/transaction/event/session probes without remote services or fixtures",
           "parent_cards": [
             "T03"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F07",
@@ -116,9 +104,7 @@
             "T01",
             "T03",
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F08",
@@ -128,9 +114,7 @@
           "parent_cards": [
             "T03",
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "F09",
@@ -139,9 +123,7 @@
           "acceptance": "All three slice probes, quick/full, locked contracts, SQL harness and exact-head CI pass; candidate commit recorded, actual ready_commit remains null until genuine merge/staging/archive/postmerge receipts",
           "parent_cards": [
             "T03"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [],
@@ -180,7 +162,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notifications-core.json"
     },
     {
       "key": "inbox",
@@ -208,9 +191,7 @@
           "acceptance": "TestInboxSnapshotConsistency races insert/read/list; one shared owner/digest predicate before totals/pagination; empty page and exact decimal version",
           "parent_cards": [
             "T04"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "A02",
@@ -219,9 +200,7 @@
           "acceptance": "API-01..05/10/11; malformed/foreign/staff/anonymous cases; no current-role RPC or custom authorization copy",
           "parent_cards": [
             "T04"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "A03",
@@ -230,9 +209,7 @@
           "acceptance": "TestReadRetryAfterMutation retains first read_at, no second version bump; returns current coherent version/unread_count after insert/read races",
           "parent_cards": [
             "T04"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "A04",
@@ -241,9 +218,7 @@
           "acceptance": "API-12/14; ignore lower version and previous credential-scope responses; clear state/close stream on logout/role/user switch; no blind count decrements",
           "parent_cards": [
             "T11"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "A05",
@@ -253,9 +228,7 @@
           "parent_cards": [
             "T04",
             "T11"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "A06",
@@ -264,9 +237,7 @@
           "acceptance": "make test-quick/full, exact-head CI, scenario references and disabled/public integration gate ledger; no staging/archive/activation claim before actual receipts",
           "parent_cards": [
             "T11"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [],
@@ -292,7 +263,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-inbox.json"
     },
     {
       "key": "moderation",
@@ -321,9 +293,7 @@
           "acceptance": "Problem/Quiz approval/changes/rejection/failed-precheck only; safe controlled references; passed/system_error has no failure notice",
           "parent_cards": [
             "T05"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "B02",
@@ -332,9 +302,7 @@
           "acceptance": "Concurrent duplicate/version replay/commit-offset gap; known-field conflict quarantine; no direct MarkMessage on a later unresolved partition record",
           "parent_cards": [
             "T05"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "B03",
@@ -343,9 +311,7 @@
           "acceptance": "TestDigestAdvisoryLock requires dedicated session while running; loss cancels/fences writes; 09:00 due, [09:00,09:15), Pending+claimed-undecided, zero closes daily batch",
           "parent_cards": [
             "T06"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "B04",
@@ -354,9 +320,7 @@
           "acceptance": "Blocked only for wire adapters until ADR0015/native owners approve exact contracts; pinned generation/diff check plus deterministic lost/expired/incomplete snapshot doubles; do not invent wire or wait for real servers to write B01/B02",
           "parent_cards": [
             "T06"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "B05",
@@ -365,9 +329,7 @@
           "acceptance": "No partial directory complete; immutable successful snapshots; daily recipient uniqueness; concurrent controller/restart/cutoff and uncertain commit recovery; no historical batch catch-up",
           "parent_cards": [
             "T06"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "B06",
@@ -377,9 +339,7 @@
           "parent_cards": [
             "T05",
             "T06"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "B07",
@@ -388,9 +348,7 @@
           "acceptance": "CI and scenario coverage pass; real Problem counts/details/quiz producer/Auth directory remain explicit activation gates, not fabricated from doubles; normal lifecycle receipts required",
           "parent_cards": [
             "T06"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [
@@ -425,7 +383,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-moderation-notifications.json"
     },
     {
       "key": "realtime",
@@ -455,9 +414,7 @@
           "acceptance": "Original session_iat/session_exp and role; exp=min(now+60,session_exp), wrong purpose/owner/cutoff/unavailable negatives; never renew authority",
           "parent_cards": [
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "C02",
@@ -466,9 +423,7 @@
           "acceptance": "Same predicate as REST; snapshot unread/version; committed changes only; bounded one poll per active owner per replica",
           "parent_cards": [
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "C03",
@@ -477,9 +432,7 @@
           "acceptance": "Fresh session/expiry/revocation checks before private output and heartbeat; session-expiry close, 5min cap, Origin/slot/slow-client/write-failure cleanup",
           "parent_cards": [
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "C04",
@@ -488,9 +441,7 @@
           "acceptance": "Snapshot repairs missed state, Last-Event-ID not replay, old-scope responses ignored; local two-replica test does not enable managed replicas contrary to ADR0007 \u00a75.5",
           "parent_cards": [
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "C05",
@@ -499,9 +450,7 @@
           "acceptance": "make test-notification-unit SLICE=realtime; authorized make test-notification-db SLICE=realtime; role/session/cutoff/pause/owner mismatch and coalescing/race cases",
           "parent_cards": [
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "C06",
@@ -510,9 +459,7 @@
           "acceptance": "Measured authorized replica p95/cleanup evidence and exact-head CI; no rewrite of Submission SSE, no managed multi-replica or route activation without owners",
           "parent_cards": [
             "T07"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [],
@@ -538,7 +485,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-realtime.json"
     },
     {
       "key": "email",
@@ -568,9 +516,7 @@
           "acceptance": "Auth native/security review before generation; separate from Proposed moderator directory; immutable generation manifest/diff and current/ineligible/timeout doubles",
           "parent_cards": [
             "T09"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "D02",
@@ -579,9 +525,7 @@
           "acceptance": "Atomic claim/fence/intent, acceptance/indeterminate tombstones and crash recovery; no lease-only takeover",
           "parent_cards": [
             "T09"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "D03",
@@ -590,9 +534,7 @@
           "acceptance": "Accepted DATA/failed QUIT, lost final reply, cancellation/kill/reap/paused stale sender; no unmanaged credential-bearing bypass",
           "parent_cards": [
             "T09"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "D04",
@@ -601,9 +543,7 @@
           "acceptance": "Reliable transient non-acceptance only; new eligible address/claim/grant within budgets; no automatic resend after accepted/indeterminate",
           "parent_cards": [
             "T09"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "D05",
@@ -612,9 +552,7 @@
           "acceptance": "Native doubles first; actual controlled transcripts and SQL/process proof with resource approval; no addresses/body/raw errors in telemetry",
           "parent_cards": [
             "T09"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "D06",
@@ -623,9 +561,7 @@
           "acceptance": "CI + Auth regression; security/quota/reserved Auth capacity/managed acceptance remain pending until real evidence, never inferred from mocks",
           "parent_cards": [
             "T09"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [
@@ -659,7 +595,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-email-delivery.json"
     },
     {
       "key": "reminder",
@@ -687,9 +624,7 @@
           "acceptance": "M2-01/Notification native review; Authorize/Resolve/report all complete binding/decision/grant/outcome recovery, no first generation deferred to integration",
           "parent_cards": [
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "E02",
@@ -698,9 +633,7 @@
           "acceptance": "All accepted R01 cases; seal-vs-authorize, no replacement under uncertainty, immutable grant and independent outcome revisions; conflicting replies fail closed",
           "parent_cards": [
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "E03",
@@ -709,9 +642,7 @@
           "acceptance": "Normal/catch-up same tuple; per-channel uniqueness; contiguous shared partition frontier and replay effects; no Contest server",
           "parent_cards": [
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "E04",
@@ -720,9 +651,7 @@
           "acceptance": "Strict commit cutoff, rollback/fenced-primary proof vs RECOVERING; no SMTP indeterminate state for local effect; gate execution if bound unproven",
           "parent_cards": [
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "E05",
@@ -731,9 +660,7 @@
           "acceptance": "R01/R02 matrix plus lost report/Resolve-stored-outcome, full-binding mismatch, out-of-order revision/conflicting evidence; real remote serialization not claimed",
           "parent_cards": [
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "E06",
@@ -742,9 +669,7 @@
           "acceptance": "Mock client conformance enables M2-01 server development; real schedule/grant/deadline/security proof and activation remain joint owner gates",
           "parent_cards": [
             "T10"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [
@@ -778,7 +703,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-contest-reminder-client.json"
     },
     {
       "key": "integration",
@@ -812,9 +738,7 @@
           "acceptance": "Module CI/migration/harness and necessary generated clients already exist in Foundation/approved child tasks; only assembly/shared compatibility reconciliation here",
           "parent_cards": [
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "I02",
@@ -823,9 +747,7 @@
           "acceptance": "Separate secure method-scoped listener, original public RPC unchanged, complete snapshot/eligibility/privacy/isolated-capacity tests; generated schema already approved",
           "parent_cards": [
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "I03",
@@ -834,9 +756,7 @@
           "acceptance": "Trusted exp provenance/route parity; unified Actor for all surfaces, no direct-header bypass; private methods never gateway exposed",
           "parent_cards": [
             "T12"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "I04",
@@ -845,9 +765,7 @@
           "acceptance": "SQL/Kafka/SMTP/Auth/Frontend concurrency/recovery cases; no source server readiness inferred; managed single-replica ADR constraint retained",
           "parent_cards": [
             "T13"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "I05",
@@ -856,9 +774,7 @@
           "acceptance": "M1-07/08, M1-13, M2-01 and platform evidence scoped by capability; unproven channels remain off, no circular demand for full M2-01 before client work",
           "parent_cards": [
             "T13"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "I06",
@@ -867,9 +783,7 @@
           "acceptance": "Retain accepted event/ADR bytes, classify owner gates, validate links/strict specs, map every scenario to evidence; no canonical plan edit",
           "parent_cards": [
             "T14"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "I07",
@@ -878,9 +792,7 @@
           "acceptance": "Independent cross-tool/human review, exact-head CI, approved staging/session, official archive separately authorized and postmerge CI; no general staging exemption or self-approval",
           "parent_cards": [
             "T14"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [
@@ -915,7 +827,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/integrate-notifications-core.json"
     },
     {
       "key": "smtp",
@@ -939,9 +852,7 @@
           "acceptance": "Auth verification/reset adapter API/templates/links/policies retained; Notification remains separate; no new service",
           "parent_cards": [
             "T08"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "S02",
@@ -950,9 +861,7 @@
           "acceptance": "Certificate verification, minimum caller/socket deadlines, cancel-close and joined cleanup; no global Auth-policy change",
           "parent_cards": [
             "T08"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "S03",
@@ -961,9 +870,7 @@
           "acceptance": "Accepted DATA survives QUIT failure for Notification classification; dropped final reply indeterminate; no raw sensitive errors",
           "parent_cards": [
             "T08"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "S04",
@@ -972,9 +879,7 @@
           "acceptance": "Existing verification/reset suites plus controlled transcripts pass; any observable Auth policy change needs separate approved scope",
           "parent_cards": [
             "T08"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         },
         {
           "id": "S05",
@@ -983,9 +888,7 @@
           "acceptance": "pkg/Auth tests/race/vet/full/CI and owner review; controlled staging Auth mail verification before archive; no managed email/resources authorized now",
           "parent_cards": [
             "T08"
-          ],
-          "status": "pending",
-          "evidence": null
+          ]
         }
       ],
       "adapter_gates": [],
@@ -1011,7 +914,8 @@
         "archive_authorization": null
       },
       "contract_refs": {},
-      "readiness_evidence": []
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/extract-shared-smtp-transport.json"
     }
   ],
   "card_ids": [
@@ -1148,6 +1052,50 @@
         "C: Realtime",
         "Central contract owner"
       ]
+    },
+    "foundation-platform-ingress": {
+      "kind": "ingress_authorization",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording actual platform-owner instruction",
+      "verified_at": "2026-12-06T15:48:32.529366Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Bounded X-Token-Exp transport and tests only; no route activation/deployment/merge",
+      "accountable_owner": "Orchestrator acting as platform/ingress owner",
+      "synthetic": false
+    },
+    "foundation-owning-sql": {
+      "kind": "owning_sql_acceptance",
+      "subject_sha": "1d3f8835b0936c28ca100489fd1b678a68f7d393",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/owning-sql.json",
+      "verified_by": "Codex 4 executing authorized local owning SQL fixture",
+      "verified_at": "2026-12-06T15:48:32.529366Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "owning_db",
+      "resource_authorization_ref": "docs/architecture/notification/foundation-apply-evidence.md",
+      "cleanup_verified": true,
+      "commands": [
+        "NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=docs/architecture/notification/foundation-apply-evidence.md GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=foundation"
+      ],
+      "synthetic": false
+    },
+    "foundation-core-native-review": {
+      "kind": "native_review",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording independent Foundation-only review supplied by Orchestrator",
+      "verified_at": "2026-12-06T15:54:34.470812Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Self-owned notification-core artifact (unchanged REST r1) only; Go implementation Gate 2 and all external native reviews remain pending",
+      "author": "Codex 4",
+      "reviewer": "Orchestrator confirming independent Foundation-only PASS",
+      "artifact_hashes": {
+        "@notification-rest": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340"
+      },
+      "synthetic": false
     }
   },
   "adrs": {

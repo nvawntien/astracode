@@ -8,30 +8,24 @@ No named assignment is made here. No implementation or resource use is authorize
 ## Select a real Foundation baseline
 
 F-READY is currently **unpublished**. The central owner must complete Foundation, normal lifecycle and the
-publication checklist. The reviewed proposal head is not a substitute. This future command refuses a null or
-unpublished baseline instead of branching from a guessed SHA:
+publication checklist. The reviewed proposal head is not a substitute. The verified `ready_commit` is an ancestor implementation checkpoint. Member branches MUST start from a
+verified develop commit containing its committed publication record, not from that earlier checkpoint itself.
+This future command refuses null/unpublished/mismatched receipts:
 
 ```sh
 # Future onboarding, run from the repository only after your own assignment/Apply authorization.
 set -eu
-TASK_NOTIFICATION_F_READY=$(python3 - <<'PY'
-import json,re
-from pathlib import Path
-f=json.loads(Path('docs/architecture/notification/ledger.json').read_text())['foundation']
-assert f['published'] and re.fullmatch(r'[0-9a-f]{40}',f['ready_commit'] or ''), 'F-READY not published'
-assert f['merge_commit'] and f['archive_commit'] and f['ci_evidence'] and f['staging_evidence']
-print(f['ready_commit'])
-PY
-)
 git fetch origin
-git merge-base --is-ancestor "$TASK_NOTIFICATION_F_READY" origin/develop
+TASK_NOTIFICATION_BRANCH_BASE=$(python3 scripts/notification/member-baseline.py --ref origin/develop)
+# The helper requires a committed publication record, ready_commit ancestry, lifecycle receipts and pinned contracts.
 # Inspect git worktree list / branch list; stop if your destination/branch already exists.
-git worktree add -b feature/add-notification-inbox ../astracode-notification-inbox "$TASK_NOTIFICATION_F_READY"
+git worktree add -b feature/add-notification-inbox ../astracode-notification-inbox "$TASK_NOTIFICATION_BRANCH_BASE"
 ```
 
 For B/C substitute exactly the child/branch/worktree names below. Do not reuse another member's worktree.
-The eventual Foundation contains these child proposals; bind only your child progress to the exact F-READY
-commit, assigned owner and approved contract manifest in a meaningful proposal-binding commit. Open your own
+The branch base contains the implementation/archive ancestors AND publication record. Record both that base
+SHA and the ledger ready_commit, your accountable owner role and pinned contract manifest in your own child
+proposal-binding commit; never guess a self-referential publication SHA. Open your own
 draft PR targeting develop and obtain your child's formal Gate 1 approval before Apply. This is not approval
 to edit the program ledger or another child. If your proposal is archived/missing, ask the program owner for
 the approved lifecycle/branch checkpoint; do not recreate it ad hoc.
@@ -47,7 +41,7 @@ the approved lifecycle/branch checkpoint; do not recreate it ad hoc.
   implementation, run targeted inbox handler/use-case/repository tests and website typecheck/Vitest.
 - Verify coherent list items/page/total/unread_count/version; first read_at with current retry version/count;
   insert/read races; no staff ownership override; lower-version/previous-session responses discarded.
-- Owning DB: only after a resource window, `NOTIFICATION_FIXTURE_ALLOW=1 make test-notification-db SLICE=inbox`.
+- Owning DB: only after a resource window, `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference make test-notification-db SLICE=inbox`.
   Foundation's actual harness/marker/cleanup instructions govern, never a production DSN. Controlled integration
   with realtime/detail adapters follows central wiring; lack of Problem details yields a safe unavailable view.
 
@@ -63,7 +57,7 @@ the approved lifecycle/branch checkpoint; do not recreate it ad hoc.
   Deterministic internal ports/doubles support scheduler logic meanwhile; no digest activation is implied.
 - Verify advisory-lock lifetime/loss, nonzero/zero/unavailable counts, frozen snapshots, complete pages, daily
   uniqueness, Pending+claimed-undecided definition, [09:00,09:15) cutoff and authoritative commit recovery.
-- Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 make test-notification-db SLICE=moderation`; source server/
+- Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference make test-notification-db SLICE=moderation`; source server/
   private security tests remain separate activation evidence. No free-text moderation detail in this service.
 
 ## C — Realtime
@@ -74,14 +68,14 @@ the approved lifecycle/branch checkpoint; do not recreate it ad hoc.
 - Start: `make test-notification-unit SLICE=realtime`; it compiles shared ticket/snapshot/session probes with no
   external servers. Verify inherited session_iat/session_exp, role transitions/cutoff, wrong purpose/owner,
   unavailable revocation, expired output after pause and identical snapshot visibility/count semantics.
-- Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 make test-notification-db SLICE=realtime`. Separate authorized
+- Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference make test-notification-db SLICE=realtime`. Separate authorized
   two-replica fixtures measure reconnect/current-state repair, coalescing, p95 visibility and cleanup. These do
   not enable managed replicas or supersede ADR-0007's deployment restriction.
 
 ## Commands, PR evidence and escalation
 
-All new `make test-notification-*` commands above are **Foundation deliverables, not commands available today**.
-F-READY cannot publish until they actually exist and pass. Ordinary member unit work needs Go1.25.8, repository
+The `make test-notification-*` commands now exist in the Foundation implementation candidate. Their execution
+does not publish F-READY: genuine review, lifecycle and publication receipts remain required. Ordinary member unit work needs Go1.25.8, repository
 Node22 frontend tools where applicable and the reviewed testkit, not Azure, full Compose or real remote servers.
 CI must already register Notification before any member starts; do not wait until final integration.
 

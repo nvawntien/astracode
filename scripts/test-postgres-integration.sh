@@ -17,6 +17,10 @@ image=astracode-migrations:integration
 
 run_suite() {
     local suite=$1 owner database password port variable state
+    if [[ "$suite" == TestFoundationSchemaInvariants ]]; then
+        bash scripts/test-notification-postgres.sh
+        return
+    fi
     case "$suite" in
         TestProblemMutationPostgresConcurrency|TestTestcaseMutationPostgresConcurrency|TestContentTrackPostgresAccessMatrix)
             owner=problem database=problem_mutation_test password=problem_fixture
@@ -97,5 +101,10 @@ else
     run_suite TestGetCurrentDetailPostgresSnapshots
     run_suite TestContentTrackPostgresAccessMatrix
     bash scripts/test-content-tracks-inventory.sh
+    if [[ ${NOTIFICATION_FIXTURE_ALLOW:-0} == 1 ]]; then
+        run_suite TestFoundationSchemaInvariants
+    else
+        echo 'Notification owning SQL not executed: separate resource opt-in required; do not claim SQL acceptance.'
+    fi
 fi
 echo "PostgreSQL fixture evidence written to $work."

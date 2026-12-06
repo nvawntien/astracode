@@ -16,7 +16,7 @@ Contributor-executable Foundation: module/CI, migration harness, shared authoriz
 - Wire disabled service composition and core contract/CI checks.
 - Publish F-READY candidate evidence and lifecycle publication recipe.
 
-Owner role: Central Foundation owner. No named assignment. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Central Foundation owner. No named assignment. Foundation-only Gate 1/Apply approved at a354bac37ce7df7d97c6add5e12407d38d73b90a; task completion requires actual evidence.
 
 ## Capabilities
 
@@ -30,4 +30,4 @@ None. Structural foundation/refactor only; `skip_specs: true` is explicit. No ne
 
 ## Impact
 
-NON-BREAKING new Notification contracts; existing Auth public behavior, accepted events/ADRs and Submission SSE remain unchanged. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). No runtime files or migrations are implemented by this proposal.
+NON-BREAKING new Notification contracts; existing Auth public behavior, accepted events/ADRs and Submission SSE remain unchanged. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). The reviewed proposal is now in authorized Foundation-only Apply; no member feature implementation or activation is included.

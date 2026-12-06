@@ -44,6 +44,7 @@ type ReadState struct {
 	UnreadCount, Version int64
 }
 type Fact struct {
+	CorrelationID *uuid.UUID // present only for canonical known producer provenance; never inferred from transport
 	Source        string
 	ID            uuid.UUID
 	Type, Subject string
@@ -98,6 +99,18 @@ const (
 )
 
 type DecisionCategory string
+
+const (
+	Eligible               DecisionCategory = "eligible"
+	ObsoleteRevision       DecisionCategory = "obsolete_revision"
+	StartReached           DecisionCategory = "start_reached"
+	RegistrationIneligible DecisionCategory = "registration_ineligible"
+	ScheduleUnconfirmed    DecisionCategory = "schedule_unconfirmed"
+	PredecessorUnresolved  DecisionCategory = "predecessor_unresolved"
+	Sealed                 DecisionCategory = "sealed"
+	RecoveryUnknown        DecisionCategory = "recovery_unknown"
+)
+
 type Outcome string
 
 const (
@@ -124,7 +137,8 @@ type ReminderBinding struct {
 	Fence                                             Fence
 	ReminderID, ContestID, RecipientID, PredecessorID uuid.UUID
 	ScheduleRevision                                  int64
-	Channel, Kind                                     string
+	Channel                                           Channel
+	Kind                                              ReminderKind
 	StartsAt                                          time.Time
 }
 type Grant struct {
@@ -144,7 +158,7 @@ type OutcomeEvidence struct {
 	ID                             uuid.UUID
 	Binding                        ReminderBinding
 	GrantID                        uuid.UUID
-	Category                       string
+	Outcome                        Outcome
 	RecordedAt, ContestCommittedAt time.Time
 	OutcomeRevision                int64
 }

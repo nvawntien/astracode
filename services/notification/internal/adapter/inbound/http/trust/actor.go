@@ -25,4 +25,4 @@ func Actor(ctx context.Context, v IngressVerifier) (auth.Actor, error) {
 	return id.Actor, nil
 }
 
-// No gateway header mapper is wired until platform review approves X-Token-Exp provenance.
+// GatewayHeaders is approved for Foundation tests; actual listener/certificate wiring remains disabled.

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "change_id": "add-notifications-core",
+  "tasks": {
+    "F01": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F02": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F03": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F04": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F05": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F06": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F07": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F08": {
+      "status": "pending",
+      "evidence": null
+    },
+    "F09": {
+      "status": "pending",
+      "evidence": null
+    }
+  },
+  "evidence": {}
+}

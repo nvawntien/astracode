@@ -59,7 +59,7 @@ type MailTransport interface {
 }
 type TransientMessage struct{ To, Subject, Body string }
 type MailOutcome struct {
-	Category      string
+	Outcome       entity.Outcome
 	CleanupJoined bool
 }
 type DeadlineBarrier interface {
