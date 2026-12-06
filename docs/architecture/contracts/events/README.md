@@ -1,6 +1,6 @@
 # M1-06 domain event contracts
 
-**Contract finalization checkpoint · NON-BREAKING.** These are initial additive domain events. Independent Round 3 technical review passed; D01–D06 are Orchestrator-approved. Final artifacts and the new supplemental protocol await independent review.
+**Gate 1 approved; contract-only Apply complete · NON-BREAKING.** Independent finalized-head review passed at `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`; the Orchestrator explicitly approved Gate 1 and authorized the 14 contract tasks, now reverified complete. D01–D06 and prior technical corrections are preserved. ADR-0014 remains Proposed; protocol acceptance and runtime readiness are separate gates.
 The [permanent inventory](catalog.md#event-inventory)
 describes producers, triggers, subjects and consumers.
 

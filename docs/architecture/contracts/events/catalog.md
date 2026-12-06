@@ -1,8 +1,7 @@
 # Domain event inventory
 
 NON-BREAKING initial domain contracts; 14 event types and six semantic ordering cohorts.
-Independent Round 3 technical review passed the prior exact heads. D01–D06 product/architecture direction
-is approved by the Orchestrator; final artifact and supplemental-protocol independent review remains pending.
+Independent finalized-head review passed at `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`; the Orchestrator approved Gate 1 and all 14 contract-only tasks are reverified complete. D01–D06 are approved; ADR-0014 remains Proposed for focused independent review, separately from contract completion.
 This permanent catalog is the inventory used by the contract suite, independent of active OpenSpec paths.
 
 ## Event inventory

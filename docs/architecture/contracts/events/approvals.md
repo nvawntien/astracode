@@ -17,18 +17,18 @@ sign-off. The agent has not independently approved its own work.
 
 ## Gate 1 and contract-only Apply
 
-The existing exact contract checkpoints passed independent technical review. Product choices D01–D06 are now
-approved. The newly authored supplemental protocol remains Proposed and the finalized exact-head artifact
-checkpoint still requires independent review before crossing applicable gates, as explicitly required by the
-Orchestrator and repository workflow §4/§5. Neither passing tests nor these recorded approvals self-certifies
-that new review. M1-06's 14 contract tasks remain accurately unchecked until formal Gate 1 completion is
-recorded; their evidence is prepared without depending on later services' runtime completion.
+Independent finalized-head review PASSED M1-06 `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` and M1-11
+`1988d5ef113dcf08e78a5cb3d79ba100c857b587`, with 19 successful hosted checks and three intentional skips each.
+The Orchestrator then explicitly approved **M1-06 Gate 1 at the exact reviewed SHA** and authorized execution
+of all 14 contract-only Apply tasks. This supplied human approval supersedes the earlier hold; it is not
+agent self-approval or a fabricated GitHub reviewer record. All 14 tasks are reverified with actual evidence
+under that authorization and are complete at the contract boundary.
 
-Contract-only Apply is authorized after that gate; production runtime Apply is not. The remaining review is
-of the new checkpoint/protocol, not a reopening of previously passed technical findings or approved policy.
-ADR-0009 architecture acceptance is independent of ADR-0014 protocol acceptance. No owner readiness reviews
-are fabricated, no accepted ADR-0007 is rewritten, and no merge/archive/deployment is authorized.
+Contract-only completion preserves 14 event types, six ordering cohorts, D01–D06, the approved mapping and
+archive-compatible permanent suite. It does not require ADR-0014 protocol acceptance or downstream runtime
+completion. ADR-0014 remains Proposed pending focused independent review; its acceptance and implementation
+are separate gates. Accepted ADR-0009 and its historical review pin remain unchanged on PR #90.
 
-The Orchestrator explicitly clarified the gate in this session: “Finalized exact-head review must precede
-M1-06 contract-only Apply; leave task boxes unchecked.” Therefore all 14 tasks remain unchecked at this
-finalization checkpoint despite prepared passing evidence. This is an explicit gate, not a runtime dependency.
+No production runtime Apply, merge, actual archive, deployment, managed-email activation or owner readiness
+sign-off is authorized or implied. Both PRs remain draft pending final independent review of their completion
+checkpoints. Auth, Notification and deployment owner implementation/activation gates remain mandatory.

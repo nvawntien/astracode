@@ -15,7 +15,7 @@ obligations, not a claim that the runtime or all listed schemas already implemen
 
 ## Domain event contract index
 
-The M1-06 permanent event index is complete for this finalization checkpoint:
+The M1-06 permanent event index is complete; Gate 1 was explicitly approved at `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` and all 14 contract-only tasks are reverified complete:
 
 | Artifact | Contents |
 |---|---|
@@ -25,7 +25,7 @@ The M1-06 permanent event index is complete for this finalization checkpoint:
 | [Owner handoffs](events/handoffs.md) · [KPI audit](events/analytics.md) | Runtime prerequisites/acceptance, Auth follow-up proposal and M3-04 completeness responsibilities |
 | [Contract checks](events/README.md#run-the-contract-checks) | Locked isolated schema/routing/raw-byte/int64/compatibility tests and synthetic archive-independence verification |
 
-Finalized exact-head review precedes M1-06 contract-only Apply; no runtime readiness is implied. These
+Gate 1 approval and contract-only completion do not imply ADR-0014 acceptance or downstream runtime readiness. These
 permanent links and the suite do not depend on an active OpenSpec change folder.
 
 ## Rules in brief

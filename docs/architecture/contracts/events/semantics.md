@@ -85,7 +85,7 @@ or authorization deadline. Contest transactions and SMTP are never atomic with e
 The [Proposed ADR-0014 protocol](https://github.com/nvawntien/astracode/blob/75341a5e1399ba3e469032831d4be65fe08b738e/docs/architecture/adr/0014-contest-reminder-authorization.md) defines idempotent authorization/recovery, immutable bindings,
 a durable authorization linearization point serialized with scheduling, bounded deadlines and stale-worker
 fencing. The D01 direction/trade-off is approved; that new exact protocol still requires independent review
-before acceptance or runtime implementation. It is not a bare schedule lookup or cache check. Fail closed
+before acceptance or runtime implementation. The pinned protocol is the initial proposal; [PR #90](https://github.com/nvawntien/astracode/pull/90) tracks its focused refinements, separately from M1-06 completion. It is not a bare schedule lookup or cache check. Fail closed
 when valid authorization cannot be established; managed delivery remains disabled until protocol/readiness gates.
 
 D02 approves eligible late-registration catch-up before start and new-revision catch-up when rescheduling into
@@ -200,8 +200,6 @@ D04 Problem detail ownership, D05 Auth publication ownership and D06 M3-04 KPI r
 ADR-0009 architecture acceptance is separately recorded on PR #90; owner implementation/readiness reviews
 remain mandatory and are not claimed to have occurred. The new ADR-0014 protocol remains Proposed.
 
-Finalized exact-head artifacts and the supplemental protocol need independent review before crossing their
-review gates. M1-06 contract-only Apply is authorized once Gate 1 is formally satisfied; it does not depend
-on runtime completion by M1-10/M1-13/M2-01/M2-03/M3-04. See permanent [handoffs](handoffs.md).
+Independent finalized-head review passed at M1-06 `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`; the Orchestrator explicitly approved Gate 1 and the 14 contract-only tasks are complete with reverification evidence. ADR-0014 focused protocol review remains separate; neither its acceptance nor runtime completion by M1-10/M1-13/M2-01/M2-03/M3-04 blocks M1-06 contract completion. See permanent [handoffs](handoffs.md).
 Post-finalization standings/rating corrections remain outside D01–D06 and require their separately reviewed
 policy. D06 assigns KPI completeness choices to M3-04; approval of ownership does not invent those choices.

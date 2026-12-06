@@ -32,13 +32,13 @@ None.
 - Finalizes files under `docs/architecture/contracts/events/` and the permanent architecture contract index. Inventory/tests no longer depend on an active OpenSpec path.
 - Notification, Problem, Contest, Submission, Auth and Learning use the contracts in their respective changes.
   Analytics is an expected downstream consumer. M1-13 owns the relay and its runtime guarantees.
-- This Gate 1 draft uses accepted ADR-0005 and accepted ADR-0007 on `develop`. Review the contract choices and
+- This Gate 1-approved contract change uses accepted ADR-0005 and accepted ADR-0007 on `develop`. Review the contract choices and
   ownership before finalizing. M1-10 remains responsible for notification delivery.
 
 ## Review refinement
 
 Include independent standings finalization and actual Pending-transition facts, judged applicability and track,
-reminder logical identity/revision/window, consumer routing and lossless raw-wire validation. The design's semantic and KPI handoffs record approved policies and remaining independent protocol/artifact review without expanding runtime scope. Gate 1 for the new checkpoint remains pending.
+reminder logical identity/revision/window, consumer routing and lossless raw-wire validation. The design's semantic and KPI handoffs record approved policies and remaining independent protocol/artifact review without expanding runtime scope. Gate 1 was explicitly approved at `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` after independent finalized-head review.
 
 Round 2 preserves all accepted corrections and refines cohort mapping, optional-field compatibility, exact
 numeric identity lexemes, supported two-track classification and conflict fixtures. All 14 types now appear
@@ -53,6 +53,5 @@ D01–D06 and ADR-0009 transport/uncertainty architecture. See the permanent
 [owner handoffs](../../../docs/architecture/contracts/events/handoffs.md).
 D01/D02 use background durable per-attempt authorization and catch-up under the existing reminder identity;
 no new Kafka event type/cohort is added. The new supplemental protocol remains Proposed for independent review.
-Final exact-head review is required before crossing applicable Gate 1 and executing the authorized 14
-contract-only Apply tasks. All independent preparation/verification is supplied; no runtime completion is a
+Independent finalized-head review has passed and explicit Orchestrator Gate 1 approval authorizes all 14 contract-only Apply tasks, now reverified complete; no runtime completion is a
 prerequisite for M1-06, and no self-approval or production Apply is authorized.

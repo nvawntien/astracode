@@ -6,7 +6,7 @@ domain facts should be visible. See [flows](../../../docs/codebase/FLOWS.md) and
 [Submission's spec](../../specs/submission/spec.md). The separate event contracts follow
 [ADR-0005 §§3–5](../../../docs/architecture/adr/0005-api-and-event-conventions.md#3-domain-events) and the
 [ADR-0007 dependency map](../../../docs/architecture/adr/0007-service-boundaries-and-data-ownership.md#3-dependency-map).
-ADR-0005 is Accepted on develop and ADR-0007 is Accepted. This change stays a Gate 1 draft.
+ADR-0005 is Accepted on develop and ADR-0007 is Accepted. Gate 1 is explicitly approved at reviewed SHA `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`; contract-only Apply reverifies all 14 tasks.
 NFR-R04 governs duplicate effects, NFR-S13 privacy and NFR-O01 request correlation.
 
 ## Goals / Non-Goals
@@ -147,7 +147,7 @@ Number rounding. Unsupported types skip supported payload identity rules after r
 unknown optional revision/numeric fields are opaque. Both track enums are `dsa`/`beyond-leetcode` only;
 contest-scoped judged facts require DSA and paired contest/admission evidence. Conflicting equal-revision
 verdicts require reconciliation even when AttemptID is equal. The synthetic tests verify these contracts,
-not their future durable runtime implementation. Task accounting retains 0/14 and assigns runtime evidence
+not their future durable runtime implementation. The reviewed preparation checkpoint retained 0/14; the subsequent explicit Gate 1 approval enables 14/14 contract-only completion while assigning runtime evidence
 to M1-13/M1-07/M1-08/M1-10/M2-01/M2-03/Auth/M3-04 as applicable.
 
 The later Orchestrator finalization instruction explicitly approves D01–D06. The semantic handoff records these policies and the Proposed supplemental ADR-0014 protocol, which still requires independent review. No accepted ADR-0007 is edited.
@@ -164,5 +164,4 @@ runs every contract/policy suite before and after a synthetic archive move; it n
 D01 authorization is logically distinct from physical delivery. Legitimately authorized old-revision effects
 within their bound are an approved trade-off, not stale-worker permission. Missing/uncertain authorization
 fails closed. Managed delivery remains disabled pending accepted protocol plus implementation/readiness gates.
-The review checkpoint maps all 14 contract tasks to prepared evidence without falsely ticking them before
-formal Gate 1. No M1-10/M1-13/M2-01/M2-03/M3-04 runtime completion is required to close M1-06.
+The reviewed checkpoint mapped all 14 tasks to prepared evidence. Explicit Gate 1 approval is now recorded, and actual reverification evidence completes 14/14 contract tasks. No M1-10/M1-13/M2-01/M2-03/M3-04 runtime completion is required to close M1-06.

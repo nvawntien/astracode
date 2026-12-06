@@ -1,4 +1,8 @@
-# Architecture finalization checkpoint — independent exact-head review required
+# Historical architecture finalization checkpoint
+
+This checkpoint subsequently passed independent review; the Orchestrator approved Gate 1 at
+`81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`. See [contract Apply evidence](apply-evidence.md) for the current
+14/14 completion. The earlier hold and prepared evidence below are retained as history.
 
 ## Human decisions and remaining gates
 
