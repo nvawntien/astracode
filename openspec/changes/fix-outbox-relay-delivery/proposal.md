@@ -42,7 +42,16 @@ change, no Worker refactor, no domain-event producer implementation, no general 
 implementation, no entitlement work, no runtime resource changes in this planning session.
 
 Planning is based on `develop` a395294d89933c96354ab38512609b1d08178a39 and M0-14 PR #84 head
-4f1cef3edc245fea5453b6092407de61e260e8af. See `assessment.md`, `integration.md`, `contracts/relay.md`,
+491862d485803f103529bf4b34abf0067f9fdbce. See `assessment.md`, `integration.md`, `contracts/relay.md`,
 `contracts/observability.md` and `handoffs.md` for exact evidence, overlap, contract boundaries and proposed
 Orchestrator-owned delivery-plan corrections. All implementation tasks remain unchecked. Gate 1 review is required;
 no apply, runtime refactoring, merge or deployment is authorized.
+
+## Gate 1 review follow-up
+
+M1-13-01: validated versioned lane registry and uniqueness/evolution barriers. M1-13-02: free-slot claims and
+supervised bounded SyncProducer helpers, not goroutine cancellation. M1-13-03: durable legacy DML freeze plus
+externally verified old-publisher exclusion, bounded resumable migration and forward-only activation. M1-13-04:
+reject invalid enqueue, retry repaired dependencies, quarantine irreparable data with separate remediation review.
+M1-13-05: distinct send/failure/uncertainty/history counters and explicit legacy metric interpretation.
+These are planning amendments only; the original task authorization and member/resource gates remain unchanged.

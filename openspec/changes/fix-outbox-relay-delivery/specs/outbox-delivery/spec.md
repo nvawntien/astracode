@@ -94,3 +94,70 @@ and retain audit history. Broker payloads and personal data SHALL not appear in 
 #### Scenario: Recovery competes with publishers
 - **WHEN** an authorized operator retries a failed publication while another process owns or has completed it
 - **THEN** the stale recovery is rejected and no completed publication is silently reset
+
+### Requirement: Validated stable ordering mapping
+The system SHALL resolve aggregate, destination, key and ordering lane through a stable reviewed mapping. It SHALL reject conflicting metadata, duplicate same-fact destination/lane obligations and lane changes that evade unresolved work.
+
+#### Scenario: Conflicting or undeclared lane
+- **WHEN** a producer supplies an undeclared lane or conflicting aggregate/key metadata
+- **THEN** the entire owning transaction is rejected without publication
+
+#### Scenario: Same sequence collision
+- **WHEN** multiple outputs for one fact resolve to the same destination and lane
+- **THEN** the conflicting set is rejected atomically rather than ordered by incidental allocation
+
+#### Scenario: Concurrent mapping evolution
+- **WHEN** old and new incompatible mappings compete while earlier work is unfinished
+- **THEN** only the reviewed fenced mapping can enqueue and unresolved earlier work cannot be bypassed
+
+### Requirement: Capacity and fresh ownership before send
+The system SHALL claim only work fitting reserved bounded execution capacity, validate unexpired ownership using fresh database time after lock acquisition before send, and terminate transport work within a supervised bound without accumulating workers.
+
+#### Scenario: Saturated execution capacity
+- **WHEN** all sender slots are occupied and at least 100 eligible candidates exist
+- **THEN** no additional work is claimed or queued behind those senders
+
+#### Scenario: Expired before send
+- **WHEN** claimed work waits or loses its lease before execution preflight
+- **THEN** no send starts and no send count increases
+
+#### Scenario: Expiry during database lock wait
+- **WHEN** a claim mutation waits for a lock until after expiry
+- **THEN** fresh post-lock database time rejects the expired owner even if its transaction began earlier
+
+#### Scenario: Hung transport and shutdown
+- **WHEN** a transport call or close never returns and shutdown or deadline occurs
+- **THEN** bounded supervision terminates and reaps owned workers before capacity reuse or stops all claims as unhealthy without spawning replacements
+
+### Requirement: Enforced resumable legacy cutover
+The system SHALL prevent legacy writes and publishing after a verified cutover boundary, keep new work inactive until complete migration evidence is committed, and resume bounded interrupted migration without losing immutable legacy obligations.
+
+#### Scenario: Old writer survives cutover
+- **WHEN** an already-running or restarted legacy process attempts a legacy write or cached publication after freeze
+- **THEN** the enforced write and publisher boundaries prevent both and new activation remains blocked without their evidence
+
+#### Scenario: Interrupted migration batch
+- **WHEN** migration fails partway through a batch before activation
+- **THEN** that batch and its checkpoint roll back together and completed verified batches resume without duplicate identities or overwriting mismatches
+
+#### Scenario: Recovery before and after new writes
+- **WHEN** verification fails before activation or an application rollback is requested after new writes
+- **THEN** old authority stays excluded and only verified compatible forward recovery proceeds without destructive rollback or reopening legacy writes
+
+### Requirement: Safe remediation classification
+The system SHALL reject invalid new publications before commit, schedule repairable dependency/configuration failures for retry and quarantine corrupt persisted obligations. Requeue SHALL NOT repair immutable malformed data or release its ordering barrier.
+
+#### Scenario: Corrupt persisted publication
+- **WHEN** an operator attempts requeue of malformed or irreparable persisted bytes
+- **THEN** requeue is refused while original evidence, audit, visibility and ordering barrier remain for separately reviewed remediation
+
+#### Scenario: Repairable configuration failure
+- **WHEN** a valid immutable publication cannot be sent until authorized configuration is restored
+- **THEN** scheduled retry or eligible audited requeue can resume without editing its bytes or resetting history
+
+### Requirement: Distinct delivery observation semantics
+The system SHALL distinguish actual invocation observations, durable dispatch reservations, known failed sends, uncertain outcomes and retained legacy failure history. Historical failure thresholds SHALL NOT imply terminal failure or judging completeness.
+
+#### Scenario: Failure threshold versus permanent state
+- **WHEN** retrying work exceeds five recorded failures while another corrupt obligation fails before any send
+- **THEN** legacy threshold and new failed-state observations remain distinct, no-send failures add no send count, and freshness failures cannot appear as success

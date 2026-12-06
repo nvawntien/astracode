@@ -25,7 +25,7 @@ apply session. M0-12 is complete via PR #86, merge a395294; M1-13 is a separate 
 - `GOTOOLCHAIN=go1.25.8 go version`: go1.25.8 linux/amd64 available. Default `go version` is experimental 1.27;
   it is not the implementation toolchain. No Wire/protobuf generation was run.
 - `gh pr view 84 --json headRefOid,state`, committed Git diff and object reads: PR open at refreshed head
-  4f1cef3edc245fea5453b6092407de61e260e8af. Matrix uses that exact snapshot; runtime seams were unchanged from
+  491862d485803f103529bf4b34abf0067f9fdbce. Matrix uses that exact snapshot; runtime seams were unchanged from
   the initial 23b8442 inspection. No member worktree/native fixture was accessed.
 
 ## Skipped / not evidence
@@ -46,3 +46,25 @@ in the draft PR; success on unchanged runtime code is not M1-13 implementation a
 - Review delivery-plan corrections in handoffs.md separately; plan remains unedited.
 - Assign independent disposable acceptance resources and alert-loading review later, not native/shared runners now.
 - Stop at Gate 1. Any apply, member integration, merge or deployment requires separate authorization.
+
+## Five-finding Gate 1 revision
+
+M1-13-01: contracts/relay.md reviewed registry/uniqueness/evolution rules; M1-13-02: design capacity/supervised
+Sarama lifecycle and fresh database-clock checks; M1-13-03: enforced bounded/resumable cutover and compatible
+forward recovery; M1-13-04: failure classification and separate corrupt-data remediation; M1-13-05:
+contracts/observability.md counter/threshold/freshness/SLO meanings and owner handoffs. Proposal and tasks reflect
+these choices; 13 tasks remain unchecked, with the original pre/post-M0-14 split unchanged.
+
+Read-only refresh: `git diff 4f1cef3..491862d -- pkg services/submission workers/judge` returned no runtime changes.
+Full member path intersection rerun at 491862d485803f103529bf4b34abf0067f9fdbce: 10 direct overlaps and 15 protected
+dependencies unchanged; new helper packaging adds one non-overlapping existing Dockerfile target. Existing Sarama
+v1.46.2 module-cache SyncProducer/AsyncClose sources were inspected, not executed. No member/native fixture run.
+
+Revision commands: `python3 /tmp/m1-13-planning-check.py` (PASS: 30 mapped future scenarios, 13 unchecked tasks,
+22 existing targets, overlap/protected paths, links, Markdown tables and change-folder-only scope);
+`OPENSPEC_TELEMETRY=0 openspec validate fix-outbox-relay-delivery --strict --no-interactive` (PASS);
+`OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive` (12 items passed, 0 failed);
+`git diff --check` (PASS). Exact revision SHA/CI results and checker source are recorded in PR #89 after push.
+The earlier 17-scenario evidence above is historical. No migration, sender, lock-contention, fault-injection,
+shutdown or alert runtime acceptance was executed. External cutover authority, resource authorization, M0-14
+integration, M1-06 mapping review and independent Gate 1 re-review remain gates, not assumed approvals.

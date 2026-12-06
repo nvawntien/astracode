@@ -43,3 +43,9 @@ shared relay code does not wait for running domain producers.
 
 The delivery plan remains untouched. M1-13 does not take over M1-06, complete M1-04, change M1-03 scope, or claim
 M0-14 completion. M0-12 owner/data boundaries and M1-11 recipient/transport separation remain unchanged.
+
+Review follow-up handoffs: M1-06 owner must approve real aggregate/type/version lane mappings and evolution barriers;
+no schema ownership changes. M0-14 owner must review historical astra_outbox_exhausted threshold versus FAILED and
+judging-overview dashboard/alert help, preserving metric identity/freshness. Infrastructure owner must separately
+review any old-publisher exclusion/restart-prevention and alert loading; without evidence activation is blocked.
+None of these handoffs authorizes member-file edits or managed operations.

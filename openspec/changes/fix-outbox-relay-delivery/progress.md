@@ -25,4 +25,4 @@
 - integration.md computes 10 direct overlapping targets and identifies 15 protected dependencies.
 - Core tasks 1.1–1.4 may proceed before M0-14 merge only after Gate 1 + separate apply authorization.
 - Tasks 2.1–3.3 wait for integration; real acceptance additionally requires independent resource authorization.
-- See verification.md and PR for exact commands, results, skipped checks and CI state.
+- Five Gate 1 findings amended; 30 scenarios mapped. See verification.md and PR for exact commands, results, skipped checks and CI state.

@@ -1,7 +1,7 @@
 # M0-14 integration and overlapping-file matrix
 
-Base `a395294d89933c96354ab38512609b1d08178a39`; PR #84 head `4f1cef3edc245fea5453b6092407de61e260e8af` (open when read). The overlap column is computed from
-`git diff --name-only a395294d89933c96354ab38512609b1d08178a39...4f1cef3edc245fea5453b6092407de61e260e8af` and the explicitly listed proposed implementation targets.
+Base `a395294d89933c96354ab38512609b1d08178a39`; PR #84 head `491862d485803f103529bf4b34abf0067f9fdbce` (open when read). The overlap column is computed from
+`git diff --name-only a395294d89933c96354ab38512609b1d08178a39...491862d485803f103529bf4b34abf0067f9fdbce` and the explicitly listed proposed implementation targets.
 It is not the truncated first page of GitHub PR files. Exact paths below are a planning target set, not edits made.
 Refresh at Gate 1 review and before apply; changed member heads require renewed owner review.
 
@@ -28,8 +28,9 @@ Refresh at Gate 1 review and before apply; changed member heads require renewed 
 | `docs/codebase/CONCURRENCY.md` | NO — source-grounded doc impact | Update only relay/storage/recovery facts after implementation; no native or member-proposal changes |
 | `docs/codebase/TECH_DEBT.md` | NO — source-grounded doc impact | Update only relay/storage/recovery facts after implementation; no native or member-proposal changes |
 | `docs/codebase/DEVELOPMENT.md` | NO — source-grounded doc impact | Update only relay/storage/recovery facts after implementation; no native or member-proposal changes |
+| `services/submission/Dockerfile` | NO — sender helper packaging | Package new bounded helper only after integration; no managed deployment changes |
 
-Exact direct intersection: **10 files** out of 21 listed existing targets.
+Exact direct intersection: **10 files** out of 22 listed existing targets.
 New `pkg/outbox/**`, the next Submission migration, new owner recovery CLI and new relay test files have no
 path intersection with this pinned member tree. Their interfaces still require the integration/contract gates.
 No production observability configuration, native fixture or member branch is an implementation target here.
@@ -73,3 +74,10 @@ Refresh note: PR #84 advanced from 23b8442 to 4f1cef3 during planning. A committ
 pkg, Submission or Worker runtime changes between those snapshots; only the member progress record changed in
 that selected scope. Additional changes were evidence/native-resource tooling, which are not M1-13 targets and
 were not executed or modified. The full overlap/protected-path calculation was rerun at 4f1cef3.
+
+Review refresh M1-13-01…05: pinned PR #84 to 491862d485803f103529bf4b34abf0067f9fdbce.
+`git diff 4f1cef3..491862d -- pkg services/submission workers/judge` is empty: no newer committed runtime
+changes in these seams. Other changes are member evidence/native tooling, not targets or executed fixtures.
+Direct overlap remains 10 and protected dependencies 15. One non-overlapping existing target (Submission Dockerfile)
+is added for the proposed supervised helper; a new cmd/outbox-sender binary is not a change to the member main.
+Tasks 1.1–1.4 remain isolated and require Gate 1 plus bounded apply authorization; 2.1–3.3 wait for integration.

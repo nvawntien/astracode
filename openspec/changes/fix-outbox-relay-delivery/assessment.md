@@ -1,7 +1,7 @@
 # M1-13 read-only assessment
 
 Snapshot: develop a395294d89933c96354ab38512609b1d08178a39; M0-14 PR #84 head
-4f1cef3edc245fea5453b6092407de61e260e8af (OPEN when inspected). Git objects were read, not member working files.
+491862d485803f103529bf4b34abf0067f9fdbce (OPEN when inspected). Git objects were read, not member working files.
 No native acceptance fixture, benchmark, broker, database or Azure resource was run/used.
 
 | Evidence path at base | Observed behavior | M1-13 implication |
@@ -35,3 +35,11 @@ Architectural requirements are in accepted ADR-0005/0007/0011. Implementation pr
 authorization, M0-14 integration for overlapping files, schema/cutover review and M1-06 handoff before real domain
 producers. Runtime evidence requires real independent PostgreSQL/Kafka fault tests, migration reconciliation and
 approved observer/alert loading; none is established by this assessment or code inspection.
+
+Follow-up source inspection: Sarama v1.46.2 sync_producer.go lines 128–144 blocks writing Input and receiving
+expectation without context; Close lines 178–182 initiates AsyncClose and waits on a WaitGroup. async_producer.go
+AsyncClose starts shutdown asynchronously; its name does not promise bounded completion. Source was read from
+the existing module cache, not executed. Design therefore uses bounded supervised helpers, not a goroutine wrapper.
+Startup version verification is read-only on process start (pkg/schema/startup.go); it cannot fence a surviving old
+writer or cached relay send. The revised cutover requires independently verified publisher exclusion and durable
+legacy DML guards before bounded backfill, without authorizing managed infrastructure changes.

@@ -5,7 +5,7 @@ dual publication and aggregate order; accepted ADR-0007 §2 and §5 requires a s
 producers. ADR-0011 requires official Goose v3.30.0 migrations and startup version checks. NFR-R01/A03 motivate
 recovery; R02/R04 constrain duplicate effects; O01/S13 constrain diagnostics; D05 governs schema changes.
 
-The base is develop a395294; PR #84 is inspected at 4f1cef3, not integrated. No business-event schema is available
+The base is develop a395294; PR #84 is inspected at 491862d, not integrated. No business-event schema is available
 on this base. M1-06 owns those contracts. Its envelope correlation format and finished-event semantics require
 reconciliation with the accepted ADRs. Current tool default reports Go 1.27 experimental; implementation must use
 Go 1.25.8 (verified available via `GOTOOLCHAIN=go1.25.8 go version`) and establish Wire v0.7.0 before generation. No protobuf generation is needed.
@@ -51,35 +51,56 @@ that transaction and validate every representation before commit. A database seq
 cannot order concurrent commits: a lower allocated row ID can commit later. A serialized stream counter removes
 that race; enqueue to multiple streams uses a deterministic lock order. Rollback leaves no visible publication.
 
-Order barriers use `(producer, aggregate_kind, aggregate_key, destination, representation_lane)` across facts,
-not merely full event type. Lane is explicitly declared by the producer (e.g. v1/v2), so different fact types in
-one aggregate/lane cannot bypass each other. Publication uniqueness is `(event_id, destination, full_type)` for
-domain facts, scoped to the owner. A unique event UUID on the owning fact record prevents conflicting local
-reuse across different types; all publication rows reference that fact and must match its immutable source,
-aggregate, sequence and time. No cross-database global registry is introduced; independent producers generate
-globally unique UUIDs as required by ADR-0005. Publisher APIs reject conflicting reuse. Fact identities are globally unique
-per ADR-0005. Lane/key rules require M1-06 review before real producers integrate.
+Order barriers use `(producer, aggregate_kind, aggregate_key, destination, representation_lane)` across facts.
+Lane is resolved from the immutable reviewed mapping registry described in contracts/relay.md, never an arbitrary
+producer request string. Consistent cross-type/version mapping, a unique fact/destination/lane obligation and
+serialized mapping evolution prevent accidental bypass. M1-06 owns real type inventory/mappings; shared tests use
+synthetic mappings only. Fact UUID has an owner-local unique guard, and all siblings reference its immutable
+source/aggregate/sequence/time. Conflicting key, aggregate or lane metadata rejects the entire owning transaction.
 
-### Claims, fencing and ordering
+### Capacity-aware claims and supervised sends
 
-Claim only an eligible head of a stream/lane: no lower sequence with unfinished state (including FAILED) may exist.
-Use a short transaction to lock eligible stream rows `FOR UPDATE SKIP LOCKED`, then compare/update claim token,
-lease generation and expiry before committing. Claiming an arbitrary batch of message rows without a stream-head
-barrier is rejected: SKIP LOCKED alone permits later rows to overtake locked earlier rows.
+The 100 value is a candidate scan ceiling, **not** a claim reservation batch. Default execution capacity W=4;
+reserve a free execution slot before claiming and claim at most min(free slots, 100) heads. There is no claimed
+work queue. A slot stays occupied until its sender is stopped/reaped, including uncertain late completion. A
+claimed record whose executor cannot start is released with its current token without counting a send, or expires
+without send; it is never renewed indefinitely while waiting. Saturation stops new claims.
 
-One publication is in flight per stream/lane; independent lanes/aggregates progress fairly in bounded batches.
-Completion, retry scheduling, renewal and recovery updates require the current token/generation and affected-row
-check, including lease expiry > database now even before takeover; expired owners cannot renew or complete.
-Stale owners cannot advance the stream or acquire successor work. Broker I/O never holds the business or
-claim transaction open. Default lease 120s, renew at 30s, delivery deadline 30s; refuse unsafe timing combinations.
-Stop new sends on cancellation/ownership loss. The bounded sender must not leak unbounded goroutines when a
-transport is unhealthy; construct the Sarama client with compatible timeouts and bound shutdown.
+Default lease 120s, renewal 30s, send deadline 30s from helper launch (including client initialization), shutdown
+budget 5s. Before starting each send, perform a fenced database preflight requiring sufficient remaining lease
+for the send plus shutdown margin. Renewal runs only for active work and ends on cancellation/loss/deadline.
+A 30s tick is not proof of ownership. All claim mutations take row locks first and then evaluate fresh database
+`clock_timestamp()` against expiry; transaction-start `now()` or a pre-lock application timestamp is unsafe after
+contention. Apply bounded lock/statement timeouts, reject expired owners even without takeover and check row counts.
+Business/claim transactions never span broker I/O. A successful preflight cannot prevent later lease loss; broker
+side effects are uncertain and late duplicates remain possible, but stale database advancement is forbidden.
 
-A database fence cannot retract a broker send already in flight. A stale holder can produce a late duplicate of
-the current publication; it cannot mark progress or send a successor without fresh ownership. Successor eligibility
-requires a durable acknowledgement transition for its predecessor, ensuring ordered first-progress; late duplicate
-arrivals can be out of order as ADR-0005 explicitly allows. Tests must distinguish these from bypassing an
-unresolved predecessor. No total order across aggregates/topics or Kafka exactly-once guarantee is claimed.
+Inspected Sarama v1.46.2 sync_producer.go: SendMessage unconditionally writes producer.Input and waits on expectation;
+Close calls AsyncClose and waits on a WaitGroup. Neither has context cancellation. Socket timeouts and goroutine
+wrappers cannot guarantee a total send/close deadline. Use the existing SyncProducer inside **at most W supervised
+sender helper processes**, one unresolved message per child and bounded IPC, not per-request detached goroutines.
+The helper is a new Submission-owned binary, not a modification to M0-14's main/correlation implementation. Parent
+retains diagnostics and DB authority; child gets only trusted producer configuration and the immutable message,
+never database authority: whitelist its environment and inherited descriptors instead of inheriting application
+DB credentials/connections. Use owned process groups and Linux parent-death termination so a crashed relay cannot
+leave helpers running across restarts; verify/reap surviving owned helpers before new capacity is admitted.
+Unsupported supervision fails startup rather than falling back to detached goroutines. Bound frames to supported persisted-message sizes without imposing the domain 64KiB cap
+on legacy judging. Do not log IPC contents or pass credentials through command arguments.
+
+Parent deadlines select on bounded IPC and process completion. On timeout, cancellation or lost ownership, stop
+admission, terminate/kill the owned child and reap it before reusing that slot. No replacement child while its
+predecessor is unreaped; if reaping cannot complete within the shutdown budget, enter terminal unhealthy state,
+stop all claims and require process-supervisor recovery rather than accumulating workers. Normal helpers close
+Sarama; a hung Close is terminated by the same process boundary. Configure finite Sarama network/metadata/retry
+limits as additional safeguards, not the cancellation guarantee. Shutdown stops claims, cancels bounded DB work,
+terminates/reaps up to W helpers and reports unresolved obligations for lease recovery. OS process supervision and
+helper packaging must be proven in isolated tests and independently budgeted; no managed rollout is authorized.
+
+A child killed after broker acceptance can leave an unknown acknowledgement. Even an acknowledged IPC reply needs
+a successful unexpired fenced status write. Retry identical bytes after recovery; late duplicate broker arrivals
+are allowed. Never release execution capacity solely because the caller's deadline elapsed while a sender survives.
+An unresolved predecessor blocks its lane; unrelated lanes can use remaining capacity. No database fence can undo
+an in-flight broker send or promise exactly-once publication.
 
 ### Retry and acknowledgement state machine
 
@@ -87,13 +108,14 @@ States: PENDING → CLAIMED → PUBLISHED on acknowledged durable completion; re
 persisted `next_attempt_at`; deterministic permanent failure → FAILED. Expired CLAIMED is reclaimed with a new
 token; PUBLISHED is terminal for normal delivery. FAILED blocks only its ordering lane and remains inspectable.
 Defaults: initial delay 2s, exponential cap 60s, bounded jitter [0.8, 1.2] applied before the 60s cap; poll 2s, batch
-100. Record send attempts only for an actual send, never for idle/blocked polling. Check eligibility against the
+100. Keep durable dispatch reservations distinct from actual sender-invocation observations, failed sends and uncertain
+outcomes (contracts/observability.md); idle/blocked polling increments none. Check eligibility against the
 owning database clock; policy scheduling is testable with fake time.
 
 Transient broker/network/database unavailability does **not** exhaust after a poll count: retry with capped
 backoff until recovery/cancellation or an explicit operator disposition. Alert when outstanding work exceeds 300s;
-this is missed-completeness evidence, not proof NFR-A03 is met. Invalid immutable metadata or other deterministically
-permanent local defects enter FAILED immediately with a bounded reason. Unclassified transport errors are treated
+this is missed-completeness evidence, not proof NFR-A03 is met. Invalid new publication data is rejected before the owning state commits. A corrupt/irreparable persisted
+obligation enters FAILED with a non-requeueable quarantine disposition; requeue cannot fix immutable bytes. Unclassified transport errors are treated
 as retryable/uncertain, not evidence the broker had no effect. Old numeric retry counters are retained for history.
 
 Broker acknowledgement is insufficient to mark PUBLISHED in memory; the fenced database transition must commit.
@@ -113,8 +135,10 @@ No payload, source, user IDs or arbitrary error strings are diagnostic labels or
 Provide an owning-service CLI for inspect (metadata only) and explicit-ID requeue of FAILED records. Require the
 existing authorized local management path/database authority; no public recovery endpoint. Compare expected state
 and generation, refuse claimed/published work, retain audit entries and identity/bytes/sequence. No bulk destructive
-reset, payload editing, skip barrier or automatic replay of PUBLISHED records. A permanent poison record requires
-repair of the producing defect and reviewed recovery; arbitrary deletion/skip is outside scope. Retention of
+reset, payload editing, skip barrier or automatic replay of PUBLISHED records. Retryable dependency/configuration problems require repairing the dependency/configuration, not payloads.
+Persisted corrupt bytes require a separately reviewed remediation change and Orchestrator/owner policy approval;
+this CLI refuses them. Keep the lane blocked and the original evidence visible. No repair/skip/delete capability
+is introduced by M1-13. Retention of
 published records/dedup evidence is unchanged; general replay/DLT tooling remains M4-05. Replay invariants are
 verified through a synthetic harness without shipping a new replay product.
 
@@ -143,26 +167,40 @@ from having a YAML asset. Full SLO dashboards/paging strategy remain M3-05.
    existing service relay/diagnostics before the M0-14 integration gate. Never deploy from this proposal.
 2. After PR #84 merges, merge/rebase its reviewed develop normally, refresh the exact overlap inventory and resolve
    seams with its owners. Preserve its tests/helpers; generated files follow source after verified toolchain setup.
-3. Add the next unused Submission Goose SQL migration (currently 00002) and update only Submission's expected
-   schema version (currently 1 → 2), preserving other owners' concurrent version updates. Keep released 00001 intact.
-4. During a separately authorized cutover, quiesce all old Submission writers/relays, not only the polling loop.
-   Backfill each legacy row exactly once: stable publication identity `submission-legacy-<row-id>`, original row
-   reference, topic and decimal Submission key, durable-read JSONB textual bytes, sequence ranked by old row ID per
-   legacy aggregate. PUBLISHED stays PUBLISHED; unexhausted PENDING becomes PENDING; retry_count >=5 becomes visible
-   FAILED with `legacy_exhausted` only when its old state was PENDING, requiring explicit audited recovery.
-   Existing FAILED remains FAILED; PUBLISHED never changes back because of a historical retry count. Initialize
-   each stream counter to its highest backfilled fact sequence before any new writer can allocate a sequence. Preserve counts/reasons privately; diagnostics
-   expose only allowlisted categories. Report malformed/unknown legacy state as a migration blocker, never delete it.
-5. JSONB has already normalized historical JSON; backfill cannot reconstruct pre-storage whitespace. Freeze exactly
-   the representation read from the old database. New publications persist raw bytea. Do not pretend this rewrites
-   M0-14's raw-byte guarantee: retries send their durable bytes unchanged and the correlation value is retained.
-6. Validate row counts, published counts, identity uniqueness, payload/Attempt/key equivalence and rollback/fresh/upgraded
-   schema fixtures. New writer uses the original Submission transaction to enqueue only in the new store. Old
-   outbox becomes read-only evidence; no shadow dual relay and no live copy with old writers racing the backfill.
-7. Activate only the compatible application after schema check. Old version-1 binaries refuse startup against 2;
-   rolling mixed-writer compatibility is not supported. Rollback after new writes requires a compatible forward
-   application or separately reviewed data-preserving reverse translation and quiescence; do not run down/drop
-   migrations or restore an old binary blindly. Existing HTTP behavior remains unchanged.
+3. Add versioned **additive** owner-local tables, cutover-state/epoch records, legacy DML guard trigger and
+   resumable backfill/checkpoint support in the next unused Goose migration. Preserve released SQL and legacy
+   columns/bytes. This is schema compatibility under NFR-D05 and retained ADR-0006; deliberately breaking reader/
+   writer activation is a separate coordinated application gate, not a claim of rolling compatibility. ADR-0011
+   remains the official Goose CLI/startup policy; do not resurrect its superseded custom managed runner.
+4. Before freezing/backfill, a separately reviewed infrastructure-owner cutover plan must prove all old producers
+   and relays stopped, restart admission disabled, and old **broker publishing authority revoked or equivalently
+   isolated** (e.g. controlled credential/network/process boundary). A DB trigger cannot prevent a cached legacy
+   relay publishing. If old/new publishing authority cannot be separated and verified, cutover is BLOCKED. M1-13
+   does not implement or authorize managed ACL/network/deployment changes; this is an external activation prerequisite.
+5. Install/verify the durable LEGACY → FROZEN boundary transactionally under an exclusive legacy-table lock:
+   drain pre-existing writes, bound lock wait with timeout and abort rather than freeze around surviving old
+   transactions. The guard rejects every subsequent legacy insert/update/delete, including already-running old
+   writers/relays; startup schema checks additionally reject old restarts but are not the fence. New enqueue/relay
+   activation requires ACTIVE epoch, not merely schema version 2. Record artifact/epoch, source row bounds/counts
+   and verified old-publisher exclusion. No backfill begins before both DB and broker fences are evidenced.
+6. Backfill frozen legacy rows in bounded keyset batches (default <=1000, short transactions, lock/statement budgets;
+   tune only after size rehearsal). Each batch atomically commits exact immutable identity/bytes/state mappings and
+   its checkpoint/digest/count evidence. Retry compares existing mappings for exact equality; conflicts block, never
+   overwrite or silently skip. LEGACY/FROZEN/BACKFILL/VERIFIED/ACTIVE progress is durable and forward-only. Interruption
+   rolls back that batch and resumes from the last verified checkpoint, without a long all-data Goose transaction.
+   Legacy publication identity remains submission-legacy-<row-id>; PUBLISHED remains published, old FAILED remains
+   failed, and exhausted PENDING becomes visible legacy_exhausted with explicit recoverability classification.
+   JSONB historical whitespace is unrecoverable: freeze the exact durable-read representation; new storage uses bytea.
+7. Before activation, reconcile every source row, immutable payload/Attempt/key, all states/counts, unique identity,
+   batches/digests and per-stream counters. Initialize counters to the backfilled maximum. In one final fenced
+   transaction verify completeness/checkpoints and mark ACTIVE. New writes cannot race unfinished backfill. Failed
+   verification leaves new service unready, old fences intact and recovery pending, not automatic rollback.
+8. An old process surviving/restarting must fail legacy DML **and** its cached broker send; a new process before
+   ACTIVE must fail closed. Prove these negative cases using independently authorized fixtures. After new writes,
+   only a verified compatible forward application/repair can resume. Never unfreeze old writers, reset version
+   history, run destructive down migration or restore version-1 binaries blindly. Reversing cutover or translating
+   new records back requires a separately reviewed data-preserving recovery plan, backup/evidence and explicit
+   authorization; before activation an interrupted backfill resumes forward with old authority still excluded.
 
 ## Verification and doc impact
 

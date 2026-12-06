@@ -5,18 +5,18 @@ are planned evidence, not tests executed during proposal. Disposable resource te
 and budget; no M0-14 fixture/native runner or shared benchmark is used.
 
 - [ ] 1.1 Recheck develop, PR #84 head, module AGENTS and M1-06 handoff against integration.md; freeze approved contract/target set and establish Go 1.25.8. Verify recorded Git SHAs, regenerated overlap intersection and `GOTOOLCHAIN=go1.25.8 go version`; stop for renewed review if scope/contract changed.
-- [ ] 1.2 Implement shared immutable values, ports, fake-clock backoff and bounded sender loop under pkg/outbox without service imports or manifest changes. Verify planned policy/ownership tests with `(cd pkg && GOTOOLCHAIN=go1.25.8 go test -race ./outbox/...)`, including five idle polls, long outage, cancellation and stale-token completion.
-- [ ] 1.3 Implement owning-database shared store and isolated schema fixture for fact guards, atomic multi-publication enqueue, stream sequencing, fenced claims and failed-head barriers. Verify planned PostgreSQL tests for concurrent transactions, rollback, commit-order inversion, two owners, stale claim and stale recovery action; require exact PASS with no skip using a separately provisioned disposable fixture, never a shared DB.
+- [ ] 1.2 Implement shared immutable values, ports, fake-clock backoff and bounded sender loop under pkg/outbox without service imports or manifest changes. Verify planned policy/ownership tests with `(cd pkg && GOTOOLCHAIN=go1.25.8 go test -race ./outbox/...)`, including five idle polls, long outage, capacity saturation, expired-before-send, cancellation, nonreturning transport/Close supervision and stale-token completion; no goroutine wrapper is accepted as cancellation.
+- [ ] 1.3 Implement owning-database shared store and isolated schema fixture for fact guards, atomic multi-publication enqueue, stream sequencing, fenced claims and failed-head barriers. Verify planned PostgreSQL tests for concurrent transactions, rollback, commit-order inversion, two owners, post-lock database-clock expiry, conflicting lane/key metadata, same-sequence uniqueness, concurrent mapping evolution, stale claim and stale recovery action; require exact PASS with no skip using a separately provisioned disposable fixture, never a shared DB.
 - [ ] 1.4 Build synthetic domain consumer/replay harness and delayed-sender fault tests for dual-version partial failure, unsupported sibling, version switch, immutable replay and fair independent streams. Verify planned TestDualPublicationRecovery/TestVersionSwitchReplay/TestOrderedStreams tests under `go test -race`; record that this does not implement M1-06 schemas or real producers.
 
 ## 2. M0-14 integration gate and owning-service changes — wait for PR #84 merge
 
 - [ ] 2.1 Integrate the reviewed merged M0-14 develop baseline normally, refresh every integration.md row with its owners and preserve its correlation helpers/tests, Ready contract and private registry. Verify exact head ancestry, no member-branch changes, no replacement correlation implementation and clean module tests before proceeding; establish Wire v0.7.0 command in the correct module before any generation.
-- [ ] 2.2 Add the next unused Submission Goose migration for common owner-local tables/backfill and update only Submission expected version. Verify fresh/upgraded migration fixtures, stable legacy mapping, all state/count/key/payload/Attempt equivalence, exhausted-work visibility and no automatic published resend; verify released migration immutability and old-binary startup refusal. Cutover rehearsal uses only an independently approved disposable target.
+- [ ] 2.2 Add the next unused Submission Goose migration for common owner-local tables/backfill and update only Submission expected version. Verify fresh/upgraded migration fixtures, stable legacy mapping, all state/count/key/payload/Attempt equivalence, exhausted-work visibility and no automatic published resend; verify released migration immutability and old-binary startup refusal, concurrent surviving old writers/cached publishers, durable legacy freeze and separately evidenced old-publisher exclusion, bounded resumable backfill, interrupted-batch checkpoints and forward-only recovery before/after new writes. Startup checks alone are not cutover fencing; managed boundary operations require separate infrastructure authorization. Cutover rehearsal uses only an independently approved disposable target.
 - [ ] 2.3 Bridge Submission enqueue to the shared store using the existing transaction context and preserve publisher serialization/correlation. Verify create/rejudge rollback, missing transaction rejection, atomic dual-publication rollback, exact legacy key/bytes and no change to cooldown/current-Attempt rules using module-scoped publisher/use-case tests.
-- [ ] 2.4 Replace service-local mechanics with a thin shared-relay adapter and integrated hooks; preserve constructors/Ready/lifecycle shutdown and regenerate Wire output only with the verified toolchain. Verify service startup/readiness/cancellation tests, M0-14 byte/acknowledgement-split regression and no leaked sender work; compare generated/source diff.
-- [ ] 2.5 Add owner-local metadata-only inspect and explicit-ID FAILED recovery CLI with expected generation/state, unique recovery action and append-only audit. Verify unauthorized/claimed/published/stale-action rejection, repeated action idempotency and identity/bytes/order preservation; no public route, skip-barrier or bulk destructive reset.
-- [ ] 2.6 Implement fresh read-only lifecycle observation, legacy compatibility projection, bounded diagnostic hooks and isolated alert assets/rule tests. Verify no sensitive data, observation unavailability/staleness, multiple replicas, FAILED/blocked visibility and firing/resolution of the three draft alerts. Obtain M0-14 owner review of the internal operator interpretation change; runtime loading/visibility needs separately authorized private evaluator evidence, not a production config edit.
+- [ ] 2.4 Replace service-local mechanics with a thin shared-relay adapter and integrated hooks; preserve constructors/Ready/lifecycle shutdown and regenerate Wire output only with the verified toolchain. Verify service startup/readiness/cancellation tests, M0-14 byte/acknowledgement-split regression and no leaked sender work, reaping before slot reuse and fail-closed unhealthy shutdown when cleanup fails; compare generated/source diff.
+- [ ] 2.5 Add owner-local metadata-only inspect and explicit-ID FAILED recovery CLI with expected generation/state, unique recovery action and append-only audit. Verify unauthorized/claimed/published/stale-action rejection, repeated action idempotency and identity/bytes/order preservation; refusal of corrupt/non-requeueable obligations; no claim that requeue repairs bytes, no public route, skip-barrier or bulk destructive reset. Irreparable work requires separate reviewed remediation, retaining its barrier.
+- [ ] 2.6 Implement fresh read-only lifecycle observation, legacy compatibility projection, bounded diagnostic hooks and isolated alert assets/rule tests. Verify no sensitive data, observation unavailability/staleness, multiple replicas, actual invocation versus dispatch reservation, known failure versus uncertainty, legacy baseline/threshold versus FAILED, and FAILED/blocked visibility and firing/resolution of the three draft alerts. Obtain M0-14 owner review of the internal operator interpretation change; runtime loading/visibility needs separately authorized private evaluator evidence, not a production config edit.
 
 ## 3. Integration evidence and completion preparation — no deployment implied
 
@@ -35,7 +35,7 @@ and budget; no M0-14 fixture/native runner or shared benchmark is used.
 | Delayed head and independent streams | 1.3 + 1.4 + 3.1 failed/retry head versus fair progress |
 | Commit order and version independence | 1.3 + 1.4 + 3.1 concurrent commit inversion and lane isolation |
 | Extended outage and restart | 1.2 + 3.1 time eligibility, capped backoff and broker recovery |
-| Permanent failure | 1.2 + 2.5 + 2.6 visible FAILED and audited repair |
+| Permanent failure | 1.2 + 2.5 + 2.6 visible quarantine, requeue classification and separate remediation boundary |
 | Acknowledged delivery loses status write | 2.4 + 3.1 unchanged resend and one consumer effect |
 | Unsupported version followed by supported version | 1.4 supported consumer history not poisoned |
 | Version switch and replay | 1.4 backlog + durable deduplication preserved |
@@ -45,3 +45,16 @@ and budget; no M0-14 fixture/native runner or shared benchmark is used.
 | Legacy backlog migration | 2.2 + 3.1 counts/identities/bytes/state proof |
 | Mixed legacy diagnostic payloads | 2.4 + 3.2 retained M0-14 helpers and fixtures |
 | Redelivery after Rejudge | 3.1 + 3.2 current Attempt fence and one terminal effect |
+| Conflicting or undeclared lane | 1.3 + 1.4 transaction rejection and registry validation |
+| Same sequence collision | 1.3 uniqueness constraints and atomic rollback |
+| Concurrent mapping evolution | 1.3 + 1.4 registry/version fences and drain barriers |
+| Saturated execution capacity | 1.2 reserved slots and no claimed backlog |
+| Expired before send | 1.2 + 1.3 preflight and no-send counter assertion |
+| Expiry during database lock wait | 1.3 + 3.1 lock contention and fresh clock proof |
+| Hung transport and shutdown | 1.2 + 2.4 + 3.1 bounded helper termination/reaping and no replacement accumulation |
+| Old writer survives cutover | 2.2 + 3.1 durable DB and independently evidenced publisher exclusion |
+| Interrupted migration batch | 2.2 atomic checkpoint/batch and exact restart reconciliation |
+| Recovery before and after new writes | 2.2 + 3.1 failed activation, forward-only recovery and rollback rejection |
+| Corrupt persisted publication | 2.5 quarantine refusal with audit/barrier preserved |
+| Repairable configuration failure | 1.2 + 2.5 configuration retry and unchanged immutable bytes |
+| Failure threshold versus permanent state | 2.6 baseline/failure/send/uncertainty/freshness cases |
