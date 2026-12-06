@@ -1,0 +1,74 @@
+{
+  "planning_only": true,
+  "generation_owner": "Foundation tooling / central approved generation owner",
+  "default_policy": "unreviewed sets not generated or imported; affected adapter blocked, unaffected slice probes compile",
+  "sets": [
+    {
+      "id": "notification-core",
+      "required_by": [
+        "F03",
+        "F04",
+        "F06",
+        "A01",
+        "C01"
+      ],
+      "artifacts": [
+        "notification.openapi.yaml"
+      ],
+      "review": "Gate 1 pending",
+      "scope": "self-owned Actor/REST/DTO/testkit; no external native client import"
+    },
+    {
+      "id": "auth-email",
+      "required_by": [
+        "D01"
+      ],
+      "artifacts": [
+        "proto/auth/v1/notification_recipient.proto"
+      ],
+      "review": "Auth native/security review pending",
+      "scope": "eligible email only, independent of directory ADR"
+    },
+    {
+      "id": "digest-directory",
+      "required_by": [
+        "B04"
+      ],
+      "artifacts": [
+        "proto/auth/v1/moderator_directory.proto"
+      ],
+      "review": "ADR-0015 architecture + Auth native review pending",
+      "scope": "directory only"
+    },
+    {
+      "id": "digest-counts",
+      "required_by": [
+        "B04"
+      ],
+      "artifacts": [
+        "proto/problem/v1/review_digest.proto"
+      ],
+      "review": "Problem native/count-definition review pending",
+      "scope": "count snapshot only"
+    },
+    {
+      "id": "contest-reminder",
+      "required_by": [
+        "E01"
+      ],
+      "artifacts": [
+        "proto/contest/v1/reminder_authorization.proto"
+      ],
+      "review": "M2-01/Notification native review pending",
+      "scope": "Accepted ADR-0014 client protocol refinement only"
+    }
+  ],
+  "toolchain_plan": {
+    "go": "1.25.8",
+    "protoc_candidate": "36.1 (local descriptor syntax verified; runtime generation not executed)",
+    "protoc_gen_go": "1.36.11 (committed generated-header/runtime version)",
+    "protoc_gen_go_grpc": "1.6.2 (committed generated-header version)",
+    "wire": "0.7.0 (committed Auth module dependency)",
+    "gate": "F05 owner reviews/pins compiler source/checksum and plugins, verifies generated compile+diff before F-READY; do not regenerate unrelated existing pb headers"
+  }
+}
