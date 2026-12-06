@@ -1,0 +1,33 @@
+syntax = "proto3";
+package auth.v1;
+option go_package = "go-judge-system/pkg/pb/auth/v1;authv1";
+import "google/protobuf/timestamp.proto";
+// PLANNING ONLY. NON-BREAKING new private service, never public gateway-routed.
+// Auth owner reviews/implements server; Notification identity only, verified mTLS.
+service NotificationRecipientService {
+  rpc GetEmailRecipient(GetEmailRecipientRequest) returns (GetEmailRecipientResponse);
+  rpc ListDigestRecipients(ListDigestRecipientsRequest) returns (ListDigestRecipientsResponse);
+}
+message GetEmailRecipientRequest { string user_id = 1; } // canonical UUID
+message GetEmailRecipientResponse {
+  oneof result {
+    EligibleEmailRecipient eligible = 1;
+    RecipientIneligible ineligible = 2;
+  }
+}
+message EligibleEmailRecipient { string address = 1; } // memory only; never log/cache/store
+message RecipientIneligible {} // missing/inactive/unverified/suspended indistinguishable
+message ListDigestRecipientsRequest {
+  string request_id = 1; // stable UUID; idempotent first snapshot request
+  google.protobuf.Timestamp due_at = 2; // 09:00 local day's UTC equivalent
+  optional string snapshot_id = 3; // absent first page; UUID thereafter
+  string page_token = 4; // opaque, bound to snapshot + Notification identity
+  uint32 page_size = 5; // 1..100; default 100 only if absent/0
+}
+message ListDigestRecipientsResponse {
+  string snapshot_id = 1;
+  google.protobuf.Timestamp observed_at = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  repeated string user_ids = 4; // sorted unique UUIDs, active Moderator/Admin, no PII
+  string next_page_token = 5; // empty only at completed snapshot
+}

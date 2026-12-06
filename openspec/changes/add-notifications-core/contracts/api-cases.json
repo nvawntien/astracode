@@ -1,0 +1,65 @@
+{
+  "planning_only": true,
+  "cases": [
+    {
+      "id": "API-01",
+      "operation": "listMyNotifications",
+      "case": "own/empty/inactive digest-role filtering, page=1 limit=20",
+      "expect": "200/20000, bounded metadata-only rows and coherent counts/version"
+    },
+    {
+      "id": "API-02",
+      "operation": "listMyNotifications",
+      "case": "page=0, limit=101, repeated/unknown query user_id",
+      "expect": "400/40000, no actor override"
+    },
+    {
+      "id": "API-03",
+      "operation": "getMyNotificationUnreadCount",
+      "case": "duplicate fact and repeated read",
+      "expect": "unread 1 then 0; no negative count or double version bump"
+    },
+    {
+      "id": "API-04",
+      "operation": "markMyNotificationRead",
+      "case": "same UUID repeated/concurrent request",
+      "expect": "same first read_at, one transition"
+    },
+    {
+      "id": "API-05",
+      "operation": "markMyNotificationRead",
+      "case": "foreign/missing UUID even staff; malformed UUID; is_read=false/extra field",
+      "expect": "404/40400;400/40002;400/40001 respectively, no effect"
+    },
+    {
+      "id": "API-06",
+      "operation": "issueMyNotificationStreamTicket",
+      "case": "authenticated owner versus caller user_id override/body",
+      "expect": "200 bound owner versus 400; no inbox effect"
+    },
+    {
+      "id": "API-07",
+      "operation": "streamMyNotificationChanges",
+      "case": "wrong-purpose/expired/tampered ticket, logout cutoff, Redis unavailable",
+      "expect": "401/403/503 before data or close active stream on revocation/unavailable"
+    },
+    {
+      "id": "API-08",
+      "operation": "streamMyNotificationChanges",
+      "case": "two replicas, reconnect after DB commit, slow subscriber",
+      "expect": "current snapshot/filtered badge; latest-only changed version; <=10s p95 measured"
+    },
+    {
+      "id": "API-09",
+      "operation": "streamMyNotificationChanges",
+      "case": "foreign origin or connection limit",
+      "expect": "403 or429 before data; absent/matching origin allowed subject to ticket"
+    },
+    {
+      "id": "API-10",
+      "operation": "all",
+      "case": "forged direct gateway headers, anonymous client, unsafe error; problem id >2^53",
+      "expect": "no unauthorized data; safe envelope or gateway non-JSON; string subject remains exact"
+    }
+  ]
+}
