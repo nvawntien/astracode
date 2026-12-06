@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go-judge-system/pkg/contenttrack"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +16,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const submissionProblemKeyPrefix = "problem:submission:v1:"
+const submissionProblemKeyPrefix = "problem:submission:v2:"
 
 type submissionProblemCache struct {
 	client *redis.Client
@@ -25,13 +26,14 @@ type submissionProblemCache struct {
 // submissionProblemCachePayload uses pointers so a syntactically valid but
 // incomplete cache entry is rejected instead of changing authorization state.
 type submissionProblemCachePayload struct {
-	ID          *int64   `json:"id"`
-	Title       *string  `json:"title"`
-	Slug        *string  `json:"slug"`
-	TimeLimit   *float64 `json:"time_limit"`
-	MemoryLimit *int     `json:"memory_limit"`
-	AuthorID    *string  `json:"author_id"`
-	IsHidden    *bool    `json:"is_hidden"`
+	Track       *contenttrack.Track `json:"track"`
+	ID          *int64              `json:"id"`
+	Title       *string             `json:"title"`
+	Slug        *string             `json:"slug"`
+	TimeLimit   *float64            `json:"time_limit"`
+	MemoryLimit *int                `json:"memory_limit"`
+	AuthorID    *string             `json:"author_id"`
+	IsHidden    *bool               `json:"is_hidden"`
 }
 
 func NewSubmissionProblemCache(client *redis.Client, logger *zap.Logger) outbound.SubmissionProblemCache {
@@ -72,6 +74,7 @@ func (c *submissionProblemCache) Set(
 		return errors.New("submission problem cache client is unavailable")
 	}
 	encoded, err := json.Marshal(submissionProblemCachePayload{
+		Track:       &metadata.Track,
 		ID:          &metadata.ID,
 		Title:       &metadata.Title,
 		Slug:        &metadata.Slug,
@@ -106,7 +109,7 @@ func decodeSubmissionProblemMetadata(problemID int64, encoded []byte) (outbound.
 	if err := json.Unmarshal(encoded, &payload); err != nil {
 		return outbound.SubmissionProblemMetadata{}, fmt.Errorf("decode submission problem cache entry: %w", err)
 	}
-	if payload.ID == nil || *payload.ID != problemID ||
+	if payload.Track == nil || !payload.Track.Valid() || payload.ID == nil || *payload.ID != problemID ||
 		payload.Title == nil || strings.TrimSpace(*payload.Title) == "" ||
 		payload.Slug == nil || strings.TrimSpace(*payload.Slug) == "" ||
 		payload.TimeLimit == nil || *payload.TimeLimit <= 0 ||
@@ -117,7 +120,7 @@ func decodeSubmissionProblemMetadata(problemID int64, encoded []byte) (outbound.
 	}
 
 	return outbound.SubmissionProblemMetadata{
-		ID:          *payload.ID,
+		Track: *payload.Track, ID: *payload.ID,
 		Title:       *payload.Title,
 		Slug:        *payload.Slug,
 		TimeLimit:   *payload.TimeLimit,

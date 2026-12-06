@@ -1,6 +1,9 @@
 package dto
 
-import "go-judge-system/pkg/rbac"
+import (
+	"go-judge-system/pkg/contenttrack"
+	"go-judge-system/pkg/rbac"
+)
 
 type ProblemActor struct {
 	UserID string
@@ -8,6 +11,7 @@ type ProblemActor struct {
 }
 
 type ProblemMetadata struct {
+	Track       contenttrack.Track
 	ID          int64
 	Title       string
 	Slug        string

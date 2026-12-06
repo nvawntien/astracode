@@ -180,6 +180,7 @@ func (r *fakeProblemReader) GetTestCaseMetadata(context.Context, int64) (dto.Pro
 
 func validProblemReader(problemID int64) *fakeProblemReader {
 	return &fakeProblemReader{problem: dto.ProblemMetadata{
+		Track: "dsa",
 		ID:    problemID,
 		Title: "Two Sum",
 		Slug:  "two-sum",

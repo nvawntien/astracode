@@ -10,11 +10,15 @@
 
 - Task 2.2 complete: Problem `go test ./...` PASS; TestTrackQueryExactAndSingle validates omitted/exact/repeated/empty/unsupported inputs at HTTP; dedicated TestContentTrackPostgresAccessMatrix PASS without skip for combined pre-pagination predicates, timestamp ties, inactive tags, premium public/User/staff visibility, invalid classifications and atomic authorization-before-conflict. Runner isolates premium/corrupt rows to an enrolled disposable schema. Initial fixture Published state corrected explicitly after GORM creation.
 
+- Task 2.3 complete: `go test -race ./internal/application/usecase/problem ./internal/adapter/outbound/cache` PASS, including TestMetadataTrackCacheMatrix, TestMissingCacheTrackReloadsCanonicalDSA, TestCacheOutageCannotAuthorizePremium, TestCacheV2TrackIsMandatory and existing timeout/singleflight/cancellation/role matrices; strict Track projection added.
+
+- Task 3.1 complete: established protoc generation adds response field 6; Problem gRPC and Submission module suites PASS. Submission targeted `go test -race` user/adapter/result/admin PASS, including TestPremiumAdmissionHasNoExecutionOrDurableEffects and TestMetadataMixedVersionClassification (empty/unknown→503, premium→404, DSA success), existing deadlines/outbox/AttemptID/rejudge. Logs /tmp/m103-admission-final.log, /tmp/m103-submission-tests.log, /tmp/m103-grpc-tests.log.
+
 ## Last session
 - PR #84 draft 491862d; #88 draft 692b939; #89 draft b96d7e6 inspected. Preserve Problem-only schema advance and Submission/outbox boundaries; no unapproved integration.
 
 ## Broken or unverified
-- Tasks 2.3–4.3 pending implementation and named access-matrix evidence. No feature completion claimed.
+- Tasks 3.2–4.3 pending implementation and named access-matrix evidence. No feature completion claimed.
 
 ## Next action
-- Task 2.3 metadata/cache. No merge/deploy/archive; independent Gate 2 required.
+- Task 3.2 website/contracts. No merge/deploy/archive; independent Gate 2 required.

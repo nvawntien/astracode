@@ -13,6 +13,7 @@ import (
 // submission and populate the existing Problem gRPC response. It deliberately
 // excludes statement content, tags, examples, hints, and testcase data.
 type SubmissionProblemMetadata struct {
+	Track       contenttrack.Track
 	ID          int64
 	Title       string
 	Slug        string
