@@ -33,11 +33,36 @@ Use the current Azure/k3s runbook for the authority and secret-handling boundari
 
 ### Recipient resolution
 
-M1-10 consumes the reminder contract after M1-06 clears Gate 1. Draft PR #88 at `692b939` defines
-one reminder per registered recipient with `data.user_id`, `data.contest_id` and `data.starts_at`,
-and a stable CloudEvents `id`. Use the M1-06 fixtures to verify the integration. M2-01 and M1-10
-must agree how to handle pending reminders for the previous start time when a contest is rescheduled.
-[M1-06 Draft PR #88](https://github.com/nvawntien/astracode/pull/88) · [Reminder fixtures at `692b939`](https://github.com/nvawntien/astracode/blob/692b939829afabf0bf9dc53f8c6893378d4b3e6c/docs/architecture/contracts/events/examples.json)
+M1-10 consumes the corrected M1-06 contract only after Gate 1 approval. Exact dependency:
+`96e409ff830a18c458d83cb2e083fc866089b17d` in existing draft PR #88. It adds logical reminder identity,
+schedule revision and validity window: `user_id`, `contest_id`, `starts_at`, `reminder_id`,
+`schedule_revision`, `remind_at` and `expires_at`. Fact ID survives redelivery; durable uniqueness at
+Contest covers contest + schedule revision + user + 30-minute reminder kind. Notification must deduplicate
+logical delivery as well as the fact so different scheduler IDs cannot cause a second effect.
+[M1-06 corrected semantic handoff](https://github.com/nvawntien/astracode/blob/96e409ff830a18c458d83cb2e083fc866089b17d/docs/architecture/contracts/events/semantics.md#reminders-and-rescheduling-g1-03) · [corrected schema](https://github.com/nvawntien/astracode/blob/96e409ff830a18c458d83cb2e083fc866089b17d/docs/architecture/contracts/events/astracode.contest.starting-soon.v1.json)
+
+### Schedule validity gate
+
+The 30-minute trigger is `starts_at - 30 minutes`; expiry is contest start. Redelivery/retry never extends it.
+A reschedule to an earlier or later start creates a new durable schedule revision. Pending old-revision
+in-app/email work becomes obsolete; no new external attempt may start using that snapshot. Exclusively claimed
+work must establish current validity immediately before starting SMTP, under a reviewed race-safe protocol.
+A claim alone is not schedule authorization. Work already handed to the relay cannot be recalled; accepted
+or indeterminate delivery history must remain, not be reset for a new schedule.
+New schedule reminders have new logical identities; a retry/redelivery of the same schedule does not.
+
+Corrected M1-06 explicitly leaves two choices for Orchestrator review: an authorized private schedule-validity
+query, or a Contest-owned authorization/projection protocol with evidence closing the reschedule/send race.
+ADR-0007 does not currently authorize Notification → Contest RPC. An eventually consistent projection alone
+cannot prove current validity. This ADR selects neither mechanism and adds no dependency. If validity cannot
+be established, defer within the window or close as ineligible; do not send using stale data.
+Late registration after the normal trigger and a reschedule into the final 30 minutes also require explicit
+product review (cutoff-only recipients versus catch-up before start). Neither policy is approved or implemented.
+Managed reminder delivery remains disabled until M2-01/M1-10 have reviewed validity and eligibility contracts.
+On every allowed retry, recheck schedule/recipient eligibility and the earliest deadline; start no send at/after
+contest start. Claimed work invalidated before SMTP is cancelled without sending; SMTP already begun uses the
+acceptance/uncertainty rules below, never an automatic cancel-and-resend. In-app delivery is independent from
+SMTP uncertainty but still obeys its own reviewed schedule-validity policy.
 
 Notification resolves the current address just before sending and passes it to the relay in memory.
 Under accepted ADR-0005, Kafka carries user IDs and excludes email addresses. Keep the address out
@@ -63,19 +88,53 @@ Auth's adapter currently returns `client.Quit()` after `w.Close()` succeeds. Ext
 as-is would expose a cleanup failure after relay acceptance as a send failure. M1-10 must retain
 the positive final `DATA` reply as the send outcome even if `QUIT` fails.
 
-Notification records one durable email delivery per triggering event ID, recipient user ID and channel. It commits an exclusive claim before attempting SMTP, so redelivery, worker concurrency and restarts share the same delivery history. Persist only delivery state, timing and sanitized error categories. Keep the deduplication record for as long as the triggering event can be redelivered or replayed.
+Notification records durable delivery history per logical reminder, recipient and channel, linked to the
+triggering source/fact ID. Durable uniqueness covers both logical identity and event effect. Keep delivery
+history for the full replay/redelivery lifetime; do not reset accepted/indeterminate work after expiry.
+Persist only timing, identities, state and sanitized categories; never recipient addresses or message bodies.
 
-| Outcome | Action |
+| State/evidence | Required architectural behavior |
 |---|---|
-| `accepted`: positive final reply after `DATA` | Record relay acceptance even if cleanup fails. |
-| `known-not-accepted`: confirmed transient rejection, such as a valid SMTP 4xx | Retry with backoff within the attempt budget and before contest start. Resolve the recipient again. Record failure when the budget is exhausted. |
-| `known-not-accepted`: permanent rejection | Close the delivery and record the reason category. |
-| `indeterminate`: lost final reply or interrupted claim without durable proof of non-acceptance | Record the outcome for investigation. Suppress automatic resends, including on claim expiry or event redelivery. |
-| Missing eligible recipient or expired reminder | Close the delivery and record the reason category. |
+| Pending | No attempt started; still requires eligibility, schedule validity and budget checks. |
+| Exclusively claimed | Commit exclusive ownership before SMTP. Only the current fenced owner may start an attempt or update its result. Claim ownership alone is not evidence of acceptance or non-acceptance. |
+| Known not accepted, transient | Positive evidence SMTP did not accept, such as an applicable final 4xx rejection, permits bounded retry while eligible. A timeout after DATA does not qualify. |
+| Known not accepted, permanent | An applicable definitive permanent rejection closes the delivery; no automatic retry. |
+| Relay accepted | Positive final DATA response; record accepted even if QUIT fails. No application resend. This is handoff, not mailbox receipt. |
+| Indeterminate | Lost final DATA response, crash after acceptance before durable update, or interrupted started attempt without durable non-acceptance evidence: visible investigation state, automatic resend prohibited. |
+| Expired or ineligible | Close unstarted work, including obsolete schedules/recipients; no retry. Preserve accepted/indeterminate evidence if an external attempt already occurred. |
+
+M1-10 must fence ownership before beginning network work, prevent a stale worker from starting another SMTP
+attempt or changing a newer owner's state, and prevent concurrent takeover while the previous external attempt
+may still run. Lease expiry is not proof that the old sender stopped. Cancellation/connection closure and
+bounded cleanup must complete before safe ownership reuse; if it cannot be proven, suppress takeover sending
+and record uncertainty. A database fence alone cannot revoke an SMTP handoff already in progress.
+
+Commit durable intent that an external attempt may begin before issuing SMTP. Restart recovery may reclaim
+unstarted work only with durable evidence that no send could have begun; any started/possibly started abandoned
+attempt without definitive evidence is indeterminate. Safe retry requires recorded non-acceptance, a fresh
+exclusive claim, current schedule/recipient eligibility and remaining deadline/budget. Neither generic errors,
+claim expiry nor missing accepted status justify retry. Crash after accepted DATA but before status persistence
+must not cause automatic resend. A late worker result cannot overwrite the new state; if it provides evidence,
+M1-10 must reconcile that evidence under the current owner without issuing another send. Detailed schema,
+claim tokens, worker state machine and recovery protocol remain M1-10 work, with fault-injection evidence.
 
 Bound concurrency, timeout and retry budgets for both Auth lookup and SMTP. Start no new attempt
 at or after contest start. Bound each send by the earliest of the caller deadline, the SMTP timeout
 for the attempt and the reminder cutoff. The SMTP final reply is evidence of relay handoff. Final delivery to a mailbox and relay-side duplicates are outside the application's control. Choosing to suppress an uncertain retry can miss a reminder, including after a crash, while the in-app reminder remains available. This is the proposed trade-off for NFR-R04 at the application boundary. If the team requires safe automatic retry after uncertainty, or the relay fails quota or deliverability checks, revisit the choice using a provider whose idempotency window covers the full recovery window. [SMTP replies after DATA](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.2.5) · [SMTP duplicate risk](https://www.rfc-editor.org/rfc/rfc5321.html#section-6.1)
+
+### Shared relay capacity and Auth isolation
+
+Separate sender credentials do not establish separate provider quotas. Managed Notification email remains
+**disabled** until Notification, Auth and deployment owners review measured capacity/isolation evidence:
+
+- Notification-specific concurrency cap, token/rate limit, bounded queue/attempt time, retry count and total retry budget; cancellation stops network work and releases slots only after cleanup.
+- Explicit relay quota allocation and reserved capacity for Auth verification/reset, including shared account, connection, rate and daily limits. Notification bursts/retries must not consume the Auth reserve.
+- Controlled-recipient burst tests at the expected contest load, including throttling/outage, demonstrate bounded Notification queues and Auth latency/success. Record relay acceptance separately from mailbox delivery; no production recipients or production sending authorized.
+- Sender authentication, verified TLS certificates, approved egress, runtime secret injection and scoped service identities for each service; never infer these from Auth's existing readiness.
+- Sanitized bounded metrics for state/backlog/age/retries/quota/uncertainty, no addresses, bodies or SMTP raw errors. Alert on quota exhaustion and suppressed uncertain deliveries.
+- Independent workers, limits and failure handling keep Notification relay/lookup failure away from in-app delivery, Auth mail, sign-in and core journeys. No shared unbounded worker pool or retry storm.
+
+No provider/vendor selection, resource provisioning, production email or deployment is authorized by this ADR.
 
 ## Verification for M1-10
 
@@ -84,16 +143,39 @@ for the attempt and the reminder cutoff. The SMTP final reply is evidence of rel
 | Preserve Auth mail | Regression coverage for verification and reset, including template links and release TLS validation. Use a local SMTP fixture or MailHog. |
 | Authorize recipient lookup | Notification's approved identity can retrieve the current eligible address. An untrusted caller, or a request for a missing, unverified or suspended recipient, receives no address. Verify the address is absent from events, stored delivery records and telemetry. |
 | Deliver a valid reminder | An M1-06 reminder fixture produces the in-app notification and exactly one accepted email in the local fixture. Confirm the sender and recipient with synthetic data. |
-| Recover from redelivery and contention | Replay the same event and run concurrent workers. Restart with an accepted record and with a stale in-progress record. Prove the relay sees at most one accepted send per delivery and the uncertain record is visible. |
+| Recover from redelivery and contention | Replay the same event and run concurrent workers. Restart with an accepted record and with a stale in-progress record. Prove the application never initiates a duplicate after accepted/indeterminate history; relay-side duplicates are outside its control. Exercise claim expiry while an old sender is paused before network work, restart after intent, stale result writes and crash after DATA acceptance. The uncertain record remains visible. |
 | Handle SMTP outcomes | Inject a temporary rejection, permanent rejection, accepted `DATA` followed by failed `QUIT`, and a dropped final `DATA` reply. Prove bounded retries only for known transient non-acceptance. Verify that each of the caller deadline, SMTP timeout and reminder cutoff can be the limiting deadline. |
 | Isolate failures | Make Auth lookup or the relay unavailable. Verify the in-app reminder still appears, other core journeys continue, and retry and failure counters contain no personal data. |
 | Verify managed readiness | With the deployment owner, verify Notification runtime secret delivery, scoped identity and access, sender authentication, egress and quota. Exercise the expected reminder burst with controlled recipients. If relay quota is shared, verify the burst leaves capacity for Auth verification and reset. Record relay handoff and mailbox receipt separately. |
 
 ## Review before acceptance
 
-The lead and service owners still need to review the proposed SMTP transport and the trade-off of
+Explicit Orchestrator acceptance is required. Status remains Proposed. The lead and service owners still need to review the proposed SMTP transport and the trade-off of
 potentially missing a reminder when acceptance is indeterminate. The background recipient lookup
 follows the accepted dependency and security boundary in ADR-0007.
+
+## Remediation review evidence
+
+[Commands, results and limitations](0009-review-evidence.md).
+
+M1-11-01: strengthened ownership/recovery and acceptance distinctions; SMTP duplicate-suppression versus missed
+reminder trade-off remains Proposed, requiring explicit Orchestrator approval. M1-11-02: exact M1-06 dependency
+above; validity and late-registration blockers retained. M1-11-03: capacity/Auth isolation gate strengthened;
+managed sending remains disabled pending evidence. No runtime implementation is claimed.
+
+Inspected Auth `smtp_provider.go`: `DialContext` plus socket deadline uses configured SMTP timeout; after dial,
+caller cancellation is not separately wired to close the connection, and the socket deadline does not take the
+minimum with caller deadline. The adapter supports TLS/STARTTLS with ServerName and TLS 1.2 minimum; release
+config requires authenticated encrypted transport. It writes DATA, calls `w.Close()` (final reply) then returns
+`client.Quit()`. It returns generic errors, with no durable state/claim or uncertainty classification.
+M1-10 cannot extract this verbatim as a durable sender. Preserve verification/reset links, templates and send
+policy with regression tests, and prove bounded deadline/cancellation behavior plus DATA/QUIT uncertainty using
+local fixtures. Existing source tests do not prove these new obligations. Auth and Notification retain separate
+business policy, credentials and delivery ownership; no new email microservice.
+
+Accepted ADR-0005 and ADR-0007 at develop `a395294d89933c96354ab38512609b1d08178a39` were verified via
+committed objects; no accepted ADR was edited. M1-06 is still a draft and Gate 1 is open; dependency pin is
+review evidence, not a claim of approved or deployed validity behavior.
 
 ## Consequences
 
