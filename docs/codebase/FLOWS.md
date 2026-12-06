@@ -63,3 +63,24 @@ Problem authoring keeps public statement prose, input format, output format, pub
 ## Rejudge
 
 An admin rejudge route creates a new attempt ID and resets the mutable Submission state, then enqueues a new job via the same outbox path (`application/usecase/admin/rejudge_submission.go`). A result is applied only to the current matching attempt, preventing stale worker results from overwriting a subsequent rejudge.
+
+## Track-aware catalog and admission
+
+Catalog list/count share caller eligibility, author, supported track, difficulty,
+literal title/slug search, tag and visibility predicates. Creation time descending
+with identity descending breaks ties. Public content is Published DSA only;
+privileged User premium reads report not found before ownership-specific errors.
+Staff inspection never supplies learner Run/Submit authority.
+
+Creation omission defaults to DSA; explicit null/empty/malformed/reserved track is
+invalid. Mutation loads the row under the existing lock, validates classification,
+checks authorization/ownership/visibility and denies premium before comparing track.
+Only an eligible DSA mutation can conflict (409) on reclassification; it commits no
+partial fields/tags. Premium mutations uniformly fail (403), including for staff.
+
+GetProblem caches role-independent metadata in `problem:submission:v2:` and validates
+track on every read; incomplete/corrupt entries reload canonical state. Unknown
+stored classification and all premium admission fail closed. A strict consumer maps
+missing/unknown response track to unavailable (503), supported premium to not found
+(404), before Run execution or Submission/Attempt/Outbox writes. Existing session
+cutoffs/verified role claims remain authoritative; refresh behavior is unchanged.

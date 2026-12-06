@@ -90,6 +90,7 @@ const accountB: Me = {
   email: 'b@example.test',
 };
 const problem: Problem = {
+  track: 'dsa',
   id: 1,
   slug: 'history-problem',
   title: 'History problem',

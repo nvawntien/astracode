@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { TrackFilter } from '@/components/TrackFilter';
+import type { ContentTrack } from '@/lib/types';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AdminIcon } from '@/components/admin/AdminIcons';
 import {
@@ -41,6 +43,7 @@ export default function AdminProblemsPage() {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [track, setTrack] = useState<ContentTrack | ''>('');
   const [difficulty, setDifficulty] = useState<Difficulty | ''>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,7 +59,7 @@ export default function AdminProblemsPage() {
       setLoading(true);
       setError('');
       adminProblemApi
-        .list({ page, limit: PAGE_SIZE, difficulty, search: appliedSearch }, signal)
+        .list({ page, limit: PAGE_SIZE, difficulty, track: track || undefined, search: appliedSearch }, signal)
         .then((res) => {
           setItems(res.items ?? []);
           setTotal(res.total ?? 0);
@@ -70,7 +73,7 @@ export default function AdminProblemsPage() {
           if (!signal?.aborted) setLoading(false);
         });
     },
-    [appliedSearch, difficulty, page],
+    [appliedSearch, difficulty, track, page],
   );
 
   useEffect(() => {
@@ -88,7 +91,7 @@ export default function AdminProblemsPage() {
   };
 
   const updateVisibility = async (problem: Problem, next: 'publish' | 'hide') => {
-    if (busyRef.current) return;
+    if (problem.track !== 'dsa' || busyRef.current) return;
     busyRef.current = true;
     setBusyId(problem.id);
     try {
@@ -105,7 +108,7 @@ export default function AdminProblemsPage() {
   };
 
   const deleteProblem = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleteTarget.track !== 'dsa') return;
     if (busyRef.current) return;
     busyRef.current = true;
     setBusyId(deleteTarget.id);
@@ -173,6 +176,7 @@ export default function AdminProblemsPage() {
         <button type="submit" className="ac-hover-accent" style={buttonStyles.primary(38)}>
           Search
         </button>
+      <TrackFilter value={track} onChange={(value) => { setTrack(value); setPage(1); }} />
       </form>
 
       {loading ? (
@@ -233,7 +237,7 @@ export default function AdminProblemsPage() {
                         <Link href={`/admin/problems/${problem.id}`} className="ac-hover-surface2" style={buttonStyles.secondary(32)}>
                           Open
                         </Link>
-                        {problem.is_hidden ? (
+                        {problem.track === 'dsa' && (<>{problem.is_hidden ? (
                           <button
                             type="button"
                             disabled={busyId === problem.id}
@@ -263,6 +267,7 @@ export default function AdminProblemsPage() {
                         >
                           Delete
                         </button>
+                        </>)}
                       </span>
                     </td>
                   </tr>

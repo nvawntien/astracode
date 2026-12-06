@@ -85,3 +85,25 @@ Problem authoring handlers enforce gateway-derived claims plus role middleware. 
 All services load `/app/config/config.yaml` with Viper and environment overrides (`pkg/config/config.go`). Auth and Problem run HTTP and gRPC concurrently; Auth gracefully stops both listeners on a signal. Submission runs HTTP plus signal-driven graceful shutdown and starts two background activities: outbox relay and Kafka result consumer. Judge Worker runs Kafka consumption and gRPC concurrently. Connection/database/producer cleanup is explicit in Submission and Worker `Close`; Auth/Problem resource close behavior is provided through Wire cleanups and needs verification before lifecycle changes.
 
 The Compose deployment is the operational source of truth: `docker-compose.yml` defines dependencies, health checks, profiles and ports. No Kubernetes deployment layer was found.
+
+## Content-track containment (M1-03)
+
+Shared `pkg/contenttrack` identifiers accept exactly `dsa` and `beyond-leetcode`;
+classification is independent of entitlement. Problem owns mandatory persisted
+track. Existing records are DSA; the permanent supported-track CHECK and temporary
+DSA-only CHECK prevent runtime premium storage until a reviewed M1-04 migration.
+The CHECK guards classification, not author intent in an ignored old-binary input.
+
+Catalog eligibility and optional track filtering apply before counts/pagination.
+Public and User paths cannot expose premium content. Authorized staff can inspect
+supported premium **disposable fixtures** only; all runtime premium authoring,
+mutation and Run/Submit admission is denied even to staff. Unknown/reserved tracks
+have no staff bypass. There are no teasers or entitlement claims/TrackAccess here.
+
+Problem's submission metadata cache uses mandatory validated track in Redis v2;
+every hit/load rechecks actor/visibility and denies premium admission for all roles.
+GetProblem response field 6 is additive; strict Submission consumers refuse an old
+server's missing field and must start after upgraded Problem servers. Submission
+also guards admission before any Judge execution or durable transaction. History,
+SSE, rejudge and aggregates retain existing DSA rules under the DSA-only invariant.
+[Cutover and handoff](../../openspec/changes/add-content-tracks/design.md)

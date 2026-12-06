@@ -69,6 +69,7 @@ const accountA: Me = {
 };
 const accountB = { ...accountA, id: 'progress-account-b', username: 'progress-b' };
 const problem: Problem = {
+  track: 'dsa',
   id: 1,
   slug: 'progress-problem',
   title: 'Progress problem',

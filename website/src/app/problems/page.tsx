@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { TrackFilter } from '@/components/TrackFilter';
+import type { ContentTrack } from '@/lib/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell, PageHeading } from '@/components/AppShell';
@@ -119,6 +121,7 @@ function ProblemsScreen() {
   const [difficulty, setDifficulty] = useState<Difficulty | ''>(
     (searchParams.get('difficulty') as Difficulty) || '',
   );
+  const [track, setTrack] = useState<ContentTrack | ''>((searchParams.get('track') as ContentTrack) || '');
   const [tagSlug, setTagSlug] = useState(searchParams.get('tag_slug') ?? '');
   const [tagQuery, setTagQuery] = useState(searchParams.get('tag_slug') ?? '');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -140,11 +143,12 @@ function ProblemsScreen() {
     const params = new URLSearchParams();
     if (debouncedSearch) params.set('search', debouncedSearch);
     if (difficulty) params.set('difficulty', difficulty);
+    if (track) params.set('track', track);
     if (tagSlug) params.set('tag_slug', tagSlug);
     if (page > 1) params.set('page', String(page));
     const qs = params.toString();
     router.replace(qs ? `/problems?${qs}` : '/problems', { scroll: false });
-  }, [debouncedSearch, difficulty, tagSlug, page, router]);
+  }, [debouncedSearch, difficulty, track, tagSlug, page, router]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,7 +172,7 @@ function ProblemsScreen() {
 
     problemApi
       .list(
-        { page, limit: PAGE_SIZE, difficulty, search: debouncedSearch, tag_slug: tagSlug },
+        { page, limit: PAGE_SIZE, difficulty, track: track || undefined, search: debouncedSearch, tag_slug: tagSlug },
         controller.signal,
       )
       .then((res) => {
@@ -192,7 +196,7 @@ function ProblemsScreen() {
       });
 
     return () => controller.abort();
-  }, [page, difficulty, debouncedSearch, tagSlug, nonce]);
+  }, [page, difficulty, track, debouncedSearch, tagSlug, nonce]);
 
   const statusOf = useCallback(
     (problem: Problem): StatusFilter => {
@@ -228,13 +232,14 @@ function ProblemsScreen() {
     return sorted;
   }, [problems, statusFilter, statusOf, sort]);
 
-  const filtersActive = Boolean(search || difficulty || tagSlug || statusFilter !== 'all' || sort !== 'default');
+  const filtersActive = Boolean(search || difficulty || track || tagSlug || statusFilter !== 'all' || sort !== 'default');
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const solvedHere = problems.filter((p) => progress.solvedIds.has(p.id)).length;
 
   const resetFilters = () => {
     setSearch('');
     setDifficulty('');
+    setTrack('');
     setTagSlug('');
     setTagQuery('');
     setStatusFilter('all');
@@ -343,6 +348,7 @@ function ProblemsScreen() {
             aria-label="Filters"
             style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
           >
+            <TrackFilter value={track} onChange={(value) => { setTrack(value); setPage(1); }} />
             <select
               value={difficulty}
               onChange={(event) => {

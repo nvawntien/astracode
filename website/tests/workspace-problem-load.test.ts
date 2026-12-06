@@ -44,6 +44,7 @@ const user: Me = {
   updated_at: '2026-11-18T00:00:00Z',
 };
 const a: Problem = {
+  track: 'dsa',
   id: 11,
   slug: 'first-problem',
   title: 'First fixture title',

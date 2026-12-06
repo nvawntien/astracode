@@ -49,6 +49,7 @@ func TestGetCurrentDetailPostgresSnapshots(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	t.Run("denied tracks leave no secondary data", func(t *testing.T) { testDeniedTrackLeavesNoSecondaryData(t, db) })
 	submissions := NewSubmissionRepository(db)
 	results := NewSubmissionResultRepository(db)
 	attempts := NewSubmissionAttemptRepository(db)

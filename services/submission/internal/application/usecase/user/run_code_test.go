@@ -192,7 +192,7 @@ func TestRunCodeUseCaseForwardsNormalizedProblemLimits(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			runner := &stubJudgeRunner{}
-			metadata := dto.ProblemMetadata{TimeLimit: tt.time, MemoryLimit: tt.memory}
+			metadata := dto.ProblemMetadata{Track: "dsa", TimeLimit: tt.time, MemoryLimit: tt.memory}
 			uc := NewRunCodeUseCase(&stubProblemReader{metadata: &metadata}, runner, dto.RunCodeLimits{
 				DefaultTimeLimit: 3100 * time.Millisecond, DefaultMemoryLimitKB: 65_536,
 			})
@@ -226,7 +226,7 @@ func (s *stubProblemReader) GetProblem(context.Context, int64, dto.ProblemActor)
 	if s.metadata != nil {
 		return *s.metadata, nil
 	}
-	return dto.ProblemMetadata{ID: 1, Title: "Two Sum", Slug: "two-sum", TimeLimit: 2, MemoryLimit: 256}, nil
+	return dto.ProblemMetadata{Track: "dsa", ID: 1, Title: "Two Sum", Slug: "two-sum", TimeLimit: 2, MemoryLimit: 256}, nil
 }
 
 func (s *stubProblemReader) GetTestCaseMetadata(context.Context, int64) (dto.ProblemTestCaseMetadata, error) {

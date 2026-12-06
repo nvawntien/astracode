@@ -21,6 +21,10 @@ func NewListProblemsUseCase(problemRepo outbound.ProblemRepository) inbound.List
 }
 
 func (uc *listProblemsUseCase) Execute(ctx context.Context, req dto.ListProblemsRequest) (dto.ListProblemsResponse, error) {
+	tracks, trackErr := usecase.CatalogTrackSelection(req.Track, false)
+	if trackErr != nil {
+		return dto.ListProblemsResponse{}, trackErr
+	}
 	page := req.Page
 	if page <= 0 {
 		page = 1
@@ -43,12 +47,12 @@ func (uc *listProblemsUseCase) Execute(ctx context.Context, req dto.ListProblems
 	tagSlug := strings.ToLower(strings.TrimSpace(req.TagSlug))
 	offset := (page - 1) * limit
 
-	problems, err := uc.problemRepo.List(ctx, offset, limit, difficulty, search, tagSlug, false)
+	problems, err := uc.problemRepo.List(ctx, offset, limit, difficulty, search, tagSlug, false, tracks)
 	if err != nil {
 		return dto.ListProblemsResponse{}, domain.ErrInternalServer.Wrap(err)
 	}
 
-	total, err := uc.problemRepo.Count(ctx, difficulty, search, tagSlug, false)
+	total, err := uc.problemRepo.Count(ctx, difficulty, search, tagSlug, false, tracks)
 	if err != nil {
 		return dto.ListProblemsResponse{}, domain.ErrInternalServer.Wrap(err)
 	}

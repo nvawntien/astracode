@@ -74,6 +74,7 @@ const user: Me = {
   updated_at: '2026-11-18T00:00:00Z',
 };
 const problem: Problem = {
+  track: 'dsa',
   id: 1,
   slug: 'result-problem',
   title: 'Result problem',
