@@ -41,8 +41,8 @@ gauges as if they were disjoint work. A private alert expression uses per-servic
 
 Provide rule assets plus isolated promtool tests, not a production config edit:
 - `OutboxDeliveryFailed`: fresh FAILED count >0 for 60s.
-- `OutboxDeliveryOverdue`: fresh oldest-unpublished age >300s for 60s; shows missed completeness target, not a claim
-  that the submission has reached a terminal verdict.
+- `OutboxDeliveryOverdue`: fresh oldest-unpublished age >300s for 60s; shows overdue publication only, not evidence
+  that a Submission has met or missed the final-verdict SLO.
 - `OutboxObservationUnavailable`: expected scrape/snapshot missing, unsuccessful or stale >180s for 60s.
 
 Rules must test absent series, stale-but-positive snapshots, multiple replicas, blocked heads, recovery and clock

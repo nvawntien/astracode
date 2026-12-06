@@ -107,14 +107,14 @@ an in-flight broker send or promise exactly-once publication.
 States: PENDING → CLAIMED → PUBLISHED on acknowledged durable completion; retryable failure → RETRY_WAIT with a
 persisted `next_attempt_at`; deterministic permanent failure → FAILED. Expired CLAIMED is reclaimed with a new
 token; PUBLISHED is terminal for normal delivery. FAILED blocks only its ordering lane and remains inspectable.
-Defaults: initial delay 2s, exponential cap 60s, bounded jitter [0.8, 1.2] applied before the 60s cap; poll 2s, batch
-100. Keep durable dispatch reservations distinct from actual sender-invocation observations, failed sends and uncertain
+Defaults: initial delay 2s, exponential cap 60s, bounded jitter [0.8, 1.2] applied before the 60s cap; poll 2s, candidate scan ceiling
+100 (claims remain limited by reserved free slots). Keep durable dispatch reservations distinct from actual sender-invocation observations, failed sends and uncertain
 outcomes (contracts/observability.md); idle/blocked polling increments none. Check eligibility against the
 owning database clock; policy scheduling is testable with fake time.
 
 Transient broker/network/database unavailability does **not** exhaust after a poll count: retry with capped
 backoff until recovery/cancellation or an explicit operator disposition. Alert when outstanding work exceeds 300s;
-this is missed-completeness evidence, not proof NFR-A03 is met. Invalid new publication data is rejected before the owning state commits. A corrupt/irreparable persisted
+this is publication-delay evidence only, not proof NFR-A03 was met or missed. Invalid new publication data is rejected before the owning state commits. A corrupt/irreparable persisted
 obligation enters FAILED with a non-requeueable quarantine disposition; requeue cannot fix immutable bytes. Unclassified transport errors are treated
 as retryable/uncertain, not evidence the broker had no effect. Old numeric retry counters are retained for history.
 
