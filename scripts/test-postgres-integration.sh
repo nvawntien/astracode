@@ -96,5 +96,6 @@ else
     run_suite TestTestcaseMutationPostgresConcurrency
     run_suite TestGetCurrentDetailPostgresSnapshots
     run_suite TestContentTrackPostgresAccessMatrix
+    bash scripts/test-content-tracks-inventory.sh
 fi
 echo "PostgreSQL fixture evidence written to $work."

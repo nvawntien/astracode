@@ -5,7 +5,9 @@ Gate 1 approved at cc6b785; independent Gate 2 is still required. Results below 
 ## Executed commands
 
 - `scripts/test-content-tracks-migration.sh`: PASS fresh/existing/soft-deleted backfill, full-row/package fingerprints, both CHECKs, repeat Goose, injected SQL failure rollback, non-DSA guarded down, old-writer omitted track→DSA.
-- `GOTOOLCHAIN=go1.25.8 make test-db`: PASS four suites, **no required suite skipped**. Includes PostgreSQL 15.6, dedicated Redis 7.2, real loopback HTTP/gRPC adapters and metadata cache. The dedicated fixture explicitly removes CHECKs only for synthetic premium/corrupt data; supported migrations retain them.
+- `GOTOOLCHAIN=go1.25.8 make test-db`: PASS four suites plus the read-only inventory fixture, **no required suite skipped**. Includes PostgreSQL 15.6, dedicated Redis 7.2, real loopback HTTP/gRPC adapters and metadata cache. The dedicated fixture explicitly removes CHECKs only for synthetic premium/corrupt data; supported migrations retain them.
+- `bash scripts/test-content-tracks-inventory.sh`: PASS compatible DSA/soft-deleted associations, independent provenance digest, exact snapshot binding, missing/unknown/premium historical provenance, unresolved imports and read-only preservation. See [procedure](../../../scripts/content-track-inventory/README.md).
+- `TestCatalogRawQueryAcrossRoutes`: PASS 17 inputs × public/own/staff, malformed query returns 400/40000 with zero application calls; encoded identifiers and combined filters preserved. `TestPrivateCatalogAuthenticationPrecedesQueryValidation`: PASS missing credentials remain 401 before parsing.
 - Problem `go test ./...`, metadata/cache `go test -race`, Submission `go test ./...` and targeted user/admin/result/adapter/HTTP race suites: PASS.
 - Website typecheck/full tests: PASS; rendered `content-tracks.test.ts`: 7/7, both premium states and positive DSA controls.
 - `TestServerFirstMetadataCutover`: PASS real RPC old-server/strict-consumer refusal (503) and new-server DSA success. `TestLegacyConsumerIgnoresAdditiveTrackField`: PASS actual legacy protobuf response descriptor ignores field 6. PostgreSQL `schema_cutover_rejects_old_startup` rejects schema 1 expectation and accepts schema 2.
@@ -36,7 +38,7 @@ Local cutover evidence covers database transitions, version refusal, RPC compati
 | A17 | `TestGetCurrentDetailPostgresSnapshots/denied_tracks_leave_no_secondary_data` | PASS — Real owning database: zero Submission/Attempt/Outbox/results after denied requests |
 | A18 | `TestGetCurrentDetailPostgresSnapshots/denied_tracks_leave_no_secondary_data; TestGetSubmissionAccessMatrix` | PASS — Empty denied-request history/detail and preserved existing DSA detail/source rules |
 | A19 | `TestGetCurrentDetailPostgresSnapshots/denied_tracks_leave_no_secondary_data; TestSubmissionEventsHandlerSendsHubTerminalEventAndIgnoresAttemptMismatch` | PASS — No submission/ticket after denied submit; existing DSA SSE ownership/current-attempt regression |
-| A20 | `TestRejudgeAdminSubmissionCreatesNewAttemptAndJob; TestRejudgeAdminSubmissionOutboxFailureRollsBack; scripts/test-content-tracks-migration.sh` | PASS — DSA rejudge/outbox unchanged; incompatible premium inventory blocks rollback, never silently reclassifies |
+| A20 | `scripts/test-content-tracks-inventory.sh; TestRejudgeAdminSubmissionCreatesNewAttemptAndJob; TestRejudgeAdminSubmissionOutboxFailureRollsBack` | PASS — compatible DSA including soft-deleted association; imported premium/unknown/unresolved history explicitly STOPs cutover before activation, even with a DSA Problem CHECK; unverified provenance also STOPs. DSA rejudge/outbox unchanged. Migration down refusal is separate rollback evidence, not inventory evidence |
 | A21 | `TestGetCurrentDetailPostgresSnapshots/denied_tracks_leave_no_secondary_data; TestGetPublicProfileStatsResolvesAuthOwnedIdentityBeforeSubmissionStats` | PASS — Denied requests add zero stats; existing Auth-resolved public aggregates retained |
 | A22 | `TestExactSupportedTracks; TestCacheV2TrackIsMandatory; TestMetadataTrackCacheMatrix; TestContentTrackPostgresAccessMatrix` | PASS — Unknown/reserved/null/missing fail closed without staff bypass |
 | A23 | `TestContentTrackPostgresAccessMatrix/real_HTTP_RPC_and_Redis_containment; TestRefreshRejectsSuspendedAndInvalidatedUser` | PASS — Verified role claims and existing Redis cutoff; User credentials deny premium inspection, invalidated old staff credentials 401; no Auth behavior change |
@@ -136,3 +138,22 @@ authentication boundary or acceptance requirement was weakened to make tests pas
 Website `npm run lint` PASS with six existing warnings in unrelated files; tooling-format PASS. `python3 envoy/tests/integration.py` PASS 12 tests, with one optional old-gateway differential comparison skipped. Gateway generation/parity PASS. Formal OpenAPI/schema fixtures, generated protobuf `--check`, whitespace against authoritative base, affected doc links and 70-scenario/24-case mapping/scope audit PASS. New behavior is tested locally, not deployed; exact-head hosted CI is recorded in PR/final handoff.
 
 Final decoder review found Go case folding/last-duplicate semantics could erase supplied track presence. Added TestTrackJSONCannotEraseClassificationThroughAliasesOrDuplicates and extended strict cache tests to reject aliases/duplicate mandatory members, preserving unknown optional cache fields. DTO/cache/metadata race tests, formal contracts, full make test and all four no-skip PostgreSQL suites were rerun after this correction and passed. This is strict input/cache validation within the approved fail-closed scope, not a new content capability.
+
+## Gate 2 Round 1 correction evidence
+
+G2-01: all three handlers now use one error-aware RawQuery validator before
+binding or application calls. Regression cases include malformed escapes,
+valid-plus-malformed duplicates in both orders, semicolon-invalid queries,
+malformed keys/other filters, valid encoded identifiers and combined filters.
+Existing authentication middleware and PostgreSQL DSA visibility assertions remain.
+
+G2-02: the previous A20 citation established rollback refusal and DSA rejudge,
+not the historical inventory gate; that claim is corrected above. The owning
+Problem export includes soft-deleted rows; Submission exports every historical
+identity/title-digest group. The offline verifier requires externally reviewed
+provenance tied to exact snapshots. A disposable imported premium title attached
+to a DSA Problem explicitly stops activation; unknown/missing provenance cannot
+be inferred safe. Exports use SELECT-only credentials/read-only transactions;
+verification preserves all rows. Synthetic test manifests attest only known
+fixture seeds. No real inventory, managed drain/stop, activation or deployment has
+been performed. Such evidence remains a separate release-owner prerequisite.

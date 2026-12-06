@@ -1,8 +1,8 @@
 package problem
 
 import (
-	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/pkg/response"
+	"go-judge-system/services/problem/internal/adapter/inbound/http/catalogquery"
 	inbound "go-judge-system/services/problem/internal/application/port/inbound/user"
 
 	"github.com/gin-gonic/gin"
@@ -17,15 +17,8 @@ func NewListProblemsHandler(uc inbound.ListProblemsUseCase) *ListProblemsHandler
 }
 
 func (h *ListProblemsHandler) Handle(c *gin.Context) {
-	if values, present := c.Request.URL.Query()["track"]; present {
-		if len(values) != 1 {
-			response.HandleError(c, response.NewAppError(response.CodeBadRequest, "invalid track", nil))
-			return
-		}
-		if _, ok := contenttrack.Parse(values[0]); !ok {
-			response.HandleError(c, response.NewAppError(response.CodeBadRequest, "invalid track", nil))
-			return
-		}
+	if !catalogquery.Validate(c) {
+		return
 	}
 
 	response.HandleWithQuery(c, h.uc.Execute, response.CodeSuccess)

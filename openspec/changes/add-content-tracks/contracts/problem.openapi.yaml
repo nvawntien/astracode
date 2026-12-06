@@ -21,7 +21,9 @@ paths:
         schema:
           $ref: '#/components/schemas/Track'
         description: 'Omitted: all caller-eligible tracks. Empty, literal null, repeated
-          keys, whitespace/case variants and comma lists rejected.'
+          keys, whitespace/case variants and comma lists rejected. Malformed percent escapes
+          or unescaped semicolons anywhere in the raw query return 400/40000 before application
+          invocation; valid percent-encoded identifiers are decoded and validated exactly.'
       - &id002
         name: page
         in: query

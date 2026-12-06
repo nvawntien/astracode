@@ -1,34 +1,31 @@
 # progress.md — add-content-tracks
 
 ## Verified state
-- Base a395294d89933c96354ab38512609b1d08178a39 (unchanged at final fetch); approved proposal cc6b7858038268dcf0e8ee9497e82e8d33c94c56, independent Gate 1 Round 3 PASS accepted by Orchestrator. G1-01–07 resolved; implementation authorized.
-- **10/10 tasks complete locally**, named evidence in acceptance.md (A01–A24 and all 70 exact delta scenarios). Independent Gate 2/hosted exact-head review remains separate.
-- 1.1: baseline Go1.25.8 test-quick + strict PASS; dependencies/handoff and deterministic protoc 36.1, go plugin 1.36.11, grpc plugin 1.6.2 established; review-gate1-round3.md.
-- 1.2: shared parser tests PASS; scripts/test-content-tracks-migration.sh PASS fresh/existing/soft-deleted fingerprints, both CHECKs, repeat/failure rollback, guarded down and old-writer omission; ProblemVersion only advances to 2.
-- 2.1: DTO/admin/HTTP matrices and PostgreSQL mutation concurrency PASS; authorization/visibility and premium denial precede conflict; invalid input target-independent. No package staging/deletion on premium denial.
-- 2.2: TestContentTrackPostgresAccessMatrix + HTTP query tests PASS filters/count/page/ties, private fields, own/staff/inactive tags, deleted/invalid and premium owner/non-owner visibility.
-- 2.3: metadata/cache race tests PASS real/fake cache warm/cold/corrupt/missing/null/unsupported/v1, cancellation, outage, singleflight and per-request role/visibility; v2 strict track.
-- 3.1: generated field 6 reproducible; all-role zero execution/durable-effects tests PASS. Real RPC old/new refusal/success and legacy descriptor compatibility PASS; deadlines/outbox/AttemptID/rejudge regressions PASS.
-- 3.2: website typecheck/tests PASS; 7 rendered track tests cover both premium states, no actions, DSA controls and page reset. Formal 15-operation OpenAPI + 26 schema assertions PASS; gateway parity PASS.
-- 4.1: make test-db PASS four required suites without skips, real PostgreSQL15.6/Redis7.2/HTTP/gRPC/session cutoff and real Submission zero rows/history/detail/tickets/stats; schema/cutover and rollback tests PASS.
-- 4.2: codebase/Problem/website/contract docs, integration.md and M1-04 no-gap handoff updated; links/anchors and generation checks PASS.
-- 4.3: GOTOOLCHAIN=go1.25.8 make test PASS Go/vet/race/benchmark, 627 website tests/25 files, typecheck/build, Compose, strict OpenSpec 12/12. Formal checks, scope/scenario audit and whitespace against base PASS.
-- Extra CI gates: website lint PASS (six existing unrelated warnings), tooling-format PASS; Envoy integration PASS 12 tests with one optional old-gateway comparison skipped; generated bootstrap/route parity PASS.
+- Base a395294d89933c96354ab38512609b1d08178a39; approved proposal cc6b7858038268dcf0e8ee9497e82e8d33c94c56, Gate 1 Round 3 PASS accepted by Orchestrator. Approved scope unchanged.
+- 10/10 tasks complete with local evidence in acceptance.md; independent Gate 2 Round 1 REQUEST_CHANGES at 33b259473cc7d07b012842de92417b44fe25190f. Author corrections await independent Round 2; no self-approval.
+- 1.1/1.2: prerequisites, deterministic proto tooling, shared parser, Goose backfill/CHECKs/fresh/existing/soft-deleted preservation/repeat/failure/guarded rollback verified. Only ProblemVersion advances to 2.
+- 2.1–2.3: authorization-before-conflict, all-role premium mutation denial, SQL eligibility/count/page/order, User premium 404, staff inspection, Redis v2 strict classification verified; original A01–A24 evidence retained.
+- 3.1/3.2: strict field-6 RPC admission, zero Judge/Submission/Attempt/Outbox effects, correlation/deadline/rejudge regressions, website inspection-only controls and cookie/Bearer contracts verified. No entitlement or producer changes.
+- 4.1: GOTOOLCHAIN=go1.25.8 make test-db PASS four required PostgreSQL suites, zero skips, plus 12 read-only inventory fixture cases. Real PostgreSQL15.6/Redis7.2/HTTP/RPC coverage and DSA regression results retained.
+- 4.2: codebase/contract docs, cutover inventory procedure, integration.md and M1-04 no-gap handoff reconciled. No canonical/product spec, Submission schema/wiring/outbox or other branch edits.
+- 4.3: GOTOOLCHAIN=go1.25.8 make test PASS Go/vet/race/benchmark, website 627 tests/25 files, typecheck/build, Compose and strict OpenSpec 12/12.
 
-- Final decoder follow-up: JSON field aliases/duplicate track members and noncanonical/duplicate Redis members now fail closed. TestTrackJSONCannotEraseClassificationThroughAliasesOrDuplicates and cache/DTO/metadata race suites PASS. Full make test and all four no-skip PostgreSQL suites rerun after the correction: PASS; 10/10 restored.
-
-## Last session
-- Scoped migration/domain/authoring/catalog/cache/proto/admission/UI implemented and committed incrementally. No shared entitlement, producer, gateway route, Submission migration/wiring/relay or canonical/product spec change.
-- Corrected fixture readiness/Hidden/sequence setup and a test import typo; none waived. Earlier failed attempts preserved in acceptance notes; subsequent required runs passed.
-- Final parallel inspection: #84 draft 8af49e2406530d5522af4c500427d20924126884 (5/8), #88 draft 692b939829afabf0bf9dc53f8c6893378d4b3e6c, #89 draft planning-only 3df0fbf4fc809284aaa8418d450339b0fce67c05. No imports/other worktree edits. Preserve independent versions and future correlation/outbox integration.
+## Last session — Gate 2 corrections
+- Reopened 2.2/4.1/4.3, then restored only after executed verification; scope remains ten tasks.
+- G2-01: shared error-aware RawQuery parser for public/own/staff; TestCatalogRawQueryAcrossRoutes PASS 51 cases (400/40000 and zero app calls for invalid query; encoded/combined filters preserved). Four auth-first cases PASS; focused normal/race PASS.
+- G2-02: separate owning read-only exports and offline, independently reviewed provenance gate. Soft-deleted and every historical identity/title-digest association included. Imported premium metadata attached to DSA Problem explicitly STOPs activation; missing/unknown/stale/unverified evidence also STOPs. No history modified/sanitized.
+- A20 corrected: historical inventory acceptance is separate from migration down protection and managed deployment evidence. review-gate2-round1.md records author dispositions and exact assertions.
+- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; strict change/all validation PASS. Formal OpenAPI 0.7.2 PASS both documents/15 operations/26 assertions; proto --check and gateway generation/parity PASS.
+- Shell/Python syntax, pinned ShellCheck v0.11.0 container and git diff --check PASS. Native ShellCheck absent; initial wrong-module focused command corrected; no failing feature or required-suite skip waived.
+- Refreshed #84 draft 0a3ca4429c68e9a7ca66409125f09b90502879e2; #88 draft 96e409ff830a18c458d83cb2e083fc866089b17d; #89 draft db21357d0f661e6ba4d6a6668a0a5498c3f4f111. No imports. Preserve future correlation/admission and Submission schema/transaction/outbox/wiring integration.
 
 ## Broken or unverified
-- No known local implementation blocker. Exact-head hosted CI results are recorded separately in PR/final response; no self-approval.
-- No managed ingress/drain/deployment executed: local tests prove component/database compatibility, not production fleet readiness. Mandatory closed-ingress/drain/stop cutover remains a release gate; CHECK guards classification, not ignored author intent.
-- M1-04 must verify TrackAccess on all primary/secondary/derived paths before removing any guard/CHECK; imported incompatible history blocks release and requires Orchestrator scope. No entitlement readiness claimed.
+- No known local implementation blocker. Corrected-head hosted results belong in PR/final; independent Gate 2 Round 2 required.
+- No managed inventory/drain/stop/activation/deployment executed. Independent real-data provenance and quiescent release evidence remain mandatory. A CHECK cannot prove old author intent or imported-history provenance; unavailable evidence stops/escalates to Orchestrator.
+- M1-04 must verify TrackAccess on all primary/secondary/derived paths before replacing any temporary guard/CHECK, without a permissive gap. No entitlement readiness claimed.
 
 ## Next action
-- Independent cross-agent/Gate 2 technical review of PR #87 at final pushed head. STOP before merge/deploy/archive; separate authorization after Gate 2 PASS and exact-head checks.
+- Push to existing PR #87, verify exact-head CI and request independent Gate 2 Round 2. STOP before merge/deploy/archive.
 
 ## Notes for reviewer
-- Local logs: /tmp/m103-final-full.log, /tmp/m103-final-db.log, /tmp/m103-migration-evidence.log, /tmp/m103-envoy.log, /tmp/m103-website-ci-extras.log. Required database suites had zero skips.
+- Logs: /tmp/m103-g2-baseline.log, /tmp/m103-g2-query.log, /tmp/m103-g2-query-race.log, /tmp/m103-g2-db-final.log, /tmp/m103-g2-full-final.log, /tmp/m103-g2-openspec-final.log, /tmp/m103-g2-contracts-final.log. Required DB suites have zero skips.

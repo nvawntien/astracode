@@ -107,7 +107,7 @@ empty application data before writing with fixed runtime roles. The job
 requires a pass without any skipped suite for
 `TestProblemMutationPostgresConcurrency`,
 `TestTestcaseMutationPostgresConcurrency`, `TestGetCurrentDetailPostgresSnapshots`, and
-`TestContentTrackPostgresAccessMatrix`. The last suite provisions its own disposable Redis 7.2 and deliberately omits track CHECKs only in its enrolled disposable PostgreSQL fixture for premium/corrupt read tests. Supported migrations retain both CHECKs.
+`TestContentTrackPostgresAccessMatrix`. The last suite provisions its own disposable Redis 7.2 and deliberately omits track CHECKs only in its enrolled disposable PostgreSQL fixture for premium/corrupt read tests. Supported migrations retain both CHECKs. The default `make test-db` also runs `scripts/test-content-tracks-inventory.sh`: separate owning read-only exports, soft-deleted provenance and incompatible imported-history STOP cases. See the [cutover inventory procedure](../../scripts/content-track-inventory/README.md); its offline prerequisite is separate from migration rollback and managed deployment evidence.
 
 GitHub Actions workflows in `.github/workflows/`:
 
