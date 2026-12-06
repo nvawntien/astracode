@@ -4,10 +4,13 @@ from native_retirement import classify,verify_closure
 from native_deadline import until_status,request_with_deadline
 
 class Retirement(unittest.TestCase):
- def scenario(self,kind='revoked'):
+ def scenario(self,kind='revoked',verifier=verify_closure):
   now=[10.];rows=[];domain=dict(source='CLOCK_MONOTONIC',boot_id='same',time_namespace='same')
   transition=dict(clock=domain,started_monotonic=10.,committed_monotonic=10.01,
     before=dict(operation='op',monitoring='ready',operator_present=True),after=dict(operation='op',monitoring='retired',operator_present=False))
+  if kind in ['no-grant','cached-positive']:transition['before']['operator_present']=False
+  if kind=='missing-grant':del transition['before']['operator_present']
+  if kind=='ambiguous-grant':transition['before']['operator_present']=1
   if kind=='missing':del transition['after']['monitoring']
   if kind=='inconsistent':transition['after']['operation']='wrong'
   if kind=='wallclock':transition['committed_monotonic']=1796539066.
@@ -25,12 +28,21 @@ class Retirement(unittest.TestCase):
    return dict(exit=28 if kind=='transport' and not initial else 0,status=status)
   # Positive request completes before the actual transition interval.
   transition['started_monotonic']=10.01;transition['committed_monotonic']=10.015 if kind!='wallclock' else 1796539066.
-  return verify_closure(probe,retire,lambda:kind!='unavailable',lambda:[] if kind=='no-audit' else rows,clock=lambda:now[0],sleep=lambda n:now.__setitem__(0,now[0]+n),clock_id=domain)
+  return verifier(probe,retire,lambda:kind!='unavailable',lambda:[] if kind=='no-audit' else rows,clock=lambda:now[0],sleep=lambda n:now.__setitem__(0,now[0]+n),clock_id=domain)
+ def test_old_accepts_cached_positive_without_current_grant_new_refuses(self):
+  import inspect,native_retirement
+  code=inspect.getsource(verify_closure)
+  line="    assert transition['before']['operator_present'] is True, 'Current authoritative operator grant required'\n"
+  self.assertIn(line,code);namespace=dict(vars(native_retirement));exec(code.replace(line,''),namespace)
+  for kind in ['no-grant','missing-grant','cached-positive','ambiguous-grant']:
+   with self.subTest(kind=kind):
+    self.assertEqual(self.scenario(kind,verifier=namespace['verify_closure'])['status'],'PASS')
+    with self.assertRaises((AssertionError,KeyError)):self.scenario(kind)
  def test_active_positive_revoked_and_expired_route_available(self):
   for kind in ('revoked','expired'):
    result=self.scenario(kind);self.assertEqual(result['status'],'PASS');self.assertLessEqual(result['first_denial_monotonic'],result['security_deadline'])
  def test_errors_never_satisfy_authorization_and_no_late_success(self):
-  for kind in ('404','502','late200','transport','late','unavailable','missing','inconsistent','wallclock','clock-domain','no-audit'):
+  for kind in ('404','502','late200','transport','late','unavailable','missing','inconsistent','wallclock','clock-domain','no-audit','no-grant','missing-grant','cached-positive','ambiguous-grant'):
    with self.subTest(kind=kind),self.assertRaises((AssertionError,KeyError)):self.scenario(kind)
  def test_old_integrated_exact403_assertion_fails_same_backend_shutdown_trace(self):
   now=[0.]

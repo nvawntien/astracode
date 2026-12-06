@@ -1,6 +1,7 @@
 """Minimum 30-minute same-fixture resource acceptance; missing data fails closed."""
 import json,math,time
 from pathlib import Path
+from native_sources import source_continuity
 LIMITS={'alloy':(.2,256*1024**2),'victorialogs':(.3,384*1024**2),'prometheus':(.5,512*1024**2),'grafana':(1.,768*1024**2)}
 INGESTED_ROWS_METRIC='vl_rows_ingested_total'
 VIEWS=('system-overview','judging-overview','explore')
@@ -20,7 +21,7 @@ def scalar(raw,name):
     assert rows,('Required metric absent',name)
     return sum(finite(float(line.split()[-1])) for line in rows)
 
-def evaluate(samples,queries,duration=None):
+def evaluate(samples,queries,duration=None,*,source_startup):
     assert len(samples)>=2,'Complete sampled window required'
     elapsed=samples[-1]['monotonic']-samples[0]['monotonic']
     assert elapsed>=1800,'At least 1800 seconds between accepted samples required'
@@ -28,12 +29,7 @@ def evaluate(samples,queries,duration=None):
     result=dict(duration_seconds=elapsed,first_sample_utc=samples[0]['utc'],final_sample_utc=samples[-1]['utc'],samples=len(samples),components={})
     for sample in samples:
         for key in ['monotonic','utc','active_series','head_series','compactions','rows_ingested','samples_appended','k3s_cpu_ticks','ticks_per_second']:finite(sample[key])
-        from native_sources import MODES
-        assert set(sample['sources'])==set(MODES),'Continuous source observations required'
-        for name,row in sample['sources'].items():
-            assert row['ready'] is True and row['health_status']==row['metrics_status']==200
-            initial=samples[0]['sources'][name]
-            assert row['uid']==initial['uid'] and row['image']==initial['image'] and row['restarts']==initial['restarts'],'Source replacement or restart'
+        source_continuity(sample['sources'],source_startup)
         assert not sample['evictions'],'Monitoring eviction observed'
         for key in ['image_bytes','used','parent_free','plugin_bytes','wal','head_chunks']:finite(sample['storage'][key])
         assert sample['storage']['uuid']==samples[0]['storage']['uuid'],'Telemetry filesystem replaced'
@@ -88,6 +84,8 @@ def measure(cluster,output,duration):
         assert not (output/name).exists(),('Stale resource marker',name)
     fixture=identity(json.loads((output/'healthy-cluster.json').read_text()))
     manifest=validate_prerequisites(output.parent/'prerequisites.json',fixture)
+    from native_evidence import read_pass
+    startup=read_pass(output/'source-startup.json');assert startup['nodes']==fixture['nodes']
     ready=browser_ready(output,fixture)
     assert digest(output/'resource-browser-ready.json')==manifest['browser_ready_sha256']
     samples=[];result={}
@@ -96,20 +94,24 @@ def measure(cluster,output,duration):
             while True:
                 validate_prerequisites(output.parent/'prerequisites.json',fixture)
                 if (output/'abort-validation').exists():raise RuntimeError('Acceptance owner requested stop; incomplete window')
-                value=json.loads(cluster.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30));samples.append(value);stream.write(json.dumps(value)+'\n');stream.flush()
+                next_sample=time.monotonic()+10
+                value=json.loads(cluster.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30))
+                source_continuity(value['sources'],startup)
+                if samples:assert 0<value['monotonic']-samples[-1]['monotonic']<=30,'Resource sampling gap'
+                samples.append(value);stream.write(json.dumps(value)+'\n');stream.flush()
                 if len(samples)==1:
                     (output/'resource-start.json').write_text(json.dumps(dict(utc=value['utc'],monotonic=value['monotonic'],fixture=fixture)))
                     print('RESOURCE_WINDOW_STARTED',flush=True)
                 elapsed=value['monotonic']-samples[0]['monotonic']
                 if len(samples)%6==0:print('RESOURCE_SECONDS',round(elapsed),flush=True)
                 if elapsed>=duration:break
-                time.sleep(10)
+                time.sleep(max(0,next_sample-time.monotonic()))
         (output/'resource-end.json').write_text(json.dumps(dict(utc=samples[-1]['utc'],monotonic=samples[-1]['monotonic'],fixture=fixture)))
         deadline=time.monotonic()+30
         while not (output/'resource-browser.json').exists():
             if time.monotonic()>=deadline:raise AssertionError('Resource browser result unavailable')
             time.sleep(.25)
         browser=json.loads((output/'resource-browser.json').read_text());assert browser['status']=='PASS' and browser['fixture']==fixture
-        result=evaluate(samples,browser['queries'])
+        result=evaluate(samples,browser['queries'],source_startup=startup)
     except BaseException as error:result=dict(status='BLOCKED',error=type(error).__name__+': '+str(error));raise
     finally:(output/'resource-result.json').write_text(json.dumps(result,indent=2)+'\n')

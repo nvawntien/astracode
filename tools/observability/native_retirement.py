@@ -44,6 +44,7 @@ def verify_closure(probe, retire, available, audit, *, clock=time.monotonic,
     assert transition['clock'] == clock_id, 'Unproven monotonic clock domain'
     assert started <= transition['started_monotonic'] <= transition['committed_monotonic'] <= acknowledged
     assert transition['before']['monitoring'] == 'ready'
+    assert transition['before']['operator_present'] is True, 'Current authoritative operator grant required'
     after = transition['after']
     assert after['monitoring'] == 'retired' and after['operator_present'] is False
     assert after['operation'] == transition['before']['operation'] and after['operation']

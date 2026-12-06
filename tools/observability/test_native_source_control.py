@@ -17,3 +17,19 @@ class SourceControl(unittest.TestCase):
    for source,path,method in [('untrusted','/fixture','PUT'),('judge-worker','/health','GET')]:
     with self.assertRaises(ValueError):execute(dict(service='source',source=source,path=path,method=method))
    run.assert_not_called()
+ def test_remaining_observation_budget_reaches_lookup_and_http(self):
+  import io
+  now=[0.]
+  class Response:
+   status=200
+   def __enter__(self):return self
+   def __exit__(self,*args):pass
+   def read(self,size):return b'{"status":"success"}'
+  def lookup(*args,**kwargs):
+   self.assertEqual(kwargs['timeout'],5);now[0]=2;return b'{"spec":{"clusterIP":"10.43.0.3"}}'
+  with patch.dict(os.environ,M014_NATIVE_STACK='1'),patch('pathlib.Path.exists',return_value=True),patch('time.monotonic',side_effect=lambda:now[0]),patch('subprocess.check_output',side_effect=lookup) as run,patch('urllib.request.urlopen',return_value=Response()) as http:
+   execute(dict(service='prometheus',path='/metrics'),deadline=5)
+   self.assertEqual(http.call_args.kwargs['timeout'],3)
+   run.reset_mock();http.reset_mock()
+   with self.assertRaisesRegex(AssertionError,'observation deadline'):execute(dict(service='prometheus',path='/metrics'),deadline=1)
+   run.assert_not_called();http.assert_not_called()

@@ -4,6 +4,7 @@ import argparse,json,time,uuid
 from pathlib import Path
 from native_support import Fixture
 from native_fault import drop_rule
+from native_sources import source_health
 p=argparse.ArgumentParser();p.add_argument('--handoff',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);f=Fixture(a.handoff,a.output);result=dict(checks={},phases=[])
 NAMES=['alloy','victorialogs','prometheus','grafana']
 def wait_seconds(seconds):
@@ -46,7 +47,7 @@ try:
     f.source('auth-service',Samples=3100,Burst=1)
     f.wait(lambda:sample_value('up{job="applications",service="auth-service"}',0),'3000-sample scrape refusal',70)
     assert not f.prom('astra_fixture_sample{service="auth-service"}')
-    assert f.http('source','/health',source='auth-service')==''
+    result['sample_limit_source_health']=source_health(f.c,modes=('auth-service',))
     result['checks']['sample_limit_3000_failure_preserves_source_health']='PASS'
     f.source('auth-service',Samples=0,Burst=1);f.wait(lambda:sample_value('up{job="applications",service="auth-service"}',1),'scrape recovers',70)
     f.source('submission-service',FailObservations=True,Burst=1)

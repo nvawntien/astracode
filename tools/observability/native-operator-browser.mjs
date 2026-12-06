@@ -75,15 +75,15 @@ async function resourceWindow() {
   const start=path.join(resourceControl,'resource-start.json'),end=path.join(resourceControl,'resource-end.json');
   const aborted=()=>fs.existsSync(path.join(resourceControl,'abort-validation'));
   let cycle=0;
-  async function visitViews() {
+  async function visitViews(stopAtEnd=false) {
     const service=cycle%2===0?'submission-service':'judge-worker';
     for(const uid of ['system-overview','judging-overview','explore']) {
-      view=uid;const before=queries.length;
+      if(stopAtEnd&&fs.existsSync(end))return;
+      view=uid;const before=queries.length;const deadline=Date.now()+15000;
       if(uid==='explore') {
         const panes={resource:{datasource:'victorialogs',queries:[{refId:'A',datasource:{type:'victoriametrics-logs-datasource',uid:'victorialogs'},expr:`service:"${service}" _time:5m | limit 5`,queryType:'instant',editorMode:'code'}],range:{from:'now-5m',to:'now'}}};
-        await page.goto(`${origin}/explore?schemaVersion=1&panes=${encodeURIComponent(JSON.stringify(panes))}&orgId=1`);
-      } else await page.goto(`${origin}/d/${uid}?from=${cycle%2===0?'now-5m':'now-15m'}&to=now&var-service=${service}`);
-      const deadline=Date.now()+15000;
+        await page.goto(`${origin}/explore?schemaVersion=1&panes=${encodeURIComponent(JSON.stringify(panes))}&orgId=1`,{timeout:15000});
+      } else await page.goto(`${origin}/d/${uid}?from=${cycle%2===0?'now-5m':'now-15m'}&to=now&var-service=${service}`,{timeout:15000});
       while(active.size||!queries.slice(before).some(q=>q.valid&&q.data)) {
         assert.ok(Date.now()<deadline,`No settled actual query data for ${uid}`);
         await page.waitForTimeout(100);
@@ -97,11 +97,11 @@ async function resourceWindow() {
   const readyDeadline=Date.now()+30000;
   while(!fs.existsSync(start)) {assert.ok(!aborted()&&Date.now()<readyDeadline,'Measurement gate did not open');await page.waitForTimeout(100);}
   while(!fs.existsSync(end)) {
-    assert.ok(!aborted(),'Resource window aborted');await visitViews();
+    assert.ok(!aborted(),'Resource window aborted');await visitViews(true);
     for(let i=0;i<100&&!fs.existsSync(end);i++)await page.waitForTimeout(100);
   }
   assert.ok(queries.length>0&&queries.every(v=>v.valid),'Failed resource-window datasource query');
-  await page.screenshot({path:path.join(output,'resource-final.png'),fullPage:true});
+  await page.screenshot({path:path.join(output,'resource-final.png'),fullPage:true,timeout:5000});
   const value={status:'PASS',fixture,cycles:cycle,queries,scope:'actual authenticated non-admin Editor browser through integrated mTLS/session ingress; alternating time/service filters, both dashboards and Explore'};
   fs.writeFileSync(path.join(resourceControl,'resource-browser.json'),JSON.stringify(value,null,2)+'\n');
   await ctx.close();result.status='PASS';result.checks.resource_window_browser='PASS';

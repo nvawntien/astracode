@@ -1,6 +1,6 @@
 # Task 1.1 compatibility fixtures
 
-Latest checkpoint: [retirement preparation](../../docs/evidence/m0-14-retirement-preparation.md). Task 5.1 and resource acceptance remain open. The current `native-continue.py` is diagnostic-only and cannot adopt an orphan or open a gate. Earlier runner descriptions below are historical. No native execution is authorized by this documentation.
+Latest checkpoint: [R01/R02 corrections](../../docs/evidence/m0-14-native-review-corrections.md). Task 5.1 and resource acceptance remain open. The current `native-continue.py` is diagnostic-only and cannot adopt an orphan or open a gate. Earlier runner descriptions below are historical. No native execution is authorized by this documentation.
 
 `contract.json` freezes the approved diagnostic schema, event boundaries, correlation/fallback convention, metric names/dimensions, provisional resource/storage constraints and release transition order. `components.lock.json` records exact Linux/amd64 images and the signed datasource archive checksum. The legacy Go fixtures preserve the baseline wire definitions with source hashes.
 
@@ -179,3 +179,17 @@ now include all source health/metrics/identity/restart checks through management
 exec, alongside monitoring observations. Owner cleanup records actual command
 outcomes and removes its private work only on successful node/network cleanup.
 Loop/cgroup absence still needs final read-only verification.
+
+
+The R01/R02 correction requires source health through management-exec
+`workload-probe`; source HTTP supports only PUT `/fixture` control. The actual
+collector/transport regression is `test_native_collector.py`, which reproduces
+the old unsupported GET and tests both endpoint failures. Source snapshots bind
+Pod/image/node/container/restart identity to original `source-startup.json`,
+including before the first resource sample. A batched Pod list plus five probes
+shares a 10s health budget, bounded by the 20s node capture within the original
+30s transport/gap limits. Capture-aware scheduling avoids adding a fixed sleep
+to a slow capture. The resource browser stops between views after the end marker;
+actual query coverage and the 30s completion deadline remain enforced. Timing
+tests use virtual clocks, not an accepted native/resource run. Regenerate clean
+source preflight and obtain separate authorization before any new fixture.

@@ -142,8 +142,8 @@ try:
     retire=process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','retire'],'lifecycle-retire.json')
     physical=observe_shutdown(f,public,retire,a.output/'physical-retirement-requests.json',subprocess.run)
     (a.output/'physical-retirement.json').write_text(json.dumps(physical,indent=2)+'\n')
-    from native_sources import source_health
-    core_health=source_health(f.c)
+    from native_sources import source_health,source_continuity
+    core_health=source_health(f.c);source_continuity(core_health,source_proof)
     (a.output/'post-retirement-core-health.json').write_text(json.dumps(dict(status='PASS',sources=core_health)))
     resume=process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','resume'],'lifecycle-resume.json')
     assert resume.wait(timeout=90)==0,'Retained resume failed'
@@ -158,6 +158,7 @@ try:
         state=f.source(source,Samples=0,Burst=1,FailObservations=False);assert state['samples']==0 and state['burst']==1 and state['failed_observations'] is False
     assert f.ready(['alloy','victorialogs','prometheus','grafana'])
     resource_state=json.loads(f.c.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30))
+    source_continuity(resource_state['sources'],source_proof)
     assert resource_state['storage']['plugin_bytes']==237485520 and resource_state['storage']['parent_free']>=8589934592
     resource_state['status']='PASS';state_path=a.output/'resource-state.json';state_path.write_text(json.dumps(resource_state))
     phases['resource-state']=record('resource-state',['native-resource-node.py'],[state_path,a.output/'app-effective-kubelet.json',a.output/'judge-effective-kubelet.json'],time.monotonic())

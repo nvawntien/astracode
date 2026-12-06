@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 import native_support,native_preflight,native_diagnostics,native_supervisor,native_retirement,native_sources
 from native_evidence import PHASES,validate_prerequisites
+from test_native_resource import startup_evidence
 ROOT=Path(__file__).resolve().parents[2]
 
 class Orchestration(unittest.TestCase):
@@ -22,6 +23,8 @@ class Orchestration(unittest.TestCase):
     nodes=fixture['nodes']
     def kubectl(self,*args,**kw):
      events.append(('kube',args))
+     if args[:3]==('get','pods','-A'):
+      return json.dumps(dict(items=[dict(metadata=dict(name=n,namespace='astracode-judge' if n=='judge-worker' else 'astracode-app',uid=n),spec=dict(nodeName='judge' if n=='judge-worker' else 'app',containers=[dict(image='pinned')]),status=dict(phase='Running',containerStatuses=[dict(ready=True,restartCount=0,containerID='containerd://'+n)])) for n in native_sources.MODES]))
      if 'pod/' in ' '.join(args):
       mode=next(a.removeprefix('pod/') for a in args if a.startswith('pod/'));return json.dumps(dict(metadata=dict(uid=mode),spec=dict(containers=[dict(image='pinned')]),status=dict(phase='Running',containerStatuses=[dict(ready=True,restartCount=0)])))
      if 'workload-probe' in args:return json.dumps(dict(status='PASS',mode=args[-1],health_status=200,metrics_status=200))
@@ -32,7 +35,7 @@ class Orchestration(unittest.TestCase):
      events.append(('exec',role,args))
      if any('mounted_config' in arg for arg in args):return 'wrong' if failure=='restore' else 'exact-production'
      if any('native-query-fixture.py' in arg for arg in args):return json.dumps(dict(status='PASS',actual_rows=2))
-     if any('native-resource-node.py' in arg for arg in args):return json.dumps(dict(storage=dict(plugin_bytes=237485520,parent_free=10000000000)))
+     if any('native-resource-node.py' in arg for arg in args):return json.dumps(dict(sources={n:dict(uid='replacement' if failure=='source-replacement' and n=='judge-worker' else n,image='pinned',node='judge' if n=='judge-worker' else 'app',container_id=n,ready=True,restarts=0,health_status=200,metrics_status=200) for n in native_sources.MODES},storage=dict(plugin_bytes=237485520,parent_free=10000000000)))
      return ''
    class FakeFixture:
     c=FakeCluster()
@@ -53,7 +56,7 @@ class Orchestration(unittest.TestCase):
      children.append(self);events.append(('launch',command))
      if self.owner:
       write(out/'stack/healthy-cluster.json',fixture)
-      write(out/'stack/source-startup.json',dict(status='PASS',nodes=fixture['nodes'],modes={m:dict(status='PASS') for m in ['auth-service','problem-service','submission-service','judge-worker','envoy']}))
+      write(out/'stack/source-startup.json',dict(startup_evidence(),nodes=fixture['nodes']))
      script=next((Path(x).name for x in command if x.endswith('.py')),None)
      if script and '--output' in command and not self.owner:
       directory=Path(command[command.index('--output')+1]);name=directory.name
@@ -133,7 +136,7 @@ class Orchestration(unittest.TestCase):
  def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
  def test_two_repairs_is_a_global_bound_and_never_opens_resource_gate(self):self.run_launcher('repair-exhausted')
  def test_mandatory_failure_diagnostics_cleanup_reaping_and_resource_refusal(self):
-  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result','retirement','signal']:
+  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result','retirement','signal','source-replacement']:
    with self.subTest(boundary=boundary):self.run_launcher(boundary)
  def test_stale_output_rejected_before_any_process_or_handoff_read(self):
   for marker in ['stack/healthy-cluster.json','prerequisites.json','stack/abort-validation','stack/resource-result.json']:

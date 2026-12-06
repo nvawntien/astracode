@@ -7,7 +7,7 @@ class SourcePrerequisites(unittest.TestCase):
    with self.subTest(defect=defect),tempfile.TemporaryDirectory() as tmp:
     class Cluster:
      nodes=dict(app='app',judge='judge')
-     def kubectl(self,*args):
+     def kubectl(self,*args,**kwargs):
       mode=next((v.removeprefix('pod/') for v in args if v.removeprefix('pod/') in MODES),'auth-service');role='judge' if mode=='judge-worker' else 'app'
       if 'get' in args:return json.dumps(dict(metadata=dict(uid=mode),spec=dict(nodeName='wrong' if defect=='node' else role,containers=[dict(image='wrong' if defect=='image' else 'exact')]),status=dict(phase='Running',containerStatuses=[dict(ready=True,restartCount=1 if defect=='restart' else 0,state=dict(running={}))])))
       if 'exec' in args:return json.dumps(dict(status='BLOCKED' if defect=='probe' else 'PASS',mode=mode,health_status=200,metrics_status=200))
@@ -32,3 +32,25 @@ class SourcePrerequisites(unittest.TestCase):
     for name,data in [('index.json',index),('blobs/sha256/'+digest,blob)]:
      info=tarfile.TarInfo(name);info.size=len(data);t.addfile(info,io.BytesIO(data))
    self.assertEqual(archive_image(p),'sha256:'+digest)
+
+class SourceHealthBudgets(unittest.TestCase):
+ def test_batch_health_fits_fixed_budget_and_late_results_fail(self):
+  from native_sources import source_health
+  for latency in [1,3]:
+   now=[0.];calls=[]
+   class Cluster:
+    def kubectl(self,*args,timeout):
+     calls.append((args,timeout));now[0]+=latency
+     if args[:3]==('get','pods','-A'):
+      return json.dumps(dict(items=[dict(metadata=dict(name=n,namespace='astracode-judge' if n=='judge-worker' else 'astracode-app',uid=n),spec=dict(nodeName='judge' if n=='judge-worker' else 'app',containers=[dict(image='pinned')]),status=dict(phase='Running',containerStatuses=[dict(ready=True,restartCount=0,containerID='containerd://'+n)])) for n in MODES]))
+     return json.dumps(dict(status='PASS',mode=args[-1],health_status=200,metrics_status=200))
+   if latency==1:
+    result=source_health(Cluster(),clock=lambda:now[0]);self.assertEqual(set(result),set(MODES));self.assertEqual(now[0],6)
+    self.assertEqual(len(calls),6);self.assertEqual([timeout for args,timeout in calls],[10,9,8,7,6,5])
+   else:
+    with self.assertRaisesRegex(AssertionError,'Source health deadline'):source_health(Cluster(),clock=lambda:now[0])
+ def test_parent_remaining_deadline_is_never_extended(self):
+  from native_sources import source_health
+  class Cluster:
+   def kubectl(self,*args,**kwargs):raise AssertionError('expired probe launched')
+  with self.assertRaisesRegex(AssertionError,'Source health deadline'):source_health(Cluster(),deadline=1,clock=lambda:2)
