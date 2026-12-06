@@ -1,6 +1,8 @@
 # R09 — NULL and target-binding reproductions
 
-These are prepared SQL reproductions, **not a newly executed SQL result**. Actual pgx tests are
+The v1 SELECT snippets are prepared reproductions, not a separate execution against v1. Corrected schema2
+pgx cases passed in the newly authorized run at df327d26828dee69b9206d44ab3bd3ea1ae5343c; see
+[actual measured receipt](owning-sql-corrected.json). Actual pgx tests are
 [the owning SQL suite](../../../../../services/notification/internal/adapter/outbound/persistence/postgres/invariants_test.go).
 The unchanged00001 migration preserves the original source/history. Goose00002 supplies the correction;
 startup requires schema2. Goose annotation validation and Go compilation do not prove PostgreSQL execution.

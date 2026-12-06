@@ -1,6 +1,6 @@
 {
   "milestone": "M1-10",
-  "status": "Foundation focused Gate 2 corrections; 4/9 accepted, current SQL/staging acceptance pending",
+  "status": "Foundation acceptance 7/9; F08/F09 pending focused shared delivery-path review/implementation; all 43 feature tasks unchecked",
   "reviewed_checkpoint": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
   "develop_baseline": "0855e6bb8cf66af1484294952048c0170c427dc7",
   "authority": "F01\u2013F09 only; other child Apply and Gate 2 unapproved",
@@ -16,8 +16,9 @@
     "candidate_commit": "b67b4c102454e74628715ee74a60874becea0eda",
     "candidate_ci_evidence": "foundation-candidate-ci",
     "candidate_status": "superseded pending R09/R10/R11 acceptance",
-    "new_sql_acceptance": "one new bounded run authorized; execution pending",
-    "staging_path_status": "pending reviewed platform/release contract extension"
+    "new_sql_acceptance": "passed at df327d26828dee69b9206d44ab3bd3ea1ae5343c; one authorized 14.813992s run, observed resources and cleanup verified",
+    "staging_path_status": "pending reviewed platform/release contract extension",
+    "corrected_sql_evidence": "docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json"
   },
   "governance": {
     "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",

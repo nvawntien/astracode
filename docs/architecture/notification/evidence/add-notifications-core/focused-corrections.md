@@ -5,7 +5,7 @@ This authorizes focused corrections only, not Gate2 approval, other child Apply 
 Base develop remains `0855e6bb8cf66af1484294952048c0170c427dc7`; frozen REST r1, 14 event types/six cohorts,
 Accepted ADRs, eight-child topology and all43 non-Foundation tasks are unchanged. F-READY remains unpublished.
 
-## R09 — Corrective schema prepared; actual SQL acceptance pending
+## R09 — Corrective schema and new owning SQL acceptance passed
 
 [Goose00002](../../../../../services/notification/migrations/00002_enforce_authoritative_bindings.sql) adds NULL-safe
 CASE/IS TRUE grant/launch checks, authoritative composite grant/outcome/deadline identities, winning in-app effect
@@ -16,7 +16,8 @@ NULL-bearing negatives, wrong grants/revisions/channels/targets and valid deferr
 
 The historical [SQL receipt](owning-sql.json), original source and [raw logs/measurement audit](historical-sql-1d3f883/README.md)
 remain unchanged evidence for source `1d3f8835b0936c28ca100489fd1b678a68f7d393`. They do **not** accept changed bytes.
-New schema/harness SQL acceptance is PENDING separately authorized execution. Ordinary SQL skips are not PASS.
+The newly authorized run passed at df327d26828dee69b9206d44ab3bd3ea1ae5343c; see
+[corrected owning SQL receipt](owning-sql-corrected.json). Ordinary SQL skips are not PASS.
 
 ## R10 — Self-owned packaging prepared; shared delivery extension blocked
 
@@ -31,7 +32,7 @@ health/schema exec probe are prepared. Offline repeated binaries match. OCI imag
 staged no-effects acceptance are **not executed**. Platform/release extension authorization is required before
 implementing the affected shared contract. Normal Foundation staging/archive/F-READY obligations remain intact.
 
-## R11 — Supervisor hardened; new measured run pending
+## R11 — Supervisor hardened; measured local run passed
 
 Every supported entrypoint uses one five-minute supervisor including preflight and reserved30s cleanup.
 Inherited enrollment/state is rejected; generic dispatcher requires exclusive Notification selection before any
@@ -41,14 +42,15 @@ and separately verified absence. Uncertain create/absence is not fabricated proo
 UTC/monotonic duration, observed resources, image/source/identity, test and cleanup outcomes, even on failure.
 SIGKILL/host/daemon failure can prevent cleanup; retained intent enables explicit owner recovery, not auto-retry.
 Twelve fake-runner tests start no container. Original logs lack whole-window elapsed/resource inspection; no
-measurements were reconstructed. A new bounded resource request is pending; the old authorization is consumed.
+measurements were reconstructed. The fresh authorized run passed in14.813992s, with observed1CPU/512MiB/tmpfs configuration and independently
+verified removal. Both one-run authorizations are now consumed; no further automatic run is permitted.
 
 ## Verification executed on the correction tree
 
 | Command | Actual result |
 |---|---|
 | `GOTOOLCHAIN=go1.25.8 NOTIFICATION_CHECK_VENV=/tmp/m110-r07-final-venv make test-quick` | PASS |
-| Same environment `make test` | PASS: module test/vet/race,627 website tests/build,Compose,OpenSpec. Full run had69 validator tests before two additional dispatcher safety cases; final isolated suite rerun below covers71 |
+| Same environment `make test` | PASS: module test/vet/race,627 website tests/build,Compose,OpenSpec. Final full rerun includes all71 validator tests |
 | `GOTOOLCHAIN=go1.25.8 go test -race ./services/notification/...` | PASS; owning SQL cases SKIPPED without resource enrollment |
 | `GOTOOLCHAIN=go1.25.8 make test-notification-unit SLICE=inbox` (also moderation/realtime) | All three PASS |
 | `NOTIFICATION_CHECK_VENV=/tmp/m110-r07-final-venv make test-notification-contracts` | Locked API40 examples/14 cases;71 validator tests (including12 supervisor and official archive repository cases), native descriptor/codegen checks,206 event tests + archive1/1 PASS |
@@ -65,11 +67,12 @@ is verified in the PR discussion; no self-referential SHA or invented hosted rec
 
 ## Acceptance accounting and next gates
 
-F01/F03/F05/F06 remain accepted; F02/F04/F07/F08/F09 reopened, **4/9**. Original task evidence retained in task
+F01/F03/F05/F06 remain accepted; F02/F04/F07 reaccepted against the fresh SQL receipt, **7/9**.
+F08/F09 remain pending focused shared delivery-path review/implementation. Original task evidence retained in task
 history. A scoped REQUEST_CHANGES transition records actual review authority, not independent Gate2 approval.
-New owning SQL success and reviewed shared delivery wiring are prerequisites for reaccepting the affected tasks.
-Request focused independent Gate2 re-review of corrections and exact platform/resource dependencies, not approval
-of unexecuted SQL/staging. No merge/archive/deployment/activation or non-Foundation implementation occurred.
+New owning SQL success reaccepts F02/F04/F07; reviewed shared delivery wiring remains a prerequisite for F08/F09.
+Request focused independent Gate2 re-review of R09/R11 corrections and the exact R10 platform dependency,
+not approval of unexecuted staging. No merge/archive/deployment/activation or non-Foundation implementation occurred.
 
 ## New bounded resource authorization
 
@@ -79,3 +82,17 @@ temporary database/roles,tmpfs,no host volume/remote DB/Azure and no automatic r
 instruction, not fabricated owner/GitHub review. Commit the source before running; record that source and
 actual independent test/cleanup measurements separately. This grants exactly one new run, not recurring CI use.
 Execution/result is not inferred from this authorization. The old run and missing measurements remain historical.
+
+## Actual newly authorized result
+
+Source `df327d26828dee69b9206d44ab3bd3ea1ae5343c`; start2026-12-06T16:53:45.318643Z,
+finish2026-12-06T16:54:00.132556Z, monotonic total14.813992s including cleanup (<300s).
+[Full receipt](owning-sql-corrected.json) preserves source file hashes, observed NanoCpus1000000000,
+Memory/MemorySwap536870912, tmpfs268435456/no binds,128pids/64MiBshm, exact image and named owner identity.
+All four real suites PASS, including the NULL/identity/effect negatives and valid states; Goose up/down/reapply
+and11-table catalog PASS. Removal and independent absence verification PASS regardless of test result.
+No retry or second new fixture was started. Sanitized original test logs are stored losslessly in the receipt.
+The old historical logs/receipt remain unchanged; the new result is not proof of staging or downstream features.
+
+The Orchestrator explicitly selected R10 **Review this dependency first**. Shared delivery wiring remains
+unauthorized pending focused independent scope review; the detailed delivery packet is part of draftPR95.

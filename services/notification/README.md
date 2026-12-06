@@ -50,7 +50,8 @@ container, 1 CPU/512MiB/300s, tmpfs/no host data volume, loopback port, random t
 source/fixture marker, restricted runtime identity, race-enabled tests and independent cleanup. Every public invocation uses one supervisor/lock/deadline;
 inherited enrollment/state is rejected. Name and ownership are assigned before create/start. Failed tests still
 produce cleanup/timing/resource receipts. The original resource window is consumed; modified SQL acceptance
-is pending a new separately authorized run. No automatic retry; a SIGKILL/host or Docker-daemon failure can
+passed in one newly authorized14.813992s run; see [corrected SQL receipt](../../docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json).
+That window is consumed; no further run is implied. No automatic retry; a SIGKILL/host or Docker-daemon failure can
 prevent cleanup and must be reported/escalated using the recorded name/owner, never treated as success. It tests migration
 up/down/up, version mismatch, uniqueness, channel restrictions, atomicity, duplicate races and rollback. Ordinary
 unit runs skip the SQL tests; that skip is never SQL acceptance. `scripts/test-postgres-integration.sh` registers

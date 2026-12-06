@@ -7,8 +7,8 @@
       "evidence": "foundation.F01.b67b4c102454"
     },
     "F02": {
-      "status": "pending",
-      "evidence": null,
+      "status": "complete",
+      "evidence": "foundation.F02.df327d26828d",
       "history": [
         {
           "status": "complete",
@@ -23,8 +23,8 @@
       "evidence": "foundation.F03.b67b4c102454"
     },
     "F04": {
-      "status": "pending",
-      "evidence": null,
+      "status": "complete",
+      "evidence": "foundation.F04.df327d26828d",
       "history": [
         {
           "status": "complete",
@@ -43,8 +43,8 @@
       "evidence": "foundation.F06.b67b4c102454"
     },
     "F07": {
-      "status": "pending",
-      "evidence": null,
+      "status": "complete",
+      "evidence": "foundation.F07.df327d26828d",
       "history": [
         {
           "status": "complete",
@@ -242,6 +242,57 @@
       ],
       "synthetic": false,
       "sql_evidence_ref": "foundation-owning-sql"
+    },
+    "foundation.F02.df327d26828d": {
+      "kind": "task_acceptance",
+      "task_id": "F02",
+      "change_id": "add-notifications-core",
+      "subject_sha": "df327d26828dee69b9206d44ab3bd3ea1ae5343c",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json",
+      "verified_by": "Codex 4 executing and inspecting separately authorized owning SQL and cleanup",
+      "verified_at": "2026-12-06T16:54:50.052799Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Foundation owning DB only; no feature/server/staging/managed acceptance",
+      "commands": [
+        "NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=foundation",
+        "TestFoundationSchemaInvariants, TestFoundationInvariantBindings, TestFoundationEffectOrigins, TestFoundationVersionMismatch: PASS",
+        "Goose up/down/reapply and catalog: PASS; measured 14.813992s; observed 1CPU/512MiB/tmpfs; cleanup independently verified"
+      ]
+    },
+    "foundation.F04.df327d26828d": {
+      "kind": "task_acceptance",
+      "task_id": "F04",
+      "change_id": "add-notifications-core",
+      "subject_sha": "df327d26828dee69b9206d44ab3bd3ea1ae5343c",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json",
+      "verified_by": "Codex 4 executing and inspecting separately authorized owning SQL and cleanup",
+      "verified_at": "2026-12-06T16:54:50.052799Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Foundation owning DB only; no feature/server/staging/managed acceptance",
+      "commands": [
+        "NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=foundation",
+        "TestFoundationSchemaInvariants, TestFoundationInvariantBindings, TestFoundationEffectOrigins, TestFoundationVersionMismatch: PASS",
+        "Goose up/down/reapply and catalog: PASS; measured 14.813992s; observed 1CPU/512MiB/tmpfs; cleanup independently verified"
+      ]
+    },
+    "foundation.F07.df327d26828d": {
+      "kind": "task_acceptance",
+      "task_id": "F07",
+      "change_id": "add-notifications-core",
+      "subject_sha": "df327d26828dee69b9206d44ab3bd3ea1ae5343c",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json",
+      "verified_by": "Codex 4 executing and inspecting separately authorized owning SQL and cleanup",
+      "verified_at": "2026-12-06T16:54:50.052799Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Foundation owning DB only; no feature/server/staging/managed acceptance",
+      "commands": [
+        "NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=foundation",
+        "TestFoundationSchemaInvariants, TestFoundationInvariantBindings, TestFoundationEffectOrigins, TestFoundationVersionMismatch: PASS",
+        "Goose up/down/reapply and catalog: PASS; measured 14.813992s; observed 1CPU/512MiB/tmpfs; cleanup independently verified"
+      ]
     }
   }
 }
