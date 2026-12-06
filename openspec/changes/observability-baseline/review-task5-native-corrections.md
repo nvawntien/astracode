@@ -94,3 +94,29 @@ See `docs/evidence/m0-14-phase-b.md` and its review-only Phase C plan. This reco
 implemented/tested dispositions, not fabricated independent acceptance. Phase C
 requires explicit exact-source authorization after source review. Progress stays
 **5/8** and accepted resource duration/samples **0/0**. Task 5.1 remains open.
+
+## Independent Phase B acceptance and single failed Phase C attempt
+
+The owner supplied **ACCEPT PHASE B — AUTHORIZE ONE BOUNDED PHASE C EXECUTION**
+for exact `51a53b8af2f743f02a07e081c47284faef8dd723`, accepting R03/R04 source,
+local/hosted verification and the focused plan with additional ownership/global
+deadline safeguards. It did not accept Task 5.1 or authorize Phase D. Develop's
+notification archive delta was explicitly excluded from another merge solely
+for this execution.
+
+One temporary owner attempted the approved build/verification sequence from that
+unchanged source. Static compilation, ELF inspection, image build and save
+completed. Its additional archive traversal then failed with KeyError 'layers':
+a nested OCI image index was treated as a layer-bearing image manifest. All
+workload modes, archive-load acceptance and actual Prometheus proof were NOT
+REACHED. Original process exit 1 and 3.493608801996743s duration are retained.
+The owner captured failure, restored the previous tag and verified absent
+planned resources; independent cleanup confirmed lock release. No replacement,
+runtime repair, shared-source modification or second execution occurred.
+
+This records an actual failed attempt, not a preparation-only or successful
+Phase C checkpoint. The exact failing wrapper and command outputs are retained
+in `docs/evidence/m0-14-phase-c-attempt.md` and adjacent artifacts. Read-only
+postmortem distinguishes the valid nested index from the owner's parsing error;
+an initial incorrect textual classification is explicitly superseded. No
+missing runtime observations are fabricated. Progress stays **5/8, 0/0**.
