@@ -3,6 +3,7 @@
 import argparse,base64,json,subprocess,time
 from pathlib import Path
 from native_support import Fixture
+from native_fault import drop_rule
 p=argparse.ArgumentParser();p.add_argument('--handoff',type=Path,required=True);p.add_argument('--public',type=Path,required=True);p.add_argument('--audit',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);f=Fixture(a.handoff,a.output);meta=json.loads(a.public.read_text());directory=Path(meta['cert_directory']);login=json.loads((directory/'browser-login.json').read_text());result=dict(cases=[],checks={})
 query=dict(from_='now-5m',to='now',queries=[dict(refId='A',datasource=dict(type='victoriametrics-logs-datasource',uid='victorialogs'),expr='service:"submission-service" _time:5m | limit 5',queryType='instant',maxLines=5,intervalMs=1000,maxDataPoints=10)]);query['from']=query.pop('from_');body=directory/'admitted-query.json';body.write_text(json.dumps(query))
 def curl(path,query=False):
@@ -21,7 +22,7 @@ try:
  for mode in ['expiry','closing']:
   grant=f.control('grant',seconds=2 if mode=='expiry' else 30);time.sleep(.05)
   graf=f.kube('get','pods','-l','app.kubernetes.io/name=grafana')['items'][0]['status']['podIP'];logs=f.kube('get','pods','-l','app.kubernetes.io/name=victorialogs')['items'][0]['status']['podIP']
-  rule='table inet m014_admitted { chain forward { type filter hook forward priority -51; policy accept; ip saddr '+graf+' ip daddr '+logs+' tcp dport 9428 drop; } }'
+  rule=drop_rule('m014_admitted',graf,logs,9428,-51)
   f.c.exec('app','nft','-f','-',content=rule);start=time.monotonic();offset=len(a.audit.read_text().splitlines());process=subprocess.Popen(curl('/api/ds/query',True),stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
   try:
    def admitted():

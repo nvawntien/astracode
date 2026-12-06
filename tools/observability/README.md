@@ -127,3 +127,18 @@ invoked helper (including native_plan/launcher), real tool/archive identities an
 this executable check. Hash/parser success alone is insufficient. Its final
 manifest does not authorize another native run. The latest native fixture failed
 on the earlier dynamic artifact; Task 5.1 and the resource window remain open.
+
+The corrected-executable continuation is `docs/evidence/m0-14-native-acceptance.md`.
+Preflight selects and validates the archive's immutable OCI image and runs all five
+actual workload modes, endpoints/logs and clean SIGTERM termination. Initialization
+checks the source Pods before installing production admission. Source startup is
+mandatory evidence. `native-acceptance.py` permits at most two explicitly recorded
+phase repairs globally. `native_fault.py` formats separate temporary guest-netns
+fault tables; it does not modify the production host table.
+
+`native-continue.py` records the second same-owner repair from the executed run;
+it never creates nodes. It requires the exact live owner/process and cluster
+identity and revalidates actual completed results. Historical argv/exit statuses
+are not reconstructed as execution evidence. This run stopped because retirement
+returned 502/404 rather than the asserted 403. The resource window did not start.
+Neither this helper nor a green preflight authorizes another run or a third repair.

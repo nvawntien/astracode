@@ -3,6 +3,7 @@
 import argparse,json,time,uuid
 from pathlib import Path
 from native_support import Fixture
+from native_fault import drop_rule
 p=argparse.ArgumentParser();p.add_argument('--handoff',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);f=Fixture(a.handoff,a.output);result=dict(checks={},phases=[])
 NAMES=['alloy','victorialogs','prometheus','grafana']
 def wait_seconds(seconds):
@@ -31,7 +32,7 @@ try:
     result['phases'].append(dict(kind='rotation_disconnected',produced=stop-start,loss=max(0,stop-start-observed['unique']),duplicates=observed['rows']-observed['unique'],rotation_files=rotation,**observed))
     result['checks']['rotation_reconnect_bounded_loss_replay']='PASS'
     alloy=f.kube('get','pods','-l','app.kubernetes.io/name=alloy')['items'][0]['status']['podIP'];logs=f.kube('get','pods','-l','app.kubernetes.io/name=victorialogs')['items'][0]['status']['podIP']
-    firewall='table inet m014_backpressure { chain forward { type filter hook forward priority -50; policy accept; ip saddr '+alloy+' ip daddr '+logs+' tcp dport 9428 drop; } }'
+    firewall=drop_rule('m014_backpressure',alloy,logs,9428,-50)
     correlation=str(uuid.uuid4());start=f.source('submission-service',Correlation=correlation,Burst=20)['sequence']
     f.c.exec('app','nft','-f','-',content=firewall)
     try:wait_seconds(40)
