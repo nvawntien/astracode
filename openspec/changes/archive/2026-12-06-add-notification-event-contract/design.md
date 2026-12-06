@@ -1,11 +1,11 @@
 ## Context
 
 See [proposal.md](proposal.md). The current Kafka traffic for official judging uses commands and results in
-[pkg/judge](../../../pkg/judge/). Submission applies a result only for its current attempt before downstream
-domain facts should be visible. See [flows](../../../docs/codebase/FLOWS.md) and
-[Submission's spec](../../specs/submission/spec.md). The separate event contracts follow
-[ADR-0005 §§3–5](../../../docs/architecture/adr/0005-api-and-event-conventions.md#3-domain-events) and the
-[ADR-0007 dependency map](../../../docs/architecture/adr/0007-service-boundaries-and-data-ownership.md#3-dependency-map).
+[pkg/judge](../../../../pkg/judge). Submission applies a result only for its current attempt before downstream
+domain facts should be visible. See [flows](../../../../docs/codebase/FLOWS.md) and
+[Submission's spec](../../../specs/submission/spec.md). The separate event contracts follow
+[ADR-0005 §§3–5](../../../../docs/architecture/adr/0005-api-and-event-conventions.md#3-domain-events) and the
+[ADR-0007 dependency map](../../../../docs/architecture/adr/0007-service-boundaries-and-data-ownership.md#3-dependency-map).
 ADR-0005 is Accepted on develop and ADR-0007 is Accepted. Gate 1 is explicitly approved at reviewed SHA `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d`; contract-only Apply reverifies all 14 tasks.
 NFR-R04 governs duplicate effects, NFR-S13 privacy and NFR-O01 request correlation.
 
@@ -26,7 +26,7 @@ the broker topic, key and encoded length separately. Using a schema per event le
 requiring unrelated producers to release. A single service-wide union would couple their contract updates.
 
 The actual wire value is the CloudEvents object. The fixture wrappers record topic/key and request origin as
-metadata. The [registry](../../../docs/architecture/contracts/events/registry.json) records the payload schema,
+metadata. The [registry](../../../../docs/architecture/contracts/events/registry.json) records the payload schema,
 producer, source/topic, subject field and correlation policy for each type. Retain `id` as the UUID of the fact across redelivery. An aggregate `subject` is a string.
 Canonical decimal IDs go in `subject` and the UTF-8 Kafka key for existing numeric aggregates, while payload
 `problem_id` and `submission_id` retain integer types. New entity IDs use UUIDs. Consumers must preserve numeric
@@ -69,7 +69,7 @@ for registration/verification publication is assigned to Auth by D05; a concrete
 For pre-checks, `user_id` is the content author. The pair `content_kind` and `content_id` identifies the
 content, and `review_id` identifies the review cycle. Legacy problem IDs are positive integers in the
 payload, with decimal subject and key. Quiz IDs are UUID strings. Under
-[FRD UC-01](../../../docs/product/frd.md#uc-01-submit-community-content), a failed pre-check returns
+[FRD UC-01](../../../../docs/product/frd.md#uc-01-submit-community-content), a failed pre-check returns
 the item to Draft. Notification uses `outcome: failed` and the author ID to create an author-facing notice
 under M1-10. Analytics consumes all outcomes. Technical `system_error` is distinct from a content failure.
 Problem owns recording the outcome and returning the item to Draft. M1-10 owns consumption and delivery
@@ -115,22 +115,22 @@ boundary and the existing judge message format.
 Review and merge the approved contract before dependent consumers. This contract change has no runtime rollout.
 For a later version change, record the owner and selected version per consumer effect, evidence that backlog
 facts still apply once and replayed siblings do not duplicate effects, and retirement evidence. Publish both
-versions as specified by [ADR-0005](../../../docs/architecture/adr/0005-api-and-event-conventions.md#4-versioning-and-compatibility).
+versions as specified by [ADR-0005](../../../../docs/architecture/adr/0005-api-and-event-conventions.md#4-versioning-and-compatibility).
 Retire the old version only after at least one release of parallel publication and after every consumer
 has migrated. The producer and consumer changes own runtime rollout and rollback.
 
 **Doc impact:** Finalize the contract index in
-[docs/architecture/contracts/README.md](../../../docs/architecture/contracts/README.md).
-The [draft catalog](../../../docs/architecture/contracts/events/README.md) describes schemas and fixtures. The
+[docs/architecture/contracts/README.md](../../../../docs/architecture/contracts/README.md).
+The [draft catalog](../../../../docs/architecture/contracts/events/README.md) describes schemas and fixtures. The
 planned architecture file `docs/architecture/integration-events.md` is absent. Record that in review and leave
 the broader integration document for its own authorized work.
 
 ## Review remediation contract
 
-The [semantic contract](../../../docs/architecture/contracts/events/semantics.md) is part of this design:
+The [semantic contract](../../../../docs/architecture/contracts/events/semantics.md) is part of this design:
 standings finalization is independent of rating, finished retains the combined meaning; judged revisions
 replace contributions; reminders have durable logical uniqueness plus D01 authorization and D02 catch-up; protocol review and activation gates remain.
-The [KPI audit](../../../docs/architecture/contracts/events/analytics.md) defines aggregation/time identities
+The [KPI audit](../../../../docs/architecture/contracts/events/analytics.md) defines aggregation/time identities
 and explicitly incomplete sources. The primary inventory table above includes all 14 types, including actual Pending transition and independent standings finalization.
 All affected payload fields, examples and registry entries are revised together before first release.
 D01–D06 and the SMTP trade-off are explicitly approved; the new exact authorization protocol is Proposed. No post-finalization correction/rerating policy or runtime implementation is authorized.
@@ -155,9 +155,9 @@ The later Orchestrator finalization instruction explicitly approves D01–D06. T
 
 ## Finalization and archive maintainability
 
-Permanent [catalog](../../../docs/architecture/contracts/events/catalog.md),
-[approval record](../../../docs/architecture/contracts/events/approvals.md),
-[handoffs](../../../docs/architecture/contracts/events/handoffs.md) and the updated architecture contract index
+Permanent [catalog](../../../../docs/architecture/contracts/events/catalog.md),
+[approval record](../../../../docs/architecture/contracts/events/approvals.md),
+[handoffs](../../../../docs/architecture/contracts/events/handoffs.md) and the updated architecture contract index
 are archive-independent. The existing inventory assertion compares the permanent catalog with all 14 registry
 types; a separate current-change check verifies this planning table also matches. The isolated archive fixture
 runs every contract/policy suite before and after a synthetic archive move; it never archives this real change.

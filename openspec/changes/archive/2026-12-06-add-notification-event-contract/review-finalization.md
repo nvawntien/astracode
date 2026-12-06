@@ -8,8 +8,8 @@ This checkpoint subsequently passed independent review; the Orchestrator approve
 
 The Orchestrator supplied independent Round 3 PASS for PR #88 a7743a5 and PR #90 46297e3, then explicitly
 approved D01–D06 and ADR-0009's shared transport/uncertainty architecture. See the permanent
-[approval record](../../../docs/architecture/contracts/events/approvals.md) and
-[handoffs](../../../docs/architecture/contracts/events/handoffs.md). No GitHub reviewer identity or owner
+[approval record](../../../../docs/architecture/contracts/events/approvals.md) and
+[handoffs](../../../../docs/architecture/contracts/events/handoffs.md). No GitHub reviewer identity or owner
 sign-off is fabricated. Supplied human decisions are separate from this agent's verification.
 
 The Orchestrator clarified that Auth/Notification/deployment owner reviews are mandatory implementation and
