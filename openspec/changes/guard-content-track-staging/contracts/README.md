@@ -11,12 +11,13 @@ All contracts describe future implementation, not installed interfaces.
 
 `inventory-receipt.schema.json` defines an issuer output and, under
 `$defs.independent_approval`, the **external reviewer input**. These are distinct.
-The input has explicit APPROVE and its own full `binding`: operation, fresh
+The public input has only format, explicit APPROVE and `tuple_sha256`. The full privately reviewed tuple contains: operation, fresh
 256-bit challenge/creation time, environment, source/release/config, session,
 both node epochs/boots, owner versions/DB/catalog bindings, fence instance/live
 quiescence summary, both final snapshots, provenance hash and activation deadline.
-The current issuer output repeats that binding; runtime code must compare every
-field exactly against the external decision and its current authoritative state.
+The private issuer output repeats that binding; runtime code must compare every
+field with the privately reviewed tuple and current authoritative state, then
+recompute canonical SHA256 and match the independent public decision.
 Even byte-identical snapshots/provenance need a new decision for a new challenge.
 
 Trusted source: a new unedited approval comment on fixed repository
@@ -168,3 +169,32 @@ for case in e['cases']:
     assert validators[fixture['schema']].is_valid(value) == case['schema_valid'], case['name']
 print('PASS formal schemas and 33 shape assertions; contextual authorization NOT EXECUTED')
 ```
+
+## Approved public-approval privacy safeguard (Gate 1 Round 2)
+
+This repository is public. The Orchestrator approved Gate 1 at
+`b6ff087e62ec6b259e2d0eca2315df980a46f804` with this transport safeguard:
+**the public independent decision contains only format, APPROVE and the SHA256 of
+the independently reviewed canonical tuple**. Do not post the full tuple, real
+inventories, challenge, operations, database/node/process identities, snapshot or
+provenance manifests, private infrastructure identifiers or credentials to GitHub.
+All earlier full-tuple approval references describe what is reviewed **privately**,
+not the public comment payload. The updated independent_approval schema is the
+public body; the issuer receipt's full binding and source attestation are private.
+
+Canonical digest bytes are UTF-8 JSON with sorted keys, compact comma/colon
+separators, ASCII escaping (the existing canonical convention), and no non-finite
+numbers. Strictly validate the private tuple before canonicalization; reject duplicate JSON members, unknown fields and non-finite values. Compare canonical bytes as well as typed fields so alternate representations cannot silently substitute a different reviewed tuple. Independent
+reviewer receives/reviews the exact full tuple and source provenance through the
+protected operator path, then publishes only its canonical tuple digest in a new,
+unedited designated-reviewer comment. No helper manufactures that approval.
+
+The issuer must first compare the privately retained reviewed tuple **field for
+field** with its expected current operation/fence/snapshot tuple, then recompute
+SHA256 and compare it with the authenticated public decision. Digest equality
+alone does not establish live state, reviewer independence or final approval.
+Fresh challenge, source author/creation/body/allowlist, installer/requester
+separation, source recheck, deadline and all anti-replay checks remain unchanged.
+Identical manifest bytes in a new operation yield a different tuple/digest because
+the fresh challenge and current operation bindings change. The public digest is
+not a bearer credential and cannot authorize an unreviewed private tuple.

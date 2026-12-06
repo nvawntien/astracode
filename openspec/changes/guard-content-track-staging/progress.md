@@ -1,27 +1,27 @@
 # progress.md — guard-content-track-staging
 
 ## Verified state
-- Branch feature/guard-content-track-staging; base eff1bd491e5ac03d76248430652f09997cba9dbc unchanged. Round 1 reviewed fa50cfc38e298f638c69a8bf04c8a0b2690bcb02: REQUEST_CHANGES, five findings; core architecture accepted in principle, not Gate 1 PASS.
-- Original M1-03 approved/merged and unarchived; 0/10 follow-up tasks. Seven pre-merge tasks 1.1–3.2; three post-merge operational tasks 4.1–4.3 intentionally not required for implementation Gate 2.
-- PASS: GOTOOLCHAIN=go1.25.8 make test-quick; strict change/all OpenSpec (13 items); two formal JSON schemas, 33 shape assertions/local refs; all 27 scenarios mapped, 15 old headings retained, 10 unchecked tasks, planning-only scope and git diff --check. No feature/live assertion claimed.
+- Branch feature/guard-content-track-staging; reviewed base eff1bd491e5ac03d76248430652f09997cba9dbc; latest origin/develop 0855e6bb8cf66af1484294952048c0170c427dc7 (documentation/contracts only since reviewed base; not merged here). Independent Gate 1 Round 2 PASS at b6ff087e62ec6b259e2d0eca2315df980a46f804 accepted by Orchestrator; seven pre-merge tasks authorized, three operational tasks remain separate.
+- 0/10 complete (0/7 pre-merge); task 1.1 partially verified but STOP on missing guest authority attestation. No unsafe keeper implementation or Gate 2 readiness claimed.
+- PASS: Go1.25.8 quick/full make test; make test-db four required suites without skips + 12 inventory cases; managed normal/partial/capability PostgreSQL suites; formal 33 shapes, strict change/all OpenSpec and whitespace. These baseline/prerequisite results do not complete candidate implementation.
 
-## Last session — planning corrections only
-- Used openspec-update-change with the user's explicit correction authorization; revised existing planning artifacts/contracts and added finding-by-finding review-gate1-round1.md.
-- G1-01: new independent current-challenge approval body/source identity separate from issuer receipt; full tuple equality, fresh source check and identical-byte replay denial. No self-authored approval or new identity infrastructure.
-- G1-02: retained coordinator owner sessions and deferred allow_runtime/finish; proposed existing-operator durable NOLOGIN + actual held tables/keeper checks and operator-write closure until first signed process permit. Source bootstrap requires existing bound superuser; actual authority remains prerequisite. Missing containment -> STOP/escalation, no new grants or file-hash substitute.
-- G1-03: current container/main-process start/PID-namespace proof and separate activation versus verified-session runtime. No session revoked solely because successful activation's 600 seconds elapsed; replacements/session loss require existing phase-specific checks.
-- G1-04: exact reviewed version-2 C→C forward anchor via existing policy, no false rollback or v1 fallback; real compatible A/B requires actual receipts/maps/packages/history. Original ten-minute operation unchanged; final review after locked exports, preparation before admission, STOP on insufficient budget.
-- G1-05: reviewed effective Redis reload/Recreate on retained PVC/AOF and unchanged credentials; active-process authenticated allow/deny/persistence, failed-application and replacement tests. No runtime ACL administration/flush.
-- acceptance.md maps all 27 scenarios to planned tests; all tasks unchecked. Formal examples distinguish 26 ordinary shape cases and seven schema-valid future contextual vectors.
-- Parallel heads: #84 7ba7b59d0beeb17f35566aa36f1f989bc14ab618; #88 81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d; #89 f2b46a3a524d3dc0a07118cf31277d36c70ad352 (new M1-03 baseline reconciliation). No imports/other worktree edits; preserve correlation/schema/outbox and M1-04 containment.
+## Last session
+- Recorded Gate 1 approval and canonical tuple digest-only public approval transport; full tuple and current-source/actor/anti-replay checks remain private and mandatory. Formal schemas/33 shapes pass.
+- Refreshed #84 51a53b8af2f743f02a07e081c47284faef8dd723 (advanced), #88 269e27ca119dee256f92bd31fc68041ccc472cb4 (merged/archived upstream), #89 f0d191aeb74f118ba9f61dafdff358164c10d306. Inspected substantial lifecycle overlap and posted interface coordination on #84; no imports/other worktree changes.
+- Existing managed fixture initially failed stale version-1 assertions after ProblemVersion 2. Corrected expected owning versions/histories from package metadata, preserved refusal/ownership/recovery checks, added unique fixture-image CLI option.
+- Real isolated PostgreSQL capability tests PASS owning read-only access, service NOLOGIN/new-connection denial, old-session termination, SHARE-lock DML exclusion, durable freeze after keeper connection loss and unchanged policy restoration. Source-managed normal/partial recovery suites PASS. These are not guest or candidate-keeper proofs.
+- S3 exact scope, schedules, >12h actual daily off-time and independent emergency read/deallocate authority verified. First App start exceeded 150s; both nodes cleaned. Orchestrator authorized one controlled retry; no conflicting operation before it, same limit and cleanup reserve preserved.
+- Controlled retry also exceeded 150s on App; guest probe never ran. Both independently deallocated by 12:42 UTC, confirmed again after control-plane terminal events; no third retry. Later activity reports startup success ~162–164s, not successful in-limit preflight.
+- Read-only boot diagnostics retained privately, without a root-cause/guest-readiness claim. No native workload window opened, candidate installed, database mutated or release activated. Initial schedule-list parser omission fixed before any start; evidence preserved.
 
 ## Broken or unverified
-- Gate 1 Round 2 pending; no privileged implementation/installation/publication/dispatch/apply/merge/deployment permitted by this review. Actual fence/source/process/Redis behavior and installed operator authority remain unexecuted prerequisites/tests.
-- R01 canonical publication still pending. No real inventory/provenance, backup, receipt, deployed revision or live assertion claimed; prior Azure observations in preflight.md are historical, not rerun here.
-- Scheduled S3 Dec 6 12:00–14:00 UTC / S2 Dec 7 02:00–04:00 UTC unchanged. Later early-start exception is scheduling-only if sole blocker; not exercised. No startup, database action or flag change. Preserve end/off-time/cost/native approval and security boundaries.
+- Task 1.1 STOP: existing guest bootstrap authority to the exact PostgreSQL/owning targets and freeze/lock/session control remains unverified. No permission denial observed; startup deadline prevented the attestation. Disposable evidence cannot replace it.
+- Need existing-path protected operator attestation or an explicitly approved bounded startup diagnosis/remediation; preserve 150s limit, no new permission/window/off-time exception, no automatic additional retry.
+- No candidate inventory keeper, approval engine, process barrier or effective Redis application implemented/installed; tasks 1.2–3.2 blocked behind the approved prerequisite. No Gate 2 review request for incomplete implementation.
+- S3/S2 approved deadlines unchanged; public evidence sanitized, all private operational artifacts outside Git. No production/premium activation, publication, merge, deploy or archive.
 
 ## Next action
-- Push planning-only correction to existing draft PR #92; verify exact-head CI and request independent Gate 1 Round 2. STOP after corrections; no self-approval, production, premium activation or archive.
+- Escalate the exact App preflight blocker with safe deallocation evidence; await the smallest Orchestrator decision/attestation before resuming task 1.1 and the remaining seven-task implementation scope.
 
 ## Notes for reviewer
-- Local logs: /tmp/m103-guard-r1-baseline.log; /tmp/m103-guard-r1-change.log, /tmp/m103-guard-r1-all.log, /tmp/m103-guard-r1-formal.log, /tmp/m103-guard-r1-scope.log. Raw historical Azure evidence stays protected outside Git; no credential, personal data or real inventory committed.
+- Local logs: /tmp/m103-apply-baseline.log, /tmp/m103-authority-build.log, /tmp/m103-authority-fence.log (initial stale assertion), /tmp/m103-authority-final.log, /tmp/m103-apply-partial-full.log, /tmp/m103-apply-partial-db.log. Protected real operational evidence is not committed.
