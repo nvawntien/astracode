@@ -66,8 +66,7 @@ New methods are proposed NON-BREAKING private additions; no public route or anon
 | predecessor and outcome evidence | Notification-owned terminal attempt record; required before a safe new retry authorization |
 
 Proposed concrete bounds for independent review: authorization lifetime at most **30 seconds**;
-`not_after = min(authorized_at + 30 seconds, revision.starts_at)`. The entire physical operation, including
-connection setup and bounded cleanup, must finish/cancel by not_after; start is prohibited at or after either
+`not_after = min(authorized_at + 30 seconds, revision.starts_at)`. For email, the entire physical operation, including connection setup and bounded cleanup, must finish/cancel by not_after; in-app durable commit has the separate exclusive-cutoff rules below; start is prohibited at or after either
 not_after or the applicable starts_at. The applicable contest-start deadline is the grant's captured revision
 start, even if a later revision starts earlier. This is the approved bounded old-schedule trade-off, not an
 extension to a new start or a grant renewal. Client deadlines/transport timeouts can only shorten the window.
@@ -81,64 +80,108 @@ supply measured skew/cancellation evidence before activation; time agreement is 
 
 ## Operations and durable linearization
 
+### Decision classes, evidence and retry transitions (ADR0014-R01)
+
+The immutable binding is the logical tuple, reminder_id, delivery_id, channel, attempt_id, worker_fence and
+predecessor identity (if any). Bind it durably on first admission to the protocol. A changed binding is a
+conflict, never idempotent reevaluation. Decision assessments carry a monotonically increasing
+`decision_revision`, server `observed_at` and bounded category; preserve their append-only history.
+A predecessor's later outcome is recorded by its own operation, not by changing the waiting attempt's binding.
+
+| Authorization result | Authoritative meaning | Same attempt / replacement rule |
+|---|---|---|
+| GRANTED | One committed immutable grant/binding, authorized_at and not_after | Return the same grant forever for recovery, including after reschedule/expiry; never re-evaluate or renew it |
+| DENIED_INELIGIBLE | Definitive, durably committed terminal decision under the attempt/channel serialization: no grant exists and this attempt is permanently sealed against future granting | Return identical denial. A fresh attempt needs this terminal no-grant evidence, fresh eligible/current checks, a live execution fence and remaining budgets; it cannot override obsolete revision/start denial |
+| DEFERRED_NO_GRANT | A committed nonterminal assessment proves no grant exists THROUGH the returned decision_revision, e.g. unresolved predecessor, unconfirmed schedule or unknown eligibility | Only the SAME bound attempt may be re-evaluated after the prerequisite changes and within budgets. It is not permission to allocate a replacement: another same-attempt call could later grant |
+| CLOSED_NO_GRANT | A committed terminal seal proves this attempt never received a grant and future delayed requests cannot grant it | Immutable no-grant certificate permits replacement under new attempt/fence and fresh current eligibility/budgets; no retry by resurrecting this sealed attempt |
+| UNKNOWN / RPC error or timeout | Caller lacks an authoritative committed decision; a prior request might still commit | Same-attempt recovery only; never infer no-grant or allocate a replacement ID |
+
+A transport Unavailable/DeadlineExceeded/permission error, database rollback response without serialized attempt
+closure, missing grant field, stale-replica absence or empty lookup is NOT a definitive no-grant certificate.
+A DEFERRED reply is authoritative only after Contest committed that assessment and its decision_revision;
+otherwise the client treats the response as uncertain. Out-of-order responses cannot regress a stored higher
+revision or replace GRANTED/terminal evidence with an older deferral. Notification conditionally persists the
+highest evidence under its current worker fence; ambiguous/conflicting evidence is recovered, never guessed.
+
 ### AuthorizeReminderAttempt
 
-Request binds the entire logical tuple, reminder_id, delivery_id, channel, attempt_id, worker_fence and optional
-predecessor/outcome evidence. No address, body, free text or credential is carried. A changed binding for an
-existing attempt is a conflict, not a new idempotency request.
+Contest serializes the owning transaction against schedule/registration changes, competing channel grants,
+all Authorize/Resolve-seal calls for the same attempt, and predecessor outcome updates. Use a consistent lock
+order. Authenticate the Notification identity and validate the complete binding before exposing evidence.
 
-Contest executes one owning transaction, serialized against schedule/registration changes and competing channel
-authorizations. It locks the contest schedule and logical reminder/channel history in a consistent order:
+1. If GRANTED, DENIED_INELIGIBLE or CLOSED_NO_GRANT already exists, return its immutable decision. An old-revision
+   grant recovery is not a new authorization. A binding conflict fails closed without recipient disclosure.
+2. If absent or DEFERRED_NO_GRANT, evaluate this SAME binding against current authoritative state. Known obsolete
+   revision, time at/after starts_at, or definitively ineligible registration produces terminal
+   DENIED_INELIGIBLE. Temporary uncertainty, unconfirmed scheduling or an unresolved predecessor produces a
+   committed DEFERRED_NO_GRANT with a new assessment revision and a bounded retry hint, not a permanent denial.
+3. Before granting, require the confirmed current revision, matching reminder, eligible recipient and server
+   time at/after the 30-minute trigger and strictly before starts_at. At most one outstanding grant occupies
+   the logical reminder/channel slot. A prior effect or email indeterminate state blocks a new grant. Retry
+   predecessor evidence must be legal for that channel under the outcome rules below.
+4. Commit the immutable grant and its binding/deadlines. **That commit is L, the authorization linearization
+   point.** A reschedule committed first prevents a new old-revision grant; a grant committed first survives
+   reschedule only within its original bound. Reevaluating a previously ungranted deferral sets authorized_at
+   at this new commit; it never backdates or extends an existing grant.
 
-1. Authenticate and authorize the Notification service and validate identifiers/bounds. Derive authority from
-   the service identity, never user-supplied headers or possession of an authorization UUID.
-2. If this attempt/binding already has a decision, return that immutable decision, including an existing grant
-   from an older revision. This is recovery, not a new authorization; do not refresh authorized_at/not_after.
-3. For a NEW grant, require current confirmed schedule revision, matching reminder obligation, eligible registered
-   recipient, server time at/after the 30-minute trigger and strictly before starts_at. Unconfirmed/obsolete
-   schedules, unknown eligibility or an unresolved competing predecessor deny/defer without granting.
-4. At most one outstanding grant may exist per logical reminder/channel. A previous committed effect,
-   relay acceptance or indeterminate attempt prohibits another grant for that delivery. A new attempt requires
-   durable proof of transient non-acceptance or conclusively NOT_STARTED cancellation under Notification's
-   execution fence. Claim expiry, RPC timeout and absence of an accepted record are not such proof.
-5. Insert immutable grant/binding/deadlines and commit. **That commit is L, the authorization linearization point.**
-   A reschedule that commits first prevents a new old-revision grant. A grant that commits first survives a
-   subsequent reschedule until its fixed deadline. Both serialization orders are legitimate and testable.
+An unresolved predecessor can therefore be DEFERRED at revision 1, become authoritatively retryable after its
+own legal outcome report, and allow the SAME waiting attempt to obtain its first grant at revision 2. It
+cannot change predecessor, channel or worker_fence while waiting. Lost responses resolve under the same attempt.
+Auth account lookup remains separate in Notification; Contest never reads another service's database or calls
+Notification synchronously back. No deferral/recovery resets delivery budgets or the applicable contest deadline.
 
-A definitive denial has a sanitized category and immutable attempt decision; retrying that attempt cannot turn
-it into a new grant. A transient infrastructure failure with uncertain commit is resolved using the SAME attempt
-identity. Auth account eligibility is separately checked by Notification immediately before email, as required
-by ADR-0007; Contest does not read Auth/Notification databases or synchronously call Notification back.
+### ResolveReminderAttempt and definitive no-grant sealing
 
-### ResolveReminderAttempt
+OBSERVE mode reads authoritative primary/serialized decision evidence for the complete binding: existing grant,
+terminal denial/seal, current deferral or UNKNOWN. It may return an expired grant as audit evidence only.
+UNKNOWN proves no visible decision at the read point, not that an in-flight Authorize cannot later grant.
+Within the existing 2-second call / 5-second operation / maximum-three-call budgets, the client may recover
+or retry Authorize using the SAME attempt and binding. If validity cannot be established, do not execute.
 
-Authenticated Notification queries its attempt identity and complete binding. Contest returns the exact durable
-grant/denial/outcome, or UNKNOWN when no decision is visible. UNKNOWN is not permission to send. A bounded retry
-of Authorize with the same binding is safe: uniqueness and transaction serialization return/create at most one
-decision, even if the earlier call is still completing. If resolution cannot establish a valid grant, do not
-start delivery. A lost response never justifies a new attempt ID. Recovery can return an expired grant as audit
-evidence, never renewed execution permission. Concurrent conflicting bindings receive a conflict without details
-of another recipient. Retention covers all possible retry/replay/recovery windows; no identifier reuse after purge.
+When replacement rather than same-attempt reevaluation is needed, Resolve supports explicit SEAL_NO_GRANT
+intent under the SAME authenticated binding. In one transaction using the exact Authorize serialization:
 
-### RecordReminderAttemptOutcome
+- If the attempt is absent or DEFERRED_NO_GRANT, commit CLOSED_NO_GRANT and its immutable decision revision.
+  A late Authorize now reads that seal and cannot create a grant, even if its earlier RPC was still in flight.
+- If Authorize committed first, return the existing GRANTED evidence; the seal cannot revoke or relabel it as
+  ungranted. Grant/outcome recovery and channel rules apply instead.
+- A definitive denial returns its existing terminal no-grant evidence. Conflicting bindings fail closed.
 
-Notification first persists its durable local outcome, then reports the same attempt/grant/binding and a bounded
-category idempotently to Contest. Permitted outcomes: NOT_STARTED, TRANSIENT_NOT_ACCEPTED,
-PERMANENT_NOT_ACCEPTED, RELAY_ACCEPTED (email), EFFECT_COMMITTED (in_app), INDETERMINATE. Reports are evidence
-assertions from the authenticated owning service, not raw SMTP replies, addresses or arbitrary caller claims.
-Contest retains the immutable history and rejects conflicting outcomes for review; a late accepted report must
-never overwrite conflicting uncertainty automatically or open another retry. Unknown/conflicting evidence
-blocks new grants. Notification remains authoritative for delivery/channel status; reporting is recoverable
-coordination, not a distributed transaction. A lost report is retried with identical evidence; no report ACK is
-needed to preserve a locally committed outcome, and no new attempt is allowed while the predecessor is unresolved.
+Only the committed terminal denial/seal, recovered authoritatively and durably recorded by Notification, proves
+no grant can subsequently appear for that attempt. A lost seal reply is uncertain: keep the same attempt and
+recover until terminal evidence or a grant is known. Do not allocate replacement IDs while the decision remains
+uncertain. Replacement after terminal no-grant proof is a NEW attempt, not renewal; it must pass current
+revision, eligibility, deadline, local fence and all limits. A new worker cannot reuse an old worker's grant.
 
-A retry authorized after definitive transient non-acceptance is a NEW attempt with its own grant, only while the
-same revision is still current and before its original start. No new old-revision grant is possible after
-reschedule, even with safe non-acceptance evidence. Accepted/indeterminate deliveries never automatically retry.
-An unused expired grant does not alone prove NOT_STARTED. New genuine revision obligations are distinct logical
-reminders under D02; event-ID churn or fabricated revisions cannot reset the old delivery's history.
+No-grant evidence differs from no-effect evidence: a GRANTED attempt conclusively cancelled before execution
+may report NOT_STARTED, but its grant still existed. Any later attempt must cite that legal predecessor outcome
+and obtain a fresh current-revision grant; it must not fabricate CLOSED_NO_GRANT. Retention covers all allowed
+retry/replay/recovery windows and identifiers are never reused after purge. Read-only recovery may continue
+under bounded operations after expiry; it never authorizes a new effect or renews an elapsed delivery budget.
 
-## Notification execution and stale-worker fencing
+### RecordReminderAttemptOutcome — channel-specific validation (ADR0014-R02)
+
+Notification atomically/durably records its local outcome before reporting the same grant/attempt/binding.
+Contest checks the authenticated service, stored grant, channel and legal predecessor transition before accepting
+an outcome. Same evidence is idempotent; conflicting reports fail closed for owning review and do not reopen a
+retry slot. Reports contain bounded categories/evidence identities, never raw mail replies, bodies or addresses.
+A delayed/lost report is recoverable coordination, not a distributed transaction; no ACK is permission to resend.
+
+| Channel | Legal terminal outcomes | Legal local progression and retry eligibility |
+|---|---|---|
+| email | NOT_STARTED, TRANSIENT_NOT_ACCEPTED, PERMANENT_NOT_ACCEPTED, RELAY_ACCEPTED, INDETERMINATE | READY may be conclusively cancelled as NOT_STARTED before launch intent. MAY_HAVE_STARTED resolves to reliable non-acceptance, accepted DATA, or INDETERMINATE. Only proven NOT_STARTED or transient non-acceptance permits a fresh current-revision authorization within limits |
+| in_app | NOT_STARTED, EFFECT_COMMITTED, EFFECT_NOT_COMMITTED | READY may cancel before the effect transaction. IN_APP_COMMITTING/RECOVERING resolves from the owning database to committed effect or proven completed rollback/fenced no-effect. Only NOT_STARTED or proven EFFECT_NOT_COMMITTED permits a fresh current-revision authorization within limits |
+
+Reject RELAY_ACCEPTED, both *_NOT_ACCEPTED outcomes and INDETERMINATE for in_app. Reject EFFECT_COMMITTED and
+EFFECT_NOT_COMMITTED for email. Rejection changes no outcome/authorization state and grants no retry permission.
+A lookup timeout is not an outcome. In-app RECOVERING is a local nonterminal observation, NOT an SMTP-style
+indeterminate terminal delivery and NOT no-effect evidence. Positive DATA acceptance survives QUIT failure;
+email lost final DATA reply or crash after acceptance without durable evidence remains INDETERMINATE with no
+automatic resend. Deadline expiry does not rewrite accepted effects or unknown execution into NOT_STARTED.
+
+## Email execution and stale-worker fencing
+
+The following physical-controller rules apply to email. In-app uses its separate local transaction protocol below.
 
 1. Durably select one logical channel delivery, obtain an exclusive local claim/generation and allocate attempt
    identity/binding before RPC. Store grant evidence only by conditional update under that same current fence.
@@ -168,9 +211,45 @@ using an uncontrolled socket; M1-10 must demonstrate controller fencing, deadlin
 with paused/stale workers before enabling sends. If that proof is unavailable, managed delivery remains disabled.
 No exactly-once mailbox delivery or physical simultaneous clock-boundary atomicity is claimed.
 
-In-app writes use the local transactional uniqueness/effect fence and bounded grant; email uses the shared
-transport with classified DATA outcomes under ADR-0009. The two effects do not share a failure transaction.
-No database/business transaction is kept open across SMTP or a remote RPC.
+## In-app transaction, uniqueness and deadline recovery
+
+M1-10 owns one durable logical in-app effect identity keyed by reminder tuple/recipient/channel, with fact aliases
+mapping to that same delivery. Another fact UUID, worker, grant or attempt cannot create another inbox row.
+Use a database uniqueness constraint plus an owning Notification transaction, not an in-memory dedup marker.
+
+The effect transaction locks the delivery/attempt record, validates the live local fence and complete immutable
+grant binding, and stages BOTH the unique inbox effect and EFFECT_COMMITTED outcome/reference atomically.
+They commit together or both roll back. No Contest RPC or SMTP is performed while this transaction is open.
+The winning attempt/grant is retained with the effect; duplicate/recovery reads return that original evidence,
+not a falsely attributed second commit. A conclusively aborted transaction is EFFECT_NOT_COMMITTED, not an
+SMTP rejection, and closes that execution attempt; another execution needs a fresh authorized attempt.
+
+**Exclusive deadline:** a new in-app effect must durably commit strictly BEFORE
+`min(grant.not_after, grant.starts_at, caller deadline)`. Equality is ineligible. Checking the clock only at
+transaction BEGIN or before waiting for a row lock is insufficient; staging a write before cutoff does not
+permit committing it after cutoff. The owning implementation must specify database/time authority and demonstrate
+bounded lock/commit/cancellation enforcement with conservative margins covering the commit phase. If it cannot
+establish this bound, keep the feature gated rather than claiming a beginning-of-transaction timestamp proves
+commit eligibility. Expiry cancels/rolls back uncommitted work; it cannot erase an already committed effect.
+A proven late commit is a deadline violation requiring visible owner review, never justification to insert a
+second effect or silently delete history. These are runtime proof obligations, not a claim about current code.
+
+**Lost response:** recover by querying the Notification primary under the same logical delivery/attempt fence
+and serialization, resolving any in-flight transaction before interpreting absence. If the effect and its
+atomic outcome exist, return EFFECT_COMMITTED exactly once, even when recovery occurs after expiry. If the DB
+is unavailable or an old transaction can still commit, retain RECOVERING and issue no new attempt/transaction.
+A stale replica, socket timeout or absent row observed without the execution/transaction barrier proves nothing.
+
+Only completed rollback/abort plus authoritative absence under the fence, with the old execution closed so it
+cannot later write, proves EFFECT_NOT_COMMITTED. Persist that proof before reporting it. Same-attempt retries
+recover the outcome rather than rerun the effect. A fresh attempt after proven no-effect still needs a fresh
+current-revision authorization, remaining limits and strictly positive time before its own cutoff. Read-only
+outcome recovery/reporting after expiry is allowed; it is not a new delivery or deadline extension. No terminal
+SMTP INDETERMINATE is imposed on this recoverable local database effect, and no uncertain email is resent.
+
+In-app and email never share a failure transaction or retry decision. Accepted old-revision grants retain their
+original bound under D01; a new obsolete grant remains forbidden. Database uniqueness, lost-response recovery,
+exclusive commit cutoff, rollback fencing and channel mismatch checks require real M1-10/M2-01 acceptance evidence.
 
 ## Race and recovery acceptance matrix
 
@@ -179,15 +258,15 @@ No database/business transaction is kept open across SMTP or a remote RPC.
 | Reschedule before L | Old revision gets no new grant; pending old work closes; new revision can trigger normal/catch-up under D02 |
 | Reschedule after L, before physical execution | Existing properly fenced attempt may execute within its ORIGINAL bound; user-visible old schedule is an approved trade-off |
 | Earlier new start crosses old grant window | Original applicable deadline remains fixed; no extension/new old-revision grant; new revision is independently eligible only before its own start |
-| Lost grant response; same request retried | Same durable decision and deadlines; no new authorization/attempt; no sending without evidence |
+| Lost grant response; same request retried | Same immutable grant/deadlines or authoritative same-attempt recovery; a deferral may advance assessment revision but creates no execution permission until granted |
 | Uncertain call resolves UNKNOWN | Only same-ID bounded authorize/resolve permitted; never infer denial/success or switch IDs |
 | Concurrent normal/catch-up schedulers | Same logical reminder/fact; one logical channel effect and one outstanding attempt grant |
-| Worker loses claim before intent | Cannot launch; late grant response fenced out; proven cancellation may report NOT_STARTED |
-| Worker paused after intent or physical start | No takeover send; deadline/controller cancels; unknown outcome becomes INDETERMINATE, never automatic resend |
+| Email worker loses claim before launch intent | Cannot launch; late grant response fenced out; proven cancellation may report NOT_STARTED |
+| Email worker paused after launch intent or physical start | No takeover send; deadline/controller cancels; unknown outcome becomes INDETERMINATE, never automatic resend |
 | Accepted DATA then QUIT fails / crash before status | Positive DATA acceptance retained where available; otherwise indeterminate; no duplicate retry |
-| Known transient non-acceptance, revision still current | Durable outcome + new bounded attempt/grant may retry under budgets |
+| Email transient non-acceptance, revision still current | Durable outcome + new bounded attempt/grant may retry under budgets |
 | Same evidence after reschedule/start | Audit/report recovery allowed, new obsolete/expired authorization forbidden |
-| Recipient/Contest/Auth unavailable | Fail closed for new execution; defer only within budgets; core journeys and independent in-app channel continue |
+| Recipient/Contest/Auth unavailable | Fail closed for new execution; defer only within budgets; core journeys continue. In-app is independent of email/Auth failure but still requires its own valid Contest authorization |
 
 M2-01 supplies real serialized transaction/idempotency and reschedule race tests. M1-10 supplies transport,
 worker pause/restart, stale-fence, clock/deadline, Auth regression and channel independence tests. Synthetic
@@ -208,3 +287,30 @@ Before runtime: independent protocol review and acceptance, reviewed M2-01/M1-10
 service identity/auth/deadline verification and durable protocol tests. Before managed email: all ADR-0009
 capacity, security, quota, Auth-isolation and owner readiness gates. No infrastructure, runtime Apply, deployment
 or activation is authorized by this Proposed ADR. It does not change M1-13 lane/outbox contracts or rating policy.
+
+
+## Focused acceptance scenarios for independent re-review
+
+These refine only the Proposed protocol. They change no event schema, registry, ordering cohort or approved
+business policy. The 30-second maximum grant, 2-second RPC timeout, 5-second operation budget and at most three
+calls remain design baselines; runtime deadline/fencing measurements and owner acceptance remain mandatory.
+
+| Scenario | Required observation |
+|---|---|
+| R01-01 temporary schedule/eligibility deferral | Commit DEFERRED_NO_GRANT revision 1, return no grant through that revision, and later reevaluate the SAME immutable attempt to GRANTED revision 2 only after authoritative prerequisites clear |
+| R01-02 unresolved predecessor | Defer the bound waiting attempt; a later legal predecessor outcome allows same-attempt reevaluation. Do not manufacture terminal denial or allocate a replacement while unresolved |
+| R01-03 definitive ineligible denial | Return immutable DENIED_INELIGIBLE on all same-attempt retries. A new attempt needs terminal no-grant evidence and fresh eligibility; an obsolete revision/start cutoff cannot be bypassed |
+| R01-04 lost Authorize response after grant | Resolve/retry the SAME attempt and recover the identical grant/deadlines, including across reschedule. Do not renew or allocate another ID |
+| R01-05 UNKNOWN with an in-flight Authorize | UNKNOWN alone permits no effect/replacement. SEAL_NO_GRANT racing Authorize either returns its prior grant or durably seals first so the late call cannot grant |
+| R01-06 lost seal/deferral response | Keep the same attempt uncertain until authoritative recovery; no replacement based on a timeout, stale deferral or missing row |
+| R01-07 out-of-order assessment replies | Older DEFERRED cannot overwrite newer GRANTED/terminal evidence or change immutable bindings |
+| R02-01 channel mismatch | Reject email EFFECT_COMMITTED/EFFECT_NOT_COMMITTED and in_app RELAY_ACCEPTED/*_NOT_ACCEPTED/INDETERMINATE without mutating outcomes or opening retry |
+| R02-02 in-app transaction rollback | Neither inbox row nor committed outcome exists; completed rollback plus fenced authoritative absence yields EFFECT_NOT_COMMITTED, allowing only a fresh eligible authorization |
+| R02-03 in-app lost successful commit response | Primary/serialized recovery returns the existing inbox row and atomic EFFECT_COMMITTED; no second insert or SMTP-style terminal uncertainty, even after expiry |
+| R02-04 in-app unresolved commit/DB outage | RECOVERING remains nonterminal; absence/timeout does not prove no effect. No new attempt until the old transaction/fence resolves |
+| R02-05 exclusive cutoff | Commit strictly before cutoff is valid; at/after cutoff is forbidden. Lock wait spanning cutoff and pre-cutoff staged writes must not permit a late commit. Recovery after expiry is read-only |
+| R02-06 duplicate facts/workers/attempts | Logical database uniqueness returns one effect and the winning attempt evidence; no separate effect from changed fact or grant IDs |
+| R02-07 independent channel failures | Uncertain email remains non-retryable; independent in-app primary recovery may succeed and is not suppressed by SMTP failure |
+
+No production implementation, migration, native protobuf change, deployment or managed activation occurs here.
+ADR-0009 remains Accepted and unmodified; its exact historical M1-06 pin remains valid review evidence.

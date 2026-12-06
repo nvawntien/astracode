@@ -8,7 +8,7 @@ until all protocol, implementation, security, validity, capacity/isolation and o
 
 Baseline PR #90: `8608a4c38a25f947e70a2f8e355fe029edd45a8f`; no post-reviewed commits or worktree modifications.
 Accepted architecture: develop `a395294d89933c96354ab38512609b1d08178a39`, ADR-0005 and ADR-0007 read from
-committed sources. Current exact M1-06 dependency: `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` (draft PR #88).
+committed sources. Accepted ADR-0009's historical exact M1-06 review dependency: `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` (draft PR #88).
 Exact reminder schema and semantic handoff were read from that Git object, not an uncommitted member tree.
 Auth adapter, SMTP tests/configuration and verification/password-reset source were inspected locally.
 
@@ -98,3 +98,17 @@ provisioning, managed email, protection bypass or production runtime work occurr
 prove durable protocol/runtime correctness. Exact-head hosted results are recorded on existing PR #90 after push.
 
 Final local checks: 3 ADR/evidence files only; 13 relative Markdown targets/applicable anchors valid; whitespace clean. ADR-0009 Accepted, ADR-0014 Proposed, exact M1-06 pin and retained owner/managed-disable gates asserted. The first M1-06 finalization head had a shared-index merge conflict that prevented PR-triggered Actions; a scoped index-placement follow-up makes the final pinned head mergeable without merging develop. Hosted evidence must refer to the final head, not a previous green run.
+
+## Final M1-06 contract-only Apply checkpoint — separate from Accepted ADR history
+
+Independent finalized-head review passed M1-06 `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` and M1-11
+`1988d5ef113dcf08e78a5cb3d79ba100c857b587`. The Orchestrator explicitly approved M1-06 Gate 1 at that exact
+reviewed SHA and authorized all 14 contract-only Apply tasks. They are reverified complete at
+`84fa257a57c6fb5f43282e8748e8b41ffb4d9135` (existing draft PR #88), with 206 isolated tests, archive independence,
+strict validation, Go 1.25.8 quick/full and documentation/scope checks. This final Apply checkpoint is recorded
+here separately; Accepted ADR-0009 and its historical review pin are unchanged.
+
+ADR-0014 remains Proposed with focused R01/R02 refinements and independent re-review required; see
+[focused protocol evidence](0014-review-evidence.md). Protocol acceptance and downstream runtime completion
+are not blockers for the completed M1-06 contract scope. All owner implementation and managed-activation gates
+remain mandatory; managed email stays disabled. Exact final-head hosted evidence follows on the existing PRs.
