@@ -188,3 +188,46 @@ unchanged. New allowance consumed. Progress stays 5/8, resource 0/0, Task 5.1 OP
 6.1 PENDING, 6.2 gated. Further correction/tag reconciliation/execution requires
 separate authority; no Phase D/native/resource/Azure/protected merge/publication/
 installation/deployment/archive is authorized. M1-13 Task 2.6 stays withheld.
+
+
+## R06/R07 — accepted runtime subset, offline corrected combined checkpoint
+
+The independent review accepted the recorded build/OCI/load/five actual workload
+modes, clean mode termination/resource removal and lock release at executed
+ffdbc419eeee9699fab0def1c7c5132c8e99e776, failed evidence
+76cef8ed1f5e3fdc8c2801a07a76c3f512a04284, tested merge
+425d7e1b5b02020635a5ddf1bfdc2e6b93f2f144. It requested R06 baseline readiness
+and R07 shared-reference isolation. Current authority is offline correction and
+read-only reconciliation preparation only. No prior runtime allowance remains.
+
+R06: explicit startup states permit only valid empty targets, pinned unknown/
+never-scraped state and temporarily missing/corresponding-query visibility within
+original 70s. Wrong targets/schema/timestamps/queries and actual scrape failures
+are fatal. Fixed evaluation time and zero-source/original identity checks precede
+ACCEPTED. Strict target defaults and post-baseline rejection/recovery remain.
+Actual historical JSON gives old assertion/new pending in offline tests; the
+modeled asynchronous sequence is not a measured discovery history.
+
+R07: unique attempt build reference, all loadable alias validation, fail-closed
+collision inspection, owned-reference-only removal and shared-tag preservation.
+Legacy builder/preflight guard collisions/overwriting; native unique-reference
+propagation remains a Phase D review prerequisite. Exact old archive 9587ae01…
+exists and resolves old root 8676a2b6…; current root 8d2f3a29… is cached. No tag/load
+mutation or restoration occurred. Historical cleanup stays incomplete.
+
+Prepared explicit pair-only mode and formal equivalence: eight accepted receipts,
+93 unchanged executable/dependency inputs, three unchanged mode-verifier functions,
+exact retained binary/archive/manifest/config/layer and immutable cached image.
+Pair mode creates exactly two containers, runs existing pair/scrape orchestration,
+forbids image mutations/builds/five-mode execution and requires an independently
+approved reconciliation receipt/hash plus actual original shared/protected
+current identities. Independent maintained read-only cleanup is separate. Full
+mode is preserved; no unconditional skip or fresh-five-mode claim.
+
+Disposition: CORRECTIONS PREPARED FOR COMBINED INDEPENDENT REVIEW. Proposed tag
+reconciliation <=120s and one pair-only attempt <=600s remain unapproved. Final
+61-test CI composition and 119-test full fixture suite PASS; strict OpenSpec 14/14,
+syntax/artifact/source/50-reader/historical-index/diff checks PASS. See
+docs/evidence/m0-14-r06-r07.md. No full Phase B or production changes. Progress
+5/8, native resource 0/0, Task 5.1 OPEN/6.1 PENDING/6.2 gated. Original failures and
+M0-13 obligations preserved; M1-13 Task 2.6 disposition unchanged.

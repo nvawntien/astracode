@@ -38,15 +38,17 @@ def digest(data):
     return 'sha256:'+hashlib.sha256(data).hexdigest()
 
 
+def unique_pairs(pairs):
+    value = {}
+    for key, item in pairs:
+        require(key not in value, 'Duplicate JSON key')
+        value[key] = item
+    return value
+
+
 def document(data):
     require(len(data) <= MAX_JSON, 'JSON byte bound exceeded')
-    def unique(pairs):
-        value = {}
-        for key, item in pairs:
-            require(key not in value, 'Duplicate JSON key')
-            value[key] = item
-        return value
-    value = json.loads(data, object_pairs_hook=unique)
+    value = json.loads(data, object_pairs_hook=unique_pairs)
     require(isinstance(value, dict), 'JSON object required')
     return value
 
@@ -59,8 +61,10 @@ def member_path(name):
 
 
 class Graph:
-    def __init__(self, stream):
+    def __init__(self, stream, expected_tag=TAG):
         self.stream = stream
+        self.expected_tag = expected_tag
+        self.references = set()
         self.members = {}
         total = 0
         for member in stream:
@@ -68,6 +72,7 @@ class Graph:
             name = member_path(member.name)
             require(name not in self.members, 'Duplicate archive member')
             require(member.isfile() or member.isdir(), 'Unexpected archive member type')
+            require(member.isdir() or name in ('index.json','manifest.json','oci-layout') or name.startswith('blobs/sha256/'), 'Unsupported load metadata/member')
             total += member.size
             require(total <= MAX_BYTES, 'Archive byte bound exceeded')
             self.members[name] = member
@@ -90,6 +95,7 @@ class Graph:
 
     def descriptor(self, row, allowed):
         require(isinstance(row, dict), 'Descriptor object required')
+        self.annotations(row)
         require(not row.get('urls'), 'External descriptor URLs refused')
         media, ident, size = row.get('mediaType'), row.get('digest'), row.get('size')
         require(media in allowed, 'Unsupported descriptor media type')
@@ -106,6 +112,15 @@ class Graph:
         require(self.count <= MAX_DESCRIPTORS, 'Descriptor count bound exceeded')
         return data
 
+    def annotations(self, value):
+        annotations=value.get('annotations',{})
+        require(isinstance(annotations,dict),'Annotations object required')
+        for key in ('io.containerd.image.name','org.opencontainers.image.ref.name'):
+            if key not in annotations:continue
+            name=annotations[key]
+            require(name==self.expected_tag or key=='org.opencontainers.image.ref.name' and name==self.expected_tag.rsplit(':',1)[1], 'Unexpected archive tag alias')
+            self.references.add(self.expected_tag)
+
     def resolve(self, row, depth=0, *, selectable=True):
         require(depth <= MAX_DEPTH, 'Descriptor depth bound exceeded')
         ident = row.get('digest') if isinstance(row, dict) else None
@@ -114,6 +129,7 @@ class Graph:
         self.active.add(ident)
         try:
             value = document(data)
+            self.annotations(value)
             require(value.get('schemaVersion') == 2 and value.get('mediaType') == row['mediaType'], 'Descriptor JSON structure mismatch')
             if row['mediaType'] in INDEX:
                 children = value.get('manifests')
@@ -177,28 +193,39 @@ class Graph:
             return actual
 
 
-def verify_archive(archive, expected_binary_sha=None):
+def verify_archive(archive, expected_binary_sha=None, *, expected_tag=TAG):
     """Return separate archive/graph/executable identities; never execute or load."""
     if expected_binary_sha is not None:
         require(re.fullmatch(r'[0-9a-f]{64}', expected_binary_sha), 'Invalid expected binary hash')
     archive = Path(archive)
+    require(isinstance(expected_tag,str) and re.fullmatch(r'offline\.invalid/astracode/observability-load:[a-z0-9][a-z0-9-]{0,100}',expected_tag),'Scoped fixture reference required')
     require(archive.stat().st_size <= MAX_BYTES, 'Archive byte bound exceeded')
     with tarfile.open(archive) as stream:
-        graph = Graph(stream)
+        graph = Graph(stream,expected_tag)
         require(document(graph.read('oci-layout')).get('imageLayoutVersion') == '1.0.0', 'Unsupported OCI layout')
         root = document(graph.read('index.json'))
+        graph.annotations(root)
         require(root.get('schemaVersion') == 2 and root.get('mediaType') in INDEX, 'Top-level index required')
         rows = root.get('manifests')
         require(isinstance(rows, list) and len(rows) == 1, 'Exactly one root image descriptor required')
-        require(rows[0].get('annotations', {}).get('io.containerd.image.name') == TAG, 'Expected fixture tag required')
+        require(rows[0].get('annotations', {}).get('io.containerd.image.name') == expected_tag, 'Expected fixture tag required')
         graph.resolve(rows[0])
         require(len(graph.manifests) == 1, 'Exactly one runnable linux/amd64 manifest required')
         row, manifest, config = graph.manifests[0]
+        if 'manifest.json' in graph.members:
+            legacy_bytes=graph.read('manifest.json');require(len(legacy_bytes)<=MAX_JSON,'JSON byte bound exceeded')
+            legacy=json.loads(legacy_bytes,object_pairs_hook=unique_pairs)
+            require(isinstance(legacy,list) and len(legacy)==1 and isinstance(legacy[0],dict),'One Docker load manifest required')
+            legacy=legacy[0];aliases=legacy.get('RepoTags',[])
+            require(isinstance(aliases,list) and all(tag==expected_tag for tag in aliases),'Unexpected archive tag alias')
+            require(legacy.get('Config')=='blobs/sha256/'+manifest['config']['digest'].split(':')[1] and legacy.get('Layers')==['blobs/sha256/'+v['digest'].split(':')[1] for v in manifest['layers']],'Docker load manifest identity differs')
+            graph.references.update(aliases)
         embedded = graph.executable(manifest, config, expected_binary_sha)
         return dict(archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
                     root_digest=rows[0]['digest'], selected_manifest_digest=row['digest'],
                     config_digest=manifest['config']['digest'], layer_digests=[v['digest'] for v in manifest['layers']],
                     attestation_digests=sorted(set(graph.attestations)), embedded_executable_sha256=embedded,
+                    loadable_references=sorted(graph.references),expected_reference=expected_tag,
                     platform={'os': 'linux', 'architecture': 'amd64'},
                     verified_blobs=[dict(digest=k, media_type=v[0], bytes=v[1]) for k, v in sorted(graph.verified.items())],
                     docker_image_identity=None, docker_identity_status='NOT LOADED; separately authorized runtime required')

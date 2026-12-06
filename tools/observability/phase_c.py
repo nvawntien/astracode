@@ -58,11 +58,14 @@ def host_snapshot(directory):
 
 
 class Owner:
-    def __init__(self,approved,plan,directory,*,process=None,http_open=None,clock=None,host=None,lock_factory=None,owner_id=None):
+    def __init__(self,approved,plan,directory,*,process=None,http_open=None,clock=None,host=None,lock_factory=None,owner_id=None,pair_only=False,evidence_root=None,reconciliation=None,reconciliation_sha=None):
         if not __debug__:raise Halt('Optimized Python disables required fixture assertions')
         assert re.fullmatch('[a-f0-9]{40}',approved),'Exact approved commit required'
         self.approved=approved;self.plan_path=pathlib.Path(plan).resolve();self.plan=json.loads(self.plan_path.read_text())
-        validate_plan(self.plan)
+        self.pair_only=pair_only;validate_plan(self.plan,pair_only=pair_only)
+        self.evidence_root=ROOT if evidence_root is None else pathlib.Path(evidence_root)
+        self.reconciliation=pathlib.Path(reconciliation) if reconciliation else None;self.reconciliation_sha=reconciliation_sha
+        self.retained_reference=None
         self.process=subprocess.run if process is None else process
         self.http_open=urllib.request.urlopen if http_open is None else http_open
         self.clock=Clock() if clock is None else clock
@@ -73,10 +76,12 @@ class Owner:
         self.directory=pathlib.Path(directory).resolve();self.sequence=0
         self.mode_names={m:'m014-executable-'+self.ident+'-'+m for m in MODES}
         self.source='m014-focus-'+self.ident+'-source';self.prom='m014-focus-'+self.ident+'-prometheus';self.network='m014-focus-'+self.ident
-        self.names=[*self.mode_names.values(),self.source,self.prom];self.ids={};self.image=None;self.network_id=None;self.old_tag=None
-        self.lock=None;self.start=None;self.end=None;self.work_end=None;self.phase_end=None;self.cleanup=False;self.capture_busy=False;self.restored_tag=False;self.tag_observed=False
+        self.image_tag='offline.invalid/astracode/observability-load:m014-phase-c-'+self.ident
+        self.build_attempted=False;self.owned_reference_checked=False;self.archive_references_verified=False
+        self.names=([self.source,self.prom] if self.pair_only else [*self.mode_names.values(),self.source,self.prom]);self.ids={};self.image=None;self.network_id=None;self.old_tag=None
+        self.lock=None;self.start=None;self.end=None;self.work_end=None;self.phase_end=None;self.cleanup=False;self.capture_busy=False;self.shared_preserved=False;self.tag_observed=False
         self.result=dict(status='PLANNED',owner=self.ident,executed_source=approved,owner_pid=os.getpid(),directory=str(self.directory),modes={},sample_limit={},commands=[],cleanup=[],build_stage_entered=False,workload_start_attempted=False,workload_execution_started=False,workload_execution_state='NOT_ATTEMPTED')
-        self.planned=dict(owner=self.ident,containers=self.names,network=self.network,volumes=[],published_ports=[],label={'astracode.fixture.owner':self.ident,'astracode.fixture.scope':'m014-phase-c'},approved_source=approved,driver_sha256=sha(__file__),plan_sha256=sha(self.plan_path),maximum_seconds=600,cleanup_reserve_seconds=30,orchestration_headroom_seconds=10)
+        self.planned=dict(owner=self.ident,containers=self.names,network=self.network,volumes=[],published_ports=[],label={'astracode.fixture.owner':self.ident,'astracode.fixture.scope':'m014-phase-c'},approved_source=approved,driver_sha256=sha(__file__),plan_sha256=sha(self.plan_path),maximum_seconds=600,cleanup_reserve_seconds=30,orchestration_headroom_seconds=10,execution_mode='pair-only' if pair_only else 'full',owned_image_reference=None if pair_only else self.image_tag)
     def prepare(self):
         self.directory.mkdir(mode=0o700,exist_ok=False);(self.directory/'commands').mkdir()
         (self.directory/'execution-owner.py.txt').write_bytes(pathlib.Path(__file__).read_bytes());atomic(self.directory/'planned.json',self.planned);self.save()
@@ -120,6 +125,15 @@ class Owner:
         argv=list(map(str,command));requested=list(argv)
         assert not args,'Only structured subprocess arguments allowed'
         parts=argv[3:] if argv[:3]==['docker','--context','default'] else []
+        if self.pair_only:
+            assert argv[0] not in ('go','readelf'),'Pair-only cannot build or inspect a new executable'
+            assert not parts or parts[0] not in ('build','run'),'Pair-only cannot build or execute five-mode preflight'
+            assert not parts or parts[:1]!=['image'] or parts[1:2]==['inspect'],'Pair-only image mutation forbidden'
+        if parts[:1]==['build']:
+            assert '--tag' in parts and parts[parts.index('--tag')+1]==self.image_tag,'Only attempt-owned build reference allowed'
+        if parts[:2]==['image','tag']:raise Halt('Image retagging is not an owner operation')
+        if parts[:2]==['image','load']:assert self.archive_references_verified,'Unverified archive aliases refused'
+        if parts[:2]==['image','rm']:assert parts[2:]==[self.image_tag] and self.build_attempted,'Only proven owned reference removal allowed'
         # Attach ownership metadata to the real reviewed preflight run command.
         # No fake process/result or replacement verifier is used.
         if parts[:1]==['run'] and '--name' in parts:
@@ -233,6 +247,10 @@ class Owner:
             existing=self.inspect('image',TAG)
             assert existing.state is not State.UNKNOWN,'Unknown initial tag state'
             self.old_tag=existing.value['Id'] if existing.state is State.PRESENT else None;self.tag_observed=True
+            if not self.pair_only:
+                owned=self.inspect('image',self.image_tag)
+                assert owned.state is State.ABSENT,'Attempt-owned image reference collision/UNKNOWN'
+                self.owned_reference_checked=True
             prom=self.inspect('image',PROM);assert prom.state is State.PRESENT and prom.value['Id']==PROM.split('@')[1]
             self.result['prerequisites']=dict(status='PASS',**state,unrelated_running_containers=active,old_tag_image=self.old_tag,prometheus_cached_id=prom.value['Id'])
             atomic(self.directory/'pre-execution.json',self.result['prerequisites']);self.save()
@@ -246,10 +264,13 @@ class Owner:
             assert all(v in metadata for v in ('go1.25.8','CGO_ENABLED=0','GOOS=linux','GOARCH=amd64')) and 'INTERP' not in elf
             shutil.copyfile(ROOT/'tools/observability/load-fixture/Dockerfile',self.directory/'Dockerfile')
             (self.directory/'.dockerignore').write_text('*\n!Dockerfile\n!load-fixture\n')
-            self.docker('build','--network','none','--pull=false','--tag',TAG,str(self.directory),timeout=120)
-            self.image=json.loads(self.docker('image','inspect',TAG).stdout)[0]['Id']
-            archive=self.directory/'load-fixture.tar';self.docker('image','save','--output',str(archive),TAG)
-            receipt=verify_archive(archive,sha(binary));image=receipt['root_digest']
+            assert self.owned_reference_checked,'Reference collision precheck required'
+            self.build_attempted=True;self.save()
+            self.docker('build','--network','none','--pull=false','--label','astracode.fixture.owner='+self.ident,'--label','astracode.fixture.scope=m014-phase-c','--tag',self.image_tag,str(self.directory),timeout=120)
+            self.image=json.loads(self.docker('image','inspect',self.image_tag).stdout)[0]['Id']
+            archive=self.directory/'load-fixture.tar';self.docker('image','save','--output',str(archive),self.image_tag)
+            receipt=verify_archive(archive,sha(binary),expected_tag=self.image_tag);image=receipt['root_digest']
+            assert receipt['loadable_references']==[self.image_tag];self.archive_references_verified=True
             assert image==self.image,'Built Docker identity must match observed root-index mapping'
             self.result['artifact']=dict(receipt,status='ARCHIVE_VERIFIED_NOT_LOADED',binary_sha256=sha(binary),binary_bytes=binary.stat().st_size,image=image,archive_bytes=archive.stat().st_size,dockerfile_sha256=sha(self.directory/'Dockerfile'),go_metadata=metadata,elf_headers=elf,loaded_archive_identity_verified=False)
             self.save()
@@ -264,6 +285,30 @@ class Owner:
                 assert value['status']=='PASS' and value['exit_code']==0 and value['cleanup']['remaining'] is False
                 assert value['image']==self.image and [t['samples'] for t in value['transitions']]==[3100,0]
                 self.remaining();self.result['modes'][mode]=value;atomic(self.directory/('mode-'+mode+'.json'),value);self.save();self.event('archived-mode-pass',mode=mode)
+    def retained_pair_preconditions(self):
+        from native_equivalence import verify_retained
+        with self.phase('retained-evidence-verification',15):
+            manifest_path=self.evidence_root/'tools/observability'/self.plan['retained_evidence']
+            manifest=json.loads(manifest_path.read_text())
+            evidence=verify_retained(manifest,self.evidence_root)
+            assert self.reconciliation and sha(self.reconciliation)==self.reconciliation_sha,'Approved independent reconciliation receipt required'
+            receipt=json.loads(self.reconciliation.read_text())
+            assert receipt['status']=='VERIFIED_RECONCILIATION' and receipt['independent_verification'] is True,'Unverified reconciliation'
+            assert receipt['old_archive_sha256']==self.plan['reconciliation_archive_sha256'] and receipt['shared_reference']==TAG
+            assert receipt['restored_root_digest']==self.plan['required_reconciled_shared_image'] and receipt['preserved_root_digest']==manifest['artifact']['root_digest']
+            self.retained_reference=receipt['preserved_reference']
+            assert re.fullmatch(r'offline\.invalid/astracode/observability-load:m014-reconcile-[a-f0-9]{12}',self.retained_reference),'Scoped preservation reference required'
+            expected=manifest['artifact']['root_digest']
+            seen=self.inspect('image',expected)
+            assert seen.state is State.PRESENT and seen.value['Id']==expected,'Original immutable image absent/changed/UNKNOWN; no reload allowed'
+            reference=self.inspect('image',self.retained_reference)
+            assert reference.state is State.PRESENT and reference.value['Id']==expected,'Preserved current image reference differs'
+            assert self.old_tag==self.plan['required_reconciled_shared_image'],'Shared tag reconciliation prerequisite unsatisfied'
+            self.image=expected;self.result['evidence_equivalence']=evidence
+            self.result['reconciliation_receipt_sha256']=self.reconciliation_sha
+            self.result['retained_image_reference']=self.retained_reference
+            self.result['reused_mode_evidence']=dict(source=manifest['executed_source'],modes=list(MODES),fresh_execution=False)
+            self.save();self.remaining()
     def create_pair(self):
         with self.phase('isolated-pair-readiness',30):
             self.network_id=self.docker('network','create','--internal','--driver','bridge','--label','astracode.fixture.owner='+self.ident,self.network).stdout.strip()
@@ -308,8 +353,13 @@ class Owner:
             status=error.code;body=error.read(65536).decode(errors='replace');raise
         finally:
             self.sequence+=1;atomic(self.directory/'commands'/f'{self.sequence:04d}-http.json',dict(kind='actual-private-http',url=url,started_monotonic=started,finished_monotonic=self.clock.monotonic(),observed_utc=self.utc(),status=status,body=body))
-    def prom_query(self,expression):
-        value=self.http('prometheus','/api/v1/query?'+urllib.parse.urlencode(dict(query=expression)));assert value['status']=='success';return value['data']['result']
+    def prom_query(self,expression,at=None):
+        query=dict(query=expression)
+        if at is not None:query['time']=format(at,'.9f')
+        value=self.http('prometheus','/api/v1/query?'+urllib.parse.urlencode(query))
+        assert isinstance(value,dict) and value.get('status')=='success' and isinstance(value.get('data'),dict),'Successful query response required'
+        assert value['data'].get('resultType')=='vector' and isinstance(value['data'].get('result'),list),'Instant vector response required'
+        return value['data']['result']
     def wait(self,check,description,timeout):
         deadline=min(self.phase_end,self.clock.monotonic()+timeout)
         while self.clock.monotonic()<deadline:
@@ -332,16 +382,19 @@ class Owner:
         class Adapter:
             def http(self,service,path):return owner.http(service,path)
             def prom(self,expression):return owner.prom_query(expression)
+            def prom_at(self,expression,at):return owner.prom_query(expression,at)
+            def baseline_sources(self):
+                probe=owner.observe_source(0,'baseline_source')
+                prom=owner.present_container(owner.prom);owner.check_limits(prom,500000000,536870912,owner.network);assert prom['State']['Running']
+                owner.remaining()
+                return dict(source_container_id=owner.ids[owner.source],prometheus_container_id=prom['Id'],zero_sample_probe=probe)
         adapter=Adapter();e=self.result['sample_limit']
         with self.phase('real-prometheus-baseline',70):
             def baseline():
-                row=samples.target(adapter);e['last_baseline_observation']=row
-                if row['health']!='up':return False
-                assert row['lastError']==''
-                if not (self.clock.time()-70<=samples.stamp(row['lastScrape'])<=self.clock.time()):return False
-                observation=samples.scrape(adapter,row,1)
-                if not observation:return False
-                e['baseline']=dict(target=row,query=observation);return True
+                observation=samples.baseline_observation(adapter,now=self.clock.time,isolated=True)
+                e.setdefault('baseline_observations',[]).append(dict(observed_utc=self.utc(),monotonic=self.clock.monotonic(),**observation));self.save()
+                if observation['state']!=samples.BaselineState.ACCEPTED.value:return False
+                self.remaining();e['baseline']=dict(target=observation['target'],query=observation['query']);return True
             self.wait(baseline,'fresh baseline scrape',70);self.save();self.event('baseline-pass',target=e['baseline']['target'])
         with self.phase('valid-oversized-source',10):
             transition=self.control(3100,'oversized_control');self.observe_source(3100,'valid_oversized_exposition')
@@ -353,7 +406,7 @@ class Owner:
                 if stamp<=after:return False
                 if row['health']=='up':return False
                 assert row['health']=='down' and row['lastError']==samples.SAMPLE_LIMIT_ERROR,('Wrong actual scrape cause',row['lastError'])
-                observation=samples.scrape(adapter,row,0)
+                observation=samples.scrape(adapter,row,0,now=self.clock.time())
                 if not observation:return False
                 e['rejection']=dict(target=row,query=observation);return True
             self.wait(rejected,'exact fresh sample-limit rejection',70);self.save();self.event('rejection-pass',target=e['rejection']['target'])
@@ -366,7 +419,7 @@ class Owner:
                 stamp=samples.stamp(row['lastScrape']);assert stamp<=self.clock.time()
                 if stamp<=after:return False
                 assert row['health']=='up' and row['lastError']=='','Actual fresh recovery required'
-                observation=samples.scrape(adapter,row,1)
+                observation=samples.scrape(adapter,row,1,now=self.clock.time())
                 if not observation:return False
                 e['recovery']=dict(target=row,query=observation);return True
             self.wait(recovered,'fresh scrape recovery',70);self.observe_source(0,'recovered_source')
@@ -401,19 +454,31 @@ class Owner:
                 atomic(self.directory/'network-before-removal.json',info);self.docker('network','rm',info['Id'],timeout=3)
                 assert self.inspect('network',self.network).state is State.ABSENT,'Network absence unverified'
         attempt('network',self.network,network)
-        def tag():
-            assert self.tag_observed,'Initial tag state unknown'
-            seen=self.inspect('image',TAG);assert seen.state is not State.UNKNOWN,'UNKNOWN current tag state'
-            current=seen.value['Id'] if seen.state is State.PRESENT else None
-            if current!=self.old_tag:
-                assert self.image is not None and current==self.image,'Unverified tag mutation'
-                if self.old_tag:self.docker('image','tag',self.old_tag,TAG,timeout=3)
-                else:self.docker('image','rm',TAG,timeout=3)
-            seen=self.inspect('image',TAG)
-            assert seen.state is not State.UNKNOWN,'UNKNOWN restored tag state'
+        def shared_tag():
+            assert self.tag_observed,'Initial shared tag state unknown'
+            seen=self.inspect('image',TAG);assert seen.state is not State.UNKNOWN,'UNKNOWN shared tag state'
             actual=seen.value['Id'] if seen.state is State.PRESENT else None
-            assert actual==self.old_tag;self.restored_tag=True
-        attempt('tag',TAG,tag)
+            assert actual==self.old_tag,'Shared tag unexpectedly changed; no automatic restoration'
+            self.shared_preserved=True
+        attempt('shared-tag',TAG,shared_tag)
+        if self.pair_only and self.retained_reference:
+            def retained_tag():
+                seen=self.inspect('image',self.retained_reference)
+                assert seen.state is State.PRESENT and seen.value['Id']==self.image,'Retained image reference changed/UNKNOWN'
+            attempt('retained-image-reference',self.retained_reference,retained_tag)
+        if not self.pair_only:
+            def owned_tag():
+                seen=self.inspect('image',self.image_tag)
+                assert seen.state is not State.UNKNOWN,'UNKNOWN owned reference state'
+                if seen.state is State.ABSENT:return
+                assert self.build_attempted and self.owned_reference_checked,'Pre-existing collision is not ours to delete'
+                value=seen.value;labels=value.get('Config',{}).get('Labels',{})
+                assert labels.get('astracode.fixture.owner')==self.ident and labels.get('astracode.fixture.scope')=='m014-phase-c','Image owner unverified'
+                if self.image is not None:assert value['Id']==self.image,'Owned image identity changed'
+                self.docker('image','rm',self.image_tag,timeout=3)
+                assert self.inspect('image',self.image_tag).state is State.ABSENT,'Owned reference absence unverified'
+            attempt('owned-image-reference',self.image_tag,owned_tag)
+            attempt('shared-tag-after-reference-cleanup',TAG,shared_tag)
         def volumes():
             values=self.docker('volume','ls','--filter','label=astracode.fixture.owner='+self.ident,'--format','{{.Name}}').stdout
             assert not values.strip(),'Owned volumes remain';self.result['no_owned_volumes']=True
@@ -422,10 +487,15 @@ class Owner:
     def execute(self,*,authorization=None,driver_sha256=None):
         if authorization!=self.approved or driver_sha256!=sha(__file__):
             raise Halt('Explicit exact-source execution authorization and reviewed driver hash required')
+        if self.pair_only and (not self.reconciliation or not self.reconciliation_sha):
+            raise Halt('Pair-only requires explicitly approved independent tag reconciliation receipt/hash')
         self.prepare()
         with self.clock.signals():
             try:
-                self.acquire();self.prerequisites();self.build();self.modes();self.create_pair();self.real_scrapes()
+                self.acquire();self.prerequisites()
+                if self.pair_only:self.retained_pair_preconditions()
+                else:self.build();self.modes()
+                self.create_pair();self.real_scrapes()
                 assert self.seal()==self.source_seal and self.cmd('git','rev-parse','HEAD').stdout.strip()==self.approved and not self.cmd('git','status','--porcelain').stdout
                 self.remaining();self.result['status']='PASS'
             except BaseException as error:
@@ -442,7 +512,7 @@ class Owner:
                         except BaseException as error:self.result['lock_released']=False;self.result['lock_error']=str(error)
                     if self.start is not None:
                         self.result.update(finished_utc=self.utc(),finished_monotonic=self.clock.monotonic(),total_seconds=self.clock.monotonic()-self.start)
-                        if self.result['total_seconds']>=600 or any(r['status']=='UNVERIFIED' for r in self.result['cleanup']) or not self.restored_tag or not self.result.get('lock_released'):
+                        if self.result['total_seconds']>=600 or any(r['status']=='UNVERIFIED' for r in self.result['cleanup']) or not self.shared_preserved or not self.result.get('lock_released'):
                             self.result['status']='FAILED'
                     self.save()
         return 0 if self.result['status']=='PASS' else 1
@@ -458,10 +528,13 @@ class measurement_lock:
             self.stream.close();self.held=False
 
 
-def validate_plan(plan):
+def validate_plan(plan,*,pair_only=False):
     frozen=json.loads((ROOT/'docs/evidence/m0-14-phase-b/phase-c-plan.json').read_text())
-    for key in ('static_build','preflight','prometheus','isolated_source','network','target','deadlines','owned_resources','query_helpers'):
+    for key in ('static_build','preflight','prometheus','isolated_source','network','target','deadlines','query_helpers'):
         assert plan[key]==frozen[key],('Frozen runtime plan differs',key)
+    resources=dict(frozen['owned_resources'])
+    if pair_only:resources['containers']='one source and one Prometheus container; historical modes are not executed'
+    assert plan['owned_resources']==resources,'Scoped resource inventory differs'
     assert plan['total_window_seconds']==600 and plan['cleanup_reserve_seconds']==30
     assert plan['replacements']==plan['runtime_repairs']==0 and plan['modes']==list(MODES)
     assert plan['lock']=='/var/tmp/m014-native-measurement.lock'
@@ -472,6 +545,8 @@ def validate_plan(plan):
     assert plan['target']==dict(scrapePool='applications',labels=samples.LABELS,scrapeUrl=samples.URL,lastError=samples.SAMPLE_LIMIT_ERROR)
     assert plan['network']==dict(driver='bridge',internal=True,published_ports=[],host_network=False)
     assert plan['orchestration_headroom_seconds']==10
+    assert plan.get('execution_mode','full')==('pair-only' if pair_only else 'full'),'Explicit matching execution mode required'
+    assert plan['baseline_helper']=='native_samples.baseline_observation'
 
 
 def main(argv=None):
@@ -479,14 +554,26 @@ def main(argv=None):
     sub=parser.add_subparsers(dest='operation',required=True)
     archive=sub.add_parser('verify-archive',help='Read-only; no Docker, build, load or process execution')
     archive.add_argument('--archive',type=pathlib.Path,required=True);archive.add_argument('--expected-binary-sha256',required=True);archive.add_argument('--expected-archive-sha256')
-    run=sub.add_parser('execute',help='Requires separate exact-head/driver authorization')
-    run.add_argument('--approved-commit',required=True);run.add_argument('--plan',type=pathlib.Path,required=True);run.add_argument('--output',type=pathlib.Path,required=True)
-    run.add_argument('--authorize-execution-for',required=True);run.add_argument('--driver-sha256',required=True)
+    inspect=sub.add_parser('inspect-cleanup',help='Independent read-only inspection; creates only a new receipt')
+    inspect.add_argument('--attempt',type=pathlib.Path,required=True);inspect.add_argument('--output',type=pathlib.Path,required=True)
+    for operation in ('execute','execute-pair'):
+        run=sub.add_parser(operation,help='Requires separate exact-head/driver authorization')
+        run.add_argument('--approved-commit',required=True);run.add_argument('--plan',type=pathlib.Path,required=True);run.add_argument('--output',type=pathlib.Path,required=True)
+        run.add_argument('--authorize-execution-for',required=True);run.add_argument('--driver-sha256',required=True)
+        if operation=='execute-pair':
+            run.add_argument('--reconciliation-receipt',type=pathlib.Path,required=True);run.add_argument('--reconciliation-receipt-sha256',required=True)
     args=parser.parse_args(argv)
+    if args.operation=='inspect-cleanup':
+        from native_cleanup import inspect_attempt
+        assert not args.output.exists(),'Never overwrite a historical receipt'
+        value=inspect_attempt(args.attempt);atomic(args.output,value)
+        return 0 if value['status']=='VERIFIED' else 1
     if args.operation=='verify-archive':
         if args.expected_archive_sha256:assert sha(args.archive)==args.expected_archive_sha256,'Historical archive hash differs'
         print(json.dumps(verify_archive(args.archive,args.expected_binary_sha256),indent=2));return 0
-    owner=Owner(args.approved_commit,args.plan,args.output)
+    pair=args.operation=='execute-pair'
+    assert args.plan.resolve()==pathlib.Path(__file__).with_name('phase-c-pair-plan.json' if pair else 'phase-c-plan.json'),'Committed reviewed plan required'
+    owner=Owner(args.approved_commit,args.plan,args.output,pair_only=pair,reconciliation=getattr(args,'reconciliation_receipt',None),reconciliation_sha=getattr(args,'reconciliation_receipt_sha256',None))
     return owner.execute(authorization=args.authorize_execution_for,driver_sha256=args.driver_sha256)
 
 if __name__=='__main__':sys.exit(main())

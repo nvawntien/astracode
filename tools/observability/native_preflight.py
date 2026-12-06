@@ -12,9 +12,9 @@ def inputs(a):
     return [*map(lambda n:a.tools/n,['kustomize','launch-guard','load-fixture.tar','monitoring.oci.tar','traefik.oci.tar','traefik-crds.yaml','plugin.zip']),a.grafana_oci,Path(a.browser_module),Path(a.browser_executable),Path(subprocess.check_output(['which','node'],text=True).strip()),Path(__import__('sys').executable).resolve()]
 def node_identity(image):
     return json.loads(subprocess.check_output(['docker','--context','default','image','inspect',image],text=True))[0]['Id']
-def archive_image(archive):
+def archive_image(archive,*,expected_tag='offline.invalid/astracode/observability-load:fixture'):
     from native_archive import verify_archive
-    return verify_archive(archive)['root_digest']
+    return verify_archive(archive,expected_tag=expected_tag)['root_digest']
 
 def validate_workload_probe(probe,mode,samples):
     assert probe['status']=='PASS' and probe['mode']==mode and probe['health_status']==probe['metrics_status']==200
@@ -112,10 +112,17 @@ def workload_runtime(image,mode,*,name=None,cpu_limit=None,run=None,clock=None,s
                 cleanup_error.runtime_observation=value
                 raise
 
-def load_runtime(archive):
-    image=archive_image(archive)
+def load_runtime(archive,*,expected_tag='offline.invalid/astracode/observability-load:fixture'):
+    from native_inspection import inspect_resource,State
+    image=archive_image(archive) if expected_tag=='offline.invalid/astracode/observability-load:fixture' else archive_image(archive,expected_tag=expected_tag)
+    def docker(*args,**kw):return subprocess.run(['docker','--context','default',*args],text=True,capture_output=True,timeout=15)
+    previous=inspect_resource(docker,'image',expected_tag)
+    assert previous.state is not State.UNKNOWN,'Archive reference state UNKNOWN; loading refused'
+    assert previous.state is State.ABSENT or previous.value['Id']==image,'Archive load would overwrite a pre-existing reference'
     subprocess.run(['docker','--context','default','image','load','--input',str(archive)],capture_output=True,text=True,timeout=30,check=True)
     assert node_identity(image)==image,'Archived immutable image unavailable'
+    after=inspect_resource(docker,'image',expected_tag)
+    assert after.state is State.PRESENT and after.value['Id']==image,'Loaded reference identity differs'
     command=['docker','--context','default','run','--rm','--network','none','--read-only','--cap-drop','ALL','--user','65532:65532','--memory','64m','--entrypoint','/fixture',image,'network-probe','http://127.0.0.1:1']
     response=subprocess.run(command,text=True,capture_output=True,timeout=15)
     from native_probe import classify

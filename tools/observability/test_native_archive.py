@@ -38,7 +38,7 @@ class Fixture:
     def document(self, media, value):
         return self.blob(media, json.dumps(value, sort_keys=True).encode())
 
-    def image(self, *, platform='amd64', mode=0o755, member_type=tarfile.REGTYPE, duplicate=False, extra=False, docker=False):
+    def image(self, *, platform='amd64', mode=0o755, member_type=tarfile.REGTYPE, duplicate=False, extra=False, docker=False, labels=None):
         output = io.BytesIO()
         with tarfile.open(fileobj=output, mode='w') as layer:
             for index in range(2 if duplicate or extra else 1):
@@ -50,7 +50,7 @@ class Fixture:
         raw = output.getvalue()
         layer = self.blob(archive.DOCKER+'image.rootfs.diff.tar.gzip' if docker else archive.OCI+'image.layer.v1.tar+gzip', gzip.compress(raw, mtime=0))
         config = self.document(archive.DOCKER+'container.image.v1+json' if docker else archive.OCI+'image.config.v1+json',
-                               dict(os='linux', architecture=platform, config=dict(Entrypoint=['/fixture']), rootfs=dict(type='layers', diff_ids=[archive.digest(raw)])))
+                               dict(os='linux', architecture=platform, config=dict(Entrypoint=['/fixture'],Labels=labels or {}), rootfs=dict(type='layers', diff_ids=[archive.digest(raw)])))
         media = archive.DOCKER+'distribution.manifest.v2+json' if docker else archive.OCI+'image.manifest.v1+json'
         manifest = self.document(media, dict(schemaVersion=2, mediaType=media, config=config, layers=[layer]))
         manifest['platform'] = dict(os='linux', architecture=platform)
@@ -68,11 +68,15 @@ class Fixture:
         media = archive.DOCKER+'distribution.manifest.list.v2+json' if docker else archive.OCI+'image.index.v1+json'
         return self.document(media, dict(schemaVersion=2, mediaType=media, manifests=rows))
 
-    def write(self, path, row, *, duplicate=False, unsafe=False):
-        row = dict(row, annotations={'io.containerd.image.name': archive.TAG})
+    def write(self, path, row, *, duplicate=False, unsafe=False, expected_tag=archive.TAG, aliases=None):
+        row = dict(row, annotations={'io.containerd.image.name': expected_tag,'org.opencontainers.image.ref.name':expected_tag.rsplit(':',1)[1]})
         root = dict(schemaVersion=2, mediaType=archive.OCI+'image.index.v1+json', manifests=[row])
         values = {'index.json': json.dumps(root).encode(), 'oci-layout': b'{"imageLayoutVersion":"1.0.0"}'}
         values.update({'blobs/sha256/'+key.split(':')[1]: value for key, value in self.blobs.items()})
+        if aliases is not None:
+            image=json.loads(self.blobs[row['digest']])
+            if 'layers' not in image:image=json.loads(self.blobs[image['manifests'][0]['digest']])
+            values['manifest.json']=json.dumps([dict(Config='blobs/sha256/'+image['config']['digest'].split(':')[1],Layers=['blobs/sha256/'+v['digest'].split(':')[1] for v in image['layers']],RepoTags=aliases)]).encode()
         with tarfile.open(path, 'w') as stream:
             for name, data in values.items():
                 member = tarfile.TarInfo(name); member.size = len(data); stream.addfile(member, io.BytesIO(data))

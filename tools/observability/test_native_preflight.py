@@ -5,11 +5,11 @@ from unittest.mock import patch
 from native_preflight import load_runtime
 class ExecutablePreflight(unittest.TestCase):
  def test_dynamic_scratch_runtime_failure_is_never_a_pass(self):
-  with tempfile.TemporaryDirectory() as tmp,patch('native_preflight.node_identity',return_value='sha256:'+'a'*64),patch('native_preflight.archive_image',return_value='sha256:'+'a'*64) as archive,patch('subprocess.run',return_value=subprocess.CompletedProcess([],255,'','exec /fixture: no such file or directory')):
+  with tempfile.TemporaryDirectory() as tmp,patch('native_preflight.node_identity',return_value='sha256:'+'a'*64),patch('native_preflight.archive_image',return_value='sha256:'+'a'*64) as archive,patch('subprocess.run',side_effect=lambda command,**kw:subprocess.CompletedProcess(command,0,json.dumps([dict(Id='sha256:'+'a'*64)]),'') if command[3:5]==['image','inspect'] else subprocess.CompletedProcess(command,255,'','exec /fixture: no such file or directory')):
    with self.assertRaisesRegex(RuntimeError,'Probe execution failed'):load_runtime(Path(tmp)/'fixture.tar')
  def test_executable_probe_is_bound_to_actual_archive_and_has_no_network(self):
   image='sha256:'+'a'*64
-  with tempfile.TemporaryDirectory() as tmp,patch('native_preflight.node_identity',return_value=image),patch('native_preflight.archive_image',return_value='sha256:'+'a'*64) as archive,patch('native_preflight.sha',return_value='archive'),patch('native_preflight.workload_runtime',return_value={'status':'PASS'}),patch('subprocess.run',return_value=subprocess.CompletedProcess([],0,json.dumps(dict(kind='network_denial',reason='refused',status=0,elapsed_ms=0)),'')) as run:
+  with tempfile.TemporaryDirectory() as tmp,patch('native_preflight.node_identity',return_value=image),patch('native_preflight.archive_image',return_value='sha256:'+'a'*64) as archive,patch('native_preflight.sha',return_value='archive'),patch('native_preflight.workload_runtime',return_value={'status':'PASS'}),patch('subprocess.run',side_effect=lambda command,**kw:subprocess.CompletedProcess(command,0,json.dumps([dict(Id=image)]),'') if command[3:5]==['image','inspect'] else subprocess.CompletedProcess(command,0,json.dumps(dict(kind='network_denial',reason='refused',status=0,elapsed_ms=0)),'')) as run:
    self.assertEqual(load_runtime(Path(tmp)/'fixture.tar')['status'],'PASS')
    archive.assert_called_once_with(Path(tmp)/'fixture.tar')
    command=run.call_args.args[0];self.assertEqual(command[command.index('--network')+1],'none');self.assertIn('--read-only',command);self.assertIn(image,command)

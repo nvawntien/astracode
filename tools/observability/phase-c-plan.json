@@ -110,5 +110,8 @@
   "cleanup": "predetermined names/IDs only; capture diagnostics before removal; verify absent containers/network and released lock; preserve failed receipts",
   "source_bindings": "phase-c-bindings.json",
   "orchestration_headroom_seconds": 10,
-  "budget_policy": "Preserve individual phase ceilings; work stops by 560 seconds, retaining 10 seconds orchestration headroom plus 30 seconds cleanup. Admit each full phase ceiling only when it fits remaining work budget. Nominal 570-second sum cannot all be consumed; fail closed rather than extend."
+  "budget_policy": "Preserve individual phase ceilings; work stops by 560 seconds, retaining 10 seconds orchestration headroom plus 30 seconds cleanup. Admit each full phase ceiling only when it fits remaining work budget. Nominal 570-second sum cannot all be consumed; fail closed rather than extend.",
+  "execution_mode": "full",
+  "baseline_helper": "native_samples.baseline_observation",
+  "image_reference_policy": "Unique attempt-owned reference; inspect every loadable alias; preserve shared tag and remove only proven owned reference"
 }

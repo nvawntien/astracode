@@ -56,9 +56,10 @@ class Boundaries:
         self.fault = fault; self.clock = Clock(); self.lock = Lock(); self.owner = None
         self.commands = []; self.http_calls = []; self.containers = {}; self.network = None
         self.old = 'sha256:'+'b'*64; self.tag = self.old; self.samples = {}; self.fired = False
-        self.fixture = Fixture(); image = self.fixture.image(); self.root = self.fixture.index([image, self.fixture.attestation(image)])
+        self.image_labels={'astracode.fixture.owner':'a'*12,'astracode.fixture.scope':'m014-phase-c'}
+        self.fixture = Fixture(); image = self.fixture.image(labels=self.image_labels); self.root = self.fixture.index([image, self.fixture.attestation(image)])
         self.image = self.root['digest']; self.network_id = 'c'*64
-        self.visited_phases=set()
+        self.visited_phases=set();self.owned_reference=None;self.baseline_ticks=0;self.last_scrape=self.clock.time();self.old_available=True
     def before(self):
         self.clock.value += .01
         phase=getattr(self.owner,'phase_name',None)
@@ -105,18 +106,33 @@ class Boundaries:
         if command[0] == 'readelf': return self.result(command, 'ELF64 EXEC no dynamic interpreter')
         assert command[:3] == ['docker','--context','default'], command
         args = command[3:]
-        if args[0] == 'build': self.tag = self.image; return self.result(command)
+        if args[0] == 'build':
+            name=args[args.index('--tag')+1]
+            if name==driver.TAG:self.tag=self.image;self.old_available=False
+            else:self.owned_reference=self.image
+            return self.result(command,code=125 if self.fault=='failed-build' else 0,err='build failed' if self.fault=='failed-build' else '')
         if args[:2] == ['image','save']:
-            self.fixture.write(Path(args[args.index('--output')+1]), self.root); return self.result(command)
-        if args[:2] == ['image','load']: return self.result(command, 'deterministic boundary double')
+            self.fixture.write(Path(args[args.index('--output')+1]), self.root,expected_tag=self.owner.image_tag,aliases=[self.owner.image_tag,driver.TAG] if self.fault=='unexpected-alias' else [self.owner.image_tag]); return self.result(command)
+        if args[:2] == ['image','load']: return self.result(command, 'deterministic boundary double',code=1 if self.fault=='failed-load' else 0)
         if args[:2] == ['image','tag']: self.tag=args[2]; return self.result(command)
-        if args[:2] == ['image','rm']: self.tag=None; return self.result(command)
+        if args[:2] == ['image','rm']:
+            if args[2]==driver.TAG:self.tag=None;self.old_available=False
+            else:self.owned_reference=None
+            return self.result(command)
         if args[:2] == ['image','inspect']:
             if self.owner.cleanup and self.fault == 'unknown-tag': return self.result(command, code=1, err='permission denied')
-            ident = self.tag if args[2] == driver.TAG else (driver.PROM.split('@')[1] if args[2] == driver.PROM else args[2])
+            if args[2]==self.owner.image_tag:
+                ident='sha256:'+'d'*64 if self.fault=='reference-collision' else self.owned_reference
+            elif args[2]==self.old:ident=self.old if self.old_available else None
+            elif args[2]==driver.TAG:ident=self.tag
+            elif args[2]==driver.PROM:ident=driver.PROM.split('@')[1]
+            elif args[2]==getattr(self.owner,'retained_reference',None):ident=self.image
+            elif args[2]==self.image:ident=None if self.fault=='missing-image' else self.image
+            else:ident=None
             if ident is None:return self.result(command, code=1, err='Error response from daemon: No such image: '+args[2])
-            return self.result(command, json.dumps([dict(Id=ident)]))
+            return self.result(command, json.dumps([dict(Id=ident,Config=dict(Labels=self.image_labels))]))
         if args[:2] == ['network','create']:
+            if self.fault=='shared-tag-mutation':self.tag='sha256:'+'e'*64
             self.network=dict(Id=self.network_id,Labels={'astracode.fixture.owner':self.owner.ident},Internal=True,Driver='bridge')
             return self.result(command, self.network_id)
         if args[:2] == ['network','inspect']:
@@ -151,20 +167,41 @@ class Boundaries:
             if 'workload-control' in args:
                 count=json.loads(kw['input'])['Samples'];self.samples[name]=count
                 return self.result(command,json.dumps(dict(samples=count,burst=1,service=mode,failed_observations=False)))
-            if 'workload-probe' in args:return self.result(command,json.dumps(probe(mode,self.samples[name])))
+            if 'workload-probe' in args:
+                value=probe(mode,self.samples[name])
+                if self.fault=='baseline-source-failure' and self.owner.phase_name=='real-prometheus-baseline':value['status']='BLOCKED'
+                return self.result(command,json.dumps(value))
         raise AssertionError('Unhandled boundary command '+str(command))
     def http(self, url, timeout):
         self.before();self.http_calls.append((url,timeout));count=self.samples[self.owner.source]
         if self.fault=='late-http':self.clock.value=self.owner.phase_end
         if url.endswith('/-/ready'):value='ready'
         elif '/targets?' in url:
+            if self.owner.phase_name=='real-prometheus-baseline':self.baseline_ticks+=1
+            if self.fault=='late-baseline' and self.owner.phase_name=='real-prometheus-baseline':self.clock.value=self.owner.phase_end
             error='wrong scrape cause' if self.fault=='wrong-rejection' and count else driver.samples.SAMPLE_LIMIT_ERROR if count else ''
-            stamp=datetime.datetime.fromtimestamp(self.clock.time(),datetime.timezone.utc).isoformat()
-            value=dict(status='success',data=dict(activeTargets=[dict(labels=driver.samples.LABELS,scrapePool='applications',scrapeUrl=driver.samples.URL,health='down' if count else 'up',lastError=error,lastScrape=stamp)]))
+            self.last_scrape=self.clock.time();stamp=datetime.datetime.fromtimestamp(self.last_scrape,datetime.timezone.utc).isoformat()
+            row=dict(labels=dict(driver.samples.LABELS),scrapePool='applications',scrapeUrl=driver.samples.URL,health='down' if count else 'up',lastError=error,lastScrape=stamp)
+            if self.fault=='wrong-target':row['labels']['instance']='wrong:9400'
+            if self.fault=='unexpected-target':row['labels']['service']='problem-service'
+            if self.fault=='first-scrape-failure' or self.fault=='failed-recovery' and 'reset_control' in self.owner.result['sample_limit']:row.update(health='down',lastError='connection refused')
+            if self.fault in ('stale-scrape','future-scrape'):row['lastScrape']=datetime.datetime.fromtimestamp(self.clock.time()+(-71 if self.fault=='stale-scrape' else 1),datetime.timezone.utc).isoformat()
+            rows=[row,row] if self.fault=='duplicate-target' else [row]
+            if self.fault=='empty-target' or self.fault=='target-disappears' and count:rows=[]
+            if self.fault=='async-startup' and self.baseline_ticks<=2:rows=[]
+            if self.fault=='async-startup' and self.baseline_ticks==3:row.update(health='unknown',lastError='',lastScrape=driver.samples.NEVER_SCRAPED,lastScrapeDuration=0)
+            value=dict(status='success',data=dict(activeTargets=rows))
+            if self.fault=='async-startup' and self.baseline_ticks==1:
+                historical=Path(__file__).resolve().parents[2]/'docs/evidence/m0-14-phase-c-maintained-attempt/commands/0121-http.json'
+                value=json.loads(json.loads(historical.read_text())['body'])
+            if self.fault=='malformed-api':value['data']['activeTargets']={}
         else:
-            expression=urllib.parse.parse_qs(urllib.parse.urlparse(url).query)['query'][0]
-            result=[] if expression.startswith('astra_fixture_sample') else [dict(metric=dict(driver.samples.LABELS,**({'__name__':'up'} if expression.startswith('up') else {})),value=[self.clock.time(),str(0 if count else 1) if expression.startswith('up') else str(self.clock.time())])]
-            value=dict(status='success',data=dict(result=result))
+            params=urllib.parse.parse_qs(urllib.parse.urlparse(url).query);expression=params['query'][0];at=float(params['time'][0]) if 'time' in params else self.clock.time()
+            sampled=self.last_scrape-1 if self.fault=='stale-query' or self.fault=='async-startup' and self.baseline_ticks==5 else self.last_scrape
+            result=[] if expression.startswith('astra_fixture_sample') else [dict(metric=dict(driver.samples.LABELS,**({'__name__':'up'} if expression.startswith('up') else {})),value=[at,str(0 if count else 1) if expression.startswith('up') else str(sampled)])]
+            if self.fault=='missing-query' or self.fault=='async-startup' and self.baseline_ticks==4:result=[]
+            if self.fault=='wrong-query-identity' and result:result[0]['metric']['instance']='wrong:9400'
+            value=dict(status='success',data=dict(resultType='vector',result=result))
         data=(value if isinstance(value,str) else json.dumps(value)).encode()
         class Reply(io.BytesIO):status=200
         return Reply(data)

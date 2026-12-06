@@ -289,3 +289,70 @@ HTTP doubles. They are not container, Prometheus or accepted resource evidence.
 See [R05 evidence](../../docs/evidence/m0-14-r05.md). Progress remains 5/8; the
 single historical Phase C allowance remains consumed and a new exact-source and
 committed-driver review/authorization is required before another runtime attempt.
+
+### R06/R07 combined review checkpoint
+
+The maintained retry's five actual archived modes passed; its first target query
+returned an empty list and its previous shared image tag was not restored.
+Those historical results remain unchanged. R06/R07 is an offline correction and
+preparation checkpoint, **not another runtime authorization**.
+
+`native_samples.baseline_observation` is the explicit startup-only state machine:
+WAITING_FOR_TARGET, WAITING_FOR_FIRST_SCRAPE, WAITING_FOR_QUERY_VISIBILITY and
+ACCEPTED. Strict target selection remains the default. The isolated startup path
+permits a valid empty inventory; malformed, duplicate or wrong targets fail.
+The pinned Prometheus implementation initializes unknown health and Go zero time
+until the first scrape. Actual failed scrapes are not pending. Initial queries
+share an explicit evaluation time; exact labels, binary up value, corresponding
+fresh sample timestamp and absent synthetic samples are required. Source zero
+exposition and original source/Prometheus identities are checked before ACCEPTED.
+No Samples=3100 control runs earlier. Strict post-baseline rejection/recovery
+and the original 70-second/overall/cleanup bounds are preserved.
+
+Full Phase C now builds a unique `m014-phase-c-<owner>` image reference. The OCI
+verifier checks every supported loadable alias, including Docker RepoTags and
+OCI annotations. Full-owner cleanup removes only its proven new reference and
+checks that the shared reference did not change. It does not attempt to restore
+shared state from a possibly unavailable untagged digest. Legacy archive callers
+keep their default tag contract. `build-load.py` refuses any PRESENT/UNKNOWN
+output reference before building; its optional `--image-reference` accepts a
+unique `m014-native-<owner>` reference. Native preflight refuses a load that would
+overwrite a different existing reference. Existing native entrypoints still
+expect the legacy tag; propagation of unique-reference arguments through those
+entrypoints needs review before Phase D. Their default path now fails closed
+instead of overwriting a pre-existing reference. No Phase D is cleared here.
+
+The proposed `execute-pair` operation is separate from the original full
+`execute` path. It binds `phase-c-pair-plan.json` and
+`phase-c-retained-evidence.json`, verifies the retained archive/binary and
+historical mode receipts read-only, compares conservative source/dependency and
+unchanged mode-verifier inputs, and requires the exact cached immutable image.
+It invokes the existing pair creation and real scrape orchestration with exactly
+two containers. Its process guard forbids build/save/load/tag/remove image
+operations and five-mode execution. Missing inputs fail; it never rebuilds or
+reloads. A reuse receipt explicitly says the five modes were not rerun.
+
+Pair-only additionally requires `--reconciliation-receipt` and its separately
+approved `--reconciliation-receipt-sha256`. The actual shared reference must be
+restored to the old 8676a2b6 root, while the current 8d2f3a29 image remains under
+the scoped preservation reference in that receipt. Pair cleanup checks both
+references without changing them. The receipt template is deliberately invalid
+for execution. CLI flags alone do not grant authority.
+
+See the [combined R06/R07 record](../../docs/evidence/m0-14-r06-r07.md) for exact
+archive identities, read-only reconciliation results, bounded mutation plan,
+formal equivalence receipt, proposed pair command and pending combined review.
+No image build/load/tag, restoration, container/native execution or resource
+acceptance was performed while preparing this checkpoint. Progress stays 5/8,
+accepted native duration/samples 0/0; historical cleanup remains incomplete.
+
+Independent post-pair cleanup uses a separate read-only process of the maintained
+tool: `python3 -B tools/observability/phase_c.py inspect-cleanup --attempt
+APPROVED_ATTEMPT_DIRECTORY --output NEW_INDEPENDENT_RECEIPT.json`. It verifies
+owner exit, names/returned IDs/labels/network/volumes/ports, shared and protected
+image references, and independent measurement-lock reacquisition. UNKNOWN,
+missing initial reference state, tag drift or busy lock cannot return VERIFIED.
+It never changes a Docker resource or overwrites a historical receipt. This
+receipt verifies cleanup only, not sample-limit acceptance. Legacy standalone
+build/preflight helpers still require the approved exclusive measurement owner;
+their collision checks are not a general host-concurrency lock.
