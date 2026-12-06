@@ -2,9 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-11-24 |
-| Revision | 2026-12-06 — M0-12 integration review; remains Proposed |
+| Revision | 2026-12-06 — M0-12 reviewed integration and finding resolutions |
+| Accepted | 2026-12-06 — Orchestrator approval after independent technical review of `4d4710368e7ab73f4504d3eb22f4c343b7107f20`; PR #86 final-commit checks remain required |
 | Milestone | M0-12 |
 | Requirement | FRD-1 (owning service of each new capability); NFR-A04, NFR-S03, NFR-R03, NFR-R04, NFR-C04 |
 | Implementation | M1-13, M1-04, M1-06, M1-07, M1-08, M1-10, M2-01, M2-04, M3-04; Should capabilities in M4 |
@@ -554,3 +555,17 @@ exact-commit CI evidence are recorded in PR #86. These are documentation checks,
 Runtime suites/native acceptance fixtures were not run locally; gateway/Compose checks were not repeated for
 this text-only follow-up. Existing GitHub CI remains required at the pushed revision. ADR-0007 remains Proposed;
 independent review precedes acceptance, and no admin bypass or merge is authorized by this follow-up.
+
+### Acceptance record
+
+The Orchestrator confirmed independent technical review passed at
+`4d4710368e7ab73f4504d3eb22f4c343b7107f20`, all three follow-up findings were resolved and all 17 required checks
+were independently verified. The Orchestrator approved ADR-0007 and authorized its acceptance and completion
+through [PR #86](https://github.com/nvawntien/astracode/pull/86), with the existing administrator bypass solely for
+the independent human approval requirement after all final-commit required CI checks pass. No failed CI bypass,
+ruleset change or deployment is authorized. This record supersedes historical Proposed/pending-acceptance wording
+in the verification notes above; it does not waive runtime prerequisites or accept pending member proposals.
+All reviewed decisions, unresolved product choices, delivery-plan corrections and owner handoffs remain intact,
+including active M1-03 transition confirmation, M1-04 readiness, M1-06 contracts and M1-11 transport decisions.
+Acceptance/status changes introduce no runtime implementation. Exact final-commit and merge evidence is recorded
+in PR #86; acceptance does not claim that its future runtime acceptance scenarios have been executed.
