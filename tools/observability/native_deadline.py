@@ -2,7 +2,9 @@
 import time,subprocess
 
 
-def request_with_deadline(command, timeline, run, *, deadline=None, clock=time.monotonic, utc=time.time):
+def request_with_deadline(command, timeline, run, *, deadline=None, clock=None, utc=None):
+    clock = time.monotonic if clock is None else clock
+    utc = time.time if utc is None else utc
     start = clock();started_utc=utc()
     remaining = 8.0 if deadline is None else min(8.0, deadline - start)
     if remaining <= 0:

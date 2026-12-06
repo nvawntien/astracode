@@ -182,6 +182,23 @@ class OperatorContracts(unittest.TestCase):
             if upgrade:h['Upgrade']=upgrade
             self.assertFalse(permitted(snapshot,h,'10.42.0.20',f.now))
 
+    def test_actual_journal_retirement_closes_warm_lease_at_original_two_second_bound(self):
+        f=self.fixture;self.production_observations();f.journal.observe_current(**f.journal.observe());self.grant()
+        wall=f.now;elapsed=[0.]
+        clock=SimpleNamespace(now=lambda tz:wall+timedelta(seconds=elapsed[0]),fromisoformat=datetime.fromisoformat)
+        lease=OperatorLease(lambda:SimpleNamespace(call=lambda method:f.journal.act('operator')))
+        with patch('operator_access.datetime',clock),patch('operator_access.time.monotonic',lambda:elapsed[0]):
+            self.assertTrue(lease.permits(headers(),'10.42.0.20'))
+            core=copy.deepcopy(f.journal.read())
+            f.journal.act('monitoring',operation=self.ticket,status='retired')
+            self.assertNotIn('operator',f.journal.read())
+            self.assertFalse(f.journal.act('operator')['observability_operator'])
+            elapsed[0]=1.99;self.assertTrue(lease.permits(headers(),'10.42.0.20'))
+            elapsed[0]=2.;self.assertFalse(lease.permits(headers(),'10.42.0.20'))
+            for key in ['last_verified','in_flight','clean_drain','phase']:
+                self.assertEqual(f.journal.read()[key],core[key])
+            with self.assertRaises(RecoveryRequired):f.journal.act('monitoring',operation=self.ticket,status='ready')
+
     def test_retirement_is_terminal_for_current_operation_and_preserves_core(self):
         self.grant();f=self.fixture
         before=f.journal.read()

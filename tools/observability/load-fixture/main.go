@@ -90,6 +90,13 @@ func main() {
 		fmt.Println(resp.StatusCode)
 		return
 	}
+	if len(os.Args) == 3 && os.Args[1] == "workload-control" {
+		if err := controlWorkload(os.Stdin, os.Stdout, "http://127.0.0.1:8080/fixture"); err != nil {
+			fmt.Fprintln(os.Stderr, "synthetic workload control failed")
+			os.Exit(2)
+		}
+		return
+	}
 	if len(os.Args) == 3 && os.Args[1] == "workload-probe" {
 		client := http.Client{Timeout: time.Second}
 		metricService := os.Args[2]
@@ -216,4 +223,32 @@ func main() {
 			}
 		}
 	}
+}
+
+// Only the fixture's management exec path uses this local control endpoint.
+func controlWorkload(input io.Reader, output io.Writer, url string) error {
+	body, err := io.ReadAll(io.LimitReader(input, 1025))
+	if err != nil || len(body) > 1024 || !json.Valid(body) {
+		return errors.New("invalid fixture control input")
+	}
+	request, err := http.NewRequest(http.MethodPut, url, strings.NewReader(string(body)))
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	client := http.Client{Timeout: time.Second}
+	response, err := client.Do(request)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return errors.New("fixture control refused")
+	}
+	result, err := io.ReadAll(io.LimitReader(response.Body, 4097))
+	if err != nil || len(result) > 4096 || !json.Valid(result) {
+		return errors.New("invalid fixture response")
+	}
+	_, err = output.Write(result)
+	return err
 }

@@ -36,14 +36,17 @@ def workload_runtime(image,mode):
             try:
                 probe=json.loads(docker('exec',name,'/fixture','workload-probe',mode))
                 assert probe['status']=='PASS' and probe['mode']==mode
-                record=log_record(docker('logs','--tail','10',name),mode);break
+                record=log_record(docker('logs','--tail','10',name),mode)
+                control=subprocess.run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=0,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
+                controlled=json.loads(control.stdout);assert controlled['samples']==0 and controlled['burst']==1 and controlled['failed_observations'] is False and controlled['service']==mode
+                break
             except (subprocess.CalledProcessError,AssertionError):
                 if time.monotonic()>=end:raise
                 time.sleep(.1)
         docker('stop','--time','5',name)
         final=json.loads(docker('inspect',name))[0]
         assert final['State']['ExitCode']==0 and not final['State']['OOMKilled'],'Unclean synthetic workload termination'
-        value=dict(status='PASS',mode=mode,image=image,container_id=ident,probe=probe,record=record,exit_code=final['State']['ExitCode'],started_monotonic=started,finished_monotonic=time.monotonic())
+        value=dict(status='PASS',mode=mode,image=image,container_id=ident,probe=probe,record=record,control=controlled,exit_code=final['State']['ExitCode'],started_monotonic=started,finished_monotonic=time.monotonic())
         return value
     finally:
         subprocess.run(['docker','--context','default','rm','-f',name],capture_output=True,timeout=15,check=True)

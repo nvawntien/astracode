@@ -1,4 +1,4 @@
-"""Re-attest actual completed results and track a retained owner without provisioning."""
+"""Historical artifact inspection only; reconstructed receipts cannot open a resource gate."""
 import hashlib,json,time
 from pathlib import Path
 from native_evidence import receipt,read_pass

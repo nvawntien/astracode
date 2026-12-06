@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import tempfile
 import time
@@ -196,17 +197,30 @@ print(json.dumps(dict(namespaces={name:os.readlink('/proc/1/ns/'+name) for name 
 
     def __exit__(self, *unused):
         if getattr(self,'attached',False):return  # Original diagnostic owner performs cleanup.
+        cleanup=[]
         for role, name in reversed(list(self.nodes.items())):
             try:
-                result = subprocess.run(['docker', '--context', 'default', 'logs', '--tail', '200', name], text=True, capture_output=True)
+                result = subprocess.run(['docker', '--context', 'default', 'logs', '--tail', '200', name], text=True, capture_output=True, timeout=15)
                 logs = result.stdout + result.stderr
                 # Keep raw guest diagnostics private; never publish node-token
                 # join instructions without sanitizing them.
                 (self.output / (role + '-node.txt')).write_text(logs + '\n')
             except Exception:
                 pass
-            subprocess.run(['docker', '--context', 'default', 'stop', name], capture_output=True, timeout=30)
-            subprocess.run(['docker', '--context', 'default', 'rm', '-v', name], capture_output=True, timeout=30)
+            for action in [('stop',name),('rm','-v',name)]:
+                try:
+                    outcome=subprocess.run(['docker','--context','default',*action],capture_output=True,timeout=30)
+                    cleanup.append(dict(command=list(action),exit_code=outcome.returncode))
+                except subprocess.TimeoutExpired:cleanup.append(dict(command=list(action),error='timeout',exit_code=None))
         if self.network:
-            subprocess.run(['docker', '--context', 'default', 'network', 'rm', self.prefix], capture_output=True, timeout=15)
-        (self.work / 'agent-token').unlink(missing_ok=True)
+            try:
+                outcome=subprocess.run(['docker','--context','default','network','rm',self.prefix],capture_output=True,timeout=15)
+                cleanup.append(dict(command=['network','rm',self.prefix],exit_code=outcome.returncode))
+            except subprocess.TimeoutExpired:cleanup.append(dict(command=['network','rm',self.prefix],error='timeout',exit_code=None))
+        successful=all(row['exit_code']==0 for row in cleanup)
+        if successful:
+            assert self.work.parent==Path('/var/tmp') and self.work.name.startswith('m014-native-'),'Owned private work path required'
+            shutil.rmtree(self.work)
+        from native_supervisor import atomic
+        atomic(self.output/'cleanup-result.json',dict(status='PASS' if successful else 'BLOCKED',commands=cleanup,private_work_removed=successful,scope='original owner node/network removal; loop/cgroup absence requires final read-only inspection'))
+        if not successful:raise RuntimeError('Owned native cleanup incomplete; see cleanup-result.json')

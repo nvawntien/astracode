@@ -11,15 +11,25 @@ def read_pass(path):
     if 'checks' in value:assert value['checks'] and all(v=='PASS' for v in value['checks'].values()),('Incomplete phase checks',str(path))
     return value
 
-def receipt(root,fixture,phase,command,paths,started):
+def receipt(root,fixture,phase,command,paths,started,execution=None):
     for path in paths:read_pass(path)
-    return dict(status='PASS',fixture=fixture,phase=phase,command=list(map(str,command)),started=started,finished=time.monotonic(),artifacts=[dict(path=str(Path(p).relative_to(root)),sha256=digest(p)) for p in paths])
+    row=dict(status='PASS',fixture=fixture,phase=phase,command=list(map(str,command)),started=started,finished=time.monotonic(),artifacts=[dict(path=str(Path(p).relative_to(root)),sha256=digest(p)) for p in paths])
+    if execution is not None:
+        from native_supervisor import atomic
+        row['execution']=execution
+        atomic(Path(root)/'receipts'/(phase+'.json'),row)
+    return row
 
 def validate_prerequisites(path,fixture):
     root=Path(path).parent;value=json.loads(Path(path).read_text())
     assert value.get('status')=='PASS' and value.get('fixture')==fixture,'Current fixture prerequisite identity required'
     assert set(value['phases'])==set(PHASES),'All actual phase receipts required'
+    from native_supervisor import verify_supervision,verify_execution
+    supervision=verify_supervision(root,value)
     for phase,row in value['phases'].items():
+        assert json.loads((root/'receipts'/(phase+'.json')).read_text())==row,'Original durable phase receipt required'
+        verify_execution(root,row['execution'],supervision)
+        for execution in row.get('supporting_executions',[]):verify_execution(root,execution,supervision)
         assert row['status']=='PASS' and row['fixture']==fixture and row['phase']==phase
         assert row['command'] and row['finished']>=row['started'] and row['artifacts']
         for artifact in row['artifacts']:

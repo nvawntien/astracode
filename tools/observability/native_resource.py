@@ -28,6 +28,12 @@ def evaluate(samples,queries,duration=None):
     result=dict(duration_seconds=elapsed,first_sample_utc=samples[0]['utc'],final_sample_utc=samples[-1]['utc'],samples=len(samples),components={})
     for sample in samples:
         for key in ['monotonic','utc','active_series','head_series','compactions','rows_ingested','samples_appended','k3s_cpu_ticks','ticks_per_second']:finite(sample[key])
+        from native_sources import MODES
+        assert set(sample['sources'])==set(MODES),'Continuous source observations required'
+        for name,row in sample['sources'].items():
+            assert row['ready'] is True and row['health_status']==row['metrics_status']==200
+            initial=samples[0]['sources'][name]
+            assert row['uid']==initial['uid'] and row['image']==initial['image'] and row['restarts']==initial['restarts'],'Source replacement or restart'
         assert not sample['evictions'],'Monitoring eviction observed'
         for key in ['image_bytes','used','parent_free','plugin_bytes','wal','head_chunks']:finite(sample['storage'][key])
         assert sample['storage']['uuid']==samples[0]['storage']['uuid'],'Telemetry filesystem replaced'
@@ -88,6 +94,7 @@ def measure(cluster,output,duration):
     try:
         with (output/'resource-samples.jsonl').open('x') as stream:
             while True:
+                validate_prerequisites(output.parent/'prerequisites.json',fixture)
                 if (output/'abort-validation').exists():raise RuntimeError('Acceptance owner requested stop; incomplete window')
                 value=json.loads(cluster.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30));samples.append(value);stream.write(json.dumps(value)+'\n');stream.flush()
                 if len(samples)==1:

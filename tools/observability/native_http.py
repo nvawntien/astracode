@@ -9,7 +9,11 @@ def execute(value):
     if service=='source':
         source=value['source'];namespace='astracode-judge' if source=='judge-worker' else 'astracode-app'
         if source not in ['auth-service','problem-service','submission-service','judge-worker','envoy']:raise ValueError('fixed source required')
-        ip=kube('-n',namespace,'get','pod/'+source)['status']['podIP'];base='http://'+ip+':8080'
+        # The Judge source is not reachable from App on 8080 by design. Use
+        # the existing management execution boundary, not a network exception.
+        if value.get('path')!='/fixture' or method!='PUT':raise ValueError('source control only; health uses workload-probe')
+        result=subprocess.run(['/bin/kubectl','--request-timeout=5s','-n',namespace,'exec','-i',source,'--','/fixture','workload-control',source],input=json.dumps(body),text=True,capture_output=True,check=True,timeout=10)
+        return dict(status=200,data=json.loads(result.stdout))
     else:
         if service not in ['grafana','prometheus','victorialogs','alloy']:raise ValueError('fixed monitoring service required')
         ip=kube('-n','astracode-app','get','service/'+service)['spec']['clusterIP'];port={'grafana':3000,'prometheus':9090,'victorialogs':9428,'alloy':12345}[service];base='http://'+ip+':'+str(port)

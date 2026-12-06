@@ -2,10 +2,10 @@
 
 No Docker call, browser, node creation or runtime/resource acceptance occurs.
 """
-import copy,hashlib,json,os,runpy,subprocess,tempfile,unittest
+import copy,hashlib,json,os,runpy,signal,subprocess,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-import native_support,native_preflight,native_diagnostics
+import native_support,native_preflight,native_diagnostics,native_supervisor,native_retirement,native_sources
 from native_evidence import PHASES,validate_prerequisites
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -22,6 +22,9 @@ class Orchestration(unittest.TestCase):
     nodes=fixture['nodes']
     def kubectl(self,*args,**kw):
      events.append(('kube',args))
+     if 'pod/' in ' '.join(args):
+      mode=next(a.removeprefix('pod/') for a in args if a.startswith('pod/'));return json.dumps(dict(metadata=dict(uid=mode),spec=dict(containers=[dict(image='pinned')]),status=dict(phase='Running',containerStatuses=[dict(ready=True,restartCount=0)])))
+     if 'workload-probe' in args:return json.dumps(dict(status='PASS',mode=args[-1],health_status=200,metrics_status=200))
      if any('configz' in arg for arg in args):return json.dumps(dict(kubeletconfig=dict(containerLogMaxSize='5Mi',containerLogMaxFiles=2)))
      if 'patch' in args:events.append(('restore',args[3]))
      return '{}'
@@ -66,22 +69,35 @@ class Orchestration(unittest.TestCase):
       assert command[2:4]==['browser-module','browser-executable'];assert command[4]==str(out/'operator/public.json')
       if len(command)==6:write(out/'browser/browser-result.json',dict(status='BLOCKED' if failure=='browser' else 'PASS',checks=dict(explore='PASS')))
       else:
+       self.background=True
        assert command[6]==str(out/'stack');write(out/'stack/resource-browser-ready.json',dict(status='BLOCKED' if failure=='browser-ready' else 'PASS',fixture=fixture,role='Editor',isGrafanaAdmin=False,views={v:'PASS' for v in ['system-overview','judging-overview','explore']},utc=0))
     def poll(self):
      if self.owner and self.returncode is None and (out/'prerequisites.json').exists():
       manifest=validate_prerequisites(out/'prerequisites.json',fixture);assert set(manifest['phases'])==set(PHASES)
       events.append(('resource-gate',));write(out/'stack/resource-start.json',{});write(out/'stack/resource-result.json',dict(status='PASS'));self.returncode=0;events.append(('owner-cleanup',))
+      for c in children:
+       if c.args[0]=='node' and len(c.args)==7:c.returncode=0
      return self.returncode if self.owner or self.background else (self.returncode or 0)
     def wait(self,timeout=None):
      self.reaped=True
+     if failure=='signal' and 'native-collector.py' in ' '.join(self.args) and not getattr(self,'signaled',False):
+      self.signaled=True;os.kill(os.getpid(),signal.SIGTERM)
      if self.owner and self.returncode is None:
       assert (out/'stack/abort-validation').exists();events.append(('owner-cleanup',));self.returncode=1
-     if self.background:self.returncode=-15
+     if self.background and self.returncode is None:self.returncode=-15
      return self.returncode or 0
     def terminate(self):self.returncode=-15
    def run(command,**kw):
     assert command[0]=='curl';status='403' if any('native-lifecycle-node.py' in ' '.join(c.args) and c.args[-1]=='retire' for c in children) else '200'
     return subprocess.CompletedProcess(command,0,status,'')
+   def authorize(f,public,audit,output,run):
+    if failure=='retirement':raise AssertionError('retirement denied')
+    write(output,dict(status='PASS'))
+   def process_identity(pid):
+    child=next((c for c in children if c.pid==pid),None)
+    sha=hashlib.sha256(b'\0'.join(os.fsencode(str(v)) for v in child.args)+b'\0').hexdigest() if child else str(pid)
+    return dict(pid=pid,start_ticks='original',command_sha256=sha,state='R')
+   def same_process(expected):return expected['pid']==os.getpid() or any(c.pid==expected['pid'] and c.returncode is None for c in children)
    def capture(*a):
     events.append(('diagnostics',));write(out/'captured.json',dict(status='PASS'))
     if failure in ['repair-security','repair-exhausted']:write(out/'repair-phase.json',dict(fixture=fixture,phase='security',attempt=sum(1 for c in children if 'native-security.py' in ' '.join(c.args)),script_sha256=hashlib.sha256((ROOT/'tools/observability/native-security.py').read_bytes()).hexdigest()))
@@ -92,13 +108,13 @@ class Orchestration(unittest.TestCase):
    argv=['native-acceptance.py','--node-image',fixture['image'],'--tools',str(root),'--grafana-oci',str(root/'grafana.tar'),'--output',str(out),'--preflight',str(root/'preflight.json'),'--browser-module','browser-module','--browser-executable','browser-executable']
    original=Path.exists
    def exists(path):return True if str(path) in ['/dev/loop-control','/sys/module/loop'] else original(path)
-   with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch.object(native_preflight,'verify',return_value={'status':'PASS'}),patch('subprocess.Popen',side_effect=Child),patch('subprocess.run',side_effect=run),patch.object(native_support,'Fixture',FakeFixture),patch.object(native_diagnostics,'capture',side_effect=capture),patch.object(Path,'exists',exists),patch('time.monotonic',side_effect=tick),patch('time.sleep',side_effect=tick),patch('os.killpg',side_effect=kill):
+   with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch.object(native_preflight,'verify',return_value={'status':'PASS'}),patch('subprocess.Popen',side_effect=Child),patch('subprocess.run',side_effect=run),patch.object(native_support,'Fixture',FakeFixture),patch.object(native_diagnostics,'capture',side_effect=capture),patch.object(Path,'exists',exists),patch('time.monotonic',side_effect=tick),patch('time.sleep',side_effect=tick),patch('os.killpg',side_effect=kill),patch.object(native_supervisor,'process_identity',side_effect=process_identity),patch.object(native_supervisor,'same_process',side_effect=same_process),patch.object(native_retirement,'authorize_retirement',side_effect=authorize),patch.object(native_retirement,'observe_shutdown',side_effect=lambda f,p,c,o,r:(c.wait(timeout=90)==0 and dict(status='PASS'))):
     if failure in ['repair-security','repair-exhausted']:argv+=['--repair-window-seconds','10']
     # Real parser validation is covered separately; the launcher invokes the
     # same shared stage_command used there. Do not let doubles run real CLIs.
     with patch('native_plan.validate_phase_parsers',return_value=9):
      if not successful:
-      with self.assertRaises((RuntimeError,AssertionError,FileNotFoundError)):runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
+      with self.assertRaises((RuntimeError,AssertionError,FileNotFoundError,InterruptedError)):runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
      else:runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
    self.assertEqual(sum(c.owner for c in children),1)
    if failure=='repair-exhausted':self.assertEqual(sum('native-security.py' in ' '.join(c.args) for c in children),3)
@@ -117,7 +133,7 @@ class Orchestration(unittest.TestCase):
  def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
  def test_two_repairs_is_a_global_bound_and_never_opens_resource_gate(self):self.run_launcher('repair-exhausted')
  def test_mandatory_failure_diagnostics_cleanup_reaping_and_resource_refusal(self):
-  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result']:
+  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result','retirement','signal']:
    with self.subTest(boundary=boundary):self.run_launcher(boundary)
  def test_stale_output_rejected_before_any_process_or_handoff_read(self):
   for marker in ['stack/healthy-cluster.json','prerequisites.json','stack/abort-validation','stack/resource-result.json']:

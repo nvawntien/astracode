@@ -7,6 +7,10 @@ from native_diagnostics import capture
 from native_plan import stage_command,validate_phase_parsers
 from native_preflight import verify
 from native_evidence import identity,receipt,read_pass,PHASES
+from native_supervisor import Supervisor
+from native_retirement import authorize_retirement,observe_shutdown
+from native_deadline import request_with_deadline
+import signal
 ROOT=Path(__file__).resolve().parents[2];TOOLS=Path(__file__).resolve().parent
 p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--repair-window-seconds',type=int,default=0);a=p.parse_args()
 assert 0<=a.repair_window_seconds<=600
@@ -22,10 +26,23 @@ assert Path('/dev/loop-control').exists() and Path('/sys/module/loop').exists(),
 os.environ['M014_NATIVE_DIAGNOSTIC']='1'
 env=dict(os.environ,M014_NATIVE_DIAGNOSTIC='1',PYTHONDONTWRITEBYTECODE='1',PYTHONPATH=str(ROOT/'infra/azure/lifecycle'))
 repairs_used=0
+supervisor=Supervisor(a.output);supervisor.install_signals()
+checkpoint_started=supervisor.row['started_monotonic']
 children=[];streams=[];f=None;fixture=None;phases={};result=dict(checks={},scope='one fresh private native fixture; synthetic core workloads, actual monitoring controls')
 def process(command,log,extra=None):
     stream=(a.output/log).open('w');streams.append(stream)
-    item=subprocess.Popen(command,cwd=ROOT,env=dict(env,**(extra or {})),stdout=stream,stderr=subprocess.STDOUT,start_new_session=True);children.append(item);return item
+    item=supervisor.spawn(command,cwd=ROOT,env=dict(env,**(extra or {})),stdout=stream,stderr=subprocess.STDOUT,start_new_session=True);children.append(item);return item
+def record(phase,command,paths,started=None,child=None,supporting=()):
+    global checkpoint_started
+    # Inline operations are observed within the original parent interval;
+    # no child exit code or reconstructed producer timestamp is invented.
+    execution=supervisor.execution(child,started=checkpoint_started,command=list(map(str,command)))
+    row=receipt(a.output,fixture,phase,command,paths,execution['started_monotonic'],execution=execution)
+    if supporting:
+        from native_supervisor import atomic
+        row['supporting_executions']=[supervisor.execution(c) for c in supporting]
+        atomic(a.output/'receipts'/(phase+'.json'),row)
+    checkpoint_started=time.monotonic();supervisor.heartbeat();return row
 def stage(name,script,*args):
     global repairs_used
     attempt=0
@@ -37,7 +54,7 @@ def stage(name,script,*args):
         path=directory/('denials-result.json' if name=='operator-denials' else 'result.json')
         try:
             if code:raise RuntimeError('Native phase '+name+' failed: '+str(code))
-            phases[name]=receipt(a.output,fixture,name,command,[path],started)
+            phases[name]=record(name,command,[path],started,child=item)
             result['checks'][name]='PASS';return
         except (RuntimeError,AssertionError,FileNotFoundError) as error:
             capture(f.c,a.output)
@@ -58,20 +75,22 @@ def stage(name,script,*args):
 def wait_for(check,description,timeout):
     end=time.monotonic()+timeout
     while not check():
+        supervisor.live()
         if owner.poll() is not None and not check():raise RuntimeError('Native owner exited during '+description)
         if time.monotonic()>end:raise RuntimeError('Timed out '+description)
         time.sleep(.25)
 def curl_login():
     meta=json.loads(public.read_text());directory=Path(meta['cert_directory'])
-    return subprocess.run(['curl','--noproxy','*','-sS','--max-time','5','--cacert',str(directory/'operator-ca.crt'),'--cert',str(directory/'certificate.crt'),'--key',str(directory/'certificate.key'),'--resolve',meta['host']+':443:'+meta['node_ip'],'--output','/dev/null','--write-out','%{http_code}','https://'+meta['host']+'/login'],capture_output=True,text=True).stdout
+    return request_with_deadline(['curl','--noproxy','*','-sS','--cacert',str(directory/'operator-ca.crt'),'--cert',str(directory/'certificate.crt'),'--key',str(directory/'certificate.key'),'--resolve',meta['host']+':443:'+meta['node_ip'],'--output','/dev/null','--write-out','%{http_code}','https://'+meta['host']+'/login'],[],subprocess.run,deadline=time.monotonic()+3)['status']
 handoff=a.output/'stack/healthy-cluster.json';public=a.output/'operator/public.json';audit=a.output/'operator-audit.jsonl'
-owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json')],'stack-console.txt')
+owner=None
 try:
+    owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json')],'stack-console.txt')
     wait_for(handoff.exists,'four-component startup',360);f=Fixture(handoff,a.output/'initial-verification');fixture=identity(json.loads(handoff.read_text()));result['fixture']=fixture
     startup=a.output/'stack/source-startup.json';source_proof=read_pass(startup);assert source_proof['nodes']==f.c.nodes
     from native_sources import MODES
     assert set(source_proof['modes'])==set(MODES) and all(row['status']=='PASS' for row in source_proof['modes'].values())
-    phases['source-startup']=receipt(a.output,fixture,'source-startup',['native_sources.verify_sources'],[startup],time.monotonic())
+    phases['source-startup']=record('source-startup',['native_sources.verify_sources'],[startup],time.monotonic())
     for role in ['app','judge']:
         config=json.loads(f.c.kubectl('get','--raw=/api/v1/nodes/'+role+'/proxy/configz'))
         assert config['kubeletconfig']['containerLogMaxSize']=='5Mi' and config['kubeletconfig']['containerLogMaxFiles']==2
@@ -82,7 +101,7 @@ try:
     stage('retirement-policy','native-retirement-policy.py');stage('security','native-security.py')
     for name in ['submission-service','judge-worker']:
         value=f.c.exec('app','python3','-B','/src/tools/observability/native-query-fixture.py','--service',name)
-        mapping=a.output/(name+'-mapping.json');mapping.write_text(value+'\n');phases['mapping-'+name]=receipt(a.output,fixture,'mapping-'+name,['native-query-fixture.py','--service',name],[mapping],time.monotonic());(a.output/(name+'-query.json')).write_bytes((f.work/'native-query-result.json').read_bytes())
+        mapping=a.output/(name+'-mapping.json');mapping.write_text(value+'\n');phases['mapping-'+name]=record('mapping-'+name,['native-query-fixture.py','--service',name],[mapping],time.monotonic());(a.output/(name+'-query.json')).write_bytes((f.work/'native-query-result.json').read_bytes())
     # Return the immutable-revision test to the exact production bytes before
     # operator/lifecycle/resource acceptance, through the same approval order.
     (f.work/'expected-monitoring.next').write_bytes(production_expected);(f.work/'expected-monitoring.next').replace(f.work/'expected-monitoring.json')
@@ -100,7 +119,7 @@ try:
     actual=f.c.exec('app','python3','-B','-c',code)
     assert actual==json.loads(production_expected)['workloads']['alloy'],'Exact production mounted Alloy config required'
     restored_path=a.output/'production-restored.json';restored_path.write_text(json.dumps(dict(status='PASS',mounted_digest=actual,volumes=volumes,expected_sha256=hashlib.sha256(production_expected).hexdigest())))
-    phases['production-restored']=receipt(a.output,fixture,'production-restored',['production-mounted-config-reader'],[restored_path],time.monotonic())
+    phases['production-restored']=record('production-restored',['production-mounted-config-reader'],[restored_path],time.monotonic())
     stage('operator','native-operator-setup.py','--crds',a.tools/'traefik-crds.yaml','--kustomize',a.tools/'kustomize')
     f.c.exec('judge','python3','-B','-c',"from pathlib import Path;Path('/run/astracode').mkdir(exist_ok=True);Path('/run/astracode/epoch').write_text('synthetic-judge-epoch\\n')")
     process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['judge'],'python3','-B','/src/tools/observability/native-operator-node.py','judge-observer'],'judge-observer.txt')
@@ -117,19 +136,22 @@ try:
     browser=process(['node',str(TOOLS/'native-operator-browser.mjs'),a.browser_module,a.browser_executable,str(public),str(browser_output)],'browser-console.txt',dict(NODE_EXTRA_CA_CERTS=ca))
     stage('shared-listener','native-shared-listener.py','--public',public,'--browser-done',browser_output/'browser-result.json','--operator-audit',audit)
     assert browser.wait()==0,'Integrated browser failed'
-    phases['browser']=receipt(a.output,fixture,'browser',browser.args,[browser_output/'browser-result.json'],time.monotonic());result['checks']['browser']='PASS'
+    phases['browser']=record('browser',browser.args,[browser_output/'browser-result.json'],child=browser);result['checks']['browser']='PASS'
     stage('collector','native-collector.py')
-    f.control('grant',seconds=60);f.wait(lambda:curl_login()=='200','operator open before retirement',5)
+    authorize_retirement(f,public,audit,a.output/'retirement-authorization.json',subprocess.run)
     retire=process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','retire'],'lifecycle-retire.json')
-    f.wait(lambda:curl_login()=='403','operator closed during retirement',3)
-    assert retire.wait()==0,'Native retirement failed'
-    for source in ['auth-service','submission-service','judge-worker']:assert f.http('source','/health',source=source)==''
-    assert process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','resume'],'lifecycle-resume.json').wait()==0,'Retained resume failed'
+    physical=observe_shutdown(f,public,retire,a.output/'physical-retirement-requests.json',subprocess.run)
+    (a.output/'physical-retirement.json').write_text(json.dumps(physical,indent=2)+'\n')
+    from native_sources import source_health
+    core_health=source_health(f.c)
+    (a.output/'post-retirement-core-health.json').write_text(json.dumps(dict(status='PASS',sources=core_health)))
+    resume=process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','resume'],'lifecycle-resume.json')
+    assert resume.wait(timeout=90)==0,'Retained resume failed'
     f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'retained restart of exact components',120)
     f.wait(lambda:f.control('status')['monitoring']=='ready','new operation current monitoring evidence',30)
     f.c.exec('app','python3','-B','/src/tools/observability/native-query-fixture.py')
     lifecycle_path=a.output/'native-lifecycle-result.json';lifecycle_path.write_text(json.dumps(dict(status='PASS',retire=read_pass(a.output/'lifecycle-retire.json'),resume=read_pass(a.output/'lifecycle-resume.json'))))
-    phases['native-lifecycle-rollback']=receipt(a.output,fixture,'native-lifecycle-rollback',['native-lifecycle-node.py','retire','resume'],[lifecycle_path],time.monotonic())
+    phases['native-lifecycle-rollback']=record('native-lifecycle-rollback',['native-lifecycle-node.py','retire','resume'],[lifecycle_path,a.output/'physical-retirement.json',a.output/'retirement-authorization.json',a.output/'post-retirement-core-health.json'],supporting=(retire,resume))
     result['checks']['native-lifecycle-rollback']='PASS'
     (a.output/'prerequisite-results.json').write_text(json.dumps(result,indent=2)+'\n')
     for source in ['auth-service','problem-service','submission-service','judge-worker','envoy']:
@@ -138,15 +160,21 @@ try:
     resource_state=json.loads(f.c.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30))
     assert resource_state['storage']['plugin_bytes']==237485520 and resource_state['storage']['parent_free']>=8589934592
     resource_state['status']='PASS';state_path=a.output/'resource-state.json';state_path.write_text(json.dumps(resource_state))
-    phases['resource-state']=receipt(a.output,fixture,'resource-state',['native-resource-node.py'],[state_path,a.output/'app-effective-kubelet.json',a.output/'judge-effective-kubelet.json'],time.monotonic())
+    phases['resource-state']=record('resource-state',['native-resource-node.py'],[state_path,a.output/'app-effective-kubelet.json',a.output/'judge-effective-kubelet.json'],time.monotonic())
     resource_browser=process(['node',str(TOOLS/'native-operator-browser.mjs'),a.browser_module,a.browser_executable,str(public),str(a.output/'resource-browser'),str(a.output/'stack')],'resource-browser-console.txt',dict(NODE_EXTRA_CA_CERTS=ca))
     wait_for(lambda:(a.output/'stack/resource-browser-ready.json').exists(),'authenticated Editor browser ready',60)
     ready=read_pass(a.output/'stack/resource-browser-ready.json');assert ready['fixture']==fixture and ready['role']=='Editor' and ready['isGrafanaAdmin'] is False
     assert set(phases)==set(PHASES)
-    manifest=dict(status='PASS',fixture=fixture,phases=phases,browser_ready_sha256=hashlib.sha256((a.output/'stack/resource-browser-ready.json').read_bytes()).hexdigest())
+    supervisor.heartbeat()
+    roles={'owner':owner,'judge-observer':next(c for c in children if c.args[-1]=='judge-observer'),'authority':next(c for c in children if c.args[-1]=='authority'),'edge':next(c for c in children if c.args[-1]=='edge'),'resource-browser':resource_browser}
+    for child in roles.values():assert child.poll() is None,'Required process exited before gate'
+    manifest=dict(status='PASS',fixture=fixture,phases=phases,run_id=supervisor.row['run_id'],live_processes=[dict(role=role,path=str(child.path.relative_to(a.output)),process=child.row['process']) for role,child in roles.items()],browser_ready_sha256=hashlib.sha256((a.output/'stack/resource-browser-ready.json').read_bytes()).hexdigest())
     pending=a.output/'prerequisites.next';pending.write_text(json.dumps(manifest,indent=2)+'\n');pending.replace(a.output/'prerequisites.json')
     wait_for(lambda:(a.output/'stack/resource-start.json').exists(),'resource start',10)
+    resource_deadline=time.monotonic()+2100
     while owner.poll() is None:
+        assert time.monotonic()<resource_deadline,'Resource owner execution deadline'
+        supervisor.live()
         if resource_browser.poll() not in [None,0]:raise RuntimeError('Resource browser failed')
         time.sleep(.5)
     assert owner.returncode==0,'Resource acceptance failed';assert resource_browser.wait(timeout=30)==0
@@ -161,16 +189,18 @@ except BaseException as error:
 finally:
     if f is not None:
         try:[f.c.exec(role,'env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-operator-node.py','stop-fixture-children') for role in ['app','judge']]
-        except Exception:pass
+        except Exception as error:result['fixture_child_cleanup_error']=type(error).__name__
     for item in children[1:]:
         if item.poll() is None:
             import signal
-            os.killpg(item.pid,signal.SIGTERM)
+            try:os.killpg(item.pid,signal.SIGTERM)
+            except ProcessLookupError:pass
         try:item.wait(timeout=5)
         except subprocess.TimeoutExpired:os.killpg(item.pid,signal.SIGKILL);item.wait(timeout=5)
-    if owner.poll() is None:
+    if owner is not None and owner.poll() is None:
         try:owner.wait(timeout=60)
         except subprocess.TimeoutExpired:owner.terminate();owner.wait(timeout=40)
-    owner.wait(timeout=5)
+    if owner is not None:owner.wait(timeout=5)
+    supervisor.finish(result.get('status','BLOCKED'))
     for stream in streams:stream.close()
     (a.output/'result.json').write_text(json.dumps(result,indent=2)+'\n')

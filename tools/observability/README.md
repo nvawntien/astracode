@@ -1,5 +1,7 @@
 # Task 1.1 compatibility fixtures
 
+Latest checkpoint: [retirement preparation](../../docs/evidence/m0-14-retirement-preparation.md). Task 5.1 and resource acceptance remain open. The current `native-continue.py` is diagnostic-only and cannot adopt an orphan or open a gate. Earlier runner descriptions below are historical. No native execution is authorized by this documentation.
+
 `contract.json` freezes the approved diagnostic schema, event boundaries, correlation/fallback convention, metric names/dimensions, provisional resource/storage constraints and release transition order. `components.lock.json` records exact Linux/amd64 images and the signed datasource archive checksum. The legacy Go fixtures preserve the baseline wire definitions with source hashes.
 
 Run from the repository root.
@@ -142,3 +144,38 @@ identity and revalidates actual completed results. Historical argv/exit statuses
 are not reconstructed as execution evidence. This run stopped because retirement
 returned 502/404 rather than the asserted 403. The resource window did not start.
 Neither this helper nor a green preflight authorizes another run or a third repair.
+
+
+### Retirement and supervision preparation
+
+Run offline regressions from the repository root:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tools/observability -p 'test_*.py' -v
+GOTOOLCHAIN=go1.25.8 go test tools/observability/load-fixture/main.go tools/observability/load-fixture/main_test.go
+```
+
+`native_retirement.py` requires 200 and then correlated 403 through an available
+route before physical teardown. Two-second security and three-second observation
+bounds remain unchanged. Backend 502 and unverified 404 cannot prove revocation.
+The final 100ms of the observation window reserves transport scheduling headroom;
+no new request is launched with that vanishing budget and no deadline is extended.
+Physical quiescence, endpoint removal and retained filesystem proof follow as
+separate observations. Historical 404s are not relabeled verified route removal.
+
+`native_supervisor.py` records original process identities, wait/poll exit codes,
+inline-return observations and fsynced execution/phase receipts. The resource gate
+checks every original receipt and distinct live owner/observer/authority/edge/
+browser identity and a fresh parent heartbeat at every sample. An interrupted
+run cannot manufacture missing execution provenance. TERM/INT/HUP trigger
+recording/diagnostics/abort/cleanup; uncatchable process/host loss remains an
+unaccepted interruption. `native-continue.py` only inspects historical statuses.
+
+Future explicit authorization must include rebuilding the disposable workload
+archive with `build-load.py` and actual executable preflight before creating any
+nodes: the new localhost management control client is required in all five modes.
+The existing App-to-Judge policy is preserved. Continuous resource observations
+now include all source health/metrics/identity/restart checks through management
+exec, alongside monitoring observations. Owner cleanup records actual command
+outcomes and removes its private work only on successful node/network cleanup.
+Loop/cgroup absence still needs final read-only verification.

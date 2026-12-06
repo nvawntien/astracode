@@ -6,7 +6,7 @@ from native_resource import evaluate,LIMITS,scalar,browser_ready,measure,memory_
 from native_evidence import identity,receipt,validate_prerequisites,PHASES
 class AcceptanceThresholds(unittest.TestCase):
  def inputs(self):
-  base=dict(monotonic=0,utc=10000,evictions=[],components={name:dict(uid=name,image='pinned',ready=True,restarts=0,cpu=dict(usage_usec=0,throttled_usec=0),working_set=int(memory*.5),rss=100,memory_current=100,memory_events=dict(oom_kill=0),logs=[],api_connections=2 if name=='alloy' else 0) for name,(cpu,memory) in LIMITS.items()},storage=dict(uuid='filesystem',image_bytes=4294967296,used=400000000,parent_free=10000000000,plugin_bytes=237485520,wal=100,head_chunks=100),active_series=100,head_series=100,compactions=0,rows_ingested=0,samples_appended=0,k3s_cpu_ticks=0,ticks_per_second=100)
+  base=dict(sources={n:dict(uid=n,image='pinned',ready=True,restarts=0,health_status=200,metrics_status=200) for n in ['auth-service','problem-service','submission-service','judge-worker','envoy']},monotonic=0,utc=10000,evictions=[],components={name:dict(uid=name,image='pinned',ready=True,restarts=0,cpu=dict(usage_usec=0,throttled_usec=0),working_set=int(memory*.5),rss=100,memory_current=100,memory_events=dict(oom_kill=0),logs=[],api_connections=2 if name=='alloy' else 0) for name,(cpu,memory) in LIMITS.items()},storage=dict(uuid='filesystem',image_bytes=4294967296,used=400000000,parent_free=10000000000,plugin_bytes=237485520,wal=100,head_chunks=100),active_series=100,head_series=100,compactions=0,rows_ingested=0,samples_appended=0,k3s_cpu_ticks=0,ticks_per_second=100)
   samples=[]
   for t in range(0,1801,10):
    row=copy.deepcopy(base);row.update(monotonic=t,utc=10000+t)
@@ -18,7 +18,7 @@ class AcceptanceThresholds(unittest.TestCase):
   samples,queries=self.inputs();value=evaluate(samples,queries,duration=1)
   self.assertEqual(value['status'],'PASS');self.assertEqual(value['duration_seconds'],1800);self.assertEqual(value['views']['explore']['p95_ms'],100)
  def test_missing_or_failing_acceptance_never_passes(self):
-  for change in ['duration','gap','missing','nan','memory','cpu','restart','oom','readiness','replacement','series','storage','reserve','plugin','latency','query_error','view_missing','query_gap','eviction','uuid']:
+  for change in ['duration','gap','missing','nan','memory','cpu','restart','oom','readiness','replacement','series','storage','reserve','plugin','latency','query_error','view_missing','query_gap','eviction','uuid','source_missing','source_unhealthy','source_restarted']:
    with self.subTest(change=change):
     samples,queries=self.inputs();row=samples[-1]['components']['alloy']
     if change=='duration':samples.pop()
@@ -41,6 +41,9 @@ class AcceptanceThresholds(unittest.TestCase):
     elif change=='view_missing':queries=[q for q in queries if q['view']!='explore']
     elif change=='query_gap':queries=[q for q in queries if not (10050000<q['started_utc']<11000000)]
     elif change=='eviction':samples[-1]['evictions']=['Evicted']
+    elif change=='source_missing':del samples[-1]['sources']
+    elif change=='source_unhealthy':samples[-1]['sources']['judge-worker']['health_status']=500
+    elif change=='source_restarted':samples[-1]['sources']['judge-worker']['restarts']=1
     else:samples[-1]['storage']['uuid']='different'
     with self.assertRaises((AssertionError,KeyError)):evaluate(samples,queries,duration=2000)
  def test_missing_pod_memory_cannot_fall_back_to_container_or_zero(self):
@@ -70,9 +73,9 @@ class AcceptanceThresholds(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);f=dict(ids={'app':'current'});proof=root/'proof.json';proof.write_text('{"status":"PASS"}')
    phases={p:receipt(root,f,p,['actual-command'],[proof],0) for p in PHASES};manifest=dict(status='PASS',fixture=f,phases=phases);p=root/'prerequisites.json';p.write_text(json.dumps(manifest))
-   self.assertEqual(validate_prerequisites(p,f)['fixture'],f)
+   with self.assertRaises((AssertionError,FileNotFoundError,KeyError)):validate_prerequisites(p,f)
    with self.assertRaises(AssertionError):validate_prerequisites(p,{'ids':{'app':'stale'}})
    proof.write_text('{"status":"BLOCKED"}')
-   with self.assertRaises(AssertionError):validate_prerequisites(p,f)
+   with self.assertRaises((AssertionError,FileNotFoundError,KeyError)):validate_prerequisites(p,f)
    proof.unlink()
    with self.assertRaises(FileNotFoundError):validate_prerequisites(p,f)

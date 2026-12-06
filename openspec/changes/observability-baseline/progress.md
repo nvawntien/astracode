@@ -1,35 +1,34 @@
 # progress.md — observability-baseline
 
 ## Verified state
-- Branch feature/observability-baseline; draft PR #84; reviewed start 4f1cef3edc245fea5453b6092407de61e260e8af accepted independently.
-- Completed 1.1, 2.1, 2.2, 3.1, 4.1: 5/8. Task 5.1 OPEN; 6.1 not begun; 6.2 unchecked; target 7/8 not achieved.
-- Baseline/full Go1.25.8 make test PASS; strict OpenSpec 12/12; strict S3/S2 175 resources/17 pins each.
-- Fixture 42 PASS; lifecycle 87 (six root-only skips separately checked); release 40 PASS; locks/budgets unchanged.
+- Branch feature/observability-baseline; draft PR #84; reviewed start 491862d485803f103529bf4b34abf0067f9fdbce accepted within its evidence scope.
+- Completed 1.1, 2.1, 2.2, 3.1, 4.1: **5/8**. Task 5.1 OPEN; 6.1 not begun; 6.2 unchecked; target 7/8 not achieved.
+- Go1.25.8 session baseline make test-quick and full make test PASS; strict OpenSpec 12/12; strict S3/S2 175 resources/17 pins each; diff PASS.
+- Observability 54 PASS; lifecycle 88 PASS with six protected-fixture skips; release 40 PASS; contracts nine PASS; Go wire/control tests PASS.
 
 ## Last session
-- Exact archived static Go1.25.8/CGO=0/Linux/amd64 image passed all five modes, endpoints/logs/clean termination and network probe.
-- One fixture m014-native-3cdbc65f ran from exact clean source 0b25c03b6aa324394f0f316bb6a2ba554b9ee8b5; all sources verified before admission.
-- Rollout, exact Alloy restoration, App/Judge central mapping, 32 RBAC/admission/network, 27 operator protocol/epoch and 26 host-firewall checks PASS.
-- Non-admin browser/dashboard/Explore/expiry checks and concurrent tester/smoke checks PASS within recorded scope.
-- Repair 1: retained nft syntax failure; actual same-node before/after check PASS; production table unchanged; admitted-request cases PASS.
-- Collector six checks PASS, including actual loss/duplicate, 3000-sample refusal and freshness recovery observations.
-- Parent orchestrator exited SIGTERM/143; sender/cause unresolved. Original owner/collector and exact healthy nodes survived.
-- Repair 2: detached same-owner continuation revalidated actual completed results; unavailable exit codes remain null; no completed phase rerun.
-- Native v1 retirement/unmount/retained sentinel/parent write helper PASS, with synthetic prior core state only.
-- Integrated retirement expected 403 within 3s, observed 200→502→404; exact-status assertion FAILED and remains open.
-- Both repairs used; no third repair/replacement, resume or resource gate. Cleanup verified no owned resources/private work remain.
-- Evidence: docs/evidence/m0-14-native-acceptance.md and adjacent selected results/screenshots/public diagnostic archive.
+- Goal: offline retirement root cause, acceptance sequencing and supervision preparation; no new native execution or resource prerequisite publication.
+- All 194 original archive members and archive hash reverified; original 3 HTTP 200 / 22 HTTP 502 / 34 HTTP 404 remain unaccepted closure evidence.
+- Classification: fixture adaptation/assertion ordering defect; no demonstrated production authorization defect; exact historical Journal commit/routing progression unavailable.
+- Prepared 200 positive control → actual Journal retirement → correlated available-route 403 within 2s, observe within 3s → separate physical retirement/storage proof.
+- Added actual production Journal/warm-lease two-second regression; retirement preserves core readiness/drain state and rejects same-operation reopening.
+- Original process/phase receipts, identity/heartbeat gating, bounded waits, signal handling, diagnostics and cleanup outcomes now persist; historical orphan continuation is diagnostic-only.
+- Prepared localhost management source control and continuous five-source health sampling without changing network policy; static Go build only, no new image/runtime preflight.
+- Evidence: docs/evidence/m0-14-retirement-preparation.md and adjacent analysis/transcripts; original evidence/reviews/proposal retained.
 
 ## Broken or unverified
-- Retirement-response classification/closure assertion unresolved; no timeout/status/security bound was weakened.
-- Core post-retirement health, actual monitoring restart and alternating-filter resource browser stage not reached.
-- Zero accepted resource seconds; no CPU/RAM/disk/series/query acceptance, S2 capacity or Gate 2 claim.
-- Task 6.1 exact 43-scenario matrix/runbooks/Gate 2 handoff incomplete; Task 6.2 separately gated.
+- SIGTERM/143 sender/cause still unknown; original owner/collector exit statuses unavailable and cannot open resource gate.
+- Corrected native authorization/physical closure, post-retirement core health, retained restart and alternating-filter resource browser remain prepared, not accepted.
+- Zero accepted resource seconds; 1800 actual seconds, all unchanged budgets/thresholds and continuous source/monitoring/query evidence still required.
+- Earlier valid native security/browser/collector/storage evidence remains valid only within its recorded scope; historical failures/deferred obligations preserved.
+- Current disposable load image must be rebuilt and executable-preflighted under future authorization; no runtime artifact readiness claimed here.
 
 ## Next action
-- Review retained timing/retired-route evidence and orchestration interruption; further execution requires new explicit authorization.
-- Preserve valid completed native criteria, all earlier failures and unchanged strict reader/package/main-maintenance provenance.
+- Independent review of this offline checkpoint, then separately authorize one controlled native run with zero runtime repairs/replacements and explicit retained restart/resource scope.
+- Keep gate closed on any failure or missing/stale provenance; capture diagnostics before cleanup; verify node/network/cgroup/loop/private-work removal.
+- Only accepted native/resource evidence can complete 5.1 and start 6.1's 43-scenario matrix/runbooks/handoff; Task 6.2 stays separately gated.
 
-## Notes for reviewer
-- No Azure/global host changes/live ingress/protected merge/publication/flags/live installation/archive.
-- Normal independent review and every M0-13 residual obligation remain intact.
+## Notes for the reviewer
+- Production reader/config/release/service bytes still match sealed 8967a88503a02024f7542b260008d4e4d37ca8d3; only lifecycle test plus fixture/docs changed.
+- Original reader archive/maintenance provenance retained; no component, plugin, CPU/RAM/storage, scrape, retention or security change.
+- No Azure/live ingress/global host changes, protected merge/publication/flags/live installation/archive or Gate 2 request; normal independent review and all M0-13 residual obligations remain intact.

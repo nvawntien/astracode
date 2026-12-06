@@ -126,6 +126,19 @@ def fixture_operation_locked():
   value=copy.deepcopy(initial);value['operation']['request']['id']=ticket;value['epochs']={r:views[r]['epoch'] for r in views};value['operation']['request'].update(app_epoch=value['epochs']['app'],judge_epoch=value['epochs']['judge'])
   journal.save(value)
  event('new-synthetic-core-precondition',operation=ticket);return dict(operation=ticket,scope='new synthetic prior verified core precondition')
+def retire():
+ # Observe the actual durable transition, not an RPC receipt-time surrogate.
+ from native_retirement import clock_identity
+ started=time.monotonic()
+ with journal.lock:
+  before=journal.read();op=before['operation']['request']['id']
+  previous=dict(operation=op,monitoring=before['operation']['monitoring'],operator_present='operator' in before)
+  journal.act('monitoring',operation=op,status='retired')
+  after=journal.read()
+  result=dict(clock=clock_identity(),started_monotonic=started,committed_monotonic=time.monotonic(),before=previous,
+              after=dict(operation=op,monitoring=after['operation']['monitoring'],operator_present='operator' in after))
+ event('authoritative-retirement',**result)
+ return result
 ordinary=dict(tester=True,smoke=False)
 def tester_snapshot():return dict(**ordinary,until=(datetime.now(timezone.utc)+timedelta(seconds=2)).isoformat())
 def ordinary_scope(tester,smoke):
@@ -139,4 +152,4 @@ def watcher():
 refresh();threading.Thread(target=watcher,daemon=True).start()
 threading.Thread(target=local_rpc.serve,args=(STATE,'astra-poller',dict(operator=lambda:journal.act('operator'),tester=tester_snapshot)),daemon=True).start()
 Path('/fixture/operator/public-session.json').write_text(json.dumps(dict(operation=ticket,release=release,scope='synthetic prior verified core; production observation adapter; native current evidence')))
-local_rpc.serve(CONTROL,0,dict(grant=grant,revoke=revoke,mutate=mutate,observe=refresh,fixture_operation=fixture_operation,ordinary=ordinary_scope,retire=lambda:journal.act('monitoring',operation=ticket,status='retired'),status=lambda:dict(monitoring=journal.read()['operation']['monitoring'],phase=journal.read()['phase'],proxy=journal.observations['app'].get('operator_proxy'),observed_at=journal.observed_at.isoformat())))
+local_rpc.serve(CONTROL,0,dict(grant=grant,revoke=revoke,mutate=mutate,observe=refresh,fixture_operation=fixture_operation,ordinary=ordinary_scope,retire=retire,status=lambda:dict(monitoring=journal.read()['operation']['monitoring'],phase=journal.read()['phase'],proxy=journal.observations['app'].get('operator_proxy'),observed_at=journal.observed_at.isoformat())))

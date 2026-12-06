@@ -34,3 +34,18 @@ def verify_sources(cluster,image,output):
         cluster.wait(observe,'source startup before admission: '+mode,30)
     output.write_text(json.dumps(result,indent=2)+'\n')
     return result
+
+
+def source_health(cluster):
+    """Management exec probes localhost; never depend on disallowed Pod ingress."""
+    result={}
+    for mode in MODES:
+        namespace='astracode-judge' if mode=='judge-worker' else 'astracode-app'
+        pod=json.loads(cluster.kubectl('-n',namespace,'get','pod/'+mode,'-o','json'))
+        probe=json.loads(cluster.kubectl('-n',namespace,'exec',mode,'--','/fixture','workload-probe',mode))
+        status=pod['status']['containerStatuses'][0]
+        assert probe['status']=='PASS' and probe['mode']==mode and probe['health_status']==probe['metrics_status']==200
+        assert status['ready'] and pod['status']['phase']=='Running'
+        result[mode]=dict(uid=pod['metadata']['uid'],image=pod['spec']['containers'][0]['image'],
+                          ready=True,restarts=status['restartCount'],health_status=probe['health_status'],metrics_status=probe['metrics_status'])
+    return result
