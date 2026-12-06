@@ -1,4 +1,4 @@
-Gate 1 Round 3 draft: only track restrictions required by accepted P2–P3 and the focused CM-12 correction are changed; overall Gate 1 remains pending. The moderation lifecycle is preserved.
+Approved at Gate 1 Round 3 (cc6b785); implementation evidence is recorded in acceptance.md. Canonical specs remain unchanged until separately authorized archive.
 
 ## MODIFIED Requirements
 

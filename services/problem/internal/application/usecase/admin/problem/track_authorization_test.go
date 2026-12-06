@@ -9,6 +9,7 @@ import (
 	"go-judge-system/pkg/rbac"
 	"go-judge-system/pkg/response"
 	"go-judge-system/services/problem/internal/application/dto"
+	"go-judge-system/services/problem/internal/domain/entity"
 )
 
 func appCode(err error) int {
@@ -88,6 +89,22 @@ func TestPremiumCreateAndMutationsDeniedAllRoles(t *testing.T) {
 		}
 		if repo.updated != nil {
 			t.Fatal("premium visibility changed")
+		}
+	}
+}
+
+func TestDSAPublicationRetainsPrerequisitesAndIdempotence(t *testing.T) {
+	for _, hidden := range []bool{false, true} {
+		repo := &accessMatrixProblemRepository{problem: matrixProblem("owner", hidden)}
+		_, err := NewPublishProblemUseCase(repo).Execute(context.Background(), matrixClaims(rbac.RoleAdmin, "staff"), dto.ProblemIDRequest{ID: 42})
+		if err != nil || repo.updated == nil || repo.updated.IsHidden {
+			t.Fatalf("DSA publish: %v", err)
+		}
+		repo = &accessMatrixProblemRepository{problem: matrixProblem("owner", hidden)}
+		repo.problem.Tags = []entity.Tag{{ID: 1, IsActive: false}}
+		_, err = NewPublishProblemUseCase(repo).Execute(context.Background(), matrixClaims(rbac.RoleAdmin, "staff"), dto.ProblemIDRequest{ID: 42})
+		if appCode(err) != 40000 || repo.updated != nil {
+			t.Fatalf("inactive tag: %v", err)
 		}
 	}
 }

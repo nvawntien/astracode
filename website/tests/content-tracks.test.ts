@@ -16,6 +16,7 @@ vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ showToast: moc
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('../src/lib/api')>()),
   adminProblemApi: { list: mocks.list, get: mocks.get },
+  problemApi: { tags: vi.fn().mockResolvedValue({ items: [] }) },
 }));
 
 let mounted: Awaited<ReturnType<typeof renderReact>> | undefined;
@@ -91,4 +92,12 @@ it('track selection resets pagination and reaches the catalog API', async () => 
     selector.dispatchEvent(new Event('change', { bubbles: true }));
   });
   expect(mocks.list.mock.lastCall?.[0]).toMatchObject({ page: 1, track: 'beyond-leetcode' });
+});
+
+it('DSA staff detail preserves editing and package controls', async () => {
+  mocks.get.mockResolvedValue(fixture(true, 'dsa'));
+  mounted = await renderReact(createElement(AdminProblemDetail));
+  expect(mounted.container.querySelector('form')).not.toBeNull();
+  expect(mounted.container.querySelector('input[type="file"]')).not.toBeNull();
+  expect(mounted.container.textContent).toContain('Track: DSA (fixed)');
 });

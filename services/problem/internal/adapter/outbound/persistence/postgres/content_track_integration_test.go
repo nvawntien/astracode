@@ -11,6 +11,7 @@ import (
 	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/pkg/rbac"
 	"go-judge-system/pkg/response"
+	"go-judge-system/pkg/schema"
 	"go-judge-system/services/problem/internal/adapter/outbound/persistence/postgres"
 	"go-judge-system/services/problem/internal/application/dto"
 	"go-judge-system/services/problem/internal/application/port/outbound"
@@ -54,11 +55,19 @@ func TestContentTrackPostgresAccessMatrix(t *testing.T) {
 		if i == 57 {
 			track = "system-design"
 		}
-		p := &entity.Problem{ID: int64(i), Track: track, Title: fmt.Sprintf("path_%% %d", i), TitleSlug: fmt.Sprintf("fixture-%d", i), Description: "Synthetic fixture", InputFormat: "in", OutputFormat: "out", Difficulty: entity.Hard, TimeLimit: 2.5, MemoryLimit: 128, AuthorID: "owner", IsHidden: hidden, CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+		p := &entity.Problem{Track: track, Title: fmt.Sprintf("path_%% %d", i), TitleSlug: fmt.Sprintf("fixture-%d", i), Description: "Synthetic fixture", InputFormat: "in", OutputFormat: "out", Difficulty: entity.Hard, TimeLimit: 2.5, MemoryLimit: 128, AuthorID: "owner", IsHidden: hidden, CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
 		requireMutation(t, repo.Create(ctx, p))
 		requireMutation(t, db.Exec("UPDATE problems SET is_hidden=? WHERE id=?", hidden, i).Error)
 		requireMutation(t, db.Exec("INSERT INTO problem_tags VALUES(?,1),(?,2)", i, i).Error)
 	}
+	t.Run("schema cutover rejects old startup", func(t *testing.T) {
+		sqlDB, err := db.DB()
+		requireMutation(t, err)
+		if schema.VerifyVersion(ctx, sqlDB, "problem_mutation_test", 1) == nil {
+			t.Fatal("old startup accepted new schema")
+		}
+		requireMutation(t, schema.VerifyVersion(ctx, sqlDB, "problem_mutation_test", schema.ProblemVersion))
+	})
 	t.Run("combined predicates and deterministic pagination", func(t *testing.T) {
 		page, err := user.NewListProblemsUseCase(repo).Execute(ctx, dto.ListProblemsRequest{Page: 2, Limit: 20, Difficulty: "hard", Search: "_%", TagSlug: "graph"})
 		requireMutation(t, err)
@@ -97,6 +106,32 @@ func TestContentTrackPostgresAccessMatrix(t *testing.T) {
 			t.Fatalf("unknown classification included: %d", count)
 		}
 	})
+	t.Run("empty pages owners and deleted visibility", func(t *testing.T) {
+		for _, req := range []dto.ListProblemsRequest{{Page: 99, Limit: 20}, {Search: "no matching fixture"}, {TagSlug: "unknown"}} {
+			page, err := user.NewListProblemsUseCase(repo).Execute(ctx, req)
+			requireMutation(t, err)
+			if len(page.Items) != 0 {
+				t.Fatal("empty page contains data")
+			}
+			if req.Page == 99 && page.Total != 25 {
+				t.Fatal("out-of-range page lost total")
+			}
+		}
+		page, err := user.NewListMyProblemsUseCase(repo).Execute(ctx, auth.Claims{UserID: "another-owner", Role: rbac.RoleUser}, dto.ListProblemsRequest{})
+		requireMutation(t, err)
+		if page.Total != 0 {
+			t.Fatal("owner isolation")
+		}
+		requireMutation(t, db.Exec("UPDATE problems SET deleted_at=now() WHERE id=1").Error)
+		if _, err := user.NewGetProblemUseCase(repo).Execute(ctx, dto.ProblemSlugRequest{Slug: "fixture-1"}); trackCode(err) != 40400 {
+			t.Fatal("deleted public read")
+		}
+		if _, err := admin.NewGetProblemUseCase(repo, postgres.NewTestCaseRepository(db)).Execute(ctx, auth.Claims{UserID: "staff", Role: rbac.RoleAdmin}, dto.ProblemIDRequest{ID: 1}); trackCode(err) != 40400 {
+			t.Fatal("deleted staff read")
+		}
+		requireMutation(t, db.Exec("UPDATE problems SET deleted_at=NULL WHERE id=1").Error)
+	})
+
 	t.Run("premium direct reads owner nonowner and staff", func(t *testing.T) {
 		for _, hidden := range []bool{true, false} {
 			requireMutation(t, db.Exec("UPDATE problems SET is_hidden=? WHERE id=26", hidden).Error)
@@ -147,4 +182,6 @@ func TestContentTrackPostgresAccessMatrix(t *testing.T) {
 			}
 		}
 	})
+	t.Run("real HTTP RPC and Redis containment", func(t *testing.T) { testContentTrackTransports(t, db, repo, tags) })
+
 }

@@ -31,3 +31,21 @@ func TestPremiumPackageMutationsNeverStageOrDelete(t *testing.T) {
 		}
 	}
 }
+
+func TestPremiumPackageInspectionRequiresCurrentStaffClaims(t *testing.T) {
+	for _, hidden := range []bool{false, true} {
+		for _, role := range []rbac.Role{rbac.RoleUser, rbac.RoleModerator, rbac.RoleAdmin} {
+			p := testcaseProblem(hidden)
+			p.Track = contenttrack.BeyondLeetcode
+			uc := NewGetTestCaseUseCase(&accessMatrixProblemRepository{problem: p}, &accessMatrixTestCaseRepository{})
+			got, err := uc.Execute(context.Background(), testcaseClaims(role, "owner"), dto.ProblemIDRequest{ID: 42})
+			if role == rbac.RoleUser {
+				if !errors.Is(err, domain.ErrProblemNotFound) {
+					t.Fatal(err)
+				}
+			} else if err != nil || got.TestCount != 2 {
+				t.Fatalf("staff inspection: %v", err)
+			}
+		}
+	}
+}

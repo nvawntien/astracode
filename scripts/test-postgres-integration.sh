@@ -10,7 +10,8 @@ cd "$(dirname "$0")/.."
 docker_cmd=(docker --context default)
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/astracode-postgres.XXXXXXXX")
 fixture=
-trap '[[ -z "$fixture" ]] || "${docker_cmd[@]}" stop "$fixture" >/dev/null' EXIT
+redis_fixture=
+trap '[[ -z "$fixture" ]] || "${docker_cmd[@]}" stop "$fixture" >/dev/null; [[ -z "$redis_fixture" ]] || "${docker_cmd[@]}" stop "$redis_fixture" >/dev/null' EXIT
 image=astracode-migrations:integration
 "${docker_cmd[@]}" build -f infra/postgres/migrations.Dockerfile -t "$image" .
 
@@ -61,6 +62,14 @@ REVOKE INSERT, UPDATE, DELETE ON public.goose_db_version FROM :"role";
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO :"role";
 SQL
     if [[ "$suite" == TestContentTrackPostgresAccessMatrix ]]; then
+        redis_fixture=$("${docker_cmd[@]}" run -d --rm --publish 127.0.0.1::6379 \
+            --label astracode.disposable.content-tracks=true redis:7.2-alpine)
+        for _ in {1..40}; do
+            if "${docker_cmd[@]}" exec "$redis_fixture" redis-cli ping >/dev/null 2>&1; then break; fi
+            sleep .25
+        done
+        content_redis_addr=$("${docker_cmd[@]}" port "$redis_fixture" 6379/tcp)
+        export ASTRACODE_CONTENT_TRACK_REDIS_ADDR="$content_redis_addr"
         # ONLY this fresh, labeled disposable fixture permits premium/corrupt rows.
         # The supported migration retains both CHECKs (tested separately).
         "${docker_cmd[@]}" exec "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" \
@@ -77,6 +86,7 @@ SQL
     fi
     "${docker_cmd[@]}" stop "$fixture" >/dev/null
     fixture=
+    if [[ -n "$redis_fixture" ]]; then "${docker_cmd[@]}" stop "$redis_fixture" >/dev/null; redis_fixture=; fi
 }
 
 if (( $# > 0 )); then

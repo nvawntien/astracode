@@ -118,4 +118,4 @@ During implementation update `docs/codebase/{ARCHITECTURE,FLOWS,DATA,DEVELOPMENT
 
 ## Gate 1 status
 
-Independent Round 2 at `997f784f6461dcc41734282ff789fa7101e4bb1f` accepted the technical decisions, including revised P3, both CHECKs, compatibility classification, A01–A24 and the §4.1 handoff, but returned REQUEST_CHANGES for G1-06 authorization ordering and G1-07 UI actions. This focused correction addresses those findings and requests independent Round 3; overall Gate 1 approval is not assumed. All tasks unchecked; no apply/merge/archive/deployment. M1-04 handoff and future runtime acceptance remain open.
+Independent Gate 1 Round 3 PASS at `cc6b7858038268dcf0e8ee9497e82e8d33c94c56` was accepted by Orchestrator; G1-01–G1-07 are resolved and scoped implementation authorized. Earlier Round 1/2 reviews remain historical. [Acceptance evidence](acceptance.md) records executed local coverage separately from the planning matrix. Independent Gate 2 and exact-head checks remain required; no self-approval, merge, deployment or archive. M1-04 runtime readiness is not claimed.

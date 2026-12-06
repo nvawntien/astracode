@@ -1,4 +1,4 @@
-Gate 1 Round 3 draft. Round 2 accepted the technical decisions; overall Gate 1 remains pending the focused authorization-order/UI-action corrections and independent review.
+Approved at Gate 1 Round 3 (cc6b785); implementation evidence is recorded in acceptance.md. Canonical specs remain unchanged until separately authorized archive.
 
 ## ADDED Requirements
 
