@@ -57,11 +57,11 @@ func (r *accessMatrixProblemRepository) Delete(_ context.Context, id int64) erro
 	return nil
 }
 
-func (r *accessMatrixProblemRepository) List(_ context.Context, _, _ int, _, _, _ string, _ bool) ([]*entity.Problem, error) {
+func (r *accessMatrixProblemRepository) List(_ context.Context, _, _ int, _, _, _ string, _ bool, _ outbound.CatalogTracks) ([]*entity.Problem, error) {
 	return []*entity.Problem{r.problem}, nil
 }
 
-func (r *accessMatrixProblemRepository) Count(_ context.Context, _, _, _ string, _ bool) (int64, error) {
+func (r *accessMatrixProblemRepository) Count(_ context.Context, _, _, _ string, _ bool, _ outbound.CatalogTracks) (int64, error) {
 	return 1, nil
 }
 
@@ -78,7 +78,7 @@ func matrixClaims(role rbac.Role, userID string) auth.Claims {
 }
 
 func matrixProblem(authorID string, hidden bool) *entity.Problem {
-	return &entity.Problem{
+	return &entity.Problem{Track: "dsa",
 		ID:           42,
 		Title:        "Owned problem",
 		TitleSlug:    "owned-problem",

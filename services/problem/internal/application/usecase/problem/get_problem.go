@@ -3,6 +3,7 @@ package problem
 import (
 	"context"
 	"errors"
+	"go-judge-system/pkg/contenttrack"
 	"strconv"
 	"strings"
 	"time"
@@ -82,7 +83,7 @@ func (uc *getProblemUseCase) Execute(
 	}
 
 	return inbound.ProblemMetadata{
-		ID:          problem.ID,
+		Track: problem.Track, ID: problem.ID,
 		Title:       problem.Title,
 		Slug:        problem.TitleSlug,
 		TimeLimit:   problem.TimeLimit,
@@ -107,7 +108,7 @@ func (uc *cachedGetProblemUseCase) Execute(
 	}
 
 	return inbound.ProblemMetadata{
-		ID:          problem.ID,
+		Track: problem.Track, ID: problem.ID,
 		Title:       problem.Title,
 		Slug:        problem.Slug,
 		TimeLimit:   problem.TimeLimit,
@@ -146,6 +147,9 @@ func (uc *cachedGetProblemUseCase) getSubmissionProblem(
 		if err != nil {
 			return outbound.SubmissionProblemMetadata{}, err
 		}
+		if !metadata.Track.Valid() {
+			return outbound.SubmissionProblemMetadata{}, domain.ErrProblemNotFound
+		}
 		if err := uc.setInCache(loadCtx, metadata); err != nil {
 			uc.logger.Warn("submission problem cache write failed", zap.Int64("problem_id", problemID), zap.Error(err))
 		}
@@ -176,7 +180,11 @@ func (uc *cachedGetProblemUseCase) getFromCache(
 ) (outbound.SubmissionProblemMetadata, bool, error) {
 	cacheCtx, cancel := context.WithTimeout(ctx, submissionProblemCacheTimeout)
 	defer cancel()
-	return uc.cache.Get(cacheCtx, problemID)
+	metadata, found, err := uc.cache.Get(cacheCtx, problemID)
+	if found && !metadata.Track.Valid() {
+		return outbound.SubmissionProblemMetadata{}, false, errors.New("invalid cached classification")
+	}
+	return metadata, found, err
 }
 
 func (uc *cachedGetProblemUseCase) setInCache(
@@ -213,11 +221,11 @@ func mapSubmissionProblemReadError(err error) error {
 }
 
 func canAccessSubmissionProblem(problem outbound.SubmissionProblemMetadata, actorUserID string, actorRole rbac.Role) bool {
-	return canAccessProblemState(problem.IsHidden, problem.AuthorID, actorUserID, actorRole)
+	return problem.Track == contenttrack.DSA && canAccessProblemState(problem.IsHidden, problem.AuthorID, actorUserID, actorRole)
 }
 
 func canAccessProblem(problem *entity.Problem, actorUserID string, actorRole rbac.Role) bool {
-	return canAccessProblemState(problem.IsHidden, problem.AuthorID, actorUserID, actorRole)
+	return problem.Track == contenttrack.DSA && canAccessProblemState(problem.IsHidden, problem.AuthorID, actorUserID, actorRole)
 }
 
 func canAccessProblemState(isHidden bool, authorID, actorUserID string, actorRole rbac.Role) bool {

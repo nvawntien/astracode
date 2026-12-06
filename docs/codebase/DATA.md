@@ -44,3 +44,21 @@ Auth owns MinIO avatar objects. Problem owns testcase ZIP objects and creates pr
 ## Kafka
 
 Kafka runs in single-node KRaft mode. `infra/kafka/kafka-init.sh` explicitly creates three topics: jobs (six partitions), results (six), DLT (one). Producers use all acknowledgements and idempotent Sarama settings (`pkg/kafka/sarama.go`). Topic creation is idempotent but does not resize an existing topic; the six-partition definition is the fresh-environment and disaster-recovery topology. This does not create exactly-once processing across Kafka and PostgreSQL; the outbox and attempt ID mitigate distinct portions of that problem.
+
+### Problem content-track migration
+
+Problem expected schema version is 2; Auth and Submission remain independently at
+version 1 on this branch. Migration `00002_add_content_tracks.sql` adds nonnull text
+`track` with omission default `dsa`, backfills existing/soft-deleted records without
+changing their content, and installs `problems_track_supported` plus temporary
+`problems_track_dsa_only`. Runtime DDL remains prohibited. Application classification
+is immutable; repository updates never rewrite track. Down migration refuses any
+non-DSA record before dropping the column. M1-13's future Submission schema advance
+must be reconciled independently; never overwrite another owning version.
+
+Redis submission metadata moves from v1 to v2, with required exact track and all
+existing fields. v1 is not a compatibility fallback. Problem stores no entitlement;
+Submission adds no track column or history filtering in M1-03. Zero premium storage
+and admission plus immutable classification contain secondary data. An incompatible
+import/restore violates the release prerequisite: stop and escalate, never relabel
+premium as DSA, delete history, or silently permit disclosure.

@@ -2,6 +2,7 @@ package inbound
 
 import (
 	"context"
+	"go-judge-system/pkg/contenttrack"
 
 	"go-judge-system/pkg/rbac"
 )
@@ -13,6 +14,7 @@ type GetProblemRequest struct {
 }
 
 type ProblemMetadata struct {
+	Track       contenttrack.Track
 	ID          int64
 	Title       string
 	Slug        string

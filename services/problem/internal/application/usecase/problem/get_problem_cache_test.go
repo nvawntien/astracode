@@ -135,7 +135,8 @@ func (c *fakeSubmissionProblemCache) getCount() int {
 
 func cachedProblem(id int64, hidden bool, authorID string) outbound.SubmissionProblemMetadata {
 	return outbound.SubmissionProblemMetadata{
-		ID: id, Title: "Two Sum", Slug: "two-sum", TimeLimit: 1000, MemoryLimit: 256, IsHidden: hidden, AuthorID: authorID,
+		Track: "dsa",
+		ID:    id, Title: "Two Sum", Slug: "two-sum", TimeLimit: 1000, MemoryLimit: 256, IsHidden: hidden, AuthorID: authorID,
 	}
 }
 

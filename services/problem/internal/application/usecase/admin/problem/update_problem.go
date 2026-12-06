@@ -43,10 +43,22 @@ func (uc *updateProblemUseCase) Execute(ctx context.Context, claims auth.Claims,
 		return dto.ProblemDetailResponse{}, domain.ErrForbidden
 	}
 
+	if req.Track != nil && !req.Track.Valid() {
+		return dto.ProblemDetailResponse{}, domain.ErrInvalidInput
+	}
 	var updated *entity.Problem
 	err := uc.problemRepo.WithLockedProblem(ctx, params.ID, func(txCtx context.Context, locked *entity.Problem) error {
+		if err := usecase.ValidateStoredTrack(locked); err != nil {
+			return err
+		}
 		if !claims.Role.AtLeast(rbac.RoleModerator) && (locked.AuthorID != claims.UserID || !locked.IsHidden) {
 			return domain.ErrForbidden
+		}
+		if err := usecase.DenyPremiumMutation(locked); err != nil {
+			return err
+		}
+		if req.Track != nil && *req.Track != locked.Track {
+			return response.NewAppError(response.CodeConflict, "track is immutable", nil)
 		}
 		updated = locked
 		return uc.updateDraft(txCtx, locked, req)

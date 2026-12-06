@@ -123,7 +123,10 @@ export interface ProblemExample {
   explanation?: string | null;
 }
 
+export type ContentTrack = 'dsa' | 'beyond-leetcode';
+
 export interface Problem {
+  track: ContentTrack;
   id: number;
   slug: string;
   title: string;
@@ -144,6 +147,7 @@ export interface Problem {
 }
 
 export interface ListProblemsParams {
+  track?: ContentTrack;
   page?: number;
   limit?: number;
   difficulty?: Difficulty | '';
@@ -169,6 +173,7 @@ export interface ProblemWriteExample {
 }
 
 export interface CreateAdminProblemRequest {
+  track?: ContentTrack;
   title: string;
   description: string;
   input_format: string;
@@ -183,6 +188,7 @@ export interface CreateAdminProblemRequest {
 }
 
 export interface UpdateAdminProblemRequest {
+  track?: ContentTrack;
   title?: string;
   slug?: string;
   description?: string;

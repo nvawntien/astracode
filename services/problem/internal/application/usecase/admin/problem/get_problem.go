@@ -3,6 +3,7 @@ package problem
 import (
 	"context"
 	"errors"
+	"go-judge-system/pkg/contenttrack"
 	"strings"
 
 	"go-judge-system/pkg/auth"
@@ -42,6 +43,9 @@ func (uc *getProblemUseCase) Execute(ctx context.Context, claims auth.Claims, pa
 		return dto.AdminProblemDetailResponse{}, domain.ErrInternalServer.Wrap(err)
 	}
 
+	if problem.IsDeleted() || !problem.Track.Valid() || (problem.Track != contenttrack.DSA && !claims.Role.AtLeast(rbac.RoleModerator)) {
+		return dto.AdminProblemDetailResponse{}, domain.ErrProblemNotFound
+	}
 	if !claims.Role.AtLeast(rbac.RoleModerator) && problem.AuthorID != claims.UserID {
 		return dto.AdminProblemDetailResponse{}, domain.ErrForbidden
 	}

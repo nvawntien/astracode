@@ -20,13 +20,13 @@ type listMyProblemRepository struct {
 	problems []*entity.Problem
 }
 
-func (r *listMyProblemRepository) ListByAuthor(_ context.Context, authorID string, _, _ int, _, _, tagSlug string) ([]*entity.Problem, error) {
+func (r *listMyProblemRepository) ListByAuthor(_ context.Context, authorID string, _, _ int, _, _, tagSlug string, _ outbound.CatalogTracks) ([]*entity.Problem, error) {
 	r.authorID = authorID
 	r.tagSlug = tagSlug
 	return r.problems, nil
 }
 
-func (r *listMyProblemRepository) CountByAuthor(_ context.Context, authorID, _, _, _ string) (int64, error) {
+func (r *listMyProblemRepository) CountByAuthor(_ context.Context, authorID, _, _, _ string, _ outbound.CatalogTracks) (int64, error) {
 	r.authorID = authorID
 	return int64(len(r.problems)), nil
 }

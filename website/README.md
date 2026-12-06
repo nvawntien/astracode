@@ -146,3 +146,18 @@ rows store `1000` (milliseconds). `formatTimeLimit()` reads values ≥ 50 as mil
 
 Envoy owns CORS, JWT verification and explicit API routing. See
 [`envoy/README.md`](../envoy/README.md) for generation, verification and rollback.
+
+## Content tracks
+
+Catalog, contributions and staff listings forward an optional exact track filter;
+changing it resets the page. Creation remains DSA-only with fixed classification.
+Staff premium fixtures, Hidden or mistakenly Published, provide inspection without
+edit/delete/publish/hide/package mutation/Run/Submit controls. Backend policy remains
+authoritative; no client-only Premium gate or teasers are introduced.
+
+The interpreted track input is a BREAKING contract behavior shipped with the server
+in the same release. New response fields are additive. Staff inspection metadata
+must not be reused as learner submission authority. M1-04 must verify all primary,
+secondary and derived access paths before replacing the temporary backend/storage
+containment. `tests/content-tracks.test.ts` verifies both visibility states, positive
+DSA controls, filter forwarding and page reset.
