@@ -4,7 +4,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 PHASE={'Proposed':0,'Gate1Approved':1,'Implementing':2,'Implemented':3,'Gate2Approved':4,'Merged':5,'ArchiveDeferred':5,'Staged':6,'ArchivePrepared':7,'Archived':8}
-EDGES={('Proposed','Gate1Approved'),('Gate1Approved','Implementing'),('Implementing','Implemented'),('Implemented','Gate2Approved'),('Gate2Approved','Merged'),('Merged','ArchiveDeferred'),('Merged','Staged'),('ArchiveDeferred','Staged'),('Staged','ArchivePrepared'),('ArchivePrepared','Archived')}
+EDGES={('Proposed','Gate1Approved'),('Gate1Approved','Implementing'),('Implementing','Implemented'),('Implemented','Gate2Approved'),('Gate2Approved','Merged'),('Merged','ArchiveDeferred'),('Merged','Staged'),('ArchiveDeferred','Staged'),('Staged','ArchivePrepared'),('ArchivePrepared','Archived'),('Implemented','Implementing'),('Gate2Approved','Implementing')}
 TASKS={'foundation':('F',9),'inbox':('A',6),'moderation':('B',7),'realtime':('C',6),'email':('D',6),'reminder':('E',6),'integration':('I',7),'smtp':('S',5)}
 SHA=re.compile(r'[0-9a-f]{40}');HASH=re.compile(r'[0-9a-f]{64}')
 REVIEWS={'gate1_review','gate2_review','architecture_review','auth_owner_review','contract_review','native_review'}
@@ -132,7 +132,10 @@ def validate_program(model):
         hist=c.get('history',[]);prev='Proposed';last=None
         for h in hist:
             need(h['from']==prev and (h['from'],h['to']) in EDGES,'invalid lifecycle transition')
-            evidence(model,h.get('evidence'));now=stamp(h['at']);need(last is None or now>=last,'out-of-order history')
+            ev=evidence(model,h.get('evidence'))
+            if h['to']=='Implementing' and h['from'] in ('Implemented','Gate2Approved'):
+                need(ev.get('kind')=='correction_authorization' and ev.get('review_verdict')=='REQUEST_CHANGES' and ev.get('change_id')==cid and ev.get('subject_sha')==h.get('reviewed_sha'),'reopen requires explicit focused correction authority for the reviewed child/head')
+            now=stamp(h['at']);need(last is None or now>=last,'out-of-order history')
             prev=h['to'];last=now
         need(prev==state,'status string has no transition history')
         receipts=c['receipts']

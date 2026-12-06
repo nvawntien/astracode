@@ -33,8 +33,9 @@ the implementation-candidate Go interfaces. Gate 2 has not been self-approved.
 ## Owning database
 
 Only Notification owns `notification_db`; no external SQL/FK exists. Goose v3.30.0 migration 00001 creates the
-11 reviewed tables, constraints, indexes and first-read/effect-target invariants. Startup reads the owning Goose
-version (1) and checks the nonowner, nonsuperuser runtime role has no CREATE or Goose mutation privilege.
+11 reviewed tables. Corrective Goose00002 adds NULL-safe grant/launch, outcome and exact effect-origin constraints;
+00001 and its original evidence remain unchanged. See [focused SQL evidence](../../docs/architecture/notification/evidence/add-notifications-core/sql-reproductions.md). Startup reads the owning Goose
+version (2) and checks the nonowner, nonsuperuser runtime role has no CREATE or Goose mutation privilege.
 Schema DDL runs exclusively through the migration identity. Fixture role grants are demonstrated in the owning
 harness; actual deployment provisioning/secret injection remains separately approved platform work.
 
@@ -46,7 +47,11 @@ NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-refe
 
 Harness: local default Docker engine only, cooperating fixture lock + active-fixture check, one PostgreSQL15.6
 container, 1 CPU/512MiB/300s, tmpfs/no host data volume, loopback port, random transient credentials, immutable
-source/fixture marker, restricted runtime identity, race-enabled tests and verified cleanup. It tests migration
+source/fixture marker, restricted runtime identity, race-enabled tests and independent cleanup. Every public invocation uses one supervisor/lock/deadline;
+inherited enrollment/state is rejected. Name and ownership are assigned before create/start. Failed tests still
+produce cleanup/timing/resource receipts. The original resource window is consumed; modified SQL acceptance
+is pending a new separately authorized run. No automatic retry; a SIGKILL/host or Docker-daemon failure can
+prevent cleanup and must be reported/escalated using the recorded name/owner, never treated as success. It tests migration
 up/down/up, version mismatch, uniqueness, channel restrictions, atomicity, duplicate races and rollback. Ordinary
 unit runs skip the SQL tests; that skip is never SQL acceptance. `scripts/test-postgres-integration.sh` registers
 the suite but requires explicit resource enrollment before running it. No new cloud/remote resource is implied.
@@ -74,3 +79,12 @@ F-READY stays unpublished until independent Gate2, normal merge/staging/archive/
 publication. A later publication commit records a verified ancestor `ready_commit`; members branch from a verified
 develop commit containing that record, checked by `scripts/notification/member-baseline.py`, not the earlier
 pre-publication checkpoint. No deployment, activation, merge or archive is authorized by this README.
+
+## Disabled staging dependency
+
+The self-owned Dockerfile and local exec health/schema probe are prepared. No image is registered in release
+or Kubernetes yet. The existing six-image/three-owner M0-13 pipeline requires the explicit bounded
+[platform/release extension](../../docs/architecture/notification/delivery/README.md).
+Offline check: `python3 scripts/notification/check-packaging.py` (locked Python environment); no container.
+Image/managed-role/staging integration is pending separate approval. Neither old six-image CI nor a local
+probe proves Notification staging. F08/F09 and actual F-READY remain pending.

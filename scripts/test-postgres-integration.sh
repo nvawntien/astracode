@@ -4,6 +4,16 @@ set +x
 umask 077
 cd "$(dirname "$0")/.."
 
+# Notification's separately authorized window includes all its preparation and cleanup.
+# Dispatch before any generic image build, fixture or engine command; never mix suites.
+if [[ ${1:-} == TestFoundationSchemaInvariants ]]; then
+    [[ $# == 1 ]] || { echo 'Notification fixture requires an exclusive bounded invocation.' >&2; exit 2; }
+    exec bash scripts/test-notification-postgres.sh
+fi
+for suite in "$@"; do
+    [[ $suite != TestFoundationSchemaInvariants ]] || { echo 'Notification fixture cannot be mixed with other suites.' >&2; exit 2; }
+done
+
 [[ -z "${DOCKER_HOST:-}" && -z "${DOCKER_TLS_VERIFY:-}" &&
     $(docker context inspect default --format '{{.Endpoints.docker.Host}}') == unix:///var/run/docker.sock ]] ||
     { echo "PostgreSQL fixture tests require the local default Docker engine." >&2; exit 1; }
@@ -17,10 +27,6 @@ image=astracode-migrations:integration
 
 run_suite() {
     local suite=$1 owner database password port variable state
-    if [[ "$suite" == TestFoundationSchemaInvariants ]]; then
-        bash scripts/test-notification-postgres.sh
-        return
-    fi
     case "$suite" in
         TestProblemMutationPostgresConcurrency|TestTestcaseMutationPostgresConcurrency|TestContentTrackPostgresAccessMatrix)
             owner=problem database=problem_mutation_test password=problem_fixture
@@ -101,10 +107,6 @@ else
     run_suite TestGetCurrentDetailPostgresSnapshots
     run_suite TestContentTrackPostgresAccessMatrix
     bash scripts/test-content-tracks-inventory.sh
-    if [[ ${NOTIFICATION_FIXTURE_ALLOW:-0} == 1 ]]; then
-        run_suite TestFoundationSchemaInvariants
-    else
-        echo 'Notification owning SQL not executed: separate resource opt-in required; do not claim SQL acceptance.'
-    fi
+    echo 'Notification owning SQL not executed: use its exclusive separately authorized entry point; no automatic enrollment.'
 fi
 echo "PostgreSQL fixture evidence written to $work."

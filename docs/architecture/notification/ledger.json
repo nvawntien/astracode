@@ -1,6 +1,6 @@
 {
   "milestone": "M1-10",
-  "status": "Foundation 9/9 implemented with executed evidence; independent Gate 2 pending; F-READY unpublished",
+  "status": "Foundation focused Gate 2 corrections; 4/9 accepted, current SQL/staging acceptance pending",
   "reviewed_checkpoint": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
   "develop_baseline": "0855e6bb8cf66af1484294952048c0170c427dc7",
   "authority": "F01\u2013F09 only; other child Apply and Gate 2 unapproved",
@@ -14,7 +14,10 @@
     "publication_evidence": null,
     "contract_refs": {},
     "candidate_commit": "b67b4c102454e74628715ee74a60874becea0eda",
-    "candidate_ci_evidence": "foundation-candidate-ci"
+    "candidate_ci_evidence": "foundation-candidate-ci",
+    "candidate_status": "superseded pending R09/R10/R11 acceptance",
+    "new_sql_acceptance": "one new bounded run authorized; execution pending",
+    "staging_path_status": "pending reviewed platform/release contract extension"
   },
   "governance": {
     "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",
@@ -31,7 +34,7 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Implemented",
+      "status": "Implementing",
       "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
@@ -137,7 +140,7 @@
         "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
         "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
       },
-      "head_sha": "b67b4c102454e74628715ee74a60874becea0eda",
+      "head_sha": null,
       "gate1_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
       "history": [
         {
@@ -157,6 +160,13 @@
           "to": "Implemented",
           "evidence": "foundation.F09.b67b4c102454",
           "at": "2026-12-06T16:07:47.744445Z"
+        },
+        {
+          "from": "Implemented",
+          "to": "Implementing",
+          "evidence": "foundation-focused-corrections",
+          "at": "2026-12-06T16:32:07.728267Z",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
         }
       ],
       "receipts": {
@@ -1118,6 +1128,19 @@
       "scope": "Foundation candidate; 21 successful checks including exact-head OpenSpec; three intentional skips",
       "openspec_reference": "https://github.com/nvawntien/astracode/actions/runs/47670613853",
       "synthetic": false
+    },
+    "foundation-focused-corrections": {
+      "kind": "correction_authorization",
+      "subject_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md",
+      "verified_by": "Codex 4 recording actual Orchestrator focused correction instruction",
+      "verified_at": "2026-12-06T16:32:07.728267Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "review_verdict": "REQUEST_CHANGES",
+      "scope": "Foundation M110-R09/R10/R11 only; no resource execution or shared release extension approved",
+      "synthetic": false,
+      "change_id": "add-notifications-core"
     }
   },
   "adrs": {

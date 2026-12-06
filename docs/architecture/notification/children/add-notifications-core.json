@@ -7,16 +7,32 @@
       "evidence": "foundation.F01.b67b4c102454"
     },
     "F02": {
-      "status": "complete",
-      "evidence": "foundation.F02.b67b4c102454"
+      "status": "pending",
+      "evidence": null,
+      "history": [
+        {
+          "status": "complete",
+          "evidence": "foundation.F02.b67b4c102454",
+          "superseded_by": "R09 corrected schema unexecuted",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        }
+      ]
     },
     "F03": {
       "status": "complete",
       "evidence": "foundation.F03.b67b4c102454"
     },
     "F04": {
-      "status": "complete",
-      "evidence": "foundation.F04.b67b4c102454"
+      "status": "pending",
+      "evidence": null,
+      "history": [
+        {
+          "status": "complete",
+          "evidence": "foundation.F04.b67b4c102454",
+          "superseded_by": "R09 changed owning transaction invariants require renewed SQL acceptance",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        }
+      ]
     },
     "F05": {
       "status": "complete",
@@ -27,16 +43,40 @@
       "evidence": "foundation.F06.b67b4c102454"
     },
     "F07": {
-      "status": "complete",
-      "evidence": "foundation.F07.b67b4c102454"
+      "status": "pending",
+      "evidence": null,
+      "history": [
+        {
+          "status": "complete",
+          "evidence": "foundation.F07.b67b4c102454",
+          "superseded_by": "R11 corrected fixture requires separately authorized run",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        }
+      ]
     },
     "F08": {
-      "status": "complete",
-      "evidence": "foundation.F08.b67b4c102454"
+      "status": "pending",
+      "evidence": null,
+      "history": [
+        {
+          "status": "complete",
+          "evidence": "foundation.F08.b67b4c102454",
+          "superseded_by": "R10 executable managed staging path not yet integrated",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        }
+      ]
     },
     "F09": {
-      "status": "complete",
-      "evidence": "foundation.F09.b67b4c102454"
+      "status": "pending",
+      "evidence": null,
+      "history": [
+        {
+          "status": "complete",
+          "evidence": "foundation.F09.b67b4c102454",
+          "superseded_by": "R09/R10/R11 current candidate acceptance pending",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        }
+      ]
     }
   },
   "evidence": {

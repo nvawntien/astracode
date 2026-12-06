@@ -197,7 +197,7 @@ func TestFoundationVersionMismatch(t *testing.T) {
 	var version int
 	var marker string
 	e = conn.QueryRow(ctx, `SELECT version_id,shobj_description((SELECT oid FROM pg_database WHERE datname=current_database()),'pg_database') FROM goose_db_version ORDER BY id DESC LIMIT 1`).Scan(&version, &marker)
-	if e != nil || version != 2 || marker != "AstraCode disposable Notification fixture:"+os.Getenv("NOTIFICATION_TEST_SOURCE") {
+	if e != nil || version != SchemaVersion+1 || marker != "AstraCode disposable Notification fixture:"+os.Getenv("NOTIFICATION_TEST_SOURCE") {
 		t.Fatal("wrong mismatch fixture")
 	}
 	pool, e := OpenRuntime(ctx, dsn)

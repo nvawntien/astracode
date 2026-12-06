@@ -180,6 +180,23 @@ class Resolution(unittest.TestCase):
             (change/'archive').mkdir();(change/'add-notifications-core').rename(change/'archive/2099-01-01-add-notifications-core')
             self.assertEqual(rest_path(p,entry),draft);canonical=p/entry['canonical_path'];canonical.parent.mkdir(parents=True);draft.rename(canonical);entry['state']='published';self.assertEqual(rest_path(p,entry),canonical);self.assertFalse(draft.exists())
 
+class FocusedCorrections(unittest.TestCase):
+    def reopened(self,kind='correction_authorization',verdict='REQUEST_CHANGES'):
+        f=Fixture();f.review_rest();f.approve('foundation');f.start('foundation');f.complete('foundation')
+        ref=f.ev(kind,'foundation','2'*40,review_verdict=verdict)
+        f.step('foundation','Implementing',ref);f.child('foundation')['history'][-1]['reviewed_sha']='2'*40
+        c=f.child('foundation');c['tasks'][1].update(status='pending',evidence=None)
+        f.m['task_states']['foundation']['F02']=False
+        return f
+    def test_reviewed_implementation_can_reopen_with_focused_authority(self):self.reopened().check()
+    def test_reopened_tasks_can_complete_with_new_evidence(self):
+        f=self.reopened();f.task('foundation',1)
+        f.step('foundation','Implemented',f.child('foundation')['tasks'][1]['evidence']);f.check()
+    def test_reopen_requires_explicit_correction_kind(self):
+        with self.assertRaisesRegex(ValueError,'focused correction'):self.reopened('apply_authorization').check()
+    def test_reopen_requires_request_changes(self):
+        with self.assertRaisesRegex(ValueError,'focused correction'):self.reopened(verdict='PASS').check()
+
 class ImmutableBoundaries(unittest.TestCase):
     def check_corruption(self,target):
         with tempfile.TemporaryDirectory() as t:

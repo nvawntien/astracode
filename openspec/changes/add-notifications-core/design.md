@@ -12,7 +12,7 @@ Accountable role: Central Foundation owner. Prerequisites: none beyond its own G
 
 **F01 — Register Notification module in repository verification and required CI immediately.** Own `services/notification/go.mod; scripts/verify.sh; CI module/test matrix`. Acceptance: Go1.25.8 make test-quick/full and exact-head CI explicitly run Notification; TestFoundationDefaultDisabled passes; no silent unregistered module or business workers.
 
-**F02 — Create reviewed owning schema/entities and migration startup contract.** Own `services/notification/migrations/00001_initial_schema.sql; internal/domain; schema-version adapter`. Acceptance: TestFoundationSchemaInvariants and role/rollback/version-mismatch cases pass in separately approved owning SQL fixture; no runtime DDL.
+**F02 — Create reviewed owning schema/entities and migration startup contract.** Own `services/notification/migrations/ (versioned corrections, original00001 preserved); internal/domain; schema-version adapter`. Acceptance: TestFoundationSchemaInvariants and role/rollback/version-mismatch cases pass in separately approved owning SQL fixture; no runtime DDL.
 
 **F03 — Implement shared Actor/session/visibility and exact ticket-claim primitives.** Own `internal/application/port; internal/domain/auth; inbound/http/trust adapter; approved gateway exp metadata contract`. Acceptance: TestSharedActorPolicy covers original iat/exp, token-role refresh semantics, cutoff, unsupported role, digest predicate, forged/missing expiry and unavailable revocation; no business handlers.
 
@@ -43,3 +43,10 @@ Future only: additive owning Goose versions centrally allocated, flags off and n
 Own independent Gate 1 before Apply, independent cross-tool/human Gate 2 and exact-head checks before merge to develop. Merge alone is not completion. Normal approved staging validation, explicit official archive authorization and postmerge CI remain required; managed activation has separate owner gates. GOV-01 explicitly approves M1-10 joint staged-evidence/dependency timing; it waives no staging, review, CI, external evidence, archive or activation requirement. See [per-child lifecycle](../../../docs/architecture/notification/program.md#lifecycle-and-governance). No merge/staging/archive is authorized in this checkpoint.
 
 Foundation F08 runs permanent contract/lifecycle commands and synthetic lifecycle fixtures. The proposal-only snapshot validator is deliberately excluded from implementation CI. Shared REST draft stays with Final Integration; Foundation archives retain the stable permanent contract index and published revision/hash.
+
+## Focused Gate 2 acceptance corrections
+
+R09–R11 reopen F02/F04/F07/F08/F09. [NULL/identity SQL cases](../../../docs/architecture/notification/evidence/add-notifications-core/sql-reproductions.md)
+and a hardened single-supervisor fixture require new separately authorized SQL acceptance. The self-owned package
+and [bounded staging extension proposal](../../../docs/architecture/notification/delivery/README.md) establish the exact additional Platform/release
+approval dependency. Shared delivery wiring is not implemented without it. No staging exemption or feature scope expansion.

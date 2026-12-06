@@ -24,7 +24,7 @@ design, tasks and progress, and exclusive behavioral delta or explicit structura
 | integration / integrate-notifications-core | Central integration | Reviewed feature merges; approved GOV-01 timing if archives pending | NC-01/06/09 | I01–I07 |
 | smtp / extract-shared-smtp-transport | Central Auth/shared transport | Own Gate 1; Auth regression boundary | Structural refactor, skip_specs | S01–S05 |
 
-**Foundation F01–F09 are complete (9/9); all 43 non-Foundation tasks remain unchecked.** Twelve requirement identifiers and T01–T14 program-card identifiers remain
+**Foundation acceptance is reopened at 4/9 after focused Gate 2 R09–R11; all 43 non-Foundation tasks remain unchecked.** Twelve requirement identifiers and T01–T14 program-card identifiers remain
 stable. Proposals are under `openspec/changes/<change-id>`; after official archive their dated locations are
 resolved by change ID, not hardcoded active-directory links. The planning checker supports either location.
 There is no copied behavioral requirement in two child deltas. Canonical specs/Accepted ADRs/events are untouched.
@@ -137,3 +137,11 @@ two child-owned paths together; permanent CI rejects partial or foreign updates.
 
 The Foundation implementation/SQL candidate is executable, but F-READY remains unpublished and normal Gate 2,
 merge, staging, archive and post-merge verification are still pending. See [Foundation implementation](../../../services/notification/README.md).
+
+## Focused Gate 2 corrections
+
+Review83bea89 requests focused corrections; historical implementation/SQL receipts are preserved. F02/F04/F07/F08/F09
+are pending corrected SQL execution and the bounded delivery-path approval/implementation, not silently completed.
+See [current correction evidence](evidence/add-notifications-core/focused-corrections.md). F-READY remains null;
+new SQL resource authorization and platform/release extension are explicit dependencies. No child ownership, REST
+revision, native-owner gate or activation rule changes.
