@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | NFR |
-| Version | 0.3 (draft workload revision for Orchestrator review) |
+| Version | 0.3 (workload assumptions approved; repository review pending) |
 | Status | Draft |
 | Owner | Infra/CI owner, with Orchestrator |
 | Location | `docs/product/nfr.md` |

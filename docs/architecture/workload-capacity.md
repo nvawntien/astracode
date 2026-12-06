@@ -1,7 +1,9 @@
 # Draft workload and capacity model
 
-Status: **Draft for Orchestrator review**. Proposed hypotheses, not production measurements or M0-15 completion.
-Base: develop `a395294d89933c96354ab38512609b1d08178a39`. Product targets remain in
+Status: **Draft workload model; planning assumptions approved by the Orchestrator**. These remain hypotheses,
+not production measurements or M0-15 completion. Normal repository review and merge are still required.
+Original draft base: develop `a395294d89933c96354ab38512609b1d08178a39`; synchronized with reviewed develop
+`eff1bd491e5ac03d76248430652f09997cba9dbc` (M1-03, PR #87). Product targets remain in
 [NFR](../product/nfr.md); this document derives workloads and a measurement method. Approval/merge of this PR is
 required before other workstreams treat the revised NFR-C01 as the repository requirement. Existing evidence and
 accepted architectural decisions remain unchanged.
@@ -212,6 +214,6 @@ reviewed justified mapping. Do not silently invalidate it or declare the revised
 | M2-06 | Demonstrate worker scaling under a representative saturated job mix, not underloaded 1× arrivals; retain C02 target and official/custom isolation |
 | M2-07 | New reproducible 90-minute 1× mixed profile, 2× headroom, 5× stress, 10× C05 analysis/breaking-point budget; phase/burst/recovery latency, errors, accepted-attempt and publication reconciliation |
 
-Orchestrator decisions still needed: approve these user-behaviour hypotheses and optional sensitivity cases, assign
-owners/budgets for measurements, select leaderboard fanout/connection contracts and approve any subsequent NFR
-revision. No delivery-plan edges, accepted ADRs, existing specifications or member proposals are changed here.
+The Orchestrator has approved the planning hypotheses and experiment distinction in this draft. Remaining
+decisions: assign owners/budgets for measurements, review optional sensitivity cases as experiments, select
+leaderboard fanout/connection contracts and approve any subsequent NFR revision. No delivery-plan edges, accepted ADRs, existing specifications or member proposals are changed here.
