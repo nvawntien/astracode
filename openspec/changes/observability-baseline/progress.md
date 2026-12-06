@@ -6,7 +6,7 @@
 - Baseline test-quick PASS; component/plugin/production contracts and resource thresholds unchanged.
 - Static Go1.25.8/CGO=0/Linux/amd64 archived image passes all five actual workload modes and network probe.
 - Each mode: actual health/metrics/log record, non-root isolated execution and clean SIGTERM exit; Envoy stub metrics explicitly unknown.
-- Fixture/orchestration/parser/source/repair-bound regressions 39 PASS.
+- Fixture/orchestration/parser/source/repair-bound regressions 40 PASS.
 
 ## Last session
 - Archive OCI identity/blob verification selects immutable execution without trusting a mutable local tag.

@@ -2,7 +2,7 @@
 import copy,json,tempfile,time,unittest
 from pathlib import Path
 from unittest.mock import patch
-from native_resource import evaluate,LIMITS,scalar,browser_ready,measure,memory_snapshot
+from native_resource import evaluate,LIMITS,scalar,browser_ready,measure,memory_snapshot,INGESTED_ROWS_METRIC
 from native_evidence import identity,receipt,validate_prerequisites,PHASES
 class AcceptanceThresholds(unittest.TestCase):
  def inputs(self):
@@ -47,6 +47,10 @@ class AcceptanceThresholds(unittest.TestCase):
   self.assertEqual(memory_snapshot(dict(workingSetBytes=100,rssBytes=50),dict(workingSetBytes=150))['working_set'],150)
   for pod in [{},dict(workingSetBytes=None),dict(workingSetBytes=float('nan'))]:
    with self.assertRaises((KeyError,AssertionError)):memory_snapshot(dict(workingSetBytes=100,rssBytes=50),pod)
+ def test_locked_victorialogs_actual_ingestion_counter(self):
+  # Actual pinned v1.55.0 response after one standalone JSON-line insert.
+  self.assertEqual(scalar('vl_rows_ingested_total{type="jsonline"} 1',INGESTED_ROWS_METRIC),1)
+  with self.assertRaises(AssertionError):scalar('vm_rows_ingested_total 1',INGESTED_ROWS_METRIC)
  def test_required_metric_presence_and_numeric_parse(self):
   self.assertEqual(scalar('counter{a="b"} 0\ncounter{a="c"} 1','counter'),1)
   for raw in ['','other 0','counter NaN','counter rubbish']:

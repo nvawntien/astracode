@@ -2,6 +2,7 @@
 import json,math,time
 from pathlib import Path
 LIMITS={'alloy':(.2,256*1024**2),'victorialogs':(.3,384*1024**2),'prometheus':(.5,512*1024**2),'grafana':(1.,768*1024**2)}
+INGESTED_ROWS_METRIC='vl_rows_ingested_total'
 VIEWS=('system-overview','judging-overview','explore')
 
 def finite(value):

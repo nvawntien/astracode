@@ -12,8 +12,10 @@ The initial expanded probe incorrectly assumed the shared application registry a
 
 Native initialization now verifies all five source Pods before installing production admission: exact image in the Pod and CRI, intended App/Judge node, Running/ready container with zero restarts, actual health/metrics responses and synthetic records. A missing or invalid source cannot be repaired by weakening already-installed admission. The source result is mandatory fixture-bound prerequisite evidence. The previous failed dynamic-binary record remains unchanged.
 
-Full controlled orchestration/parser/source/repair-bound regressions pass: 39 tests. Lifecycle and release checks retain their original scope. The launcher enforces at most two targeted repairs globally, preserves original failures and diagnostics, and leaves the resource gate closed until all required phases pass.
+Full controlled orchestration/parser/source/repair-bound regressions pass: 40 tests. Lifecycle and release checks retain their original scope. The launcher enforces at most two targeted repairs globally, preserves original failures and diagnostics, and leaves the resource gate closed until all required phases pass.
 
 ## Native and resource status
 
 Pending clean committed-source preflight and the single authorized native fixture. Progress 5/8; Task 5.1 open, Task 6.1 not begun, Task 6.2 unchecked. No native or 1800-second resource acceptance is inferred from executable or controlled tests. Temporary archives, credentials and raw evidence stay outside the committed worktree; only sanitized durable evidence will be retained.
+
+A standalone check against the locked VictoriaLogs image exposed the actual ingestion counter `vl_rows_ingested_total`, rather than the prepared sampler's `vm_` spelling. The fixture sampler now uses the actual required metric and retains missing-metric refusal; a one-row insertion and regression verify it. All three required Prometheus sampler counters were also checked against the locked image. These are offline measurement-helper corrections, not a component/production change or resource-window pass.
