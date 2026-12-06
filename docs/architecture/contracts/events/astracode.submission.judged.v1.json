@@ -72,8 +72,7 @@
     "track": {
       "enum": [
         "dsa",
-        "beyond-leetcode",
-        "system-design"
+        "beyond-leetcode"
       ]
     },
     "admitted_at": {
@@ -86,6 +85,25 @@
   "dependentRequired": {
     "contest_id": [
       "admitted_at"
+    ],
+    "admitted_at": [
+      "contest_id"
     ]
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "contest_id"
+        ]
+      },
+      "then": {
+        "properties": {
+          "track": {
+            "const": "dsa"
+          }
+        }
+      }
+    }
+  ]
 }

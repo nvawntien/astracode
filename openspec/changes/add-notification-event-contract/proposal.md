@@ -41,3 +41,7 @@ None.
 Include independent standings finalization and actual Pending-transition facts, judged applicability and track,
 reminder logical identity/revision/window, consumer routing and lossless raw-wire validation. The design's
 semantic and KPI handoffs record unresolved approvals without expanding runtime scope. Gate 1 remains open.
+
+Round 2 preserves all accepted corrections and refines cohort mapping, optional-field compatibility, exact
+numeric identity lexemes, supported two-track classification and conflict fixtures. All 14 types now appear
+in the primary design inventory. Runtime work remains with its owning milestones; approval blockers remain.

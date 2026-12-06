@@ -30,8 +30,7 @@
     "track": {
       "enum": [
         "dsa",
-        "beyond-leetcode",
-        "system-design"
+        "beyond-leetcode"
       ]
     }
   },

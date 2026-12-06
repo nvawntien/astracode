@@ -52,7 +52,7 @@ No judge command/result wire changes are required or authorized here.
 
 Consumers retain the greatest applicable revision per submission and replace the old contribution rather than
 increment totals on rejudge. Duplicate same fact is a no-op. Lower revision arriving late is ignored. Equal
-revision with differing attempt/verdict is quarantined and requires authoritative reconciliation.
+revision with differing attempt/verdict is quarantined and requires authoritative reconciliation, even when AttemptID is equal. A changed verdict under the same fact ID violates immutable fact identity; it is not a valid duplicate and also requires reconciliation.
 A higher completed revision alone cannot prove there is no still newer pending attempt. M2-01 reconciliation
 must obtain Submission-authoritative current revision/status for the admitted set through the accepted ADR-0007 §3.3 Contest → Submission background/recovery query dependency before freezing standings. Missing evidence blocks
 finalization; timestamps are not fallback authority. Detailed API fields, authenticated Contest service identity/authorization, bounded deadlines and safe bounded retries are M2-01 contract obligations;
@@ -115,20 +115,99 @@ cannot claim it implemented. No sign-in/session activity event is invented here.
 
 ## Relay seam and committed integration baseline
 
-Reviewed M1-13 PR #89 at `3df0fbf4fc809284aaa8418d450339b0fce67c05` (contracts/relay.md and handoffs.md):
+Reviewed M1-13 PR #89 at `db21357d0f661e6ba4d6a6668a0a5498c3f4f111` (contracts/relay.md and handoffs.md):
 M1-06 owns semantics/schema/allowlist/65,536 raw-byte validation. M1-13 owns durable publication IDs,
 claims, retries and recovery. Fact `(source,id)` differs from publication `(fact,destination,full versioned type)`.
 State change, fact identity and ALL required version publications commit atomically; invalid schema/routing/key,
 revision metadata or oversize bytes reject the whole transaction. Stored bytes are immutable. Corrupt persisted
 obligations quarantine visibly; no silent editing, skipping ordering barriers or generating replacement facts.
-Ordering lanes distinguish destination/type/aggregate: same aggregate key across versions; an earlier blocked
-publication prevents later bypass in its lane. This is not total order across types/topics. Consumers still
+A representation lane is resolved by M1-13's versioned reviewed registry from producer, aggregate kind and
+full fact type; it is NOT an independent lane automatically derived from each full type. Different types in
+the same ordering cohort share the appropriate representation lane. The table below gives event-side
+expectations for all 14 types; these fields are registry metadata, not additional CloudEvents payload fields.
+M1-13 owns concrete lane identifiers, registry versions, sequence allocation, claims and runtime enforcement.
+An earlier failed/leased/retry-wait publication blocks later facts across types in that same destination/lane
+and aggregate stream. Same key across topics or distinct cohorts does not create a total order. Consumers still
 handle replay/out-of-order facts and persist effect deduplication across version switches. Unsupported versions
 and malformed supported facts create no effect marker. Required version evolution follows ADR-0005's parallel
 release and all-consumer migration gate. Runtime crash/restart/atomicity evidence belongs to each owner.
 
 M0-14 committed correlation contract at `8af49e2406530d5522af4c500427d20924126884` read from origin/feature/observability-baseline: request provenance is
 not established by AttemptID/fallback equality. Preserve canonical known request IDs only; no legacy judge edits.
-M1-03 committed track design at `d9d42fddc4b8ba45e80c8fd7fddc1d5119c092ec`: Problem owns classification;
-M2-01/M1-08 capture track through their reviewed metadata paths. Unknown classification is not default DSA.
+M1-03 committed contracts at `33b259473cc7d07b012842de92417b44fe25190f` (contracts/README.md,
+contracts/problem.openapi.yaml and integration.md) support exactly `dsa` and `beyond-leetcode`.
+Accepted ADR-0007 §4/§4.1 at a395294 supplies the committed M1-04 TrackAccess handoff; no separate M1-04
+change/contract was found in the fetched refs. Its readiness is not asserted. `system-design` is reserved and
+unsupported, including for staff. Problem owns classification; M2-01/M1-08 capture it through reviewed metadata.
+Both judged and quiz schemas use only the two supported values. Contest-scoped judged facts require `dsa` plus
+`contest_id` and `admitted_at` together; a practice fact carries neither contest admission field. Beyond-LeetCode
+practice facts require M1-04 enforcement/readiness in their producing changes; schema acceptance does not
+activate premium practice or relax current M1-03 containment. Unknown classification is never default DSA.
 No other worktree was entered or modified. Planned integration-events.md is absent; no such artifact is claimed.
+
+
+### Event-side aggregate kinds and ordering cohorts (G1-07)
+
+All rows refer to v1 representations in the producer's registered topic. Within each producer/kind/key,
+rows with the same cohort MUST map to the same v1 representation lane. The displayed cohort names are semantic
+handoff identifiers, not concrete lane IDs or caller-supplied routing options. Full type still selects schema.
+
+| Full type | Aggregate kind | Aggregate key | Ordering cohort |
+|---|---|---|---|
+| astracode.problem.content-submitted.v1 | payload content_kind: problem or quiz | content_id | content-review |
+| astracode.problem.pre-check-completed.v1 | payload content_kind: problem or quiz | content_id | content-review |
+| astracode.problem.review-pending.v1 | payload content_kind: problem or quiz | content_id | content-review |
+| astracode.problem.moderation-decided.v1 | payload content_kind: problem or quiz | content_id | content-review |
+| astracode.quiz.answered.v1 | quiz-attempt | quiz_attempt_id | quiz-evaluation |
+| astracode.submission.judged.v1 | submission | submission_id | submission-verdict |
+| astracode.contest.registered.v1 | contest | contest_id | contest-lifecycle |
+| astracode.contest.starting-soon.v1 | contest | contest_id | contest-lifecycle |
+| astracode.contest.standings-finalized.v1 | contest | contest_id | contest-lifecycle |
+| astracode.contest.finished.v1 | contest | contest_id | contest-lifecycle |
+| astracode.learning.node-completed.v1 | roadmap-node | node_id | node-progress |
+| astracode.auth.user-registered.v1 | user | user_id | account-lifecycle |
+| astracode.auth.user-verified.v1 | user | user_id | account-lifecycle |
+| astracode.auth.entitlement-changed.v1 | user | user_id | account-lifecycle |
+
+Content kind is part of stream identity; content review cycles cannot escape failed older work by changing
+review_id. Different users' node completions retain the existing node key, so the stream is intentionally
+coarser than a user/node effect. Contest registrations, reminders and finalization share their contest lane;
+a failed reminder publication can block later publication in that lane, not the independent durable standings
+transition itself. This coupling is explicit; M1-13 recovery cannot silently skip the failed head. Neither
+schedule_revision nor attempt_revision nor an event-name suffix may be used to bypass a barrier.
+
+Version siblings share fact identity/sequence/key, have independent publication identities/status and require
+explicitly reviewed representation-lane mapping for dual publication. No v2 lane is authorized by this v1 table.
+M1-13's uniqueness `(fact_id, destination, lane)` prevents two outputs of one fact occupying one lane/sequence;
+version migration must allocate reviewed sibling representation lanes or another separately reviewed grouping,
+not weaken uniqueness. Distinct lifecycle transitions remain distinct facts. Mapping changes must quiesce,
+drain/resolve old barriers and preserve sequence through M1-13's fenced registry-version migration; no per-type
+lane suffixes, automatic rebucketing or incompatible mixed active mappings. Real mapping integration/atomicity
+and cross-type failed-head tests belong to M1-13 and the producing changes, not M1-06 runtime implementation.
+
+### Pending decision record and authorization linearization
+
+Round 2 reviewer recommendations are recommendations only. Restricted background-only Notification → Contest
+validity authorization and catch-up reminders before start are the recommended options, alongside the Proposed
+ADR-0009 uncertainty policy, Problem-owned detail API, Auth publication follow-up and M3-04 KPI handoffs.
+No recommendation is accepted here. M1-10/M2-01 and Orchestrator must record a supplemental architectural
+decision for any new synchronous dependency; accepted ADR-0007 is immutable. ADR-0009 does not implicitly
+authorize a Notification → Contest RPC. Problem details remain an authenticated UI/client → Problem read,
+not a new Notification → Problem RPC; its detailed authorization/API contract remains M1-07-owned.
+
+For the recommended authorization option, the reviewed protocol must identify a durable linearization point
+serialized with Contest schedule changes and recipient eligibility. It must bind logical reminder, schedule
+revision, recipient, channel, expiry and one permitted attempt to recoverable authorization evidence. A bare
+read followed by send permits a reschedule race and is insufficient. The decision must specify whether
+rescheduling waits for an authorized attempt, revokes unstarted authorization under a proven fence, or treats
+an authorized handoff as irrevocable at the defined point. A short-lived token alone cannot revoke a paused
+sender. Both owners must define stale workers, uncertain replies, crash/restart recovery, bounded authorization
+lifetime, cancellation/cleanup and inability to establish validity; fail closed without automatic resend of
+an uncertain SMTP attempt. No claim is made that such a protocol exists or is implemented.
+
+The alternative remains a Contest-owned authorization/projection protocol with equivalent race evidence;
+an asynchronously refreshed schedule cache is insufficient. External SMTP handoff is not atomic with Contest's
+schedule transaction; already accepted mail cannot be recalled. The product decision must acknowledge that
+boundary and any authorized-but-in-flight effect across reschedule. Catch-up behavior for late registrations
+and rescheduling inside 30 minutes still needs explicit eligibility/cutoff approval and must preserve start-time
+expiry. Managed delivery stays disabled until these decisions and M1-10/M2-01 acceptance evidence exist.

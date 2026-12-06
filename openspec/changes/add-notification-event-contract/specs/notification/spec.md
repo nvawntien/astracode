@@ -128,8 +128,36 @@ Delivery SHALL remain gated on reviewed schedule validity and late-registration 
 
 Pending review facts SHALL represent the actual Pending transition, separately from pre-check entry.
 Consumers SHALL validate source, topic, aggregate subject/key and raw byte size before effects and SHALL decode
-positive int64 identities losslessly. Unsupported or malformed events SHALL NOT poison durable effect history.
+positive int64 identities losslessly from canonical decimal numeric tokens, excluding signs, fractions, exponents and leading zeros. Supported payload rules SHALL apply only after selecting a supported type; unknown optional numeric or revision fields SHALL remain compatible. Unsupported or malformed events SHALL NOT poison durable effect history.
 
 #### Scenario: A broker value exceeds the byte cap through whitespace
 - **WHEN** the raw UTF-8 value exceeds 65,536 bytes although compact reserialization fits
 - **THEN** it is rejected without effects or deduplication history.
+
+
+### Requirement: Ordering cohorts and supported tracks
+
+Event contracts SHALL declare producer, aggregate kind, aggregate key and ordering cohort. Related types in
+the same cohort SHALL share the appropriate reviewed representation lane; the full type SHALL NOT automatically
+create an independent lane. Judged and quiz track values SHALL be limited to dsa and beyond-leetcode.
+Contest-scoped judged facts SHALL use dsa and pair contest identity with trusted admission evidence.
+
+#### Scenario: Related review facts use one cohort
+- **WHEN** content submission, pre-check, Pending and moderation facts concern the same content aggregate
+- **THEN** their version's representation lane preserves the reviewed cohort ordering across those types.
+
+#### Scenario: Equal attempt has conflicting verdicts
+- **WHEN** two distinct verdict facts have equal attempt revision and equal AttemptID but conflicting verdicts
+- **THEN** the consumer requires authoritative reconciliation and does not silently resolve the conflict.
+
+#### Scenario: Unknown optional revision arrives
+- **WHEN** a supported fact includes an undeclared optional field ending in revision with a string, object or wide integer
+- **THEN** the consumer tolerates the field and the current producer still rejects undeclared output fields.
+
+#### Scenario: Fractional identity would round to an integer
+- **WHEN** a raw supported identity token is 1.00000000000000001
+- **THEN** validation rejects the original fractional token before any rounded identity can authorize an effect.
+
+#### Scenario: Reserved track arrives
+- **WHEN** a judged or quiz fact carries system-design or a contest judged fact carries beyond-leetcode
+- **THEN** it is invalid and produces no consumer effect.

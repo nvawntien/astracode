@@ -6,7 +6,7 @@ The [design inventory](../../../../openspec/changes/add-notification-event-contr
 describes producers, triggers, subjects and consumers.
 
 - The [registry](registry.json) maps each full event type to its payload schema, producer, topic,
-  source, subject field and correlation policy. The Kafka key is the subject. In particular, the
+  source, subject field, correlation policy and event-side aggregate kind/ordering cohort. Concrete lane IDs remain M1-13-owned. The Kafka key is the subject. In particular, the
   Quiz event belongs to the Problem producer and uses `astracode.problem.events`.
 - The [envelope schema](envelope.schema.json) validates the common CloudEvents attributes. A
   file named after an event type validates that version's `data` object.
@@ -46,8 +46,7 @@ transitive dependencies. No root or website dependencies are needed.
 | Identity and dispatch | Preserve identity across versions. Skip unsupported versions with an empty processing history. After switching, suppress repeated effects and apply pending facts once. |
 
 The draft uses the **65,536-byte limit** in accepted ADR-0005.
-The fixture runner checks synthetic contract records with numbers in JavaScript's safe integer
-range. Integrations must preserve existing integer IDs without rounding.
+Object-only synthetic fixtures use safe integer Numbers; raw fixtures also cover the full positive int64 range. Integrations must preserve existing integer IDs without rounding.
 The checks cover contract shape, origin metadata, routing and simulated consumer behavior. The
 owning producer, relay and consumer changes verify durable effects during crash, restart, concurrent
 delivery and version transitions.
@@ -61,10 +60,17 @@ Existing draft payloads gained judged applicability/completion/track, quiz track
 and combined-finish rating evidence. These drafts have not been released; no deployed v1 is changed.
 
 Numeric source identities are positive Go int64/PostgreSQL bigint, range 1..9223372036854775807, encoded as
-JSON integers. Revision strings use the same positive range. Consumers must decode losslessly before validation
+canonical positive decimal JSON integer tokens matching `^[1-9][0-9]*$`. Signs, leading zeros, fractional tokens (including `1.0`), and exponents (including `1e0`) are rejected for declared numeric identities. Revision strings use the same positive range. Consumers must decode losslessly before validation
 or routing (Go UseNumber/int64, or equivalent). Never first decode into JavaScript Number. The raw checker uses
-JSON.parse source-aware revivers (Node >=22.12), exact BigInt range checks and an integer surrogate for Ajv shape
-validation only. Routing uses the original exact value. Already unsafe Number fixture inputs fail closed.
+JSON.parse source-aware revivers (Node >=22.12) to retain EVERY original numeric token, including fractions that round to safe integers, exact BigInt range checks for identities declared by the selected schema, and an integer surrogate for Ajv shape validation only. Routing uses the original exact value. Already unsafe Number fixture inputs fail closed.
 Unknown optional numeric fields remain compatible and are not interpreted as identity; exact range guards apply to declared numeric identities.
 Actual raw bytes include whitespace, escapes and multibyte UTF-8; malformed UTF-8 is rejected before parsing.
 Producer raw inputs and consumer raw inputs both use this path. Compact fixture checks are explicitly separate.
+
+Revision range checks likewise inspect only declared revision fields in the selected schema, never arbitrary
+optional names ending in `_revision`. Unsupported types pass raw-size and envelope validation and are then
+skipped before payload identity/revision interpretation. Object-only fixtures serialize a synthetic canonical
+wire value and cannot establish what lexical form a previously decoded broker value had; raw integrations must
+supply the original bytes. The two supported track identifiers are `dsa` and `beyond-leetcode`; `system-design`
+is reserved/unsupported. Contest-scoped judged facts require DSA and paired contest/admission evidence.
+The semantic handoff's all-type cohort table and the primary design table both cover all 14 registered types.

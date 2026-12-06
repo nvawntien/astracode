@@ -15,14 +15,16 @@
 - [ ] 3.1 Index the finalized files in the architecture contracts README, check the links and note the absent planned integration-events document and M1-10/M1-13 handoffs.
 - [ ] 3.2 Run the reviewed contract checks, strict OpenSpec validation and the repo checks. Record verification and exclusions in `progress.md` during apply.
 
-## 4. Review-remediation acceptance (future Apply; not planning completion)
+## 4. Review-remediation acceptance (M1-06 contracts and owner handoffs)
 
-- [ ] 4.1 Verify independent standings finalization and combined completion with immutable rating input and contest-level normal rating uniqueness.
-- [ ] 4.2 Verify revision-aware projection/reconciliation, trusted admission and late/out-of-order/rejudge cases in the owning integrations.
-- [ ] 4.3 Obtain Orchestrator review for reminder validity, late registration and reschedule policy; verify durable producer uniqueness and channel validity.
-- [ ] 4.4 Review KPI source limitations, actual Pending timing and Auth publication owner assignment.
-- [ ] 4.5 Verify raw UTF-8 boundary, consumer routing, exact int64 IDs, supported malformed events and no dedup marker for unsupported versions.
-- [ ] 4.6 Review moderation owner-controlled details and pinned M1-13 handoffs; retain durable runtime evidence under the owning milestones.
+- [ ] 4.1 Verify independent standings/combined completion contract fixtures and review the handoff of immutable input and contest-level rating uniqueness to M2-01/M2-03.
+- [ ] 4.2 Verify synthetic revision/reconciliation cases, including equal AttemptID with conflicting verdict, and assign durable admission/projection/recovery acceptance to M2-01.
+- [ ] 4.3 Record reminder validity/catch-up alternatives and Orchestrator approval blockers; assign durable uniqueness, race-safe authorization and channel validity to M2-01/M1-10.
+- [ ] 4.4 Review KPI/Pending/track contracts and source limitations; retain Auth publication follow-up and M3-04 source/cohort handoffs without implementing them.
+- [ ] 4.5 Verify raw byte limits, selected-schema revision/int64 lexical checks, consumer routing, unsupported-version skipping and optional-field compatibility in isolated fixtures.
+- [ ] 4.6 Verify all 14 event aggregate/cohort mappings against committed M1-13 artifacts, inventory consistency and moderation detail handoffs to M1-07/M1-10.
 
 The original 8 tasks remain unchecked; 6 review-derived acceptance tasks refine their accounting (0/14).
-Synthetic planning fixtures do not establish runtime completion or Gate 1 approval.
+These are M1-06 contract-review/checking tasks only. Durable runtime acceptance belongs to the named owning
+milestones and is not an unrelated implementation requirement inside M1-06. Approval of a contract does not
+approve pending product choices or authorize runtime Apply. Synthetic fixtures are not durable runtime evidence.

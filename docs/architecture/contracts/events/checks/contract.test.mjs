@@ -305,7 +305,7 @@ for (const field of ['topic', 'key']) test('consumer rejects wrong broker ' + fi
 for (const [identity, expected] of [
   ['1', 'accepted'], ['9007199254740991', 'accepted'], ['9007199254740992', 'accepted'],
   ['9007199254740993', 'accepted'], ['9223372036854775807', 'accepted'],
-  ['9223372036854775808', 'invalid-numeric-identity'], ['0', 'invalid-payload'], ['-1', 'invalid-payload'],
+  ['9223372036854775808', 'invalid-numeric-identity'], ['0', 'invalid-numeric-identity'], ['-1', 'invalid-numeric-identity'],
 ]) test('raw lossless int64 identity ' + identity, () => {
   const r = fixture(judge); const old = r.event.data.submission_id;
   r.event.subject = identity; r.key = identity;
@@ -342,13 +342,17 @@ for (const field of ['attempt_revision', 'track', 'completed_at', 'admitted_at']
 
 // Synthetic projection of contract semantics; no durable runtime guarantee.
 function project(rows) {
-  const facts = new Set(); let current; let reconciled = false;
+  const facts = new Map(); let current; let reconciled = false;
   for (const row of rows) {
     if (!row.revision) { reconciled = true; continue; }
-    if (facts.has(row.id)) continue;
-    facts.add(row.id);
+    if (facts.has(row.id)) {
+      const prior = facts.get(row.id);
+      if (prior.revision !== row.revision || prior.attempt !== row.attempt || prior.verdict !== row.verdict) reconciled = true;
+      continue;
+    }
+    facts.set(row.id, row);
     if (!current || BigInt(row.revision) > BigInt(current.revision)) current = row;
-    else if (row.revision === current.revision && row.attempt !== current.attempt) reconciled = true;
+    else if (row.revision === current.revision && (row.attempt !== current.attempt || row.verdict !== current.verdict)) reconciled = true;
   }
   return { current, reconciled };
 }
@@ -434,4 +438,155 @@ for (const token of ['9223372036854775808', '1e100']) test('unknown optional num
   r.rawValue = JSON.stringify(r.event).replace('"data":{', '"data":{"future_numeric":' + token + ',');
   assert.equal(checkConsumer(r), 'accepted');
   assert.equal(checkProducer(r), 'undeclared-payload-field');
+});
+
+for (const value of ['not-a-revision', { nested: 'opaque' }, '9223372036854775808', 9223372036854775808n]) {
+  test('unknown optional revision is opaque to consumer: ' + String(value), () => {
+    const r = fixture(judge);
+    if (typeof value === 'bigint') {
+      r.rawValue = JSON.stringify(r.event).replace('"data":{', '"data":{"future_revision":9223372036854775808,');
+    } else {
+      r.event.data.future_revision = value;
+    }
+    assert.doesNotThrow(() => checkConsumer(r));
+    assert.doesNotThrow(() => checkProducer(r));
+    assert.equal(checkConsumer(r), 'accepted');
+    assert.equal(checkProducer(r), 'undeclared-payload-field');
+  });
+}
+for (const name of ['attempt_revision', 'schedule_revision', 'standings_revision']) {
+  test('only declared revision range is enforced: ' + name, () => {
+    const r = structuredClone(examples.find(x => Object.hasOwn(x.event.data, name)));
+    for (const value of ['9223372036854775808', 'oops', {}, null]) {
+      r.event.data[name] = value;
+      assert.doesNotThrow(() => checkConsumer(r));
+      assert.equal(checkConsumer(r), 'invalid-payload');
+    }
+    r.event.data[name] = '9223372036854775807';
+    assert.equal(checkProducer(r), 'accepted');
+  });
+}
+
+function rawIdentityRecord(token, field = 'submission_id', name = judge) {
+  const r = fixture(name);
+  const old = r.event.data[field];
+  r.rawValue = JSON.stringify(r.event).replace('"' + field + '":' + old, '"' + field + '":' + token);
+  return r;
+}
+for (const token of [
+  '1.00000000000000001', '0.99999999999999999', '9007199254740991.1',
+  '9223372036854775807.1', '1.0', '1.5', '1e0', '1E+0', '1e-0', '10e-1',
+  '1e100', '-1', '-0', '0', '9223372036854775808', '-9223372036854775809',
+]) test('declared numeric identity rejects original noncanonical/out-of-range token: ' + token, () => {
+  const r = rawIdentityRecord(token);
+  assert.doesNotThrow(() => checkConsumer(r));
+  assert.equal(checkConsumer(r), 'invalid-numeric-identity');
+  assert.equal(checkProducer(r), 'invalid-numeric-identity');
+});
+for (const token of ['01', '+1', '1.', '.1', '1e', 'NaN', 'Infinity', '--1']) {
+  test('malformed numeric broker JSON is controlled: ' + token, () => {
+    const r = rawIdentityRecord(token);
+    assert.doesNotThrow(() => checkConsumer(r));
+    assert.equal(checkConsumer(r), 'invalid-envelope');
+    assert.equal(checkProducer(r), 'invalid-envelope');
+  });
+}
+for (const [field, name] of [['problem_id', judge], ['content_id', denied]]) {
+  test('all declared numeric identity fields use original tokens: ' + field, () => {
+    assert.equal(checkConsumer(rawIdentityRecord('1.00000000000000001', field, name)), 'invalid-numeric-identity');
+  });
+}
+for (const token of ['1.00000000000000001', '1e0', '1e100', '9223372036854775808']) {
+  test('unknown optional numeric token is not constrained: ' + token, () => {
+    const r = fixture(judge);
+    r.rawValue = JSON.stringify(r.event).replace('"data":{', '"data":{"future_numeric":' + token + ',');
+    assert.equal(checkConsumer(r), 'accepted');
+    assert.equal(checkProducer(r), 'undeclared-payload-field');
+  });
+  test('unsupported payload identity rules are skipped: ' + token, () => {
+    const r = rawIdentityRecord(token);
+    r.rawValue = r.rawValue.replace('.judged.v1', '.judged.v99');
+    const history = new Set();
+    assert.equal(checkConsumer(r), 'skip-unsupported-type');
+    assert.equal(history.size, 0);
+    assert.equal(checkProducer(r), 'unsupported-producer-type');
+    r.rawValue = r.rawValue.replace('"specversion":"1.0"', '"specversion":"2.0"');
+    assert.equal(checkConsumer(r), 'invalid-envelope');
+  });
+}
+test('unsupported type still observes original raw byte cap', () => {
+  const r = rawIdentityRecord('1.00000000000000001');
+  r.rawValue = r.rawValue.replace('.judged.v1', '.judged.v99') + ' '.repeat(65536);
+  assert.equal(checkConsumer(r), 'value-too-large');
+});
+
+for (const name of [judge, 'quiz-answered']) test('track enum is exactly two supported values: ' + name, () => {
+  for (const track of ['dsa', 'beyond-leetcode', 'system-design', '', 'DSA']) {
+    const r = fixture(name);
+    delete r.event.data.contest_id; delete r.event.data.admitted_at;
+    r.event.data.track = track;
+    assert.equal(checkConsumer(r), ['dsa', 'beyond-leetcode'].includes(track) ? 'accepted' : 'invalid-payload');
+  }
+});
+test('contest-scoped judged event requires DSA and trusted admission; practice needs neither', () => {
+  const r = fixture(judge);
+  assert.equal(checkProducer(r), 'accepted');
+  r.event.data.track = 'beyond-leetcode'; assert.equal(checkConsumer(r), 'invalid-payload');
+  r.event.data.track = 'dsa'; delete r.event.data.admitted_at; assert.equal(checkConsumer(r), 'invalid-payload');
+  delete r.event.data.contest_id; assert.equal(checkProducer(r), 'accepted');
+  r.event.data.admitted_at = r.event.data.submitted_at; assert.equal(checkConsumer(r), 'invalid-payload');
+});
+for (const rows of [
+  [oldAttempt, {...oldAttempt, id:'conflicting-fact', verdict:'wrong_answer'}],
+  [{...oldAttempt, id:'conflicting-fact', verdict:'wrong_answer'}, oldAttempt],
+]) test('equal revision and AttemptID with conflicting verdict require reconciliation', () => {
+  assert.equal(project(rows).reconciled, true);
+});
+
+test('all fourteen event-side aggregate/cohort handoffs match the committed lane contract', () => {
+  const expected = {
+    'problem.content-submitted': ['content_kind', 'content-review'],
+    'problem.pre-check-completed': ['content_kind', 'content-review'],
+    'problem.review-pending': ['content_kind', 'content-review'],
+    'problem.moderation-decided': ['content_kind', 'content-review'],
+    'quiz.answered': ['quiz-attempt', 'quiz-evaluation'],
+    'submission.judged': ['submission', 'submission-verdict'],
+    'contest.registered': ['contest', 'contest-lifecycle'],
+    'contest.starting-soon': ['contest', 'contest-lifecycle'],
+    'contest.standings-finalized': ['contest', 'contest-lifecycle'],
+    'contest.finished': ['contest', 'contest-lifecycle'],
+    'learning.node-completed': ['roadmap-node', 'node-progress'],
+    'auth.user-registered': ['user', 'account-lifecycle'],
+    'auth.user-verified': ['user', 'account-lifecycle'],
+    'auth.entitlement-changed': ['user', 'account-lifecycle'],
+  };
+  assert.equal(Object.keys(registry.events).length, Object.keys(expected).length);
+  for (const [name, [kind, cohort]] of Object.entries(expected)) {
+    const route = registry.events['astracode.' + name + '.v1'];
+    assert.equal(route.aggregateKind ?? route.aggregateKindField, kind);
+    assert.equal(route.orderingCohort, cohort);
+    assert.ok(!Object.hasOwn(route, 'representationLane'), 'concrete lanes remain M1-13-owned');
+    if (kind === 'content_kind') assert.deepEqual(route.aggregateKinds, ['problem', 'quiz']);
+  }
+});
+test('identity-shaped unknown optional field belongs only to its selected schema', () => {
+  const r = fixture('quiz-answered');
+  r.rawValue = JSON.stringify(r.event).replace('"data":{', '"data":{"problem_id":1.00000000000000001,');
+  assert.equal(checkConsumer(r), 'accepted');
+  assert.equal(checkProducer(r), 'undeclared-payload-field');
+});
+
+test('primary design inventory contains exactly the fourteen registry types', () => {
+  const design = readFileSync(new URL('../../../../../openspec/changes/add-notification-event-contract/design.md', import.meta.url), 'utf8');
+  const inventory = design.split('### Event inventory — NON-BREAKING, new domain events only\n')[1].split('\nEach producer uses')[0];
+  const types = [...inventory.matchAll(/`(astracode\.[a-z.-]+\.v1)`/g)].map(match => match[1]);
+  assert.equal(types.length, 14);
+  assert.deepEqual(new Set(types), new Set(Object.keys(registry.events)));
+});
+
+for (const rows of [
+  [oldAttempt, {...oldAttempt, verdict:'wrong_answer'}],
+  [{...oldAttempt, verdict:'wrong_answer'}, oldAttempt],
+]) test('conflicting verdict cannot masquerade as redelivery of the same fact', () => {
+  assert.equal(project(rows).reconciled, true);
 });

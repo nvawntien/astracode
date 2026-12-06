@@ -48,11 +48,13 @@ their own integration tests.
 |---|---|---|---|
 | Problem · M1-07/M1-08 | `astracode.problem.content-submitted.v1` | Content item | Content submission is recorded for review. Analytics. |
 | Problem · M1-07/M1-08 | `astracode.problem.pre-check-completed.v1` | Content item | An automated pre-check outcome is recorded. Analytics for all outcomes. Notification for `failed`. |
+| Problem · M1-07/M1-08 | `astracode.problem.review-pending.v1` | Content item | Successful pre-check commits the actual Pending transition. Analytics for review duration. |
 | Problem · M1-07/M1-08 | `astracode.problem.moderation-decided.v1` | Content item | Review decision commits. Notification and Analytics. |
 | Problem · M1-08 | `astracode.quiz.answered.v1` | Quiz attempt | Answer outcome commits. Learning and Analytics. |
 | Submission · M2-01 | `astracode.submission.judged.v1` | Submission | A terminal verdict commits for the current attempt. Contest, Learning and Analytics. |
 | Contest · M2-01 | `astracode.contest.registered.v1` | Contest | Registration commits. Analytics. |
 | Contest · M2-01 | `astracode.contest.starting-soon.v1` | Contest | Reminder recorded for one registered participant. Notification. |
+| Contest · M2-01 | `astracode.contest.standings-finalized.v1` | Contest | Reconciled standings revision and immutable rating input commit. M2-03 rating and Analytics. |
 | Contest · M2-03 | `astracode.contest.finished.v1` | Contest | Final standings and ratings are recorded. Analytics. |
 | Learning · M2-04 | `astracode.learning.node-completed.v1` | Roadmap node | Node completion recorded for one user. Analytics. |
 | Auth · follow-up owner assignment required | `astracode.auth.user-registered.v1` | User | Account creation commits. Analytics. |
@@ -97,7 +99,7 @@ Each consumer selects one supported version per effect. It skips other versions 
 processing and retains effect history under the same fact identity when switching versions.
 
 During Apply, producers and consumers verify replay and durable idempotency under their changes. M1-13
-owns relay guarantees, including ordered publishing per aggregate and supported version. Event producers
+owns relay guarantees, including reviewed representation lanes shared across types in each ordering cohort, per aggregate. Event producers
 record the fact and the required publications in the transaction that commits the state change.
 Consumers tolerate redelivery and out-of-order arrival. Submission preserves the current-attempt result
 boundary and the existing judge message format.
@@ -131,9 +133,25 @@ The [semantic contract](../../../docs/architecture/contracts/events/semantics.md
 standings finalization is independent of rating, finished retains the combined meaning; judged revisions
 replace contributions; reminders have durable logical uniqueness plus an unresolved schedule-validity gate.
 The [KPI audit](../../../docs/architecture/contracts/events/analytics.md) defines aggregation/time identities
-and explicitly incomplete sources. Add `problem.review-pending.v1` (Problem/M1-07/M1-08 → Analytics, content
-subject/key, Pending transition transaction) and `contest.standings-finalized.v1` (Contest/M2-01 → M2-03 and
-Analytics, contest subject/key, immutable reconciled snapshot transaction) to the inventory above.
+and explicitly incomplete sources. The primary inventory table above includes all 14 types, including actual Pending transition and independent standings finalization.
 All affected payload fields, examples and registry entries are revised together before first release.
 No post-finalization correction policy, runtime API, late catch-up reminder policy or SMTP trade-off is approved.
 The checker validates consumer routing and actual raw bytes; synthetic compact serialization is not broker evidence.
+
+
+## Round 2 contract refinement — NON-BREAKING, unreleased drafts
+
+The registry now declares event-side aggregate kinds and ordering cohorts for every type. Related moderation
+facts and related Contest facts share their cohort's v1 representation lane; full type chooses schema, not an
+independent lane. Concrete lane IDs/versions remain M1-13-owned, pinned in the semantic handoff.
+Numeric identity tokens must use canonical positive decimal integers in signed-int64 range, checked before
+Number rounding. Unsupported types skip supported payload identity rules after raw-size/envelope checks;
+unknown optional revision/numeric fields are opaque. Both track enums are `dsa`/`beyond-leetcode` only;
+contest-scoped judged facts require DSA and paired contest/admission evidence. Conflicting equal-revision
+verdicts require reconciliation even when AttemptID is equal. The synthetic tests verify these contracts,
+not their future durable runtime implementation. Task accounting retains 0/14 and assigns runtime evidence
+to M1-13/M1-07/M1-08/M1-10/M2-01/M2-03/Auth/M3-04 as applicable.
+
+Reviewer recommendations for reminder authorization/catch-up and other handoffs are not approvals.
+The semantic handoff records alternatives, authorization linearization obligations and a required supplemental
+architectural decision for any Notification → Contest dependency; no accepted ADR is edited.

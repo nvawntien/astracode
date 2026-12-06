@@ -34,3 +34,37 @@ The broader planned integration-events.md is absent. Neither absence is hidden b
 - `make test`: passed full Go tests/vet/race, benchmark/JWK checks, website typecheck/tests/build, Compose configuration and strict OpenSpec. Existing website ESLint warnings remain; no check was weakened.
 - `GOTOOLCHAIN=go1.25.8 make test`: PASS. The initial ambient run used Go 1.27 and warned; this rerun used the required version. Existing website lint warnings remain.
 - Final compatibility follow-up: exact numeric identity guards do not constrain unknown optional numeric fields; two additional raw fixtures cover wide integers/exponents. Final suite: 133 PASS.
+
+## Round 2 remediation — independent Round 3 review required
+
+Reviewed starting head: `96e409ff830a18c458d83cb2e083fc866089b17d`; PR #90 starting head:
+`b37d8133f92baa7598efd740fbf071f4fe92d6ef`. Both clean, matching upstream and hosted draft heads; no
+post-reviewed commits to reconcile. Fetched develop remains a395294. Accepted Round 1 corrections retained.
+
+| Finding | Technical disposition | Evidence / actual runtime owner |
+|---|---|---|
+| G1-07 | Corrected type-derived lane description; every one of 14 routes now has aggregate kind/cohort expectations. Content review types share content-review; Contest types share contest-lifecycle. | semantics.md cohort table and registry fixture; committed M1-13 `db21357d0f661e6ba4d6a6668a0a5498c3f4f111` contracts/relay.md §§64–85. Concrete registry, mapping migration and cross-type barriers remain M1-13-owned. |
+| G1-08 | Range-check only revisions declared by selected schema. Unknown optional revision strings, objects, numeric strings and wide raw integers remain opaque; producer rejects undeclared fields. | Controlled-outcome regression tests; no suffix-based conversion of arbitrary payload fields. |
+| G1-09 | Retain original numeric tokens, including fractions rounding to safe integers. Selected numeric identities require canonical positive decimal token and exact 1..9223372036854775807 range. | Fractional/rounding/exponent/overflow/malformed cases; unknown numeric fields unconstrained; unsupported types skip payload rules after raw-size/envelope checks. |
+| G1-10 | Restricted both track enums to dsa/beyond-leetcode; contest judged requires DSA and paired contest/admission fields. | Latest committed M1-03 `33b259473cc7d07b012842de92417b44fe25190f` contracts plus accepted ADR-0007 §4/§4.1. No standalone M1-04 contract found in fetched refs; runtime readiness not claimed. |
+| G1-11 | Equal revision/equal AttemptID/conflicting verdict requires reconciliation in either order, including corrupted same-ID redelivery. All 14 types now appear in primary design inventory. | Synthetic projection tests and registry/design-table equality test. Task handoffs distinguish M1-06 contract verification from M2-01/M2-03 and other owners' durable runtime acceptance. |
+
+Approval recommendations remain unapproved. Semantic decision record retains alternatives and requires a
+supplemental architecture decision for any new Notification → Contest dependency. It describes a durable
+race-safe authorization linearization point, reschedule ordering, stale senders and uncertain replies; a bare
+validity read or expiring token alone is insufficient. Catch-up, SMTP uncertainty, moderation details, Auth
+follow-up and M3-04 KPI handoffs still require their identified reviews. No accepted ADR or M1-13 artifact edited.
+
+Commands/results in M1-06 worktree:
+
+- Baseline `GOTOOLCHAIN=go1.25.8 make test-quick`: PASS; locked baseline contract suite: 133 PASS.
+- `npm --prefix docs/architecture/contracts/events/checks ci --ignore-scripts`: PASS, locked dependencies, zero audit vulnerabilities.
+- `npm --prefix docs/architecture/contracts/events/checks test`: PASS, 185 tests. Every registry/schema/example plus new compatibility, lexical, track, cohort and conflict fixtures validated.
+- `openspec validate add-notification-event-contract --strict --no-interactive`: PASS.
+- `openspec validate --all --strict --no-interactive`: PASS, 12 items; existing long-requirement informational notices.
+- `GOTOOLCHAIN=go1.25.8 make test`: PASS, including Go tests/vet/race, website 24 files/620 tests/build, Compose and strict OpenSpec. Existing website lint warnings remain.
+- `python /tmp/check-r2-docs.py 96e409f`: local Markdown targets/heading anchors checked; zero errors. The temporary checker reads changed Markdown links against existing relative files/headings; external links not fetched.
+- `git diff --check` and reviewed-head changed-file allowlist checks: PASS; no legacy judge/runtime, protobuf, migrations, gateway, deployment or shared CI changes.
+
+No failed or skipped local verification commands in this round. Synthetic tests do not establish durable runtime
+correctness. Exact pushed-head hosted results and independent Round 3 review requests are recorded on PR #88.
