@@ -238,3 +238,33 @@ local failed rerun was also overlooked while its summary reflected an earlier
 passing source. Both actual failures are retained in the R06/R07 checks package.
 The lookup variable is corrected; final 61/119/14 checks pass on the corrected
 source with current bindings. No runtime authority or acceptance changed.
+
+## R06/R07 accepted; conditional execution stopped at pre-pair host guard
+
+The owner independently accepted d28263873e00cd6137db2768ddb83e7ff513209e,
+driver SHA256 880997e0c6fc165061f68314d2fcb1a6b0ccf0d5afc86f3fdee6a54ce0dd7678,
+successful tested merge 5fc83437a6e5ee41a8c956a0ef613188df1597e2. Approved one
+<=120s exact-plan reconciliation and conditionally one <=600s maintained pair,
+with no retries/repairs and a mandatory stop on failure.
+
+Exact original archive/graph/alias and approved source/driver/plan/host prerequisites
+passed under the original exclusive lock. The two approved mutations exited 0;
+shared tag is now original root 8676a2b6…, protection reference is current root
+8d2f3a29…, both immutable images independently PRESENT. Separate read-only process
+verified archive, references, original exits, owner absence and lock release.
+New VERIFIED_RECONCILIATION receipt SHA256
+def58f00d9515e7b25b5f7a3a9c3a4c172b52943584520977721b1f847b419de;
+11.359095118001278s combined duration. Retain protection reference inactive.
+
+The required external host check before invoking execute-pair failed because
+the unchanged guard saw make PID 1617608 and go PID 1617610. No reservation was
+reported. The pair CLI was never invoked and no pair output/resources exist.
+No workload interruption, policy weakening or retry occurred. A later read-only
+check found both PIDs absent and the lock free; that does not resume the stopped
+operation. Phase C remains incomplete. Prior actual five modes are accepted for
+reuse, not rerun; no new baseline/rejection/recovery or pair cleanup is claimed.
+
+See docs/evidence/m0-14-focused-phase-c.md and original actual receipts. The old
+Phase C FAILED/INCOMPLETE_TAG_NOT_RESTORED record is unchanged; this successful
+reconciliation is separate. Progress 5/8, native resources 0/0, Task 5.1 OPEN,
+6.1 PENDING, 6.2 gated, M1-13 Task 2.6 withheld. No Phase D or live/protected action.
