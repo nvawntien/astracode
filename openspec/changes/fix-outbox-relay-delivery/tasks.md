@@ -1,13 +1,14 @@
 ## 1. Isolated shared work — only after Gate 1 and separate apply authorization
 
-These tasks can proceed before PR #84 merges without editing its overlapping/protected files. Test names below
-are planned evidence, not tests executed during proposal. Disposable resource tests need independent authorization
+These tasks can proceed before PR #84 merges without editing its overlapping/protected files. Gate 1 and bounded apply for 1.1–1.4 were explicitly approved.
+Checkboxes below reflect only executed evidence; see bounded-apply-evidence.md. Test names in the original
+scenario map remain future evidence unless that record identifies an executed result. Disposable resource tests need independent authorization
 and budget; no M0-14 fixture/native runner or shared benchmark is used.
 
-- [ ] 1.1 Recheck develop, PR #84 head, module AGENTS and M1-06 handoff against integration.md; freeze approved contract/target set and establish Go 1.25.8. Verify recorded Git SHAs, regenerated overlap intersection and `GOTOOLCHAIN=go1.25.8 go version`; stop for renewed review if scope/contract changed.
-- [ ] 1.2 Implement shared immutable values, ports, fake-clock backoff and bounded sender loop under pkg/outbox without service imports or manifest changes. Verify planned policy/ownership tests with `(cd pkg && GOTOOLCHAIN=go1.25.8 go test -race ./outbox/...)`, including five idle polls, long outage, capacity saturation, expired-before-send, cancellation, nonreturning transport/Close supervision and stale-token completion; no goroutine wrapper is accepted as cancellation.
+- [x] 1.1 Recheck develop, PR #84 head, module AGENTS and M1-06 handoff against integration.md; freeze approved contract/target set and establish Go 1.25.8. Verify recorded Git SHAs, regenerated overlap intersection and `GOTOOLCHAIN=go1.25.8 go version`; stop for renewed review if scope/contract changed.
+- [x] 1.2 Implement shared immutable values, ports, fake-clock backoff and bounded sender loop under pkg/outbox without service imports or manifest changes. Verify planned policy/ownership tests with `(cd pkg && GOTOOLCHAIN=go1.25.8 go test -race ./outbox/...)`, including five idle polls, long outage, capacity saturation, expired-before-send, cancellation, nonreturning transport/Close supervision and stale-token completion; no goroutine wrapper is accepted as cancellation.
 - [ ] 1.3 Implement owning-database shared store and isolated schema fixture for fact guards, atomic multi-publication enqueue, stream sequencing, fenced claims and failed-head barriers. Verify planned PostgreSQL tests for concurrent transactions, rollback, commit-order inversion, two owners, post-lock database-clock expiry, conflicting lane/key metadata, same-sequence uniqueness, concurrent mapping evolution, stale claim and stale recovery action; require exact PASS with no skip using a separately provisioned disposable fixture, never a shared DB.
-- [ ] 1.4 Build synthetic domain consumer/replay harness and delayed-sender fault tests for dual-version partial failure, unsupported sibling, version switch, immutable replay and fair independent streams. Verify planned TestDualPublicationRecovery/TestVersionSwitchReplay/TestOrderedStreams tests under `go test -race`; record that this does not implement M1-06 schemas or real producers.
+- [x] 1.4 Build synthetic domain consumer/replay harness and delayed-sender fault tests for dual-version partial failure, unsupported sibling, version switch, immutable replay and fair independent streams. Verify planned TestDualPublicationRecovery/TestVersionSwitchReplay/TestOrderedStreams tests under `go test -race`; record that this does not implement M1-06 schemas or real producers.
 
 ## 2. M0-14 integration gate and owning-service changes — wait for PR #84 merge
 
@@ -58,3 +59,10 @@ and budget; no M0-14 fixture/native runner or shared benchmark is used.
 | Corrupt persisted publication | 2.5 quarantine refusal with audit/barrier preserved |
 | Repairable configuration failure | 1.2 + 2.5 configuration retry and unchanged immutable bytes |
 | Failure threshold versus permanent state | 2.6 baseline/failure/send/uncertainty/freshness cases |
+
+## Bounded apply checkpoint
+
+Tasks 1.1, 1.2 and 1.4 have isolated unit/race evidence; 1.3 is implemented but remains unchecked because
+all nine PostgreSQL integration tests skipped without separately authorized resources. A test-port model and
+filesystem consumer are not database/Kafka acceptance evidence. Tasks 2.1–3.3 remain blocked on reviewed M0-14
+integration and further apply authorization. No Gate 2, merge, archive, deployment or fixture startup is implied.

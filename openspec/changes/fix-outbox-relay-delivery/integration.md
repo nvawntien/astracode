@@ -81,3 +81,14 @@ changes in these seams. Other changes are member evidence/native tooling, not ta
 Direct overlap remains 10 and protected dependencies 15. One non-overlapping existing target (Submission Dockerfile)
 is added for the proposed supervised helper; a new cmd/outbox-sender binary is not a change to the member main.
 Tasks 1.1–1.4 remain isolated and require Gate 1 plus bounded apply authorization; 2.1–3.3 wait for integration.
+
+## Bounded apply refresh
+
+PR #84 remains OPEN at `8af49e2406530d5522af4c500427d20924126884`; develop remains
+`a395294d89933c96354ab38512609b1d08178a39`. Explicit object comparison
+`git diff --stat 491862d485803f103529bf4b34abf0067f9fdbce..8af49e2406530d5522af4c500427d20924126884 -- pkg services/submission workers/judge`
+is empty. New paths are member evidence/native tooling; none was executed or modified. The complete PR-path
+intersection remains 10 direct overlaps and 15 protected dependencies. `pkg/outbox/**` has zero path intersection.
+The original target/matrix rows remain accurate at this refreshed head. Only local shared code/tests/fixture
+definitions and bounded-apply evidence were changed. Existing relay, publisher, schema version/migrations, wiring,
+Dockerfile, judge contracts and module manifests remain untouched. Tasks 2.1–3.3 remain blocked.
