@@ -13,6 +13,21 @@ obligations, not a claim that the runtime or all listed schemas already implemen
 | gRPC | [`proto/`](../../../proto/) | Source of truth; generated Go in `pkg/pb/`. |
 | Judge command messages (legacy) | [`pkg/judge/`](../../../pkg/judge/) | `JobMessage`, `ResultMessage`. They keep their format and accept only NON-BREAKING changes. |
 
+## Domain event contract index
+
+The M1-06 permanent event index is complete; Gate 1 was explicitly approved at `81ad219f71c0172b84f4e35ca94c4b14ccb2ce2d` and all 14 contract-only tasks are reverified complete:
+
+| Artifact | Contents |
+|---|---|
+| [Catalog](events/catalog.md) · [registry](events/registry.json) | All 14 full versioned types; producer/source/topic/key, aggregate kind and six ordering cohorts; registry links every payload schema |
+| [Envelope](events/envelope.schema.json) · [examples](events/examples.json) | CloudEvents shape and positive examples for every type, normal reminders and catch-up |
+| [Semantics](events/semantics.md) · [approvals](events/approvals.md) | Transactions, revisions, compatibility, approved D01–D06 and separate protocol/artifact review gates |
+| [Owner handoffs](events/handoffs.md) · [KPI audit](events/analytics.md) | Runtime prerequisites/acceptance, Auth follow-up proposal and M3-04 completeness responsibilities |
+| [Contract checks](events/README.md#run-the-contract-checks) | Locked isolated schema/routing/raw-byte/int64/compatibility tests and synthetic archive-independence verification |
+
+Gate 1 approval and contract-only completion do not imply ADR-0014 acceptance or downstream runtime readiness. These
+permanent links and the suite do not depend on an active OpenSpec change folder.
+
 ## Rules in brief
 
 - **HTTP JSON body** uses `{status, code, msg, data}`. Validation errors may add `errors: [{field, code, msg}]`.
@@ -66,7 +81,7 @@ v1 success cannot hide v2 failure. Retry/restart retains stored bytes and public
 fact identity and original publication evidence. Consumers select one version per effect, retain deduplication
 history across switching, account for unprocessed backlog, and skip unsupported versions before recording an effect.
 Deduplication is by event ID (or source + ID) within the consumer effect namespace, never by type/publication ID.
-Preserve ordered publication per aggregate and version; a failed earlier publication cannot be bypassed by a later
+Resolve representation lanes through the reviewed aggregate-kind/cohort mapping; related full types share the appropriate lane. Preserve ordered publication per aggregate and representation; a failed earlier publication cannot be bypassed by a later
 fact in that stream. Consumers still tolerate duplicates and out-of-order delivery. M1-13 owns implementation.
 
 ## Contract authoring and verification
@@ -80,9 +95,7 @@ affected clients, rollout and exact verification evidence. Additive syntax alone
 | gRPC | Caller trust/authentication and authorization; native types/presence/units; validation; per-RPC errors and HTTP translation; deadlines, unavailable behavior and retry safety; unknown enums and reserved fields | Established protobuf toolchain when changed; caller compatibility, authorization, error, deadline/cancellation and retry cases |
 | Events | Trigger/transaction, producer/consumers, topic/key; envelope and versioned payload schemas with identity/dialect; constraints/units/nullability; additive unknown properties; ordering/revisions, replay and migration | Separate envelope/payload/key/byte checks; valid, missing, mistyped and extra-field examples; unsupported versions, minimization, metadata preservation, replay and durable effect deduplication |
 
-New event schemas use JSON Schema draft 2020-12. M1-06 must reconcile its envelope schema and all event contracts
-with the finalized conventions before claiming readiness. It supplies synthetic compatibility fixtures, including
-version switching and unsupported versions. M1-13 and producers/consumers verify atomic dual-publication creation,
+New event schemas use JSON Schema draft 2020-12. M1-06 supplies reconciled envelope/payload schemas and synthetic compatibility fixtures, including version switching, unsupported versions and an isolated archive-independence check. Its permanent catalog/checks do not depend on active OpenSpec paths. M1-13 and producers/consumers verify atomic dual-publication creation,
 independent status, partial failure, retry/restart, acknowledgement/status-write failure, replay and aggregate
 ordering. M0-14 owns the mixed-version legacy judge diagnostic compatibility matrix. These are future checks;
 M0-10 validates their documentation, not their runtime implementation.
