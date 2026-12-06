@@ -1,4 +1,4 @@
-Gate 1 draft: only the track restrictions required by proposed P2–P3 are changed; the moderation lifecycle is preserved.
+Gate 1 Round 3 draft: only track restrictions required by accepted P2–P3 and the focused CM-12 correction are changed; overall Gate 1 remains pending. The moderation lifecycle is preserved.
 
 ## MODIFIED Requirements
 
@@ -57,7 +57,7 @@ The system SHALL permit a User to edit or delete only their own undeleted hidden
 - **THEN** the system accepts the edit without requiring the problem to be hidden first
 
 ### Requirement: CM-12 Admin Console row actions
-The Admin Console SHALL restrict access to problem management to Moderators and Admins. It SHALL give staff access to editing and deletion from each returned problem row, offer publication for a hidden DSA problem, and offer hiding for a Published problem.
+The Admin Console SHALL restrict access to problem management to Moderators and Admins. It SHALL offer editing and deletion only for eligible DSA rows, publication only for eligible Hidden DSA rows, and hiding only for eligible Published DSA rows. Supported Beyond LeetCode synthetic fixtures, whether Hidden or mistakenly Published, SHALL provide independently authorized staff inspection only, with no edit, delete, publish, hide, Testcase mutation, Run or Submit actions in list, detail or package views. Backend authorization SHALL remain authoritative regardless of available controls.
 
 #### Scenario: Lower role opens administrative problem management
 - **WHEN** a signed-in User opens administrative problem management
@@ -68,8 +68,9 @@ The Admin Console SHALL restrict access to problem management to Moderators and 
 - **THEN** both rows provide Open and Delete actions, the hidden row provides Publish, and the Published row provides Hide
 
 #### Scenario: Premium draft has no publish action
-- **WHEN** staff views a Hidden Beyond LeetCode draft before entitlement support
-- **THEN** inspection remains independently authorized but editing, deletion and publication are unavailable
+- **WHEN** staff views a Hidden or mistakenly Published Beyond LeetCode synthetic fixture before entitlement support
+- **THEN** only independently authorized inspection is available, with no edit, delete, publish, hide, Testcase mutation, Run or Submit actions in its catalog row, detail or package views
+- **AND** direct mutation or execution requests remain subject to authoritative backend denial
 
 ### Requirement: CM-13 Publication
 The system SHALL let a Moderator or Admin publish an undeleted DSA problem if none of its attached tags is inactive. Before entitlement support, Beyond LeetCode publication SHALL be denied even for staff and leave state unchanged. Unsupported tracks SHALL also be denied. Publication SHALL NOT require a testcase package, Reference solution, Automatic pre-check, or prior review decision.

@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: M1-03 affected Problem and admission operations — Round 2 draft
+  title: M1-03 affected Problem and admission operations — Round 3 draft
   version: 0.2.0
   description: NON-BREAKING wire additions; BREAKING formerly ignored track input
     semantics. All 15 affected operations included. Extended existing response/diagnostic
@@ -500,9 +500,7 @@ paths:
                 $ref: '#/components/schemas/Error500'
     put:
       operationId: updateProblem
-      description: Omitted track preserves; same permitted for eligible DSA edits;
-        conflicting supported track→40900 atomically. Null/malformed/unsupported→40000.
-        Premium stored target→40300 for every role.
+      description: "Authenticate and validate supplied syntax independently of stored state (invalid/null/malformed/unsupported track: 40000). Load under the existing row lock, validate stored classification and enforce existing authorization/ownership/visibility, then apply premium mutation denial. Only otherwise authorized DSA updates compare track: omitted/same preserves, conflicting supported input returns atomic 40900. Unauthorized DSA updates keep existing 40300 for every valid supplied track. Premium updates by owner/non-owner/staff are uniformly 40300 for omitted/same/conflicting valid track; never expose stored equality through 40900."
       security: *id007
       parameters:
       - name: problem_id
@@ -514,9 +512,7 @@ paths:
           format: int64
       responses:
         '200':
-          description: 200/20000; Omitted track preserves; same permitted for eligible
-            DSA edits; conflicting supported track→40900 atomically. Null/malformed/unsupported→40000.
-            Premium stored target→40300 for every role.
+          description: 200/20000; otherwise authorized DSA update only, after syntax, locked target authorization/visibility and premium denial.
           content:
             application/json:
               schema:

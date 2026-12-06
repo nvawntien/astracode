@@ -1,4 +1,4 @@
-Gate 1 Round 2 draft. Round 1 accepted classification/default/immutability decisions; revised P3 and rollout remain pending independent review.
+Gate 1 Round 3 draft. Round 2 accepted the technical decisions; overall Gate 1 remains pending the focused authorization-order/UI-action corrections and independent review.
 
 ## ADDED Requirements
 
@@ -20,7 +20,7 @@ Every coding problem SHALL have exactly one track, either `dsa` or `beyond-leetc
 
 ### Requirement: Track-aware authoring and selection
 
-Omitted creation track SHALL default to DSA. Track SHALL remain immutable: omitted updates preserve it, identical explicit values are accepted, and different supported values reject the complete update. Before separately approved entitlement support, runtime Beyond LeetCode creation and all authoring, publication, hiding and package mutations SHALL be denied for every role. Runtime storage SHALL remain DSA-only; Beyond LeetCode denial and independently authorized staff inspection SHALL be verified using isolated synthetic fixtures. Run and Submit SHALL deny Beyond LeetCode for every role before execution or durable effects. A User SHALL not read or mutate Beyond LeetCode content or its Testcase package, including as a former staff author. Existing DSA ownership and publication rules SHALL remain in force. Catalogs SHALL accept one optional exact track restriction; omission means all tracks eligible for the caller. Repeated or multi-valued restrictions SHALL be invalid.
+Omitted creation track SHALL default to DSA. Track SHALL remain immutable. Supplied input syntax SHALL be validated independently of stored state. Before accepting an update, stored classification and existing authorization, ownership and visibility requirements SHALL be checked, then transitional premium mutation denial SHALL apply before comparing supplied and stored tracks. Only an otherwise authorized DSA mutation SHALL accept omitted or identical track and reject a conflicting supported value atomically. Valid premium mutation requests SHALL be denied without revealing track equality or conflict; unauthorized DSA requests SHALL retain their existing denial regardless of valid supplied track. Invalid supplied track SHALL be rejected as invalid input. Before separately approved entitlement support, runtime Beyond LeetCode creation and all authoring, publication, hiding and package mutations SHALL be denied for every role. Runtime storage SHALL remain DSA-only; Beyond LeetCode denial and independently authorized staff inspection SHALL be verified using isolated synthetic fixtures. Run and Submit SHALL deny Beyond LeetCode for every role before execution or durable effects. A User SHALL not read or mutate Beyond LeetCode content or its Testcase package, including as a former staff author. Existing DSA ownership and publication rules SHALL remain in force. Catalogs SHALL accept one optional exact track restriction; omission means all tracks eligible for the caller. Repeated or multi-valued restrictions SHALL be invalid.
 
 #### Scenario: Legacy authoring remains DSA
 - **WHEN** an authenticated User creates an otherwise valid problem without a track
@@ -35,8 +35,20 @@ Omitted creation track SHALL default to DSA. Track SHALL remain immutable: omitt
 - **THEN** the operation is denied without disclosing content or modifying state
 
 #### Scenario: Track update preserves classification
-- **WHEN** an authorized caller omits track, repeats its value, or supplies a different supported track during an update
-- **THEN** omission or repetition preserves track and permits other valid edits, while a different value rejects the complete update
+- **WHEN** an otherwise authorized DSA editor omits track, repeats its value, or supplies a different supported track during an update
+- **THEN** only after existing authorization, ownership and visibility checks, omission or repetition preserves track and permits other valid edits, while a different supported value reports conflict and rejects the complete update
+
+#### Scenario: Premium updates never disclose track equality
+- **WHEN** a User owner, User non-owner, Moderator or Admin updates a Hidden or mistakenly Published Beyond LeetCode fixture with omitted track, the same supported track, or the other supported track
+- **THEN** every valid request is forbidden without a track-conflict outcome or any mutation
+
+#### Scenario: DSA ownership denial precedes track conflict
+- **WHEN** a User attempts to update another author's DSA problem or their own Published DSA problem with omitted, identical or conflicting supported track
+- **THEN** existing authorization and visibility checks forbid each request without a track-conflict outcome or any mutation
+
+#### Scenario: Invalid update track is independent of target state
+- **WHEN** an authenticated supported-role caller supplies null, malformed, unknown or reserved-but-unsupported track in an update targeting DSA or Beyond LeetCode
+- **THEN** input is rejected as invalid without comparing against stored track
 
 #### Scenario: Omitted track filter respects visibility
 - **WHEN** a Guest, User, Moderator or Admin omits track from an otherwise authorized catalog request
