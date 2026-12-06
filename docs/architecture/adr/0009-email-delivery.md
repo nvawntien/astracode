@@ -24,28 +24,58 @@ Auth sends verification and password reset emails through a private Go adapter. 
 
 ## Decision
 
-**Use a shared SMTP transport for the first Notification email channel.** M1-10 should extract the generic transport from Auth into a package usable by both services. Keep Auth's account templates, token links and send policy in Auth. Notification owns its contest reminder templates and send policy. Both services call the transport from their own adapters and use separately scoped sender credentials. Use MailHog for local tests. Managed Notification sending requires separately approved sender credentials, authenticated TLS with certificate verification, approved egress and a relay quota that fits the expected reminder burst. [Credential handling](../../DEPLOYMENT.md#node-ownership-boundary) · [Availability and privacy requirements](../../product/nfr.md)
+**Use a shared SMTP transport for the first Notification email channel.** M1-10 should extract the generic transport from Auth into a package usable by both services. Keep Auth's account templates, token links and send policy in Auth. Notification owns its contest reminder templates and send policy. Both services call the transport from their own adapters and use separately scoped sender credentials. Use MailHog for local tests. Managed Notification sending requires separately approved sender credentials, authenticated TLS with certificate verification, approved egress and a relay quota that fits the expected reminder burst. [Availability and privacy requirements](../../product/nfr.md)
+
+Before enabling managed email, M1-10 and the deployment owner must review how Notification receives
+its own SMTP secret at runtime, which service identity it uses and what access that identity needs.
+Use the current Azure/k3s runbook for the authority and secret-handling boundaries of existing workloads.
+[Azure/k3s lifecycle runbook](../../../infra/azure/lifecycle/README.md#host-configuration-and-authority)
 
 ### Recipient resolution
 
-Contest supplies the registered recipient's `user_id` in the reminder event. Notification resolves the current address just before sending and passes it to the relay in memory. As proposed in [ADR-0005](0005-api-and-event-conventions.md#3-domain-events), Kafka carries user IDs and excludes email addresses. Notification does not store the address in its own database or include it in its outbox, logs, traces, or metric labels. Redact errors from SMTP and recipient lookup because an upstream error can contain an address or message data.
+M1-10 consumes the reminder contract after M1-06 clears Gate 1. Draft PR #88 at `692b939` defines
+one reminder per registered recipient with `data.user_id`, `data.contest_id` and `data.starts_at`,
+and a stable CloudEvents `id`. Use the M1-06 fixtures to verify the integration. M2-01 and M1-10
+must agree how to handle pending reminders for the previous start time when a contest is rescheduled.
+[M1-06 Draft PR #88](https://github.com/nvawntien/astracode/pull/88) · [Reminder fixtures at `692b939`](https://github.com/nvawntien/astracode/blob/692b939829afabf0bf9dc53f8c6893378d4b3e6c/docs/architecture/contracts/events/examples.json)
 
-Use a private Auth lookup by user ID from the Notification background worker. Auth remains the source of truth for the verified address and returns it only for an active, verified, non-suspended account. Require encrypted transport and authenticated service identity scoped to Notification. Expose only the address needed for this purpose. Keep the public identity lookup unchanged and serve the new lookup without a public gateway route. Missing or ineligible recipients are skipped. Timeouts and temporary unavailability defer the email within the reminder window. Neither outcome blocks the in-app reminder or core user flows. [Auth data ownership](../../codebase/DATA.md#postgresql) · [Existing public identity contract](../../../proto/auth/v1/user_internal.proto)
+Notification resolves the current address just before sending and passes it to the relay in memory.
+Under accepted ADR-0005, Kafka carries user IDs and excludes email addresses. Keep the address out
+of Notification storage, outbox, caches, logs, traces, metrics and other telemetry. Redact lookup and SMTP
+errors, which may contain an address or message data.
+[ADR-0005, domain events](https://github.com/nvawntien/astracode/blob/a395294d89933c96354ab38512609b1d08178a39/docs/architecture/adr/0005-api-and-event-conventions.md#3-domain-events)
 
-[ADR-0007](0007-service-boundaries-and-data-ownership.md#3-dependency-map) is still `Proposed`. Its dependency map does not yet include the Notification-to-Auth recipient lookup. Review this background-only dependency with the service owners as part of the architecture decision. M1-10 will specify and classify the internal contract and implement the authorization checks.
+Accepted ADR-0007 section 3.4 defines the background-only Notification-to-Auth dependency. Auth
+returns only the current delivery address for an active, verified, non-suspended account. Use a
+separate private RPC by `user_id` with certificate-verified encryption, an authenticated service
+identity scoped to Notification and per-method authorization. Keep the public identity lookup unchanged
+and serve the new lookup without a public gateway route. M1-10 owns the internal contract, including
+its compatibility classification and authorization checks.
+Skip missing or ineligible recipients. Defer timeouts and temporary unavailability within the
+reminder window. Resolve eligibility and address again before each permitted retry. Lookup or email
+failure leaves the in-app reminder and core user flows available.
+[ADR-0007 section 3.4](https://github.com/nvawntien/astracode/blob/a395294d89933c96354ab38512609b1d08178a39/docs/architecture/adr/0007-service-boundaries-and-data-ownership.md#34-background-email-recipient-resolution) · [Auth data ownership](../../codebase/DATA.md#postgresql) · [Existing public identity contract](../../../proto/auth/v1/user_internal.proto)
 
 ### Send outcomes and duplicate prevention
+
+The shared SMTP transport must distinguish `accepted`, `known-not-accepted` and `indeterminate`.
+Auth's adapter currently returns `client.Quit()` after `w.Close()` succeeds. Extracting that function
+as-is would expose a cleanup failure after relay acceptance as a send failure. M1-10 must retain
+the positive final `DATA` reply as the send outcome even if `QUIT` fails.
 
 Notification records one durable email delivery per triggering event ID, recipient user ID and channel. It commits an exclusive claim before attempting SMTP, so redelivery, worker concurrency and restarts share the same delivery history. Persist only delivery state, timing and sanitized error categories. Keep the deduplication record for as long as the triggering event can be redelivered or replayed.
 
 | Outcome | Action |
 |---|---|
-| Positive final reply after SMTP `DATA` | Record relay acceptance. A later connection-close or `QUIT` error does not change that outcome. |
-| Confirmed transient failure before acceptance, such as a valid SMTP 4xx rejection | Retry with backoff, within a bounded attempt budget and before contest start. Resolve the recipient again before a permitted retry. Record failure when the budget is exhausted. |
-| Permanent rejection, missing eligible recipient, or expired reminder | Close the delivery without retry. Record the reason category. |
-| Acceptance is uncertain, including a lost final reply or an interrupted claim without durable proof of non-acceptance | Record an indeterminate outcome and surface it for investigation. Do not automatically resend, including when a claim expires or the event is redelivered. |
+| `accepted`: positive final reply after `DATA` | Record relay acceptance even if cleanup fails. |
+| `known-not-accepted`: confirmed transient rejection, such as a valid SMTP 4xx | Retry with backoff within the attempt budget and before contest start. Resolve the recipient again. Record failure when the budget is exhausted. |
+| `known-not-accepted`: permanent rejection | Close the delivery and record the reason category. |
+| `indeterminate`: lost final reply or interrupted claim without durable proof of non-acceptance | Record the outcome for investigation. Suppress automatic resends, including on claim expiry or event redelivery. |
+| Missing eligible recipient or expired reminder | Close the delivery and record the reason category. |
 
-Stop starting new attempts at contest start and cap each send by the remaining time. The SMTP final reply is evidence of relay handoff. Final delivery to a mailbox and relay-side duplicates are outside the application's control. Choosing to suppress an uncertain retry can miss a reminder, including after a crash, while the in-app reminder remains available. This is the proposed trade-off for NFR-R04 at the application boundary. If the team requires safe automatic retry after uncertainty, or the relay fails quota or deliverability checks, revisit the choice using a provider whose idempotency window covers the full recovery window. [SMTP replies after DATA](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.2.5) · [SMTP duplicate risk](https://www.rfc-editor.org/rfc/rfc5321.html#section-6.1)
+Bound concurrency, timeout and retry budgets for both Auth lookup and SMTP. Start no new attempt
+at or after contest start. Bound each send by the earliest of the caller deadline, the SMTP timeout
+for the attempt and the reminder cutoff. The SMTP final reply is evidence of relay handoff. Final delivery to a mailbox and relay-side duplicates are outside the application's control. Choosing to suppress an uncertain retry can miss a reminder, including after a crash, while the in-app reminder remains available. This is the proposed trade-off for NFR-R04 at the application boundary. If the team requires safe automatic retry after uncertainty, or the relay fails quota or deliverability checks, revisit the choice using a provider whose idempotency window covers the full recovery window. [SMTP replies after DATA](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.2.5) · [SMTP duplicate risk](https://www.rfc-editor.org/rfc/rfc5321.html#section-6.1)
 
 ## Verification for M1-10
 
@@ -53,12 +83,18 @@ Stop starting new attempts at contest start and cap each send by the remaining t
 |---|---|
 | Preserve Auth mail | Regression coverage for verification and reset, including template links and release TLS validation. Use a local SMTP fixture or MailHog. |
 | Authorize recipient lookup | Notification's approved identity can retrieve the current eligible address. An untrusted caller, or a request for a missing, unverified or suspended recipient, receives no address. Verify the address is absent from events, stored delivery records and telemetry. |
-| Deliver a valid reminder | A synthetic M2-01 reminder produces the in-app notification and exactly one accepted email in the local fixture. Confirm the sender and recipient with synthetic data. |
+| Deliver a valid reminder | An M1-06 reminder fixture produces the in-app notification and exactly one accepted email in the local fixture. Confirm the sender and recipient with synthetic data. |
 | Recover from redelivery and contention | Replay the same event and run concurrent workers. Restart with an accepted record and with a stale in-progress record. Prove the relay sees at most one accepted send per delivery and the uncertain record is visible. |
-| Handle SMTP outcomes | Inject a temporary rejection, permanent rejection, accepted `DATA` followed by failed `QUIT`, and a dropped final `DATA` reply. Prove bounded retries only for known transient non-acceptance. Verify the cutoff at contest start. |
+| Handle SMTP outcomes | Inject a temporary rejection, permanent rejection, accepted `DATA` followed by failed `QUIT`, and a dropped final `DATA` reply. Prove bounded retries only for known transient non-acceptance. Verify that each of the caller deadline, SMTP timeout and reminder cutoff can be the limiting deadline. |
 | Isolate failures | Make Auth lookup or the relay unavailable. Verify the in-app reminder still appears, other core journeys continue, and retry and failure counters contain no personal data. |
-| Verify managed readiness | Before enabling managed email, verify service identity, sender authentication, egress and quota with the deployment owner. Exercise the expected reminder burst with controlled recipients and record relay handoff and mailbox receipt separately. |
+| Verify managed readiness | With the deployment owner, verify Notification runtime secret delivery, scoped identity and access, sender authentication, egress and quota. Exercise the expected reminder burst with controlled recipients. If relay quota is shared, verify the burst leaves capacity for Auth verification and reset. Record relay handoff and mailbox receipt separately. |
+
+## Review before acceptance
+
+The lead and service owners still need to review the proposed SMTP transport and the trade-off of
+potentially missing a reminder when acceptance is indeterminate. The background recipient lookup
+follows the accepted dependency and security boundary in ADR-0007.
 
 ## Consequences
 
-M1-10 owns the SMTP extraction, internal lookup contract, email delivery state and tests. M2-01 owns the reminder event producer and schedule. This ADR records the design only. It does not select an external vendor, provision any resource, change contracts or alter the deployment. ADR review must confirm the recipient-lookup boundary and the missed-reminder trade-off before implementation.
+M1-10 owns the SMTP extraction, internal lookup contract, email delivery state and tests. M2-01 owns the reminder event producer and schedule. This ADR records the design only. It does not select an external vendor, provision any resource, change contracts or alter the deployment.
