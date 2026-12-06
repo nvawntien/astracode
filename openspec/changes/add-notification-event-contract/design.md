@@ -53,18 +53,18 @@ their own integration tests.
 | Problem · M1-08 | `astracode.quiz.answered.v1` | Quiz attempt | Answer outcome commits. Learning and Analytics. |
 | Submission · M2-01 | `astracode.submission.judged.v1` | Submission | A terminal verdict commits for the current attempt. Contest, Learning and Analytics. |
 | Contest · M2-01 | `astracode.contest.registered.v1` | Contest | Registration commits. Analytics. |
-| Contest · M2-01 | `astracode.contest.starting-soon.v1` | Contest | Reminder recorded for one registered participant. Notification. |
+| Contest · M2-01 | `astracode.contest.starting-soon.v1` | Contest | Normal 30-minute or eligible catch-up reminder recorded once per revision/recipient/kind. Notification. |
 | Contest · M2-01 | `astracode.contest.standings-finalized.v1` | Contest | Reconciled standings revision and immutable rating input commit. M2-03 rating and Analytics. |
 | Contest · M2-03 | `astracode.contest.finished.v1` | Contest | Final standings and ratings are recorded. Analytics. |
 | Learning · M2-04 | `astracode.learning.node-completed.v1` | Roadmap node | Node completion recorded for one user. Analytics. |
-| Auth · follow-up owner assignment required | `astracode.auth.user-registered.v1` | User | Account creation commits. Analytics. |
-| Auth · follow-up owner assignment required | `astracode.auth.user-verified.v1` | User | Account verification commits. Analytics. |
+| Auth · D05 publication follow-up | `astracode.auth.user-registered.v1` | User | Account creation commits. Analytics. |
+| Auth · D05 publication follow-up | `astracode.auth.user-verified.v1` | User | Account verification commits. Analytics. |
 | Auth · M1-04 | `astracode.auth.entitlement-changed.v1` | User | Premium is granted, extended or revoked. Analytics and later Notification. |
 
 Each producer uses `astracode.<service>.events`, with `source` set to `astracode/<service>-service`. For instance,
 the Quiz type above uses the Problem producer's topic. Producer change IDs in the table indicate the intended
 handoff, rather than approval to expand any change. Auth owns the facts, and the implementation change/owner
-for account registration and verification publication has yet to be assigned.
+for registration/verification publication is assigned to Auth by D05; a concrete separately authorized follow-up proposal is in the permanent handoff.
 
 For pre-checks, `user_id` is the content author. The pair `content_kind` and `content_id` identifies the
 content, and `review_id` identifies the review cycle. Legacy problem IDs are positive integers in the
@@ -76,11 +76,9 @@ Problem owns recording the outcome and returning the item to Draft. M1-10 owns c
 of the notice. The event excludes free-text reasons, diagnostics, email addresses and content.
 
 For moderation, use controlled categories and a decision identifier. The detailed owner-controlled read handoff is in the semantic contract below. Arbitrary moderator comments can contain
-personal or premium content and are excluded from Kafka. M1-07 and M1-10 must agree on an authorized path to read
-the F-21 reason or comment using the decision and content identity, including who can read it and when. The moderator digest remains a scheduled count lookup to Problem,
+personal or premium content and are excluded from Kafka. D04 assigns the authorized moderation-detail API to Problem; the authenticated frontend reads it using decision/content identity with ownership, staff, history and visibility checks. M1-07/M1-10 own endpoint/runtime acceptance; Notification stores no comments and has no detail RPC. The moderator digest remains a scheduled count lookup to Problem,
 as described in ADR-0007. For a reminder, keep one event per recipient instead of one unbounded recipient array.
-M2-01 owns scheduling; late-registration policy remains an explicit Orchestrator blocker. M2-01 and M1-10 must agree on how a reminder created for an
-older start time is handled after a reschedule. The existing contest subject and key stay in place.
+M2-01 owns scheduling and D02 normal/catch-up obligations. D01 permits an already authorized old-revision attempt to complete within its original bound after reschedule; no new obsolete authorization is issued. The supplemental protocol needs independent review before runtime. The existing contest subject and key stay in place.
 
 A judged event carries the current attempt identity, original submission time and terminal verdict after the
 accepted state transition. It carries no source, diagnostics or testcases and never substitutes for the judge
@@ -106,7 +104,7 @@ boundary and the existing judge message format.
 
 ## Risks / Trade-offs
 
-- ADR-0007 ownership is accepted. Auth publication task assignment, reminder validity and late-registration policy remain approval dependencies.
+- ADR-0007 ownership is accepted. D01–D06 ownership/policy approvals are recorded. New supplemental authorization protocol/artifact review and later owner runtime/readiness gates remain distinct.
 - A shared delivery ID alone cannot guarantee an external effect runs once → verify idempotency at the producer
   and each consumer, including the channel-specific delivery behavior in M1-10.
 - Optional-field compatibility is independent from producer privacy → verify published allowlisted fields and use
@@ -131,11 +129,11 @@ the broader integration document for its own authorized work.
 
 The [semantic contract](../../../docs/architecture/contracts/events/semantics.md) is part of this design:
 standings finalization is independent of rating, finished retains the combined meaning; judged revisions
-replace contributions; reminders have durable logical uniqueness plus an unresolved schedule-validity gate.
+replace contributions; reminders have durable logical uniqueness plus D01 authorization and D02 catch-up; protocol review and activation gates remain.
 The [KPI audit](../../../docs/architecture/contracts/events/analytics.md) defines aggregation/time identities
 and explicitly incomplete sources. The primary inventory table above includes all 14 types, including actual Pending transition and independent standings finalization.
 All affected payload fields, examples and registry entries are revised together before first release.
-No post-finalization correction policy, runtime API, late catch-up reminder policy or SMTP trade-off is approved.
+D01–D06 and the SMTP trade-off are explicitly approved; the new exact authorization protocol is Proposed. No post-finalization correction/rerating policy or runtime implementation is authorized.
 The checker validates consumer routing and actual raw bytes; synthetic compact serialization is not broker evidence.
 
 
@@ -152,6 +150,19 @@ verdicts require reconciliation even when AttemptID is equal. The synthetic test
 not their future durable runtime implementation. Task accounting retains 0/14 and assigns runtime evidence
 to M1-13/M1-07/M1-08/M1-10/M2-01/M2-03/Auth/M3-04 as applicable.
 
-Reviewer recommendations for reminder authorization/catch-up and other handoffs are not approvals.
-The semantic handoff records alternatives, authorization linearization obligations and a required supplemental
-architectural decision for any Notification → Contest dependency; no accepted ADR is edited.
+The later Orchestrator finalization instruction explicitly approves D01–D06. The semantic handoff records these policies and the Proposed supplemental ADR-0014 protocol, which still requires independent review. No accepted ADR-0007 is edited.
+
+
+## Finalization and archive maintainability
+
+Permanent [catalog](../../../docs/architecture/contracts/events/catalog.md),
+[approval record](../../../docs/architecture/contracts/events/approvals.md),
+[handoffs](../../../docs/architecture/contracts/events/handoffs.md) and the updated architecture contract index
+are archive-independent. The existing inventory assertion compares the permanent catalog with all 14 registry
+types; a separate current-change check verifies this planning table also matches. The isolated archive fixture
+runs every contract/policy suite before and after a synthetic archive move; it never archives this real change.
+D01 authorization is logically distinct from physical delivery. Legitimately authorized old-revision effects
+within their bound are an approved trade-off, not stale-worker permission. Missing/uncertain authorization
+fails closed. Managed delivery remains disabled pending accepted protocol plus implementation/readiness gates.
+The review checkpoint maps all 14 contract tasks to prepared evidence without falsely ticking them before
+formal Gate 1. No M1-10/M1-13/M2-01/M2-03/M3-04 runtime completion is required to close M1-06.

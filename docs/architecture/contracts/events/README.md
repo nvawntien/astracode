@@ -1,8 +1,7 @@
 # M1-06 domain event contracts
 
-**Gate 1 Draft · NON-BREAKING.** These are initial versions of additive domain events. Reconcile
-the draft with the accepted ADR-0005 and record the review before finalizing.
-The [design inventory](../../../../openspec/changes/add-notification-event-contract/design.md#event-inventory--non-breaking-new-domain-events-only)
+**Contract finalization checkpoint · NON-BREAKING.** These are initial additive domain events. Independent Round 3 technical review passed; D01–D06 are Orchestrator-approved. Final artifacts and the new supplemental protocol await independent review.
+The [permanent inventory](catalog.md#event-inventory)
 describes producers, triggers, subjects and consumers.
 
 - The [registry](registry.json) maps each full event type to its payload schema, producer, topic,
@@ -53,8 +52,7 @@ delivery and version transitions.
 
 ## Review remediation
 
-[Semantic handoffs](semantics.md) define lifecycle, revisions, reminder uniqueness and the unresolved validity
-and late-registration decisions. [KPI audit](analytics.md) maps every PRD KPI and identifies incomplete sources.
+[Semantic handoffs](semantics.md) define lifecycle, revisions, reminder uniqueness and approved authorization/catch-up policies, with the detailed new protocol awaiting independent review. [KPI audit](analytics.md) maps every PRD KPI and identifies incomplete sources.
 The inventory grew from 12 to 14 types: `contest.standings-finalized.v1` and `problem.review-pending.v1`.
 Existing draft payloads gained judged applicability/completion/track, quiz track, reminder identity/revision/window,
 and combined-finish rating evidence. These drafts have not been released; no deployed v1 is changed.
@@ -74,3 +72,13 @@ wire value and cannot establish what lexical form a previously decoded broker va
 supply the original bytes. The two supported track identifiers are `dsa` and `beyond-leetcode`; `system-design`
 is reserved/unsupported. Contest-scoped judged facts require DSA and paired contest/admission evidence.
 The semantic handoff's all-type cohort table and the primary design table both cover all 14 registered types.
+
+
+## Archive independence and owner handoffs
+
+The [permanent inventory](catalog.md), registry, schemas, examples, semantics, [handoffs](handoffs.md) and KPI
+audit do not depend on an active change folder. The suite compares the permanent inventory with all 14 registry
+types. Its isolated archive test runs the full contract/policy suite before and after moving a synthetic change
+into a synthetic archive, without modifying the real active change or invoking OpenSpec archive.
+Product approvals do not assert protocol acceptance or future runtime correctness. The handoffs retain all
+implementation, security, quota, Auth-isolation and managed-activation gates.

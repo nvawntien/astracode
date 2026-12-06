@@ -29,8 +29,7 @@ None.
 
 ## Impact
 
-- Adds draft files under `docs/architecture/contracts/events/`. M1-06 will index the reviewed files in the
-  contracts README; the currently published index is unchanged by the draft.
+- Finalizes files under `docs/architecture/contracts/events/` and the permanent architecture contract index. Inventory/tests no longer depend on an active OpenSpec path.
 - Notification, Problem, Contest, Submission, Auth and Learning use the contracts in their respective changes.
   Analytics is an expected downstream consumer. M1-13 owns the relay and its runtime guarantees.
 - This Gate 1 draft uses accepted ADR-0005 and accepted ADR-0007 on `develop`. Review the contract choices and
@@ -39,9 +38,21 @@ None.
 ## Review refinement
 
 Include independent standings finalization and actual Pending-transition facts, judged applicability and track,
-reminder logical identity/revision/window, consumer routing and lossless raw-wire validation. The design's
-semantic and KPI handoffs record unresolved approvals without expanding runtime scope. Gate 1 remains open.
+reminder logical identity/revision/window, consumer routing and lossless raw-wire validation. The design's semantic and KPI handoffs record approved policies and remaining independent protocol/artifact review without expanding runtime scope. Gate 1 for the new checkpoint remains pending.
 
 Round 2 preserves all accepted corrections and refines cohort mapping, optional-field compatibility, exact
 numeric identity lexemes, supported two-track classification and conflict fixtures. All 14 types now appear
-in the primary design inventory. Runtime work remains with its owning milestones; approval blockers remain.
+in the primary design inventory. Runtime work remains with its owning milestones; D01–D06 product/architecture approvals are recorded separately from new protocol/artifact acceptance.
+
+
+## Orchestrator finalization checkpoint
+
+Independent Round 3 technical review passed the previous exact heads. The Orchestrator explicitly approved
+D01–D06 and ADR-0009 transport/uncertainty architecture. See the permanent
+[approval record](../../../docs/architecture/contracts/events/approvals.md) and
+[owner handoffs](../../../docs/architecture/contracts/events/handoffs.md).
+D01/D02 use background durable per-attempt authorization and catch-up under the existing reminder identity;
+no new Kafka event type/cohort is added. The new supplemental protocol remains Proposed for independent review.
+Final exact-head review is required before crossing applicable Gate 1 and executing the authorized 14
+contract-only Apply tasks. All independent preparation/verification is supplied; no runtime completion is a
+prerequisite for M1-06, and no self-approval or production Apply is authorized.

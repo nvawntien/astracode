@@ -117,12 +117,11 @@ replace an older contribution, tolerate stale replay and require authoritative r
 
 ### Requirement: Reminder validity
 
-Obsolete schedule reminders SHALL NOT start a new delivery. Redelivery SHALL NOT create a new logical reminder.
-Delivery SHALL remain gated on reviewed schedule validity and late-registration policy before activation.
+Obsolete schedule reminders SHALL NOT receive new authorization. An attempt legitimately authorized before rescheduling MAY complete within its original bounded window under its immutable binding and current worker fence. No new attempt SHALL start at/after its applicable contest-start deadline. Redelivery SHALL NOT create a new logical reminder. Normal and eligible catch-up reminders SHALL share logical uniqueness; detailed protocol review and runtime readiness SHALL precede activation.
 
 #### Scenario: A contest is rescheduled
 - **WHEN** an old schedule reminder remains pending or claimed before its external effect begins
-- **THEN** it requires current schedule validity and cannot send solely using its old start time.
+- **THEN** it cannot send solely using its old start time: without a valid prior authorization it is obsolete, while a legitimately authorized attempt may proceed only within its original bound and execution fence.
 
 ### Requirement: Authoritative review time and identity decoding
 
@@ -161,3 +160,31 @@ Contest-scoped judged facts SHALL use dsa and pair contest identity with trusted
 #### Scenario: Reserved track arrives
 - **WHEN** a judged or quiz fact carries system-design or a contest judged fact carries beyond-leetcode
 - **THEN** it is invalid and produces no consumer effect.
+
+
+### Requirement: Approved normal and catch-up policy
+
+Eligible registered recipients SHALL receive the normal reminder at the 30-minute trigger. Eligible late
+registrants and recipients of a new schedule revision created inside that window MAY receive catch-up before
+that revision starts. Normal and catch-up SHALL share the same reminder kind, identity and durable uniqueness.
+No trigger, redelivery or retry SHALL extend expiry or bypass authorization, recipient checks, limits or deduplication.
+
+#### Scenario: Eligible recipient registers after the normal trigger
+- **WHEN** the current revision is inside the final 30 minutes and strictly before start
+- **THEN** its catch-up obligation uses the same logical reminder kind and unchanged trigger/expiry fields.
+
+#### Scenario: A valid grant precedes rescheduling
+- **WHEN** authorization linearizes durably before the schedule changes and the bound attempt remains eligible for execution
+- **THEN** that attempt may complete within its original approved window, without renewing or transferring its permission.
+
+### Requirement: Approved ownership handoffs
+
+Problem SHALL own authorized moderation details read by the authenticated frontend; Notification SHALL retain
+identifiers/categories only. Auth SHALL own atomic registration/verification publication through the reviewed
+shared outbox in a separately authorized follow-up. M3-04 SHALL resolve all KPI source/denominator/cohort/history/
+calendar/classification limitations before claiming complete coverage. These ownership approvals SHALL NOT
+expand M1-06 into production implementation or authorize unreviewed cross-service dependencies.
+
+#### Scenario: Moderation detail read
+- **WHEN** an author or staff member follows a notification to Problem
+- **THEN** Problem checks ownership or staff authorization, decision/review identity and visibility before returning the reason/comment, failing closed if unavailable or unauthorized.

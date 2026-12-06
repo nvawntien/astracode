@@ -577,8 +577,8 @@ test('identity-shaped unknown optional field belongs only to its selected schema
 });
 
 test('primary design inventory contains exactly the fourteen registry types', () => {
-  const design = readFileSync(new URL('../../../../../openspec/changes/add-notification-event-contract/design.md', import.meta.url), 'utf8');
-  const inventory = design.split('### Event inventory — NON-BREAKING, new domain events only\n')[1].split('\nEach producer uses')[0];
+  const design = readFileSync(new URL('../catalog.md', import.meta.url), 'utf8');
+  const inventory = design.split('## Event inventory\n')[1].split('\nSee the [registry]')[0];
   const types = [...inventory.matchAll(/`(astracode\.[a-z.-]+\.v1)`/g)].map(match => match[1]);
   assert.equal(types.length, 14);
   assert.deepEqual(new Set(types), new Set(Object.keys(registry.events)));

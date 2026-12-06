@@ -19,12 +19,18 @@
 
 - [ ] 4.1 Verify independent standings/combined completion contract fixtures and review the handoff of immutable input and contest-level rating uniqueness to M2-01/M2-03.
 - [ ] 4.2 Verify synthetic revision/reconciliation cases, including equal AttemptID with conflicting verdict, and assign durable admission/projection/recovery acceptance to M2-01.
-- [ ] 4.3 Record reminder validity/catch-up alternatives and Orchestrator approval blockers; assign durable uniqueness, race-safe authorization and channel validity to M2-01/M1-10.
+- [ ] 4.3 Record approved D01/D02 policies, new protocol independent-review status and execution bounds; assign durable uniqueness, race-safe authorization and channel validity to M2-01/M1-10.
 - [ ] 4.4 Review KPI/Pending/track contracts and source limitations; retain Auth publication follow-up and M3-04 source/cohort handoffs without implementing them.
 - [ ] 4.5 Verify raw byte limits, selected-schema revision/int64 lexical checks, consumer routing, unsupported-version skipping and optional-field compatibility in isolated fixtures.
 - [ ] 4.6 Verify all 14 event aggregate/cohort mappings against committed M1-13 artifacts, inventory consistency and moderation detail handoffs to M1-07/M1-10.
 
-The original 8 tasks remain unchecked; 6 review-derived acceptance tasks refine their accounting (0/14).
+The 8 original tasks remain unchecked pending finalized-checkpoint Gate 1; 6 review-derived acceptance tasks refine their accounting (0/14).
 These are M1-06 contract-review/checking tasks only. Durable runtime acceptance belongs to the named owning
-milestones and is not an unrelated implementation requirement inside M1-06. Approval of a contract does not
-approve pending product choices or authorize runtime Apply. Synthetic fixtures are not durable runtime evidence.
+milestones and is not an unrelated implementation requirement inside M1-06. D01–D06 approvals are already recorded. Formal review of the new finalized artifacts/protocol is still required before contract-only Apply; neither stage authorizes production runtime Apply. Synthetic fixtures are not durable runtime evidence.
+
+
+Prepared evidence for every task is mapped in [review-finalization.md](review-finalization.md). This session
+performs approved finalization/preparation, including permanent index and isolated checks, without claiming
+that the agent has independently approved the new checkpoint or crossed its Gate 1. After formal Gate 1,
+execute/reverify these 14 contract-level tasks under Apply and tick only their actual evidence; no other
+milestone's runtime completion is required.

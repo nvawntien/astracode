@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:astracode:event:astracode.contest.starting-soon.v1",
   "title": "astracode.contest.starting-soon.v1",
-  "description": "A reminder for one registered recipient was recorded.",
+  "description": "Normal or eligible catch-up reminder recorded once per contest, revision, recipient and reminder kind; authorization is a separate background protocol.",
   "type": "object",
   "required": [
     "user_id",
@@ -39,12 +39,14 @@
     "remind_at": {
       "type": "string",
       "format": "date-time",
-      "pattern": "Z$"
+      "pattern": "Z$",
+      "description": "Normal 30-minute trigger, retained unchanged for catch-up; fact occurrence may be later but before expiry."
     },
     "expires_at": {
       "type": "string",
       "format": "date-time",
-      "pattern": "Z$"
+      "pattern": "Z$",
+      "description": "Exclusive deadline equal to the captured revision start; redelivery never extends it."
     }
   },
   "additionalProperties": true

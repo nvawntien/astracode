@@ -1,4 +1,4 @@
-# M1-06 semantic handoffs — Gate 1 pending
+# Domain event semantics and approved owner handoffs
 
 NON-BREAKING new domain contracts, revised before first release. This does not approve runtime Apply.
 Accepted ADR-0005 and ADR-0007 govern ownership, atomic publication, privacy and compatibility.
@@ -73,30 +73,38 @@ A genuinely new reminder requires a new Contest schedule revision, not a schedul
 `starts_at` is the schedule snapshot, `remind_at = starts_at - 30 minutes`, `expires_at = starts_at`.
 Do not create before remind_at or at/after expiry. A replay keeps those values and never extends eligibility.
 
-A reschedule increments a durable schedule revision, even if a later reschedule returns to an old start time.
-Both earlier and later reschedules invalidate pending reminders of the prior revision. No old pending retry
-may proceed merely because its old starts_at is still in the future. Claimed work must revalidate before the
-external effect; after SMTP has started an already accepted handoff cannot be recalled. In-app and email
-channel policy must explicitly distinguish pending cancellation from an irreversible accepted effect.
+D01 approves restricted background-only Notification → Contest authorization. Contest remains authoritative
+for current schedule, registration eligibility and durable authorization. A new authorization cannot be issued
+for an obsolete schedule revision. Notification owns channel effects, attempt identity and execution fencing.
+A legitimately authorized attempt may execute/complete within its original bounded window after rescheduling;
+the Orchestrator accepts an old-schedule reminder arriving after the new schedule was committed. Pending work
+WITHOUT such authorization becomes obsolete. Rescheduling does not extend deadlines, grant another attempt or
+permit reuse by stale workers. No physical start is allowed at/after the applicable captured contest-start
+or authorization deadline. Contest transactions and SMTP are never atomic with each other.
 
-**Approval blocker:** accepted ADR-0007 does not authorize Notification → Contest synchronous validity checks.
-Alternatives for Orchestrator/M2-01/M1-10 review: (A) a separately approved private validity query with timeout,
-service authorization and fail-closed sending; (B) a Contest-owned delivery authorization protocol/ordered
-schedule projection with evidence closing the race between reschedule and send. A plain asynchronously updated
-cache alone does not close that race. No new RPC/event is silently approved here. Managed reminder delivery
-stays disabled until a reviewed validity mechanism exists.
+The [Proposed ADR-0014 protocol](https://github.com/nvawntien/astracode/blob/75341a5e1399ba3e469032831d4be65fe08b738e/docs/architecture/adr/0014-contest-reminder-authorization.md) defines idempotent authorization/recovery, immutable bindings,
+a durable authorization linearization point serialized with scheduling, bounded deadlines and stale-worker
+fencing. The D01 direction/trade-off is approved; that new exact protocol still requires independent review
+before acceptance or runtime implementation. It is not a bare schedule lookup or cache check. Fail closed
+when valid authorization cannot be established; managed delivery remains disabled until protocol/readiness gates.
 
-Late registration after the 30-minute point and rescheduling into that interval need a product decision:
-(A) only recipients registered by remind_at receive that schedule's reminder; (B) send catch-up reminders
-before start to late registrants/newly scheduled recipients. Neither is selected. Before remind_at,
-registered recipients are eligible at the normal 30-minute trigger. After start no reminder/retry is eligible.
-Within the allowed window retry only a still-current revision and an eligible recipient, bounded by expiry;
-SMTP uncertainty has the separate Proposed ADR-0009 policy. Fixtures illustrate identity/validity constraints,
-not approval of catch-up or concurrency implementation.
+D02 approves eligible late-registration catch-up before start and new-revision catch-up when rescheduling into
+the final 30 minutes. Normal recipients are selected at the 30-minute trigger. A delayed scheduler can still
+record an eligible obligation within the window; it cannot backdate occurrence or extend expiry. Normal and
+catch-up use the SAME reminder kind and logical uniqueness, so crossing trigger/catch-up cannot duplicate a
+recipient's reminder for the revision. Repeated/concurrent scheduling recovers the same fact/reminder IDs.
+A new revision may create a genuinely new reminder; arbitrary event-ID churn cannot do so.
+
+`remind_at` always remains starts_at minus 30 minutes, including catch-up. Fact time can be later but must be
+strictly before expires_at/starts_at; no catch-up or new authorization is eligible at/after that deadline.
+Existing legitimately authorized old-revision attempts keep their original bounded applicability; safe retries
+require a new authorization under the still-current revision plus reliable durable transient non-acceptance
+evidence. Indeterminate SMTP never automatically retries under approved D03. In-app delivery remains independent.
+Fixtures verify contract shape/semantic examples, not real scheduling, authorization or durable channel effects.
 
 ## Moderation and producer ownership (G1-06)
 
-Proposed owner-controlled F-21 detail path: Notification stores only content/review/decision identifiers and a
+D04 approves the Problem-owned authorized F-21 detail API: Notification stores only content/review/decision identifiers and a
 controlled category; its notice links the authenticated author to Problem's own review detail UI/API.
 Problem authenticates gateway-derived identity, checks current ownership and content visibility on every read,
 then verifies review and decision belong to that content. An author may read their own historical decisions;
@@ -105,13 +113,12 @@ A decision is immutable history, not overwritten by a later review. A change of 
 restriction must fail closed unless an explicitly reviewed historical-access rule authorizes disclosure.
 Problem returns only authorized reason/comment, never premium content, diagnostics or other authors' data.
 Missing/unavailable details show a generic outcome and retry link; no cached free text in Notification or Kafka.
-This is a proposed M1-07/M1-10 UI-to-Problem handoff, requiring that owner's API review, not an added
+This is an approved M1-07/M1-10 frontend-to-Problem ownership handoff, with the detailed endpoint still requiring the owning API review, not an added
 Notification-to-Problem RPC. The existing moderator count dependency remains solely the digest query.
 
 Auth owns registration and verification transitions and must create their facts/publications atomically.
 The canonical plan assigns entitlement emission to M1-04 but assigns no registration/verification publication
-task. Orchestrator must assign an explicit Auth-owned follow-up or approved scope refinement; M1-06/M1-10
-cannot claim it implemented. No sign-in/session activity event is invented here.
+task. D05 explicitly assigns this follow-up to Auth; its separately authorized change/plan integration is prepared in the permanent handoff. M1-06/M1-10 cannot implement or claim it implemented. No sign-in/session activity event is invented here.
 
 ## Relay seam and committed integration baseline
 
@@ -185,29 +192,16 @@ drain/resolve old barriers and preserve sequence through M1-13's fenced registry
 lane suffixes, automatic rebucketing or incompatible mixed active mappings. Real mapping integration/atomicity
 and cross-type failed-head tests belong to M1-13 and the producing changes, not M1-06 runtime implementation.
 
-### Pending decision record and authorization linearization
+### Approval, contract review and runtime acceptance are separate
 
-Round 2 reviewer recommendations are recommendations only. Restricted background-only Notification → Contest
-validity authorization and catch-up reminders before start are the recommended options, alongside the Proposed
-ADR-0009 uncertainty policy, Problem-owned detail API, Auth publication follow-up and M3-04 KPI handoffs.
-No recommendation is accepted here. M1-10/M2-01 and Orchestrator must record a supplemental architectural
-decision for any new synchronous dependency; accepted ADR-0007 is immutable. ADR-0009 does not implicitly
-authorize a Notification → Contest RPC. Problem details remain an authenticated UI/client → Problem read,
-not a new Notification → Problem RPC; its detailed authorization/API contract remains M1-07-owned.
+The Orchestrator explicitly approved D01–D06 after independent Round 3 passed M1-06 a7743a5 and M1-11
+46297e3. D01 authorization and its bounded reschedule trade-off, D02 catch-up, D03 SMTP uncertainty,
+D04 Problem detail ownership, D05 Auth publication ownership and D06 M3-04 KPI responsibility are settled.
+ADR-0009 architecture acceptance is separately recorded on PR #90; owner implementation/readiness reviews
+remain mandatory and are not claimed to have occurred. The new ADR-0014 protocol remains Proposed.
 
-For the recommended authorization option, the reviewed protocol must identify a durable linearization point
-serialized with Contest schedule changes and recipient eligibility. It must bind logical reminder, schedule
-revision, recipient, channel, expiry and one permitted attempt to recoverable authorization evidence. A bare
-read followed by send permits a reschedule race and is insufficient. The decision must specify whether
-rescheduling waits for an authorized attempt, revokes unstarted authorization under a proven fence, or treats
-an authorized handoff as irrevocable at the defined point. A short-lived token alone cannot revoke a paused
-sender. Both owners must define stale workers, uncertain replies, crash/restart recovery, bounded authorization
-lifetime, cancellation/cleanup and inability to establish validity; fail closed without automatic resend of
-an uncertain SMTP attempt. No claim is made that such a protocol exists or is implemented.
-
-The alternative remains a Contest-owned authorization/projection protocol with equivalent race evidence;
-an asynchronously refreshed schedule cache is insufficient. External SMTP handoff is not atomic with Contest's
-schedule transaction; already accepted mail cannot be recalled. The product decision must acknowledge that
-boundary and any authorized-but-in-flight effect across reschedule. Catch-up behavior for late registrations
-and rescheduling inside 30 minutes still needs explicit eligibility/cutoff approval and must preserve start-time
-expiry. Managed delivery stays disabled until these decisions and M1-10/M2-01 acceptance evidence exist.
+Finalized exact-head artifacts and the supplemental protocol need independent review before crossing their
+review gates. M1-06 contract-only Apply is authorized once Gate 1 is formally satisfied; it does not depend
+on runtime completion by M1-10/M1-13/M2-01/M2-03/M3-04. See permanent [handoffs](handoffs.md).
+Post-finalization standings/rating corrections remain outside D01–D06 and require their separately reviewed
+policy. D06 assigns KPI completeness choices to M3-04; approval of ownership does not invent those choices.
