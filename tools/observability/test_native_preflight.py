@@ -43,3 +43,37 @@ class ExecutablePreflight(unittest.TestCase):
     runpy.run_path(str(root/'tools/observability/native-host-firewall.py'),run_name='__main__')
    result=read_pass(out/'result.json');self.assertEqual(len(result['checks']),26);self.assertEqual(len(result['observations']),26)
    self.assertEqual(result['observations']['app_exact_api_service_post_dnat']['status'],401)
+
+class WorkloadTransitions(unittest.TestCase):
+ def runtime(self,fault=None):
+  from native_preflight import workload_runtime
+  image='sha256:'+'a'*64;events=[];samples=[0];stopped=[False];removed=[False]
+  def execute(command,**kwargs):
+   args=command[3:];events.append(args)
+   out=''
+   if args[0]=='run':out='original-container'
+   elif args[0]=='inspect':out=json.dumps([dict(Id='original-container',Image=image,RestartCount=0,State=dict(Running=True,ExitCode=0,OOMKilled=False))])
+   elif args[0]=='logs':out=json.dumps(dict(service='auth-service',message='Synthetic fixture verdict',event='submission.verdict.persisted',correlation_id='fixture',attempt_id='fixture',submission_id=1))
+   elif 'workload-control' in args:
+    requested=json.loads(kwargs['input']);samples[0]=requested['Samples'];out=json.dumps(dict(samples=samples[0],burst=1,failed_observations=False,service='auth-service'))
+   elif 'workload-probe' in args:
+    n=samples[0];out=json.dumps(dict(status='PASS',mode='auth-service',metrics_service='auth-service',health_status=200,metrics_status=200,endpoints=[dict(endpoint='health',http_status=200),dict(endpoint='metrics',http_status=200,fixture_sample_count=n-1 if fault=='count' and n else n,unique_slots=n,valid_exposition=True,required_families=True,identity_verified=True)]))
+   elif args[0]=='stop':stopped[0]=True
+   elif args[0]=='rm':removed[0]=True
+   elif args[0]=='ps':
+    assert removed[0]
+    out='' if fault!='cleanup' else '{}'
+   else:raise AssertionError(args)
+   return subprocess.CompletedProcess(command,0,out,'')
+  with patch('subprocess.run',side_effect=execute):
+   if fault:
+    with self.assertRaises(AssertionError):workload_runtime(image,'auth-service')
+   else:
+    result=workload_runtime(image,'auth-service')
+    self.assertEqual([r['samples'] for r in result['transitions']],[3100,0]);self.assertTrue(result['cleanup']['remaining'] is False)
+    self.assertTrue(stopped[0]);self.assertTrue(removed[0])
+    self.assertEqual([c[-1] for c in events if 'workload-probe' in c],['auth-service','3100','0'])
+  self.assertTrue(removed[0])
+ def test_actual_runtime_driver_checks_zero_oversized_recovery_and_cleanup(self):self.runtime()
+ def test_wrong_archived_sample_count_is_not_accepted(self):self.runtime('count')
+ def test_cleanup_absence_is_required(self):self.runtime('cleanup')

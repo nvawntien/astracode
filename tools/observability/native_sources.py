@@ -1,5 +1,7 @@
 """Actual synthetic source prerequisites, checked before production admission."""
-import json,time
+import datetime,json,time,uuid
+from pathlib import Path
+from native_probe import WorkloadProbeError
 MODES=('auth-service','problem-service','submission-service','judge-worker','envoy')
 
 def log_record(raw,mode):
@@ -10,6 +12,23 @@ def log_record(raw,mode):
     assert row['correlation_id'] and row['attempt_id'] and row['submission_id']>0
     assert 'M014_CENTRAL_SENSITIVE_SENTINEL' not in raw,'Sensitive field reached synthetic stdout'
     return row
+
+def workload_probe(cluster,namespace,mode,pod,timeout,expected_samples=0):
+    started=time.monotonic();utc=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    command=['-n',namespace,'exec',mode,'--','/fixture','workload-probe',mode]
+    if expected_samples:command.append(str(expected_samples))
+    try:
+        return json.loads(cluster.kubectl(*command,timeout=timeout))
+    except WorkloadProbeError as error:
+        error.diagnostic.update(started_monotonic=started,started_at_utc=utc,finished_monotonic=time.monotonic(),
+            fixture=dict(prefix=getattr(cluster,'prefix',None),nodes=getattr(cluster,'nodes',{})),
+            source=dict(mode=mode,uid=pod['metadata']['uid'],node=pod['spec']['nodeName'],image=pod['spec']['containers'][0]['image'],containers=pod.get('status',{}).get('containerStatuses',[])))
+        # Persist the failing exec's own output before the owner can clean up.
+        target=getattr(cluster,'output',None)
+        if target is not None:
+            Path(target).mkdir(parents=True,exist_ok=True)
+            (Path(target)/('workload-probe-failure-'+uuid.uuid4().hex+'.json')).write_text(json.dumps(error.diagnostic,indent=2)+'\n')
+        raise
 
 def verify_sources(cluster,image,output):
     result=dict(status='PASS',nodes=cluster.nodes,image=image,modes={})
@@ -26,7 +45,7 @@ def verify_sources(cluster,image,output):
             status=pod['status']['containerStatuses'][0]
             assert status['restartCount']==0,'Synthetic source restarted before admission'
             if not status['ready'] or 'running' not in status['state']:return False
-            probe=json.loads(cluster.kubectl('-n',namespace,'exec',mode,'--','/fixture','workload-probe',mode,timeout=remaining()))
+            probe=workload_probe(cluster,namespace,mode,pod,remaining())
             assert probe['status']=='PASS' and probe['mode']==mode and probe['health_status']==probe['metrics_status']==200
             raw=cluster.kubectl('-n',namespace,'logs',mode,'--tail=10',timeout=remaining());record=log_record(raw,mode)
             containers=json.loads(cluster.exec(role,'/bin/crictl','ps','-o','json',timeout=remaining()))['containers']
@@ -40,7 +59,7 @@ def verify_sources(cluster,image,output):
     return result
 
 
-def source_health(cluster,modes=MODES,*,deadline=None,clock=None):
+def source_health(cluster,modes=MODES,*,deadline=None,clock=None,expected_samples=0):
     """One Pod list plus localhost exec per source, within one fixed budget."""
     clock=time.monotonic if clock is None else clock
     end=min(clock()+10,deadline) if deadline is not None else clock()+10
@@ -52,7 +71,7 @@ def source_health(cluster,modes=MODES,*,deadline=None,clock=None):
     for mode in modes:
         namespace='astracode-judge' if mode=='judge-worker' else 'astracode-app'
         pod=next(p for p in pods if p['metadata']['name']==mode and p['metadata']['namespace']==namespace)
-        probe=json.loads(cluster.kubectl('-n',namespace,'exec',mode,'--','/fixture','workload-probe',mode,timeout=remaining()))
+        probe=workload_probe(cluster,namespace,mode,pod,remaining(),expected_samples)
         status=pod['status']['containerStatuses'][0]
         assert probe['status']=='PASS' and probe['mode']==mode and probe['health_status']==probe['metrics_status']==200
         assert status['ready'] and pod['status']['phase']=='Running'
@@ -60,7 +79,7 @@ def source_health(cluster,modes=MODES,*,deadline=None,clock=None):
         assert clock()<=end,'Source health deadline'
         result[mode]=dict(uid=pod['metadata']['uid'],image=pod['spec']['containers'][0]['image'],node=pod['spec']['nodeName'],
                           container_id=status['containerID'].removeprefix('containerd://'),
-                          ready=True,restarts=status['restartCount'],health_status=probe['health_status'],metrics_status=probe['metrics_status'])
+                          ready=True,restarts=status['restartCount'],health_status=probe['health_status'],metrics_status=probe['metrics_status'],probe={k:v for k,v in probe.items() if k!='metrics'})
     return result
 
 

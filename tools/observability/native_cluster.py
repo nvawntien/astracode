@@ -30,9 +30,20 @@ class Cluster:
 
     @staticmethod
     def docker(*args, content=None, timeout=120):
-        result = subprocess.run(['docker', '--context', 'default', *args], input=content,
-                                text=True, capture_output=True, timeout=timeout)
+        command=['docker','--context','default',*args]
+        try:
+            result = subprocess.run(command,input=content,text=True,capture_output=True,timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            if 'workload-probe' in args:
+                from native_probe import WorkloadProbeError,management_failure
+                diagnostic=management_failure(command,subprocess.CompletedProcess(command,None,error.stdout or '',error.stderr or ''))
+                diagnostic['command_timeout']=True
+                raise WorkloadProbeError(diagnostic) from error
+            raise
         if result.returncode:
+            if 'workload-probe' in args:
+                from native_probe import WorkloadProbeError,management_failure
+                raise WorkloadProbeError(management_failure(['docker','--context','default',*args],result))
             raise RuntimeError('Local fixture command failed: ' + result.stderr[-3000:])
         return result.stdout.strip()
 

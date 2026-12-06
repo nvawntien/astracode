@@ -5,6 +5,7 @@ from pathlib import Path
 from native_support import Fixture
 from native_fault import drop_rule
 from native_sources import source_health
+from native_samples import verify_sample_limit
 p=argparse.ArgumentParser();p.add_argument('--handoff',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);f=Fixture(a.handoff,a.output);result=dict(checks={},phases=[])
 NAMES=['alloy','victorialogs','prometheus','grafana']
 def wait_seconds(seconds):
@@ -44,12 +45,11 @@ try:
     result['phases'].append(dict(kind='backpressure',produced=stop-start,loss=max(0,stop-start-observed['unique']),duplicates=observed['rows']-observed['unique'],write_counters=retry,**observed))
     after=str(uuid.uuid4());f.source('submission-service',Correlation=after,Burst=1);f.wait(lambda:counts(after)['unique']>0,'collection recovers after bounded retries',20);f.source('submission-service',Burst=1)
     result['checks']['backpressure_recovers_with_bounded_retries']='PASS'
-    f.source('auth-service',Samples=3100,Burst=1)
-    f.wait(lambda:sample_value('up{job="applications",service="auth-service"}',0),'3000-sample scrape refusal',70)
-    assert not f.prom('astra_fixture_sample{service="auth-service"}')
-    result['sample_limit_source_health']=source_health(f.c,modes=('auth-service',))
+    result['sample_limit']={}
+    startup=json.loads(a.handoff.with_name('source-startup.json').read_text())
+    verify_sample_limit(f,startup,result['sample_limit'])
+    result['sample_limit_source_health']={'auth-service':result['sample_limit']['source_oversized']}
     result['checks']['sample_limit_3000_failure_preserves_source_health']='PASS'
-    f.source('auth-service',Samples=0,Burst=1);f.wait(lambda:sample_value('up{job="applications",service="auth-service"}',1),'scrape recovers',70)
     f.source('submission-service',FailObservations=True,Burst=1)
     f.wait(lambda:sample_value('astra_observation_success{service="submission-service",source="outbox"}',0),'failed observation visibility',70)
     dashboard=json.loads(Path('infra/kubernetes/observability/config/grafana/judging-overview.json').read_text())
@@ -59,7 +59,10 @@ try:
     result['checks']['failed_observations_masked_unknown']='PASS'
     f.source('submission-service',FailObservations=False,Burst=1);f.wait(lambda:sample_value('astra_observation_success{service="submission-service",source="outbox"}',1),'fresh observation recovery',70)
     result['checks']['freshness_recovers']='PASS';result['status']='PASS'
-except BaseException as error:result.update(status='BLOCKED',error=type(error).__name__+': '+str(error));raise
+except BaseException as error:
+    result.update(status='BLOCKED',error=type(error).__name__+': '+str(error))
+    if hasattr(error,'diagnostic'):result['primary_command_failure']=error.diagnostic
+    raise
 finally:
     (a.output/'result.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result))

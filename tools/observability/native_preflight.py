@@ -1,6 +1,7 @@
 """Seal complete committed fixture sources and the actual local execution inputs."""
 import argparse,hashlib,json,subprocess,tarfile,time,uuid
 from pathlib import Path
+from native_probe import WorkloadProbeError
 ROOT=Path(__file__).resolve().parents[2]
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -24,32 +25,88 @@ def archive_image(archive):
         stream.getmember('blobs/sha256/'+image.removeprefix('sha256:'))
     return image
 
+def validate_workload_probe(probe,mode,samples):
+    assert probe['status']=='PASS' and probe['mode']==mode and probe['health_status']==probe['metrics_status']==200
+    assert probe['metrics_service']==('unknown' if mode=='envoy' else mode)
+    assert [e['endpoint'] for e in probe['endpoints']]==['health','metrics']
+    assert all(e['http_status']==200 and not e.get('error_category') for e in probe['endpoints'])
+    metric=probe['endpoints'][1]
+    assert metric['fixture_sample_count']==metric['unique_slots']==samples
+    assert metric['valid_exposition'] and metric['required_families'] and metric['identity_verified']
+
 def workload_runtime(image,mode):
     from native_sources import log_record
-    name='m014-executable-'+uuid.uuid4().hex[:12];started=time.monotonic();value={}
-    def docker(*args):return subprocess.check_output(['docker','--context','default',*args],text=True,stderr=subprocess.PIPE,timeout=15).strip()
+    name='m014-executable-'+uuid.uuid4().hex[:12];started=time.monotonic();value=dict(status='RUNNING',mode=mode,image=image,transitions=[]);failure=None
+    def docker(*args):
+        command=['docker','--context','default',*args]
+        try:
+            response=subprocess.run(command,text=True,capture_output=True,timeout=15)
+        except subprocess.TimeoutExpired as error:
+            if 'workload-probe' in args:
+                from native_probe import management_failure
+                diagnostic=management_failure(command,subprocess.CompletedProcess(command,None,error.stdout or '',error.stderr or ''))
+                diagnostic['command_timeout']=True
+                raise WorkloadProbeError(diagnostic) from error
+            raise
+        if response.returncode:
+            if 'workload-probe' in args:
+                from native_probe import WorkloadProbeError,management_failure
+                raise WorkloadProbeError(management_failure(command,response))
+            raise subprocess.CalledProcessError(response.returncode,command,output=response.stdout,stderr=response.stderr)
+        return response.stdout.strip()
     try:
         ident=docker('run','-d','--name',name,'--network','none','--read-only','--cap-drop','ALL','--user','65532:65532','--memory','128m','--entrypoint','/fixture',image,mode)
+        value['container_id']=ident
         end=time.monotonic()+10
         while True:
             state=json.loads(docker('inspect',name))[0];assert state['State']['Running'],'Synthetic workload exited before readiness'
             try:
                 probe=json.loads(docker('exec',name,'/fixture','workload-probe',mode))
-                assert probe['status']=='PASS' and probe['mode']==mode
+                value['initial_probe']=probe
+                validate_workload_probe(probe,mode,0)
                 record=log_record(docker('logs','--tail','10',name),mode)
                 control=subprocess.run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=0,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
                 controlled=json.loads(control.stdout);assert controlled['samples']==0 and controlled['burst']==1 and controlled['failed_observations'] is False and controlled['service']==mode
                 break
-            except (subprocess.CalledProcessError,AssertionError):
+            except (subprocess.CalledProcessError,AssertionError,WorkloadProbeError):
                 if time.monotonic()>=end:raise
                 time.sleep(.1)
+        transitions=value['transitions']
+        for samples in (3100,0):
+            control=subprocess.run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=samples,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
+            readback=json.loads(control.stdout)
+            transition=dict(samples=samples,readback=readback);transitions.append(transition)
+            assert readback['samples']==samples and readback['burst']==1 and readback['failed_observations'] is False and readback['service']==mode,'Exact state transition required'
+            checked=json.loads(docker('exec',name,'/fixture','workload-probe',mode,str(samples)))
+            transition['probe']=checked
+            validate_workload_probe(checked,mode,samples)
+            current=json.loads(docker('inspect',name))[0]
+            assert current['Id']==ident and current['Image']==image and current['RestartCount']==0 and not current['State']['OOMKilled'],'Workload identity/restart changed'
+            transition.update(container_id=current['Id'],image=current['Image'])
         docker('stop','--time','5',name)
         final=json.loads(docker('inspect',name))[0]
         assert final['State']['ExitCode']==0 and not final['State']['OOMKilled'],'Unclean synthetic workload termination'
-        value=dict(status='PASS',mode=mode,image=image,container_id=ident,probe=probe,record=record,control=controlled,exit_code=final['State']['ExitCode'],started_monotonic=started,finished_monotonic=time.monotonic())
+        value.update(status='PASS',probe=probe,record=record,control=controlled,exit_code=final['State']['ExitCode'],started_monotonic=started,finished_monotonic=time.monotonic())
         return value
+    except BaseException as error:
+        failure=error
+        value.update(status='BLOCKED',error=type(error).__name__)
+        if hasattr(error,'diagnostic'):value['primary_command_failure']=error.diagnostic
+        error.runtime_observation=value
+        raise
     finally:
-        subprocess.run(['docker','--context','default','rm','-f',name],capture_output=True,timeout=15,check=True)
+        try:
+            removed=subprocess.run(['docker','--context','default','rm','-f',name],capture_output=True,timeout=15)
+            value['cleanup']=dict(container=name,remove_exit=removed.returncode)
+            assert removed.returncode==0,'Owned executable container removal failed'
+            remaining=json.loads(docker('ps','-a','--filter','name=^/'+name+'$','--format','json') or 'null')
+            value['cleanup']['remaining']=remaining is not None
+            assert remaining is None,'Owned executable container remains'
+        except BaseException as cleanup_error:
+            value.update(status='BLOCKED',cleanup_error=type(cleanup_error).__name__)
+            if failure is None:
+                cleanup_error.runtime_observation=value
+                raise
 
 def load_runtime(archive):
     image=archive_image(archive)
@@ -66,7 +123,7 @@ def load_runtime(archive):
         for mode in MODES:result['modes'][mode]=workload_runtime(image,mode)
         result['status']='PASS';return result
     except BaseException as error:
-        result.update(status='BLOCKED',error=type(error).__name__,stderr=str(getattr(error,'stderr','')));raise
+        result.update(status='BLOCKED',error=type(error).__name__,failed_runtime=getattr(error,'runtime_observation',None));raise
     finally:
         Path(archive).with_name('load-runtime-'+uuid.uuid4().hex+'.json').write_text(json.dumps(result,indent=2)+'\n')
 def verify(a):
