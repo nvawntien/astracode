@@ -57,10 +57,11 @@ available in the protected operator records, and applicable existing support-pla
 entitlement remains to be verified. Do not fabricate contact data, repurpose alert
 recipients, buy a support plan or widen authority to fill that gap.
 
-The existing authorized Azure operator must use its approved native contact and
-existing entitlement to submit/route the private packet, or provide the approved
-contact through the protected operator path. Do not put contact/credentials or real
-infrastructure identities in this public PR/chat. The API requires contactDetails:
+The Orchestrator subsequently directed targeted PostgreSQL diagnosis instead;
+**Support/contact/entitlement is conditional, not a prerequisite**. Only if evidence
+justifies platform escalation should the existing authorized operator use its
+approved contact/entitlement. Do not put contact/credentials or real infrastructure
+identities in this public PR/chat. The API requires contactDetails:
 [Azure Support create contract](https://learn.microsoft.com/en-us/rest/api/support/support-tickets/create?view=rest-support-2024-04-01).
 No case number, repair or external response is invented. The packet explicitly
 withholds additional diagnostic-access consent and is marked NOT_SUBMITTED.
@@ -89,3 +90,56 @@ was repeated. Latest inspected develop0855e6b; #84 067b049, merged#88 269e27c,
 #89 3ce3892 (documentation/contracts merge only in its latest delta). No imports or
 other worktree edits; preserve schema/outbox, correlation/lifecycle and M1-04 no-gap
 boundaries. Installed baseline hashes are private observations, not approval to install.
+
+## Subsequent targeted diagnostic — approved and closed December 6
+
+Exact amended plan SHA256
+`d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3`
+at approved HEAD `6e3ff1802979d53eb8164549c97f635b94b230c9` superseded the
+unexecuted92deef... plan after effective-libpq guard corrections. The Orchestrator
+explicitly approved the changed digest with unchanged bounds. Approval/window
+record and exact executable hashes were verified privately before startup.
+
+Approved window15:00–16:00 UTC, dispatch15:00–15:05, ARM300s/access120s/
+backing600s/authority180s/evidence120s, overall1320s including transitions.
+Cleanup by15:30, targetoff15:40, exclusive30min reserve and hard16:00.
+Managed activation remains600s and was never opened. Maximum120 additional
+VM-minutes was approved. Fresh original-identity, actual daily>=12h off-time,
+budget/cost, enabled native18:30 schedule/notification, no-conflicting-operation
+and independent cleanup-authority checks passed. No control setting changed.
+
+| Executed check | Actual result |
+|---|---|
+| Startup dispatch | **15:04:21 UTC**, within the exact approved interval |
+| ARM | **PASS** within300s |
+| Protected guest access | **PASS** within120s |
+| Backing readiness | **STOP: K3S_NOT_ACTIVE**,600s budget exhausted |
+| First/final service observations | Existing protected K3s is-active check returned exit3; detailed stderr empty in both |
+| Topology/profile/PG authority | **NOT RUN** beyond failed K3s gate; no TCP/pg_isready/SQL connection attempted |
+| Private evidence | **PASS**, bounded chunk retrieval, size/hash/filename checks and first/final records retained |
+| Cleanup began | **15:19:12 UTC**, after classified STOP and bounded evidence retrieval |
+| Initial cleanup observation | Both deallocated; App operation not yet terminal; retained separately, not claimed PASS |
+| Final cleanup | **PASS15:21:04 UTC**, both deallocated and all operations terminal |
+
+Exit3/empty stderr establishes only failure of the expected unit's active-state
+check. The probe did not collect LoadState/SubState/Result/dependency/journal
+diagnostics; missing versus inactive/failed/dependency-blocked is unresolved.
+It does not prove PostgreSQL is stopped, SQL authorization is denied, or Azure
+is faulty. A supplementary read-only boot-console scan found no conclusive fixed
+K3s failure marker; absence of such a marker is not proof of healthy service.
+
+Private result/closure records hash89 execution evidence files. Raw Azure output,
+boot evidence, protected metadata and stderr stay outside Git/chat. Driver exit0
+means evidence retrieval and cleanup completed, **not authority or task PASS**.
+No candidate installation, service start/restart/enable, scaling, Kubernetes write,
+DB mutation/freeze/lock, privilege/credential/network/admission change, publication,
+deployment or premium activation. The single attempt is consumed; all ten tasks
+remain unchecked, task1.1 STOP and no Gate2 request. No retry was dispatched.
+
+The smallest next investigation is existing-operator read-only unit/load/enabled/
+dependency and last-boot diagnostics for the protected K3s service, before any
+further PG probe. It needs no database write or grant. Both VMs remain off; a new
+power operation or repair requires its own exact authorization, not reuse of this
+window. Support remains a conditional escalation path without a case or purchase.
+Parallel heads and source-check CI are recorded in progress.md; completed
+disposable verification was not repeated. This closure update is documentation only.

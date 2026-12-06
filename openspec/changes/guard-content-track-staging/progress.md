@@ -1,27 +1,24 @@
 # progress.md — guard-content-track-staging
 
 ## Verified state
-- Gate1 PASS and implementation authorization unchanged. 0/10 tasks complete (0/7 pre-merge). Task1.1 STOP on genuine DB authority; no unsafe keeper implementation or Gate2 request.
-- Prior live attempt a4e8... at a99a1fa passedARM/guest, PGstatus2 STOP, both deallocated/all operations terminal14:22:52. Exact source/result-head CI/OpenSpec5a74ac3 PASS. No further startup this session.
+- Gate1 PASS/implementation authorization unchanged. 0/10 tasks complete (0/7 pre-merge); all unchecked. Task1.1 STOP on missing genuine DB authority; no unsafe keeper implementation/Gate2 request.
+- Exact amended plan d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3 approved at6e3ff1802979d53eb8164549c97f635b94b230c9; private approval/window recorded before dispatch. This single attempt is consumed.
 
 ## Last session
-- Orchestrator accepted startup/access PASS and successful cleanup, directed offline PG diagnosis; Azure Support/contact/entitlement is conditional, not a prerequisite. Prior contact request is nonblocking; no case/purchase/invented contact.
-- Read repository PG Deployment/Service/PVC/startup600s, K3s/coordinator/bootstrap paths and retained operator artifacts offline. Profile targets derive ServiceClusterIP; bootstrap uses named control/owning profiles. Old probe reused one/Auth profile with dbname override, omitted backing readiness and discarded stderr. These are diagnostic gaps, not proven root cause.
-- Prepared fixed local diagnostic probe/test sources under diagnostics/: K3s/AppNode, Deployment/PVC/Pod/Service/EndpointSlice identity, existing protected profile/credential binding, DNS/TCP/pg_isready then separate readonly SQL identity/authority. No Secret values/table payloads or mutations.
-- Intentional replicas0/missing/wrong binding is STOP, never scale/apply/restart. Known natural pending states poll only within a600s readiness cap. SQLSTATE/client classes distinguish readiness, connectivity, auth, wrong DB/cluster, actual42501 and unknown failures without granting rights.
-- Full stderr/private metadata0600 retained, first/final records preserved, bounded existing-path compressed-chunk export/hash/size checks; only fixed classifications public. No new transport identity/privilege or infrastructure installation.
-- Proposed new single targeted diagnostic Dec6 15:00–16:00 UTC, dispatch15:00–15:05; phases300/120/600/180/120, overall1320s including transitions. Managed activation600s unchanged. Cleanup by15:30, targetoff15:40, exclusive30min reserve to16:00.
-- Same observed daily>=12h proof retained; fresh actual checks mandatory. New one-hour slice maximum120 additional VM-minutes (+30 versus prior); needs exact approval and existing budget/credit gates. Native18:30/notifications unchanged.
-- Private proposed plan d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3; no approval/new attempt. Frozen probe/executor hashes, AST/budgets/missing-approval guard and13 offline tests PASS; not guest proof. Strict OpenSpec/whitespace pass; completed disposable suites not repeated.
-- Refreshed develop0855e6b, #84 ffdbc419 (latestdelta no infra/Submission/shared-schema change), merged#88 269e27c, #89 3ce3892. No imports/other worktree edits; preserve all correlation/schema/outbox/issuer and M1-04 no-gap boundaries.
+- Fresh actual identity/daily>=12h off-time/cost/budget/schedule/no-pending-operation/independent-cleanup checks PASS. Approved Dec6 15:00–16:00 UTC, dispatch15:00–15:05;300/120/600/180/120s phases,1320s overall; cleanup by15:30, targetoff15:40, hard16:00/30min reserve. Managed activation600s unchanged/unopened.
+- Actual dispatch15:04:21; ARM PASS, protected guest access PASS. Backing600s STOP K3S_NOT_ACTIVE: first/final is-active checks exit3, empty stderr. Probe gate prevented Kubernetes topology/profile/TCP/pg_isready/SQL authority attempts. No PostgreSQL privilege denial or Azure fault established.
+- Private evidence retrieval/integrity PASS; full first/final evidence and stderr retained. Boot-console marker scan inconclusive. Driver exit0 means evidence+cleanup complete, not authority PASS. Private closure hashes89 execution files; no raw identities/credentials/inventory in Git/chat.
+- Cleanup began15:19:12. Initial both-off/nonterminal App observation retained separately. Final15:21:04 UTC both actual VMs deallocated/all operations terminal PASS, before target/hardend. No retry, repair/restart/scaling/install/DB or permission change.
+- Prior a4e8... live attempt14:15 passedARM/guest, PGstatus2 STOP and both-off/terminal14:22:52 remains separate immutable history. Support/contact/entitlement is conditional, never a prerequisite or invented case/purchase.
+- Probe13 offline tests/AST/hash/effective-libpq negatives and strict change/all OpenSpec passed at approved source6e3ff180; these are not guest authority. Exact-source CI47664451503 and OpenSpec47664451493 SUCCESS. Completed disposable suites not repeated.
+- Develop0855e6b, #84 76cef8e (latest delta docs/evidence/own-change only), merged#88 269e27c, #89 3ce3892 inspected; no imports/other worktree edits. Preserve correlation/schema/outbox/issuer and M1-04 no-gap boundaries. Closure checks: strict change/all OpenSpec PASS (13/13), git diff --check PASS; only these three evidence documents changed.
 
 ## Broken or unverified
-- Current backing topology/readiness, actual connection failure cause and existing control/owning DB identity/authority remain unverified. Prior exit2 is not proof of SQL privilege denial or Azure fault.
-- Both VMs stay off; exact new plan/window/cost approval required before any diagnostic startup. Missing readiness may need separately reviewed action; no automatic repair, grants, credentials, network/admission or DB changes.
-- No installation/publication/deployment/merge/archive; no Support purchase. All ten tasks remain unchecked. Existing1.2–3.2 authorization resumes only after all genuine task1.1 prerequisites pass.
+- K3s LoadState/SubState/Result/enabled/dependency/journal cause unobserved; is-active exit3 is insufficient to distinguish causes. PG topology/current bindings/identity/authority remain unverified. No actual writer fence/locks/session containment proof.
+- All ten tasks remain unchecked. Existing1.2–3.2 authorization resumes only after all genuine task1.1 prerequisites pass. No Gate2/installation/publication/deployment/merge/archive.
 
 ## Next action
-- Review/approve the exact targeted diagnostic plan; then fresh checks and one bounded execution only. Capture private evidence, report fixed classifications and verify independent deallocation. Support remains conditional.
+- Existing operator read-only K3s unit/dependency/last-boot diagnosis is the smallest next prerequisite, before another PG attempt. Keep both VMs off; a new power operation/repair needs its own exact bounded approval. No automatic retry under remaining window or superseded plans.
 
 ## Notes for reviewer
-- postgres-diagnosis-plan.md and diagnostics/ contain actionable probe/plan/tests. Private tuple/evidence stay outsideGit/chat. Historical executed result remains live-preflight-result.md; new phases UNEXECUTED.
+- postgres-diagnosis-plan.md and live-preflight-result.md distinguish approved plan, actual execution, private evidence and STOP. Closure update is docs only; source6e3ff180 remains the executed pin.

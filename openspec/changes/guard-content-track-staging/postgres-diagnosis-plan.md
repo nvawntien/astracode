@@ -1,4 +1,30 @@
-# Targeted PostgreSQL diagnosis — offline preparation, exact approval pending
+# Targeted PostgreSQL diagnosis — approved attempt closed, readiness STOP
+
+## Executed result (December 6)
+
+The Orchestrator approved amended digest
+`d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3`
+at HEAD `6e3ff1802979d53eb8164549c97f635b94b230c9`, preserving all bounds below.
+The exact private approval/window record was installed before startup. Fresh
+identity/off-time/budget/schedule/operation/independent-cleanup checks passed.
+Dispatch was **15:04:21 UTC**. ARM and protected guest access passed. The600s
+backing phase ended with **K3S_NOT_ACTIVE**; first and final protected service
+checks returned exit3 with empty stderr. This proves the expected unit did not
+pass is-active, not whether it was missing, failed, dependency-blocked or inactive.
+No Kubernetes topology, PostgreSQL connection, pg_isready or SQL authority test
+ran past that gate. No database privilege denial or platform fault is established.
+
+Bounded private evidence export/integrity verification passed. Cleanup began
+**15:19:12**; both actual VMs were deallocated and every operation terminal at
+**15:21:04 UTC**, before target15:40/hard16:00. The initial nonterminal observation
+and final PASS are retained separately. No repair/restart/scaling/installation,
+activation, SQL mutation or permission change. This attempt is consumed; task1.1
+and all ten tasks remain unchecked. See [live result](live-preflight-result.md).
+The remaining narrow investigation is protected K3s unit/load/enabled/dependency
+and last-boot evidence, before another database probe. A new power operation
+requires a new exact bounded approval; the remaining window is not retry authority.
+
+The following sections retain the approved preparation and bounds as history.
 
 ## What changed in the diagnosis
 
@@ -24,10 +50,10 @@ Offline inspection found three concrete omissions in the prior diagnostic:
    as unknown instead of attributing them to database permissions.
 
 These are observed diagnostic gaps and testable hypotheses, **not a live root-cause
-claim**. Current Pod/Service/EndpointSlice/profile values cannot be observed while
-the pair remains off; this session performs no Azure/guest/power operation.
-Repository/source and retained evidence reads are offline. Previous live evidence
-remains immutable. No completed disposable verification is repeated.
+claim**. Preparation used offline repository/source and retained evidence reads.
+The subsequent approved execution is recorded above; topology/profile values
+remain unverified because K3s readiness failed. Previous evidence remains immutable.
+No completed disposable verification was repeated.
 
 ## Fixed improved probe
 
@@ -69,10 +95,10 @@ part order/count,<=64KiB decompression, whole SHA256 and safe filenames. Only fi
 classifications enter chat/Git. Truncation, missing evidence or transport/integrity
 failure is STOP/incomplete evidence, never a claimed complete capture.
 
-## Single bounded proposed follow-up
+## Approved single bounded follow-up (consumed)
 
-**December6, 2026, 15:00–16:00 UTC (22:00–23:00 Vietnam)**. New exact approval
-is required; all earlier attempts are consumed. This is one targeted diagnosis,
+**December6, 2026, 15:00–16:00 UTC (22:00–23:00 Vietnam)**. Exact approval was
+recorded privately; all earlier attempts are consumed. This was one targeted diagnosis,
 not permission to retry the old probe or reuse tomorrow's superseded window.
 
 | Step | Maximum / boundary |
@@ -99,30 +125,30 @@ to independent cleanup. No ongoing guest command is overlapped on the same VM.
 Daily off-time remains>=12h/day. Both already had12h25m36s observed today before
 the first start, but actual history/state must be rechecked. Preserve enabled
 18:30 UTC native schedules/notifications and the existing protected mechanism.
-The fresh proposed hour has a **120 additional VM-minute maximum**,30 more than
-the prior45min slice; that cost/time bound requires explicit approval and the
-unchanged budget/credit controls must pass again. No resource or budget setting
-is altered. The old15:00-ended attempt stays closed; this is a separate proposed
+The approved hour had a **120 additional VM-minute maximum**,30 more than
+the prior45min slice; that cost/time bound was explicitly approved and the
+unchanged budget/credit controls passed again. No resource or budget setting
+was altered. The old15:00-ended attempt stays closed; this was a separate
 window, not an extension of a running operation.
 
 If backing desired replicas are zero or repair is indicated, report the smallest
 missing readiness/authority capability for separately reviewed action. Do not
 make that change. Retain conditional Azure Support escalation only if guest/
-operator evidence points to a platform problem. Both VMs remain deallocated until
-new approval and fresh checks. No automatic startup, retry, repair, resource
+operator evidence points to a platform problem. Both VMs are again deallocated;
+another startup needs new approval and fresh checks. No automatic startup, retry, repair, resource
 replacement, database/grant/credential mutation, installation, publication, merge,
 deployment, premium activation or archive.
 
 ## Private binding and verification
 
-Proposed canonical private plan SHA256:
+Approved canonical private plan SHA256 (consumed):
 `d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3`
 
 It binds original VM/schedule identities, existing paths, exact phase/window/cost
 bounds, the improved probe and local attended executor hashes, diagnostic nonce
 and a fresh single-attempt marker. Prior plans/markers remain immutable. Full
 bindings and retained evidence stay private; the digest is not provenance or
-native deployment approval. No approval file exists for this plan.
+native deployment approval. Exact approval and closure records are retained privately.
 
 Offline verification: **13 tests** with parameterized classification/binding cases
 pass; detailed-stderr persistence/export integrity and root/nonce guards included.
@@ -147,5 +173,6 @@ the same ServiceClusterIP, rejects multi-host and ambiguous inherited/continuati
 syntax, strips ambient PG variables and uses only fixed service arguments. Binding
 checks precede TCP/pg_isready/SQL. Added hostaddr/override negatives pass. Phase,
 window and cost limits are unchanged. The original approved plan bytes are retained;
-the new canonical digest above needs exact approval because executable pinned
-probe bytes changed. No claim of execution under the old digest is made.
+the new canonical digest above required exact approval because executable pinned
+probe bytes changed. That approval was obtained before dispatch; no execution
+under the old digest is claimed.
