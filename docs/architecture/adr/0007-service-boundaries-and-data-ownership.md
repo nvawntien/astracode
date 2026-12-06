@@ -16,8 +16,7 @@ talk to each other, fixes the direction of every cross-service dependency, and d
 product rules **inside** this frame. A change that needs to move ownership or add a synchronous dependency to a core
 journey needs a new ADR that supersedes this one.
 
-Out of scope: event envelope, error format, versioning and compatibility rules (ADR-0005, M0-10, not yet written); event and API field definitions (contracts-first change M1-06 and each feature change); physical placement on
-Azure ([ADR-0004](0004-azure-topology-and-subscription-layout.md), M0-09); product rules (PRD Appendix A, then specs).
+Out of scope: event envelope, error format, versioning and compatibility rules ([ADR-0005](0005-api-and-event-conventions.md), M0-10). Event and API fields belong to M1-06 and each feature change. Physical placement on Azure ([ADR-0004](0004-azure-topology-and-subscription-layout.md), M0-09); product rules (PRD Appendix A, then specs).
 [Delivery plan](../../product/delivery-plan.md) · [FRD capability map](../../product/frd.md#2-capability-map) ·
 [PRD features](../../product/prd.md#part-3--features)
 
