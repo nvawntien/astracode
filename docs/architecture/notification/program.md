@@ -24,7 +24,7 @@ design, tasks and progress, and exclusive behavioral delta or explicit structura
 | integration / integrate-notifications-core | Central integration | Reviewed feature merges; approved GOV-01 timing if archives pending | NC-01/06/09 | I01–I07 |
 | smtp / extract-shared-smtp-transport | Central Auth/shared transport | Own Gate 1; Auth regression boundary | Structural refactor, skip_specs | S01–S05 |
 
-All **52 leaf tasks are unchecked**. Twelve requirement identifiers and T01–T14 program-card identifiers remain
+**Foundation F01–F09 are complete (9/9); all 43 non-Foundation tasks remain unchecked.** Twelve requirement identifiers and T01–T14 program-card identifiers remain
 stable. Proposals are under `openspec/changes/<change-id>`; after official archive their dated locations are
 resolved by change ID, not hardcoded active-directory links. The planning checker supports either location.
 There is no copied behavioral requirement in two child deltas. Canonical specs/Accepted ADRs/events are untouched.
@@ -122,7 +122,7 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 
 ## Evidence and status
 
-Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1 remains pending. Current actual
+Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent Foundation Gate 2 remains pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
 No Apply, business handlers, migration execution, deployment, resources or managed email occur in this phase.
 

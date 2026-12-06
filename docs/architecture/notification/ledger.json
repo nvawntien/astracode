@@ -1,6 +1,6 @@
 {
   "milestone": "M1-10",
-  "status": "Foundation-only Apply authorized; F-READY unpublished",
+  "status": "Foundation 9/9 implemented with executed evidence; independent Gate 2 pending; F-READY unpublished",
   "reviewed_checkpoint": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
   "develop_baseline": "0855e6bb8cf66af1484294952048c0170c427dc7",
   "authority": "F01\u2013F09 only; other child Apply and Gate 2 unapproved",
@@ -12,7 +12,9 @@
     "staging_evidence": null,
     "published": false,
     "publication_evidence": null,
-    "contract_refs": {}
+    "contract_refs": {},
+    "candidate_commit": "b67b4c102454e74628715ee74a60874becea0eda",
+    "candidate_ci_evidence": "foundation-candidate-ci"
   },
   "governance": {
     "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",
@@ -29,7 +31,7 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Implementing",
+      "status": "Implemented",
       "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
@@ -135,7 +137,7 @@
         "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
         "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
       },
-      "head_sha": null,
+      "head_sha": "b67b4c102454e74628715ee74a60874becea0eda",
       "gate1_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
       "history": [
         {
@@ -149,6 +151,12 @@
           "to": "Implementing",
           "evidence": "foundation-apply",
           "at": "2026-12-06T15:14:23.219006Z"
+        },
+        {
+          "from": "Implementing",
+          "to": "Implemented",
+          "evidence": "foundation.F09.b67b4c102454",
+          "at": "2026-12-06T16:07:47.744445Z"
         }
       ],
       "receipts": {
@@ -1095,6 +1103,20 @@
       "artifact_hashes": {
         "@notification-rest": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340"
       },
+      "synthetic": false
+    },
+    "foundation-candidate-ci": {
+      "kind": "hosted_ci",
+      "subject_sha": "b67b4c102454e74628715ee74a60874becea0eda",
+      "reference": "https://github.com/nvawntien/astracode/actions/runs/47670613810",
+      "verified_by": "Codex 4 inspecting exact-head successful hosted runs",
+      "verified_at": "2026-12-06T16:07:47.744445Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "conclusion": "success",
+      "required_checks_passed": true,
+      "scope": "Foundation candidate; 21 successful checks including exact-head OpenSpec; three intentional skips",
+      "openspec_reference": "https://github.com/nvawntien/astracode/actions/runs/47670613853",
       "synthetic": false
     }
   },
