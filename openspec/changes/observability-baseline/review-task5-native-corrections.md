@@ -155,3 +155,36 @@ missing current-schema compatibility/freshness/recovery evidence. The Orchestrat
 accepted that disposition; Codex 2 owns correction and a separately reviewed
 dashboard/documentation amendment. Task 2.6 acceptance stays withheld. No M1-13
 semantics or provisional branch changes are adopted into this M0-14 checkpoint.
+
+
+## R05 acceptance and one maintained Phase C retry — failed
+
+Independent review ACCEPTED R05 at ffdbc419eeee9699fab0def1c7c5132c8e99e776,
+committed driver SHA256 2868c45dbc707a78c75f6aa6927f6cc5c81931192e5e7e147af78fed0d2cc511,
+CI-tested merge da3776388742b9ca89a4e50f22e0a1a995d19eee. The owner authorized one
+600-second attempt using that exact CLI, with 560-second work bound, ten-second
+headroom, >=30-second cleanup reserve and zero replacements/repairs. Current
+host and frozen input checks passed; no outer execution lock blocked the driver.
+
+Actual result FAILED, exit 1, 35.84687603700149 seconds. Build/OCI/archive load and
+all five actual 0→3100→0 executable modes passed. Actual Prometheus 3.16.0/private
+pair readiness passed, then its first targets API returned HTTP 200 with an empty
+activeTargets list. Strict target selection raised Exact single original Auth
+target required before baseline/up/oversized/rejection/recovery. The attempt
+stopped on that original assertion. No runtime/source/verifier change or retry.
+
+Independent inspection verifies owner/container names/returned IDs/owner-label
+inventory/network name+ID/volumes/ports absent and original lock reacquired and
+released. However cleanup is INCOMPLETE_TAG_NOT_RESTORED: previous image 8676a2b6…
+was absent at restoration, command exit 1/No such image, and shared workload tag
+remains at new root 8d2f3a29…. No manual repair or global cache cleanup occurred.
+The first-empty-target cause and old-image disappearance point remain uncertain;
+no successful Phase C or overall cleanup is claimed.
+
+See docs/evidence/m0-14-phase-c-maintained-attempt.md and its original 143 process/
+three HTTP receipts, exact driver/plan/config, actual mode identities/limits and
+independent inspection. The historical first failed attempt and R05 receipts are
+unchanged. New allowance consumed. Progress stays 5/8, resource 0/0, Task 5.1 OPEN,
+6.1 PENDING, 6.2 gated. Further correction/tag reconciliation/execution requires
+separate authority; no Phase D/native/resource/Azure/protected merge/publication/
+installation/deployment/archive is authorized. M1-13 Task 2.6 stays withheld.
