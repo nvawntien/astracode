@@ -23,4 +23,5 @@
 ## Notes for reviewer
 - Original 185 tests retained; 206 total include catch-up, authorization examples and temporary before/after archive validation.
 - Initial archive reporter inheritance and missing not-yet-written review-link issues corrected; final checks pass.
+- Shared index placement avoids the committed M1-03 conflict; virtual merge check passes without merging develop.
 - No actual archive, merge, deployment, provisioning or protection bypass. Exact-head hosted evidence posted on the draft PRs.

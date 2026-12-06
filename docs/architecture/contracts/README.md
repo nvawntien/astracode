@@ -8,10 +8,25 @@ obligations, not a claim that the runtime or all listed schemas already implemen
 
 | Interface | Location | Contents |
 |---|---|---|
-| Domain events | [Domain event catalog](events/catalog.md) · [registry](events/registry.json) · [checks](events/README.md#run-the-contract-checks) | 14 full versioned types, envelope/payload schemas, synthetic examples, routing/byte/int64 compatibility; [semantics](events/semantics.md), [approvals](events/approvals.md), [owner handoffs](events/handoffs.md), [KPI audit](events/analytics.md). Final checkpoint pending independent review; no runtime readiness implied. |
+| Domain events | `events/` (created by M1-06) | One JSON Schema of `data` per event type and version (`<type>.json`). The first event types come with M1-06. |
 | REST APIs | `openapi/` (created by the first change that documents an endpoint) | One OpenAPI 3.1 file per service (`<service>.yaml`), filled in as changes add or change endpoints. |
 | gRPC | [`proto/`](../../../proto/) | Source of truth; generated Go in `pkg/pb/`. |
 | Judge command messages (legacy) | [`pkg/judge/`](../../../pkg/judge/) | `JobMessage`, `ResultMessage`. They keep their format and accept only NON-BREAKING changes. |
+
+## Domain event contract index
+
+The M1-06 permanent event index is complete for this finalization checkpoint:
+
+| Artifact | Contents |
+|---|---|
+| [Catalog](events/catalog.md) · [registry](events/registry.json) | All 14 full versioned types; producer/source/topic/key, aggregate kind and six ordering cohorts; registry links every payload schema |
+| [Envelope](events/envelope.schema.json) · [examples](events/examples.json) | CloudEvents shape and positive examples for every type, normal reminders and catch-up |
+| [Semantics](events/semantics.md) · [approvals](events/approvals.md) | Transactions, revisions, compatibility, approved D01–D06 and separate protocol/artifact review gates |
+| [Owner handoffs](events/handoffs.md) · [KPI audit](events/analytics.md) | Runtime prerequisites/acceptance, Auth follow-up proposal and M3-04 completeness responsibilities |
+| [Contract checks](events/README.md#run-the-contract-checks) | Locked isolated schema/routing/raw-byte/int64/compatibility tests and synthetic archive-independence verification |
+
+Finalized exact-head review precedes M1-06 contract-only Apply; no runtime readiness is implied. These
+permanent links and the suite do not depend on an active OpenSpec change folder.
 
 ## Rules in brief
 
