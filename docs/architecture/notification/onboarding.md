@@ -10,7 +10,9 @@ No named assignment is made here. No implementation or resource use is authorize
 F-READY is currently **unpublished**. The central owner must complete Foundation, normal lifecycle and the
 publication checklist. The reviewed proposal head is not a substitute. The verified `ready_commit` is an ancestor implementation checkpoint. Member branches MUST start from a
 verified develop commit containing its committed publication record, not from that earlier checkpoint itself.
-This future command refuses null/unpublished/mismatched receipts:
+The helper also verifies the selected base's actual hosted technical checks through read-only GitHub access; it
+does not demand a self-referential CI receipt inside that base. Ordinary unit/contract validation stays offline.
+This future command refuses null/unpublished/mismatched receipts or incomplete base CI:
 
 ```sh
 # Future onboarding, run from the repository only after your own assignment/Apply authorization.

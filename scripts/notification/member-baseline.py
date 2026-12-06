@@ -18,4 +18,8 @@ rest=document('docs/architecture/contracts/notification/rest-contracts.json')['c
 assert any(r['id']==pin['revision'] and r['sha256']==pin['sha256'] and r['review_evidence'] for r in rest['revisions']),'reviewed baseline missing'
 for path,digest in manifest['interfaces'].items():
  data=subprocess.check_output(['git','show',base+':'+path]);assert hashlib.sha256(data).hexdigest()==digest,'shared interface baseline mismatch'
+# The publication commit cannot contain its own CI receipt. Verify its actual hosted checks read-only.
+from baseline_checks import verify_check_runs
+pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp','repos/nvawntien/astracode/commits/'+base+'/check-runs?per_page=100'],text=True))
+verify_check_runs(base,[row for page in pages for row in page['check_runs']])
 print(base)

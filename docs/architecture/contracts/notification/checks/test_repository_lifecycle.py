@@ -77,6 +77,16 @@ class RepositoryShape(unittest.TestCase):
             self.assertNotEqual(result.returncode,0)
             self.assertEqual(before,{str(p.relative_to(root)):p.read_bytes() for p in (root/'pkg/pb').rglob('*.go')})
 
+    def test_onboarding_checks_the_publication_base_not_only_its_ancestor(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('baseline_checks',ROOT/'scripts/notification/baseline_checks.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        source='1'*40;rows=[dict(id=n,name=name,head_sha=source,status='completed',conclusion='success') for n,name in enumerate(module.REQUIRED)]
+        module.verify_check_runs(source,rows)
+        rows[-1]['head_sha']='2'*40
+        with self.assertRaises(AssertionError):module.verify_check_runs(source,rows)
+        rows[-1]['head_sha']=source;rows[-1]['conclusion']='failure'
+        with self.assertRaises(AssertionError):module.verify_check_runs(source,rows)
+
     def test_half_task_update_or_foreign_record_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix='m110-repository-') as folder:
             root=Path(folder);self.snapshot(root);model,_=load_repository(root)
