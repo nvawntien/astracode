@@ -4,6 +4,7 @@ import base64
 import configparser
 import gzip
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -57,6 +58,17 @@ def classify_error(code, stderr, tool='psql'):
 
 
 def profile_binding(section, owner, service):
+    # libpq hostaddr bypasses DNS/host routing; unknown options must not hide a target.
+    allowed = {'host', 'hostaddr', 'port', 'dbname', 'user', 'password', 'passfile', 'connect_timeout', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'sslcrl', 'sslcrldir', 'sslpassword', 'ssl_min_protocol_version', 'ssl_max_protocol_version', 'channel_binding', 'gssencmode', 'application_name', 'fallback_application_name', 'client_encoding', 'keepalives', 'keepalives_idle', 'keepalives_interval', 'keepalives_count', 'tcp_user_timeout'}
+    if any(key not in allowed for key in section):
+        return 'UNSUPPORTED_LIBPQ_OVERRIDE'
+    hostaddr = section.get('hostaddr', '')
+    if hostaddr:
+        try:
+            if ipaddress.ip_address(hostaddr) != ipaddress.ip_address(service.get('spec', {}).get('clusterIP', '')):
+                return 'PROFILE_HOSTADDR_MISMATCH'
+        except ValueError:
+            return 'PROFILE_HOSTADDR_UNVERIFIED'
     expected = 'postgres' if owner == 'control' else owner + '_db'
     if section.get('dbname') != expected:
         return 'PROFILE_DATABASE_MISMATCH'
@@ -158,8 +170,14 @@ class Probe:
         st = PROFILE.lstat()
         if not stat.S_ISREG(st.st_mode) or st.st_uid != 0 or st.st_mode & 0o077:
             return None, 'PROFILE_NOT_PROTECTED'
+        raw_profile = PROFILE.read_text()
+        # Reject syntax whose ConfigParser interpretation can differ from libpq.
+        if any(line[:1].isspace() and line.strip() and not line.lstrip().startswith(('#', ';')) for line in raw_profile.splitlines()):
+            return None, 'PROFILE_CONTINUATION_SYNTAX_UNVERIFIED'
         cp = configparser.ConfigParser(interpolation=None)
-        cp.read(PROFILE)
+        cp.read_string(raw_profile)
+        if cp.defaults():
+            return None, 'PROFILE_DEFAULT_INHERITANCE_UNVERIFIED'
         self.profile_hash = hashlib.sha256(PROFILE.read_bytes()).hexdigest()
         sections = {}
         for owner, name in PROFILES.items():

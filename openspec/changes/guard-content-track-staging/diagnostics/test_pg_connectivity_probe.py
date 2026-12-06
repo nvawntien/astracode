@@ -46,6 +46,13 @@ class BindingAndTopologyTests(unittest.TestCase):
             section = dict(self.section);section[field] = value
             self.assertEqual(profile_binding(section, 'problem', self.service), expected)
 
+    def test_libpq_target_overrides_fail_closed(self):
+        self.assertEqual(profile_binding(dict(self.section, hostaddr='192.0.2.99'), 'problem', self.service), 'PROFILE_HOSTADDR_MISMATCH')
+        self.assertEqual(profile_binding(dict(self.section, hostaddr='192.0.2.10'), 'problem', self.service), 'PROFILE_BOUND_SERVICE_IP')
+        self.assertEqual(profile_binding(dict(self.section, hostaddr='192.0.2.10,192.0.2.99'), 'problem', self.service), 'PROFILE_HOSTADDR_UNVERIFIED')
+        for key, value in [('service', 'other'), ('options', '-c default_transaction_read_only=off'), ('load_balance_hosts', 'random'), ('target_session_attrs', 'read-write')]:
+            self.assertEqual(profile_binding(dict(self.section, **{key: value}), 'problem', self.service), 'UNSUPPORTED_LIBPQ_OVERRIDE')
+
     def test_service_dns_only(self):
         section = dict(self.section, host='postgres.astracode-app.svc.cluster.local')
         self.assertEqual(profile_binding(section, 'problem', self.service), 'PROFILE_BOUND_SERVICE_DNS')

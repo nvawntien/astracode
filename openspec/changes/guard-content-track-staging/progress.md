@@ -12,7 +12,7 @@
 - Full stderr/private metadata0600 retained, first/final records preserved, bounded existing-path compressed-chunk export/hash/size checks; only fixed classifications public. No new transport identity/privilege or infrastructure installation.
 - Proposed new single targeted diagnostic Dec6 15:00–16:00 UTC, dispatch15:00–15:05; phases300/120/600/180/120, overall1320s including transitions. Managed activation600s unchanged. Cleanup by15:30, targetoff15:40, exclusive30min reserve to16:00.
 - Same observed daily>=12h proof retained; fresh actual checks mandatory. New one-hour slice maximum120 additional VM-minutes (+30 versus prior); needs exact approval and existing budget/credit gates. Native18:30/notifications unchanged.
-- Private proposed plan 92deef468421db34e79b2b051ba4d403b2fbc563a48de4ff4d3af4c85b07d193; no approval/new attempt. Frozen probe/executor hashes, AST/budgets/missing-approval guard and12 offline tests PASS; not guest proof. Strict OpenSpec/whitespace pass; completed disposable suites not repeated.
+- Private proposed plan d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3; no approval/new attempt. Frozen probe/executor hashes, AST/budgets/missing-approval guard and13 offline tests PASS; not guest proof. Strict OpenSpec/whitespace pass; completed disposable suites not repeated.
 - Refreshed develop0855e6b, #84 ffdbc419 (latestdelta no infra/Submission/shared-schema change), merged#88 269e27c, #89 3ce3892. No imports/other worktree edits; preserve all correlation/schema/outbox/issuer and M1-04 no-gap boundaries.
 
 ## Broken or unverified

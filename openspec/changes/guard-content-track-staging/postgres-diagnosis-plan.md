@@ -116,7 +116,7 @@ deployment, premium activation or archive.
 ## Private binding and verification
 
 Proposed canonical private plan SHA256:
-`92deef468421db34e79b2b051ba4d403b2fbc563a48de4ff4d3af4c85b07d193`
+`d953d747879b819234e643d5c5a8daf689218564b3022cfe050a7372d3a83aa3`
 
 It binds original VM/schedule identities, existing paths, exact phase/window/cost
 bounds, the improved probe and local attended executor hashes, diagnostic nonce
@@ -124,7 +124,7 @@ and a fresh single-attempt marker. Prior plans/markers remain immutable. Full
 bindings and retained evidence stay private; the digest is not provenance or
 native deployment approval. No approval file exists for this plan.
 
-Offline verification: **12 tests** with parameterized classification/binding cases
+Offline verification: **13 tests** with parameterized classification/binding cases
 pass; detailed-stderr persistence/export integrity and root/nonce guards included.
 Probe/executor AST, exact asset hashes,1320s budget, unchanged600s activation,
 30min reserve and missing-approval-before-Azure guard pass. These synthetic checks
@@ -136,3 +136,16 @@ Gate1 PASS is unchanged; Gate2 only after all seven pre-merge tasks and verifica
 Latest inspected develop0855e6b; #84 advanced toffdbc419 without infra/Submission/
 shared-schema changes in the latestdelta; #89 remains3ce3892 (docs/contracts merge).
 No imports/other worktree edits. Preserve schema/outbox/correlation/issuer boundaries.
+
+## Effective-libpq guard addendum before execution
+
+The Orchestrator approved92deef... at b0ec9e9 with an explicit all-effective-bindings
+condition. Before power, inspection found hostaddr/unknown libpq overrides were
+not guarded in that exact source. No VM was started. The amended probe rejects
+unsupported/recursive service/options/host-selection keys, checks hostaddr against
+the same ServiceClusterIP, rejects multi-host and ambiguous inherited/continuation
+syntax, strips ambient PG variables and uses only fixed service arguments. Binding
+checks precede TCP/pg_isready/SQL. Added hostaddr/override negatives pass. Phase,
+window and cost limits are unchanged. The original approved plan bytes are retained;
+the new canonical digest above needs exact approval because executable pinned
+probe bytes changed. No claim of execution under the old digest is made.
