@@ -1,9 +1,9 @@
 {
   "milestone": "M1-10",
-  "status": "Foundation-only final Gate 1 preparation; no Apply",
-  "reviewed_checkpoint": "5d60b1f851f82958e49eba6fa1215951950cf720",
+  "status": "Foundation-only Apply authorized; F-READY unpublished",
+  "reviewed_checkpoint": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
   "develop_baseline": "0855e6bb8cf66af1484294952048c0170c427dc7",
-  "authority": "Discovery/Propose only; no Apply",
+  "authority": "F01\u2013F09 only; other child Apply and Gate 2 unapproved",
   "foundation": {
     "ready_commit": null,
     "merge_commit": null,
@@ -29,8 +29,8 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Proposed",
-      "gate1": "pending",
+      "status": "Implementing",
+      "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
       "archive_commit": null,
@@ -154,16 +154,29 @@
         "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
       },
       "head_sha": null,
-      "gate1_sha": null,
-      "history": [],
+      "gate1_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "history": [
+        {
+          "from": "Proposed",
+          "to": "Gate1Approved",
+          "evidence": "foundation-gate1",
+          "at": "2026-12-06T15:14:23.219006Z"
+        },
+        {
+          "from": "Gate1Approved",
+          "to": "Implementing",
+          "evidence": "foundation-apply",
+          "at": "2026-12-06T15:14:23.219006Z"
+        }
+      ],
       "receipts": {
-        "gate1": null,
+        "gate1": "foundation-gate1",
         "gate2": null,
         "ci": null,
         "merge": null,
         "staging": null,
         "archive": null,
-        "apply_authorization": null,
+        "apply_authorization": "foundation-apply",
         "archive_authorization": null
       },
       "contract_refs": {},
@@ -1083,6 +1096,58 @@
       "result": "approved",
       "scope": "one evolving shared REST draft in Final Integration; controlled final publication to canonical OpenAPI",
       "synthetic": false
+    },
+    "foundation-gate1": {
+      "kind": "gate1_review",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-06T15:14:23.219006Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Foundation F01\u2013F09 only; no external owner or GitHub review implied",
+      "synthetic": false,
+      "change_id": "add-notifications-core",
+      "author": "Codex 4",
+      "reviewer": "Orchestrator reporting independent Foundation-only PASS"
+    },
+    "foundation-apply": {
+      "kind": "apply_authorization",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-06T15:14:23.219006Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Foundation F01\u2013F09 only; no external owner or GitHub review implied",
+      "synthetic": false,
+      "change_id": "add-notifications-core"
+    },
+    "foundation-rest-review": {
+      "kind": "contract_review",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-06T15:14:23.219006Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Foundation F01\u2013F09 only; no external owner or GitHub review implied",
+      "synthetic": false,
+      "author": "Codex 4",
+      "reviewer": "Orchestrator confirming independent reviewed unchanged self-owned REST contract",
+      "artifact_sha256": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340",
+      "operation_ids": [
+        "listMyNotifications",
+        "getMyNotificationUnreadCount",
+        "markMyNotificationRead",
+        "issueMyNotificationStreamTicket",
+        "streamMyNotificationChanges"
+      ],
+      "contributors": [
+        "A: Inbox/UI",
+        "C: Realtime",
+        "Central contract owner"
+      ]
     }
   },
   "adrs": {

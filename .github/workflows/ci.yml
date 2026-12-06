@@ -31,6 +31,7 @@ jobs:
           - services/auth
           - services/problem
           - services/submission
+          - services/notification
           - workers/judge
     steps:
       - name: Check out repository

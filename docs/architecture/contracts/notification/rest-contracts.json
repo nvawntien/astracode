@@ -4,7 +4,7 @@
     "notification-rest": {
       "owner_change": "integrate-notifications-core",
       "owner_role": "Notification central contract owner",
-      "state": "draft",
+      "state": "reviewed",
       "draft_relative_path": "contracts/notification.openapi.yaml",
       "canonical_path": "docs/architecture/contracts/openapi/notification.yaml",
       "revision": "notification-rest-r1",
@@ -38,7 +38,7 @@
           ],
           "examples_and_cases": "docs/architecture/contracts/notification/api-cases.json",
           "immutable_reference": "git:5d60b1f851f82958e49eba6fa1215951950cf720:docs/architecture/contracts/notification/notification.openapi.yaml",
-          "review_evidence": null
+          "review_evidence": "foundation-rest-review"
         }
       ]
     },
