@@ -10,7 +10,7 @@ describes producers, triggers, subjects and consumers.
   Quiz event belongs to the Problem producer and uses `astracode.problem.events`.
 - The [envelope schema](envelope.schema.json) validates the common CloudEvents attributes. A
   file named after an event type validates that version's `data` object.
-- The [supported examples](examples.json) cover all twelve event types. Failed pre-check examples
+- The [supported examples](examples.json) cover all fourteen event types. Failed pre-check examples
   identify the author, content and review cycle for both problems and quizzes.
 - Each fixture declares `context.origin` as `request`, `scheduled` or `unknown`. Known
   `originatingRequestId` in request context must match the wire `correlationid`, a canonical
@@ -39,10 +39,10 @@ transitive dependencies. No root or website dependencies are needed.
 
 | Check | Expected result |
 |---|---|
-| Consumer compatibility | Validate the envelope and required fields of known payloads. Accept new optional fields. Classify an unsupported version as skipped before interpreting its payload. |
+| Consumer compatibility | Validate registered source, broker topic, aggregate subject/key, envelope and required fields of known payloads. Accept new optional fields. Classify an unsupported version as skipped before interpreting its payload. |
 | Producer contract | Enforce the registry's source, topic, subject/key and origin context. Reject undeclared envelope and payload fields, including email, free-text comments, tokens, source code and testcases. |
 | Payload and format | Cover moderation outcomes and failed pre-checks for both content types, both reminder recipients, and entitlement grant/extension/revocation. Fail on missing or mistyped required fields, invalid UUIDs/dates, and invalid numeric IDs. |
-| Wire value size | Measure `Buffer.byteLength(JSON.stringify(event), 'utf8')`. Compact JSON has no wrapper or trailing newline. Test consumer acceptance at 65,536 bytes and rejection at 65,537 using a synthetic optional field and ASCII/multi-byte Unicode. Producers still reject that undeclared field. |
+| Wire value size | Measure actual raw UTF-8 Kafka bytes before decoding when `rawValue` is supplied. The object-only fixture path serializes compact JSON as a synthetic input; it does not establish original broker size. Test consumer acceptance at 65,536 bytes and rejection at 65,537 using a synthetic optional field and ASCII/multi-byte Unicode. Producers still reject that undeclared field. |
 | Identity and dispatch | Preserve identity across versions. Skip unsupported versions with an empty processing history. After switching, suppress repeated effects and apply pending facts once. |
 
 The draft uses the **65,536-byte limit** in accepted ADR-0005.
@@ -51,3 +51,20 @@ range. Integrations must preserve existing integer IDs without rounding.
 The checks cover contract shape, origin metadata, routing and simulated consumer behavior. The
 owning producer, relay and consumer changes verify durable effects during crash, restart, concurrent
 delivery and version transitions.
+
+## Review remediation
+
+[Semantic handoffs](semantics.md) define lifecycle, revisions, reminder uniqueness and the unresolved validity
+and late-registration decisions. [KPI audit](analytics.md) maps every PRD KPI and identifies incomplete sources.
+The inventory grew from 12 to 14 types: `contest.standings-finalized.v1` and `problem.review-pending.v1`.
+Existing draft payloads gained judged applicability/completion/track, quiz track, reminder identity/revision/window,
+and combined-finish rating evidence. These drafts have not been released; no deployed v1 is changed.
+
+Numeric source identities are positive Go int64/PostgreSQL bigint, range 1..9223372036854775807, encoded as
+JSON integers. Revision strings use the same positive range. Consumers must decode losslessly before validation
+or routing (Go UseNumber/int64, or equivalent). Never first decode into JavaScript Number. The raw checker uses
+JSON.parse source-aware revivers (Node >=22.12), exact BigInt range checks and an integer surrogate for Ajv shape
+validation only. Routing uses the original exact value. Already unsafe Number fixture inputs fail closed.
+Optional unknown numeric fields also undergo this conservative guard; no numeric rounding is accepted.
+Actual raw bytes include whitespace, escapes and multibyte UTF-8; malformed UTF-8 is rejected before parsing.
+Producer raw inputs and consumer raw inputs both use this path. Compact fixture checks are explicitly separate.

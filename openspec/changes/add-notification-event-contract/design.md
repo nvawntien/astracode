@@ -6,7 +6,7 @@ domain facts should be visible. See [flows](../../../docs/codebase/FLOWS.md) and
 [Submission's spec](../../specs/submission/spec.md). The separate event contracts follow
 [ADR-0005 §§3–5](../../../docs/architecture/adr/0005-api-and-event-conventions.md#3-domain-events) and the
 [ADR-0007 dependency map](../../../docs/architecture/adr/0007-service-boundaries-and-data-ownership.md#3-dependency-map).
-ADR-0005 is Accepted on develop and ADR-0007 remains Proposed. This change stays a Gate 1 draft.
+ADR-0005 is Accepted on develop and ADR-0007 is Accepted. This change stays a Gate 1 draft.
 NFR-R04 governs duplicate effects, NFR-S13 privacy and NFR-O01 request correlation.
 
 ## Goals / Non-Goals
@@ -36,8 +36,7 @@ in `correlationid`. Omit it when no originating request correlation is known, in
 without a request and asynchronously recorded results with unverified request origin. An event ID or
 `AttemptID` does not establish request origin.
 
-ADR-0005 sets a **65,536 UTF-8 byte limit for the complete serialized value**. The fixture checker measures
-compact JSON for the event only. Producers emit only
+ADR-0005 sets a **65,536 UTF-8 byte limit for the complete serialized value**. The checker measures actual raw UTF-8 broker bytes when supplied; compact fixture serialization is only a synthetic input. Producers emit only
 declared fields, while older consumers allow new optional fields. A separate check enforces routing, encoded size
 and the correlation policy from declared request, scheduled or unknown origin context. The fixtures model
 dispatch and event identity across replay and a version switch. Runtime redelivery and durable effects need
@@ -56,8 +55,8 @@ their own integration tests.
 | Contest · M2-01 | `astracode.contest.starting-soon.v1` | Contest | Reminder recorded for one registered participant. Notification. |
 | Contest · M2-03 | `astracode.contest.finished.v1` | Contest | Final standings and ratings are recorded. Analytics. |
 | Learning · M2-04 | `astracode.learning.node-completed.v1` | Roadmap node | Node completion recorded for one user. Analytics. |
-| Auth · producer scope to assign | `astracode.auth.user-registered.v1` | User | Account creation commits. Analytics. |
-| Auth · producer scope to assign | `astracode.auth.user-verified.v1` | User | Account verification commits. Analytics. |
+| Auth · follow-up owner assignment required | `astracode.auth.user-registered.v1` | User | Account creation commits. Analytics. |
+| Auth · follow-up owner assignment required | `astracode.auth.user-verified.v1` | User | Account verification commits. Analytics. |
 | Auth · M1-04 | `astracode.auth.entitlement-changed.v1` | User | Premium is granted, extended or revoked. Analytics and later Notification. |
 
 Each producer uses `astracode.<service>.events`, with `source` set to `astracode/<service>-service`. For instance,
@@ -74,16 +73,16 @@ under M1-10. Analytics consumes all outcomes. Technical `system_error` is distin
 Problem owns recording the outcome and returning the item to Draft. M1-10 owns consumption and delivery
 of the notice. The event excludes free-text reasons, diagnostics, email addresses and content.
 
-For moderation, use controlled categories and a decision identifier. Arbitrary moderator comments can contain
+For moderation, use controlled categories and a decision identifier. The detailed owner-controlled read handoff is in the semantic contract below. Arbitrary moderator comments can contain
 personal or premium content and are excluded from Kafka. M1-07 and M1-10 must agree on an authorized path to read
 the F-21 reason or comment using the decision and content identity, including who can read it and when. The moderator digest remains a scheduled count lookup to Problem,
 as described in ADR-0007. For a reminder, keep one event per recipient instead of one unbounded recipient array.
-M2-01 owns scheduling and late-registration rules. M2-01 and M1-10 must agree on how a reminder created for an
+M2-01 owns scheduling; late-registration policy remains an explicit Orchestrator blocker. M2-01 and M1-10 must agree on how a reminder created for an
 older start time is handled after a reschedule. The existing contest subject and key stay in place.
 
 A judged event carries the current attempt identity, original submission time and terminal verdict after the
 accepted state transition. It carries no source, diagnostics or testcases and never substitutes for the judge
-result message. Contest uses original submission time for ranking. The event verdict is the lower_snake_case
+result message. Contest owns ranking time from trusted admission evidence; original receipt time alone is not admission authority. The event verdict is the lower_snake_case
 form of the eight existing terminal statuses used by Submission. The checks cover all eight and reject pending
 or judging states. M2-01 and M2-03 review how rejudging affects
 final standings; the event contract supplies attempt and time provenance. `contest.finished` means finalized
@@ -105,8 +104,7 @@ boundary and the existing judge message format.
 
 ## Risks / Trade-offs
 
-- ADR-0007 ownership remains proposed. Review ownership and reconcile remaining contract assumptions with the
-  accepted ADR-0005 before finalizing.
+- ADR-0007 ownership is accepted. Auth publication task assignment, reminder validity and late-registration policy remain approval dependencies.
 - A shared delivery ID alone cannot guarantee an external effect runs once → verify idempotency at the producer
   and each consumer, including the channel-specific delivery behavior in M1-10.
 - Optional-field compatibility is independent from producer privacy → verify published allowlisted fields and use
@@ -126,3 +124,16 @@ has migrated. The producer and consumer changes own runtime rollout and rollback
 The [draft catalog](../../../docs/architecture/contracts/events/README.md) describes schemas and fixtures. The
 planned architecture file `docs/architecture/integration-events.md` is absent. Record that in review and leave
 the broader integration document for its own authorized work.
+
+## Review remediation contract
+
+The [semantic contract](../../../docs/architecture/contracts/events/semantics.md) is part of this design:
+standings finalization is independent of rating, finished retains the combined meaning; judged revisions
+replace contributions; reminders have durable logical uniqueness plus an unresolved schedule-validity gate.
+The [KPI audit](../../../docs/architecture/contracts/events/analytics.md) defines aggregation/time identities
+and explicitly incomplete sources. Add `problem.review-pending.v1` (Problem/M1-07/M1-08 → Analytics, content
+subject/key, Pending transition transaction) and `contest.standings-finalized.v1` (Contest/M2-01 → M2-03 and
+Analytics, contest subject/key, immutable reconciled snapshot transaction) to the inventory above.
+All affected payload fields, examples and registry entries are revised together before first release.
+No post-finalization correction policy, runtime API, late catch-up reminder policy or SMTP trade-off is approved.
+The checker validates consumer routing and actual raw bytes; synthetic compact serialization is not broker evidence.

@@ -12,8 +12,8 @@ const judge = 'submission-judged';
 const denied = 'moderation-problem-rejected';
 const reminder = 'reminder-first';
 
-test('registry and examples cover the twelve reviewed types', () => {
-  assert.equal(Object.keys(registry.events).length, 12);
+test('registry and examples cover the fourteen reviewed types', () => {
+  assert.equal(Object.keys(registry.events).length, 14);
   assert.deepEqual(new Set(examples.map(({ event }) => event.type)), new Set(Object.keys(registry.events)));
   assert.equal(new Set(examples.map(({ name }) => name)).size, examples.length);
   assert.equal(new Set(examples.map(({ event }) => event.id)).size, examples.length);
@@ -288,3 +288,143 @@ for (const [label, unit] of [['ASCII', 'a'], ['Unicode', '\u00e9']]) {
     assert.equal(checkProducer(oversize), 'value-too-large');
   });
 }
+
+for (const [field, value] of [['source', 'astracode/auth-service'], ['subject', '999']]) {
+  test('consumer rejects forged ' + field + ' without effect marker', () => {
+    const r = fixture(judge); r.event[field] = value;
+    const history = new Set();
+    assert.equal(checkConsumer(r), 'routing-mismatch');
+    assert.equal(history.size, 0);
+  });
+}
+for (const field of ['topic', 'key']) test('consumer rejects wrong broker ' + field, () => {
+  const r = fixture(judge); r[field] = 'incorrect';
+  assert.equal(checkConsumer(r), 'routing-mismatch');
+});
+
+for (const [identity, expected] of [
+  ['1', 'accepted'], ['9007199254740991', 'accepted'], ['9007199254740992', 'accepted'],
+  ['9007199254740993', 'accepted'], ['9223372036854775807', 'accepted'],
+  ['9223372036854775808', 'invalid-numeric-identity'], ['0', 'invalid-payload'], ['-1', 'invalid-payload'],
+]) test('raw lossless int64 identity ' + identity, () => {
+  const r = fixture(judge); const old = r.event.data.submission_id;
+  r.event.subject = identity; r.key = identity;
+  r.rawValue = JSON.stringify(r.event).replace('"submission_id":' + old, '"submission_id":' + identity);
+  assert.equal(checkConsumer(r), expected);
+  if (expected === 'accepted') assert.equal(checkProducer(r), 'accepted');
+});
+test('already rounded Number is refused', () => {
+  const r = fixture(judge); r.event.data.submission_id = Number('9007199254740993');
+  assert.equal(checkConsumer(r), 'invalid-numeric-identity');
+});
+for (const [label, encode] of [
+  ['pretty whitespace', (e) => JSON.stringify(e, null, 2)],
+  ['escaped unicode', (e) => JSON.stringify(e).replaceAll('é', '\\u00e9')],
+  ['multibyte UTF8', (e) => JSON.stringify(e)],
+]) test('actual raw bytes boundary: ' + label, () => {
+  const r = fixture(judge); r.event.data.future_optional = 'é';
+  const base = encode(r.event);
+  for (const size of [65536, 65537]) {
+    r.rawValue = Buffer.from(base + ' '.repeat(size - Buffer.byteLength(base)));
+    assert.equal(r.rawValue.length, size);
+    assert.equal(checkConsumer(r), size === 65536 ? 'accepted' : 'value-too-large');
+  }
+});
+test('malformed and invalid UTF8 raw inputs have no acceptance', () => {
+  const r = fixture(judge);
+  for (const rawValue of ['{', Buffer.from([0xff])]) assert.equal(checkConsumer({...r, rawValue}), 'invalid-envelope');
+});
+
+for (const field of ['attempt_revision', 'track', 'completed_at', 'admitted_at']) test('judged requires ' + field, () => {
+  const r = fixture(judge); delete r.event.data[field];
+  assert.equal(checkConsumer(r), 'invalid-payload');
+});
+
+// Synthetic projection of contract semantics; no durable runtime guarantee.
+function project(rows) {
+  const facts = new Set(); let current; let reconciled = false;
+  for (const row of rows) {
+    if (!row.revision) { reconciled = true; continue; }
+    if (facts.has(row.id)) continue;
+    facts.add(row.id);
+    if (!current || BigInt(row.revision) > BigInt(current.revision)) current = row;
+    else if (row.revision === current.revision && row.attempt !== current.attempt) reconciled = true;
+  }
+  return { current, reconciled };
+}
+const oldAttempt = {id:'fact-1', revision:'1', attempt:'a', verdict:'accepted'};
+const rejudge = {id:'fact-2', revision:'2', attempt:'b', verdict:'wrong_answer'};
+for (const [name, rows] of [
+  ['duplicate verdict fact', [oldAttempt, oldAttempt, rejudge]],
+  ['old attempt after new', [rejudge, oldAttempt]],
+  ['rejudge replaces projected contribution', [oldAttempt, rejudge]],
+  ['out-of-order replay', [rejudge, oldAttempt, rejudge]],
+]) test(name, () => {
+  const {current, reconciled} = project(rows);
+  assert.equal(current.verdict, 'wrong_answer'); assert.equal(reconciled, false);
+});
+test('unknown applicability and conflicting equal revision require reconciliation', () => {
+  assert.equal(project([{id:'unknown'}]).reconciled, true);
+  assert.equal(project([oldAttempt, {...oldAttempt, id:'conflict', attempt:'other'}]).reconciled, true);
+});
+test('late verdict preserves trusted admission and original receipt', () => {
+  const r = fixture(judge); const admission = r.event.data.admitted_at;
+  r.event.data.completed_at = '2026-12-31T12:00:00Z';
+  assert.equal(checkConsumer(r), 'accepted'); assert.equal(r.event.data.admitted_at, admission);
+});
+
+for (const field of ['schedule_revision', 'reminder_id', 'remind_at', 'expires_at']) test('reminder requires ' + field, () => {
+  const r = fixture(reminder); delete r.event.data[field]; assert.equal(checkConsumer(r), 'invalid-payload');
+});
+for (const [name, mutate] of [
+  ['wrong 30 minute interval', r => {r.event.data.remind_at = r.event.data.starts_at;}],
+  ['expired creation', r => {r.event.time = r.event.data.expires_at;}],
+  ['revision zero', r => {r.event.data.schedule_revision = '0';}],
+  ['extended expiry', r => {r.event.data.expires_at = '2099-01-01T00:00:00Z';}],
+]) test(name, () => {
+  const r = fixture(reminder); mutate(r); assert.equal(checkConsumer(r), 'invalid-payload');
+});
+test('logical reminder uniqueness across different scheduler fact IDs and schedule revisions', () => {
+  const obligations = new Map();
+  const persist = r => {
+    const d = r.event.data; const key = [d.contest_id, d.schedule_revision, d.user_id, '30m'].join('/');
+    if (!obligations.has(key)) obligations.set(key, r.event.id);
+    return obligations.get(key);
+  };
+  const first = fixture(reminder); const other = structuredClone(first); other.event.id = fixture('reminder-second').event.id;
+  assert.equal(persist(first), persist(other)); assert.equal(obligations.size, 1);
+  other.event.data.schedule_revision = '2'; persist(other); assert.equal(obligations.size, 2);
+  const valid = (r, revision, now) => r.event.data.schedule_revision === revision && now < Date.parse(r.event.data.expires_at);
+  assert.equal(valid(first, '2', 0), false); // both earlier/later reschedules obsolete old work
+  assert.equal(valid(other, '2', Date.parse(other.event.data.expires_at)), false);
+  assert.equal(valid(other, '2', Date.parse(other.event.data.remind_at)), true);
+});
+test('standings is independent of ratings; combined completion requires rating evidence', () => {
+  const standings = fixture('contest.standings-finalized');
+  assert.equal(checkProducer(standings), 'accepted');
+  const finished = structuredClone(examples.find(r => r.event.type === 'astracode.contest.finished.v1'));
+  delete finished.event.data.rating_application_id;
+  assert.equal(checkConsumer(finished), 'invalid-payload');
+});
+
+test('malformed supported and unsupported facts cannot poison later valid delivery', () => {
+  const history = new Set();
+  const apply = r => {
+    const result = checkConsumer(r);
+    if (result !== 'accepted') return result;
+    const identity = r.event.source + '/' + r.event.id;
+    if (history.has(identity)) return 'duplicate';
+    history.add(identity); return 'effect';
+  };
+  const r = fixture(judge); const malformed = structuredClone(r); delete malformed.event.data.verdict;
+  const unsupported = structuredClone(r); unsupported.event.type = unsupported.event.type.replace('.v1', '.v99');
+  assert.equal(apply(malformed), 'invalid-payload'); assert.equal(apply(unsupported), 'skip-unsupported-type');
+  assert.equal(history.size, 0); assert.equal(apply(r), 'effect'); assert.equal(apply(r), 'duplicate');
+});
+for (const offset of [-3600000, 3600000]) test('new schedule reminder snapshot ' + offset, () => {
+  const r = fixture(reminder); const d = r.event.data; d.schedule_revision = '2';
+  d.starts_at = new Date(Date.parse(d.starts_at) + offset).toISOString();
+  d.expires_at = d.starts_at; d.remind_at = new Date(Date.parse(d.starts_at) - 1800000).toISOString();
+  r.event.time = d.remind_at;
+  assert.equal(checkProducer(r), 'accepted');
+});

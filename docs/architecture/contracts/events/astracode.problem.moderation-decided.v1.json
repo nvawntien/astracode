@@ -32,7 +32,8 @@
       "oneOf": [
         {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 9223372036854775807
         },
         {
           "type": "string",
@@ -80,7 +81,8 @@
         "properties": {
           "content_id": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9223372036854775807
           }
         }
       },

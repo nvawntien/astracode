@@ -33,5 +33,11 @@ None.
   contracts README; the currently published index is unchanged by the draft.
 - Notification, Problem, Contest, Submission, Auth and Learning use the contracts in their respective changes.
   Analytics is an expected downstream consumer. M1-13 owns the relay and its runtime guarantees.
-- This Gate 1 draft uses accepted ADR-0005 and proposed ADR-0007 on `develop`. Review the contract choices and
+- This Gate 1 draft uses accepted ADR-0005 and accepted ADR-0007 on `develop`. Review the contract choices and
   ownership before finalizing. M1-10 remains responsible for notification delivery.
+
+## Review refinement
+
+Include independent standings finalization and actual Pending-transition facts, judged applicability and track,
+reminder logical identity/revision/window, consumer routing and lossless raw-wire validation. The design's
+semantic and KPI handoffs record unresolved approvals without expanding runtime scope. Gate 1 remains open.

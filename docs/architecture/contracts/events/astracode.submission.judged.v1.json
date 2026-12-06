@@ -10,7 +10,10 @@
     "problem_id",
     "attempt_id",
     "submitted_at",
-    "verdict"
+    "verdict",
+    "attempt_revision",
+    "completed_at",
+    "track"
   ],
   "properties": {
     "user_id": {
@@ -19,11 +22,13 @@
     },
     "submission_id": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 9223372036854775807
     },
     "problem_id": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 9223372036854775807
     },
     "attempt_id": {
       "type": "string",
@@ -53,7 +58,34 @@
         "system_error"
       ],
       "description": "The existing Submission terminal verdict in lower_snake_case."
+    },
+    "attempt_revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,18}$",
+      "description": "Positive signed-int64 decimal revision; compare numerically, never lexically."
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "track": {
+      "enum": [
+        "dsa",
+        "beyond-leetcode",
+        "system-design"
+      ]
+    },
+    "admitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "dependentRequired": {
+    "contest_id": [
+      "admitted_at"
+    ]
+  }
 }

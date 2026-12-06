@@ -50,7 +50,7 @@ category. The event SHALL exclude free-text review comments.
 
 ### Requirement: Contest reminder facts
 
-A contest reminder event SHALL identify one registered recipient, the contest and the scheduled start time.
+A contest reminder event SHALL identify one registered recipient, the contest, logical reminder identity, schedule revision, scheduled start, 30-minute trigger and start-time expiry. Producer uniqueness SHALL cover contest, schedule revision, recipient and reminder kind.
 A recipient's email address SHALL NOT be included.
 
 #### Scenario: A contest has two reminder recipients
@@ -94,3 +94,42 @@ business effect.
 #### Scenario: A required field is invalid
 - **WHEN** a supported version arrives with a missing or incorrectly typed required field
 - **THEN** the consumer applies no business effect.
+
+### Requirement: Independent standings finalization
+
+Contest SHALL publish reconciled standings finalization separately from combined standings and ratings completion.
+Both SHALL identify immutable standings revision and rating input evidence. Normal rating application SHALL be
+at most once per contest. Pending reconciliation SHALL block standings finalization; pending ratings SHALL NOT.
+
+#### Scenario: Rating is not yet available
+- **WHEN** all admitted results are authoritatively reconciled and standings frozen while ratings remain pending
+- **THEN** standings-finalized exists and combined finished does not.
+
+### Requirement: Applicable judge attempts
+
+Judged facts SHALL preserve logical submission, AttemptID, monotonically ordered applicability revision,
+original receipt, verdict completion, track and trusted admission evidence when contest-scoped. Consumers SHALL
+replace an older contribution, tolerate stale replay and require authoritative reconciliation for unknown applicability.
+
+#### Scenario: An old attempt is replayed after rejudge
+- **WHEN** a lower revision arrives after a higher revision for the same submission
+- **THEN** it does not replace the higher revision or add a logical submission count.
+
+### Requirement: Reminder validity
+
+Obsolete schedule reminders SHALL NOT start a new delivery. Redelivery SHALL NOT create a new logical reminder.
+Delivery SHALL remain gated on reviewed schedule validity and late-registration policy before activation.
+
+#### Scenario: A contest is rescheduled
+- **WHEN** an old schedule reminder remains pending or claimed before its external effect begins
+- **THEN** it requires current schedule validity and cannot send solely using its old start time.
+
+### Requirement: Authoritative review time and identity decoding
+
+Pending review facts SHALL represent the actual Pending transition, separately from pre-check entry.
+Consumers SHALL validate source, topic, aggregate subject/key and raw byte size before effects and SHALL decode
+positive int64 identities losslessly. Unsupported or malformed events SHALL NOT poison durable effect history.
+
+#### Scenario: A broker value exceeds the byte cap through whitespace
+- **WHEN** the raw UTF-8 value exceeds 65,536 bytes although compact reserialization fits
+- **THEN** it is rejected without effects or deduplication history.

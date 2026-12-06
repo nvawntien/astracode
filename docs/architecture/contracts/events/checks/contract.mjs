@@ -21,13 +21,63 @@ export function wireValueBytes(event) {
   return Buffer.byteLength(JSON.stringify(event), 'utf8');
 }
 
-export function checkConsumer({ event }) {
+// Raw Kafka input is authoritative. JSON.parse context.source prevents int64 rounding.
+export function decodeRaw(rawValue) {
+  const bytes = Buffer.isBuffer(rawValue) ? rawValue : Buffer.from(rawValue, 'utf8');
+  if (bytes.length > registry.maxValueBytes) throw new Error('value-too-large');
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  return JSON.parse(text, (key, value, context) => {
+    if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
+      if (!/^-?[0-9]+$/.test(context.source)) throw new Error('invalid-numeric-identity');
+      return BigInt(context.source);
+    }
+    return value;
+  });
+}
+
+function schemaValue(value) {
+  if (typeof value === 'bigint') {
+    if (value < 1n || value > 9223372036854775807n) throw new Error('invalid-numeric-identity');
+    // Range is checked exactly above; Ajv sees a representative integer only.
+    return Number.MAX_SAFE_INTEGER;
+  }
+  if (typeof value === 'number' && !Number.isSafeInteger(value) && Number.isInteger(value)) {
+    throw new Error('invalid-numeric-identity');
+  }
+  if (Array.isArray(value)) return value.map(schemaValue);
+  if (value && typeof value === 'object') return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, schemaValue(item)]));
+  return value;
+}
+
+export function checkConsumer(record) {
+  let event;
+  try {
+    event = record.rawValue === undefined ? record.event : decodeRaw(record.rawValue);
+    if (record.rawValue === undefined && wireValueBytes(event) > registry.maxValueBytes) return 'value-too-large';
+  } catch (error) {
+    return ['value-too-large', 'invalid-numeric-identity'].includes(error.message) ? error.message : 'invalid-envelope';
+  }
   if (!event || typeof event !== 'object' || Array.isArray(event)) return 'invalid-envelope';
-  if (wireValueBytes(event) > registry.maxValueBytes) return 'value-too-large';
-  if (!validateEnvelope(event)) return 'invalid-envelope';
+  let projected;
+  try { projected = schemaValue(event); } catch { return 'invalid-numeric-identity'; }
+  if (!validateEnvelope(projected)) return 'invalid-envelope';
   const schema = eventSchemas.get(event.type);
   if (!schema) return 'skip-unsupported-type';
-  return schema.validate(event.data) ? 'accepted' : 'invalid-payload';
+  if (!schema.validate(projected.data)) return 'invalid-payload';
+  const route = registry.events[event.type];
+  const producer = registry.producers[route.producer];
+  if (event.source !== producer.source || record.topic !== producer.topic ||
+      event.subject !== String(event.data[route.subjectField]) || record.key !== event.subject) return 'routing-mismatch';
+  for (const [key, value] of Object.entries(event.data)) {
+    if (key.endsWith('_revision') && (BigInt(value) > 9223372036854775807n)) return 'invalid-payload';
+  }
+  if (event.type === 'astracode.contest.starting-soon.v1') {
+    const d = event.data;
+    if (Date.parse(d.starts_at) - Date.parse(d.remind_at) !== 1800000 || d.expires_at !== d.starts_at ||
+        Date.parse(event.time) < Date.parse(d.remind_at) || Date.parse(event.time) >= Date.parse(d.expires_at)) return 'invalid-payload';
+  }
+  return 'accepted';
 }
 
 export function checkProducer(record) {
@@ -35,7 +85,8 @@ export function checkProducer(record) {
   if (result === 'skip-unsupported-type') return 'unsupported-producer-type';
   if (result !== 'accepted') return result;
 
-  const { event, topic, key, context } = record;
+  const { topic, key, context } = record;
+  const event = record.rawValue === undefined ? record.event : decodeRaw(record.rawValue);
   const route = registry.events[event.type];
   const producer = registry.producers[route.producer];
   const aggregate = event.data[route.subjectField];

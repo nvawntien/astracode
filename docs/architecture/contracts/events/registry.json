@@ -95,6 +95,18 @@
       "producer": "auth",
       "subjectField": "user_id",
       "correlation": "by-origin"
+    },
+    "astracode.contest.standings-finalized.v1": {
+      "schema": "astracode.contest.standings-finalized.v1.json",
+      "producer": "contest",
+      "subjectField": "contest_id",
+      "correlation": "by-origin"
+    },
+    "astracode.problem.review-pending.v1": {
+      "schema": "astracode.problem.review-pending.v1.json",
+      "producer": "problem",
+      "subjectField": "content_id",
+      "correlation": "by-origin"
     }
   }
 }

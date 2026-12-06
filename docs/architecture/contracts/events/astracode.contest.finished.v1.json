@@ -5,10 +5,26 @@
   "description": "Final standings and ratings were recorded.",
   "type": "object",
   "required": [
-    "contest_id"
+    "contest_id",
+    "standings_revision",
+    "rating_application_id",
+    "rating_input_id"
   ],
   "properties": {
     "contest_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "standings_revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,18}$",
+      "description": "Positive signed-int64 decimal revision; compare numerically, never lexically."
+    },
+    "rating_application_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "rating_input_id": {
       "type": "string",
       "format": "uuid"
     }

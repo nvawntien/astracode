@@ -14,3 +14,15 @@
 
 - [ ] 3.1 Index the finalized files in the architecture contracts README, check the links and note the absent planned integration-events document and M1-10/M1-13 handoffs.
 - [ ] 3.2 Run the reviewed contract checks, strict OpenSpec validation and the repo checks. Record verification and exclusions in `progress.md` during apply.
+
+## 4. Review-remediation acceptance (future Apply; not planning completion)
+
+- [ ] 4.1 Verify independent standings finalization and combined completion with immutable rating input and contest-level normal rating uniqueness.
+- [ ] 4.2 Verify revision-aware projection/reconciliation, trusted admission and late/out-of-order/rejudge cases in the owning integrations.
+- [ ] 4.3 Obtain Orchestrator review for reminder validity, late registration and reschedule policy; verify durable producer uniqueness and channel validity.
+- [ ] 4.4 Review KPI source limitations, actual Pending timing and Auth publication owner assignment.
+- [ ] 4.5 Verify raw UTF-8 boundary, consumer routing, exact int64 IDs, supported malformed events and no dedup marker for unsupported versions.
+- [ ] 4.6 Review moderation owner-controlled details and pinned M1-13 handoffs; retain durable runtime evidence under the owning milestones.
+
+The original 8 tasks remain unchecked; 6 review-derived acceptance tasks refine their accounting (0/14).
+Synthetic planning fixtures do not establish runtime completion or Gate 1 approval.

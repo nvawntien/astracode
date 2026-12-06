@@ -7,7 +7,11 @@
   "required": [
     "user_id",
     "contest_id",
-    "starts_at"
+    "starts_at",
+    "schedule_revision",
+    "reminder_id",
+    "remind_at",
+    "expires_at"
   ],
   "properties": {
     "user_id": {
@@ -19,6 +23,25 @@
       "format": "uuid"
     },
     "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "schedule_revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,18}$",
+      "description": "Positive signed-int64 decimal revision; compare numerically, never lexically."
+    },
+    "reminder_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "remind_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "expires_at": {
       "type": "string",
       "format": "date-time",
       "pattern": "Z$"
