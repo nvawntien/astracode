@@ -29,6 +29,14 @@ def judge_report():
   return value
 
 mode=sys.argv[1]
+if mode=='stop-fixture-children':
+ import signal
+ for proc in Path('/proc').iterdir():
+  if not proc.name.isdigit() or int(proc.name)==os.getpid():continue
+  try:args=(proc/'cmdline').read_bytes().split(b'\0')
+  except FileNotFoundError:continue
+  if b'/src/tools/observability/native-operator-node.py' in args and any(v in args for v in [b'authority',b'edge',b'judge-observer']):os.kill(int(proc.name),signal.SIGTERM)
+ raise SystemExit()
 if mode in ['judge-observer','judge-once']:
  while True:
   value=judge_report()

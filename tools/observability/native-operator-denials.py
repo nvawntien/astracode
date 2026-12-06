@@ -2,6 +2,7 @@
 """Integrated production denial/expiry tests through actual private HTTPS and host RPC."""
 import argparse,base64,json,os,subprocess,time
 from pathlib import Path
+from native_deadline import request_with_deadline,until_status as wait_status
 p=argparse.ArgumentParser();p.add_argument('--public',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--audit',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
 meta=json.loads(a.public.read_text());directory=Path(meta['cert_directory']);node=meta['node'];origin='https://'+meta['host']
 timeline=[]
@@ -9,23 +10,21 @@ result=dict(scope='integrated production configuration; real TLS, ingress, sourc
 def control(method,params=None):
  code="import sys,json;sys.path.insert(0,'/src/infra/azure/lifecycle');import local_rpc;print(json.dumps(local_rpc.call('/run/astracode/native-operator-control.sock',"+repr(method)+","+repr(params or {})+")))"
  return json.loads(subprocess.check_output(['docker','--context','default','exec',node,'python3','-c',code],text=True))
-def request(path='/login',cert='certificate',headers=None,host=None,data=None):
+def request(path='/login',cert='certificate',headers=None,host=None,data=None,deadline=None):
  hostname=host or meta['host']
- args=['curl','--noproxy','*','--silent','--show-error','--max-time','8','--cacert',str(directory/'operator-ca.crt'),'--resolve',hostname+':443:'+meta['node_ip'],'--output','/dev/null','--write-out','%{http_code}']
+ args=['curl','--noproxy','*','--silent','--show-error','--cacert',str(directory/'operator-ca.crt'),'--resolve',hostname+':443:'+meta['node_ip'],'--output','/dev/null','--write-out','%{http_code}']
  if cert:args+=['--cert',str(directory/(cert+'.crt')),'--key',str(directory/(cert+'.key'))]
  for name,value in ((headers or {}).items() if isinstance(headers,dict) else (headers or [])):args+=['--header',name+': '+value]
  if data:args+=['--data-binary','@'+str(data)]
- started=time.monotonic();utc=time.time();response=subprocess.run(args+['https://'+hostname+path],capture_output=True,text=True)
- value=dict(exit=response.returncode,status=response.stdout,error=response.stderr);timeline.append(dict(path=path,started_monotonic=started,finished_monotonic=time.monotonic(),started_utc=utc,**value));return value
+ value=request_with_deadline(args+['https://'+hostname+path],timeline,subprocess.run,deadline=deadline)
+ timeline[-1]['path']=path
+ return value
 def check(name,condition):
  if not condition:raise AssertionError(name)
  result['checks'][name]='PASS'
-def until_status(expected,timeout=2):
- start=time.monotonic()
- while time.monotonic()-start<timeout:
-  if request()['status']==str(expected):return time.monotonic()-start
-  time.sleep(.025)
- raise AssertionError('authorization transition exceeded '+str(timeout)+' seconds')
+def until_status(expected,timeout=2,deadline=None):
+ return wait_status(request,expected,timeout,deadline=deadline)
+
 try:
  for name,cert in [('no_certificate',None),('tester_ca','tester-certificate'),('smoke_ca','smoke-certificate')]:
   value=request(cert=cert);check(name+'_denied',value['status']=='000' and ('certificate required' in value['error'] or 'unknown ca' in value['error']))
@@ -102,7 +101,8 @@ try:
    if role=='judge':subprocess.run(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',target,'python3','-B','/src/tools/observability/native-operator-node.py','judge-once'],check=True,capture_output=True)
    observation=control('observe');assert observation['status']['phase']=='draining',observation
    result[role+'_epoch_observation']=observation
-   result[role+'_epoch_denial_seconds']=until_status(403,timeout=3)
+   result[role+'_epoch_mutation']=dict(actual=actual.strip(),observation_received_monotonic=time.monotonic(),authorization_cache_bound_seconds=2,http_observation_bound_seconds=3)
+   result[role+'_epoch_denial_seconds']=until_status(403,timeout=3,deadline=observation['monotonic']+3)
    audits=[json.loads(line) for line in a.audit.read_text().splitlines() if line.startswith('{')]
    decisions=[row for row in audits if row.get('kind')=='lease-decision' and row['monotonic']>=observation['monotonic'] and row.get('uri')=='/login']
    assert decisions and any(not row['accepted'] for row in decisions),decisions

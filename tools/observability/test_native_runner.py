@@ -1,27 +1,125 @@
-"""Exercise the runner's real preflight-to-reuse boundary without creating nodes."""
-import json,os,runpy,tempfile,unittest
+"""Actual entrypoint orchestration with process/cluster/clock/artifact doubles.
+
+No Docker call, browser, node creation or runtime/resource acceptance occurs.
+"""
+import copy,hashlib,json,os,runpy,subprocess,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-import native_support
+import native_support,native_preflight,native_diagnostics
+from native_evidence import PHASES,validate_prerequisites
 ROOT=Path(__file__).resolve().parents[2]
-class StopAfterReuse(Exception):pass
-class Child:
-    def poll(self):return 0
-    def wait(self,timeout=None):return 0
-class RunnerEnvironment(unittest.TestCase):
-    def test_child_authorization_is_also_present_at_actual_parent_reuse(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out=Path(tmp);(out/'stack').mkdir();(out/'stack/healthy-cluster.json').write_text('{}')
-            preflight=out/'preflight.json';preflight.write_text(json.dumps(dict(status='PASS',script_sha256={})))
-            children=[]
-            def launch(command,**options):children.append(options['env']);return Child()
-            def reuse(handoff,output):
-                self.assertEqual(children[0]['M014_NATIVE_DIAGNOSTIC'],'1')
-                self.assertEqual(os.environ.get('M014_NATIVE_DIAGNOSTIC'),'1','parent and child fixture authorization must agree')
-                raise StopAfterReuse()
-            argv=['native-acceptance.py','--node-image','sha256:'+'1'*64,'--tools',str(out),'--grafana-oci',str(out/'fixture.tar'),'--output',str(out),'--preflight',str(preflight),'--browser-module','unused','--browser-executable','unused']
-            original=Path.exists
-            def exists(path):return True if str(path) in ['/dev/loop-control','/sys/module/loop'] else original(path)
-            with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch('subprocess.Popen',side_effect=launch),patch.object(native_support,'Fixture',side_effect=reuse),patch.object(Path,'exists',exists):
-                with self.assertRaises(StopAfterReuse):runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
-            self.assertEqual(len(children),1)
+
+class Orchestration(unittest.TestCase):
+ def run_launcher(self,failure=None):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);out=root/'fresh';work=root/'work';work.mkdir()
+   expected=dict(workloads=dict(alloy='exact-production'));(work/'expected-monitoring.json').write_text(json.dumps(expected));(work/'native-query-result.json').write_text('{}');(work/'judge-observation.json').write_text('{}')
+   fixture=dict(image='sha256:'+'1'*64,prefix='m014-native-12345678',nodes=dict(app='m014-native-12345678-app',judge='m014-native-12345678-judge'),ids=dict(app='app-id',judge='judge-id'),host_pids=dict(app=11,judge=12),work=str(work))
+   events=[];children=[];clock=[100.];volumes=[dict(name='config',configMap=dict(name='production'))]
+   def write(path,value):path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value)+'\n')
+   def tick(n=0):clock[0]+=max(n,.01);return clock[0]
+   class FakeCluster:
+    nodes=fixture['nodes']
+    def kubectl(self,*args,**kw):
+     events.append(('kube',args))
+     if any('configz' in arg for arg in args):return json.dumps(dict(kubeletconfig=dict(containerLogMaxSize='5Mi',containerLogMaxFiles=2)))
+     if 'patch' in args:events.append(('restore',args[3]))
+     return '{}'
+    def exec(self,role,*args,**kw):
+     events.append(('exec',role,args))
+     if any('mounted_config' in arg for arg in args):return 'wrong' if failure=='restore' else 'exact-production'
+     if any('native-query-fixture.py' in arg for arg in args):return json.dumps(dict(status='PASS',actual_rows=2))
+     if any('native-resource-node.py' in arg for arg in args):return json.dumps(dict(storage=dict(plugin_bytes=237485520,parent_free=10000000000)))
+     return ''
+   class FakeFixture:
+    c=FakeCluster()
+    def __init__(self,handoff,output):
+     events.append(('attach',));assert os.environ['M014_NATIVE_DIAGNOSTIC']=='1';assert json.loads(handoff.read_text())==fixture;self.work=work
+    def kube(self,*args):
+     if 'deployment/alloy' in args:return dict(spec=dict(template=dict(spec=dict(volumes=copy.deepcopy(volumes)))))
+     return dict(items=[dict(metadata=dict(uid='alloy-restored'))])
+    def ready(self,names):return True
+    def wait(self,check,description,timeout):assert check(),description
+    def control(self,*a,**k):return dict(monitoring='ready')
+    def http(self,*a,**k):return ''
+    def source(self,*a,**k):return dict(samples=0,burst=1,failed_observations=False)
+   class Child:
+    def __init__(self,command,**options):
+     self.args=command;self.pid=1000+len(children);self.returncode=None;self.owner='native-stack.py' in ' '.join(command);self.background=command[-1] in ['authority','edge','judge-observer'];self.reaped=False
+     assert options['env']['M014_NATIVE_DIAGNOSTIC']=='1';assert options['env']['PYTHONDONTWRITEBYTECODE']=='1';assert options['start_new_session']
+     children.append(self);events.append(('launch',command))
+     if self.owner:write(out/'stack/healthy-cluster.json',fixture)
+     script=next((Path(x).name for x in command if x.endswith('.py')),None)
+     if script and '--output' in command and not self.owner:
+      directory=Path(command[command.index('--output')+1]);name=directory.name
+      if name!=failure and not (failure=='missing-result' and name=='security'):
+       file='denials-result.json' if name=='operator-denials' else 'result.json'
+       write(directory/file,dict(status='PASS',checks=dict(actual='PASS')))
+      if name=='operator':write(out/'operator/public.json',dict(cert_directory=str(work),node='app',node_ip='private',host='fixture'))
+      if name==failure or (failure=='repair-security' and name=='security'):self.returncode=2
+      if failure=='bad-result' and name=='security':write(directory/'result.json',dict(status='BLOCKED'))
+     if command[-1]=='retire':options['stdout'].write(json.dumps(dict(status='PASS'))+'\n');options['stdout'].flush()
+     if command[-1]=='resume':options['stdout'].write(json.dumps(dict(status='PASS',resumed=True))+'\n');options['stdout'].flush()
+     if command[0]=='node':
+      assert command[2:4]==['browser-module','browser-executable'];assert command[4]==str(out/'operator/public.json')
+      if len(command)==6:write(out/'browser/browser-result.json',dict(status='BLOCKED' if failure=='browser' else 'PASS',checks=dict(explore='PASS')))
+      else:
+       assert command[6]==str(out/'stack');write(out/'stack/resource-browser-ready.json',dict(status='BLOCKED' if failure=='browser-ready' else 'PASS',fixture=fixture,role='Editor',isGrafanaAdmin=False,views={v:'PASS' for v in ['system-overview','judging-overview','explore']},utc=0))
+    def poll(self):
+     if self.owner and self.returncode is None and (out/'prerequisites.json').exists():
+      manifest=validate_prerequisites(out/'prerequisites.json',fixture);assert set(manifest['phases'])==set(PHASES)
+      events.append(('resource-gate',));write(out/'stack/resource-start.json',{});write(out/'stack/resource-result.json',dict(status='PASS'));self.returncode=0;events.append(('owner-cleanup',))
+     return self.returncode if self.owner or self.background else (self.returncode or 0)
+    def wait(self,timeout=None):
+     self.reaped=True
+     if self.owner and self.returncode is None:
+      assert (out/'stack/abort-validation').exists();events.append(('owner-cleanup',));self.returncode=1
+     if self.background:self.returncode=-15
+     return self.returncode or 0
+    def terminate(self):self.returncode=-15
+   def run(command,**kw):
+    assert command[0]=='curl';status='403' if any('native-lifecycle-node.py' in ' '.join(c.args) and c.args[-1]=='retire' for c in children) else '200'
+    return subprocess.CompletedProcess(command,0,status,'')
+   def capture(*a):
+    events.append(('diagnostics',));write(out/'captured.json',dict(status='PASS'))
+    if failure=='repair-security':write(out/'repair-phase.json',dict(fixture=fixture,phase='security',attempt=1,script_sha256=hashlib.sha256((ROOT/'tools/observability/native-security.py').read_bytes()).hexdigest()))
+   def kill(pid,sig):
+    events.append(('kill',pid,sig))
+    next(c for c in children if c.pid==pid).returncode=-sig
+   successful=failure in [None,'repair-security']
+   argv=['native-acceptance.py','--node-image',fixture['image'],'--tools',str(root),'--grafana-oci',str(root/'grafana.tar'),'--output',str(out),'--preflight',str(root/'preflight.json'),'--browser-module','browser-module','--browser-executable','browser-executable']
+   original=Path.exists
+   def exists(path):return True if str(path) in ['/dev/loop-control','/sys/module/loop'] else original(path)
+   with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch.object(native_preflight,'verify',return_value={'status':'PASS'}),patch('subprocess.Popen',side_effect=Child),patch('subprocess.run',side_effect=run),patch.object(native_support,'Fixture',FakeFixture),patch.object(native_diagnostics,'capture',side_effect=capture),patch.object(Path,'exists',exists),patch('time.monotonic',side_effect=tick),patch('time.sleep',side_effect=tick),patch('os.killpg',side_effect=kill):
+    if failure=='repair-security':argv+=['--repair-window-seconds','10']
+    # Real parser validation is covered separately; the launcher invokes the
+    # same shared stage_command used there. Do not let doubles run real CLIs.
+    with patch('native_plan.validate_phase_parsers',return_value=9):
+     if not successful:
+      with self.assertRaises((RuntimeError,AssertionError,FileNotFoundError)):runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
+     else:runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
+   self.assertEqual(sum(c.owner for c in children),1)
+   self.assertTrue(all(c.reaped for c in children))
+   self.assertEqual(('resource-gate',) in events,successful)
+   if not successful:self.assertLess(events.index(('diagnostics',)),events.index(('owner-cleanup',)))
+   else:
+    scripts=[Path(c.args[2]).name for c in children if c.args[0]!= 'node' and len(c.args)>2 and c.args[1]=='-B']
+    if failure=='repair-security':scripts.remove('native-security.py')
+    self.assertEqual(scripts,['native-stack.py','native-alloy-update.py','native-retirement-policy.py','native-security.py','native-operator-setup.py','native-operator-denials.py','native-host-firewall.py','native-admitted.py','native-shared-listener.py','native-collector.py'])
+    restoration=next(i for i,e in enumerate(events) if e[0]=='restore');operator=next(i for i,e in enumerate(events) if e[0]=='launch' and 'native-operator-setup.py' in ' '.join(e[1]));self.assertLess(restoration,operator)
+    self.assertEqual(json.loads((out/'result.json').read_text())['status'],'PASS')
+    self.assertEqual([c.args[-1] for c in children if 'native-operator-node.py' in ' '.join(c.args)],['judge-observer','authority','edge'])
+    self.assertTrue(any('native-lifecycle-node.py' in ' '.join(c.args) and c.args[-1]=='resume' for c in children))
+ def test_complete_entrypoint_success(self):self.run_launcher()
+ def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
+ def test_mandatory_failure_diagnostics_cleanup_reaping_and_resource_refusal(self):
+  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result']:
+   with self.subTest(boundary=boundary):self.run_launcher(boundary)
+ def test_stale_output_rejected_before_any_process_or_handoff_read(self):
+  for marker in ['stack/healthy-cluster.json','prerequisites.json','stack/abort-validation','stack/resource-result.json']:
+   with self.subTest(marker=marker),tempfile.TemporaryDirectory() as tmp:
+    out=Path(tmp);p=out/marker;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('{}')
+    argv=['native-acceptance.py','--node-image','sha256:'+'1'*64,'--tools',tmp,'--grafana-oci',tmp,'--output',tmp,'--preflight',tmp,'--browser-module','unused','--browser-executable','unused']
+    with patch('sys.argv',argv),patch('subprocess.Popen') as spawn:
+     with self.assertRaisesRegex(ValueError,'Fresh output'):runpy.run_path(str(ROOT/'tools/observability/native-acceptance.py'),run_name='__main__')
+     spawn.assert_not_called()

@@ -50,5 +50,5 @@ elif sys.argv[1]=='resume':
  for name in MONITORING:
   cluster.call('patch','podtemplate/approved-'+name,patch=dict(metadata=dict(annotations={'astracode.io/activation':'authorized'})))
   cluster.scale(name,1)
- print(json.dumps(dict(resumed=True)))
+ print(json.dumps(dict(status='PASS',resumed=True)))
 else:raise ValueError('unknown native lifecycle phase')

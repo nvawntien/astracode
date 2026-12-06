@@ -39,4 +39,4 @@ try:request('/api/ds/query',query,False)
 except urllib.error.HTTPError as error:assert error.code==401
 else:raise AssertionError('Anonymous actual query accepted')
 Path('/fixture/native-query-result.json').write_text(json.dumps(value,indent=2)+'\n')
-print(json.dumps(dict(service=args.service,actual_rows=len(rows),line='Synthetic fixture verdict',normalized_stream=True,timestamp_matches_application=True,anonymous_query_denied=True,submission_id_present=all('submission_id' in row['labels'] for row in rows))))
+print(json.dumps(dict(status='PASS',service=args.service,actual_rows=len(rows),line='Synthetic fixture verdict',normalized_stream=True,timestamp_matches_application=True,anonymous_query_denied=True,submission_id_present=all('submission_id' in row['labels'] for row in rows))))

@@ -1,21 +1,30 @@
-import copy,unittest
-from native_resource import evaluate,LIMITS
-
+"""Deterministic resource acceptance refusal. No elapsed runtime is simulated as native proof."""
+import copy,json,tempfile,time,unittest
+from pathlib import Path
+from unittest.mock import patch
+from native_resource import evaluate,LIMITS,scalar,browser_ready,measure
+from native_evidence import identity,receipt,validate_prerequisites,PHASES
 class AcceptanceThresholds(unittest.TestCase):
  def inputs(self):
-  base=dict(monotonic=0,components={name:dict(uid=name,ready=True,restarts=0,cpu=dict(usage_usec=0,throttled_usec=0),working_set=int(memory*.5),rss=100,memory_current=100,memory_events=dict(oom_kill=0),logs=[],api_connections=2 if name=='alloy' else 0) for name,(cpu,memory) in LIMITS.items()},storage=dict(image_bytes=4294967296,used=400000000,parent_free=10000000000,plugin_bytes=237485520,wal=100,head_chunks=100),active_series=100,head_series=100,compactions=0,rows_ingested=0,samples_appended=0,k3s_cpu_ticks=0,ticks_per_second=100)
-  last=copy.deepcopy(base);last['monotonic']=1800
-  for row in last['components'].values():row['cpu']['usage_usec']=1000000
-  return [base,last]
- def test_fixed_budget_pass_and_resource_calculation(self):
-  value=evaluate(self.inputs(),[20,40,80],1800)
-  self.assertEqual(value['status'],'PASS');self.assertEqual(value['browser_p95_ms'],80)
-  self.assertEqual(value['components']['grafana']['cpu_core_seconds'],1)
- def test_missing_or_failing_acceptance_cannot_be_reported_passed(self):
-  for change in ['duration','memory','cpu','restart','oom','readiness','replacement','series','storage','reserve','plugin','latency','missing_queries']:
+  base=dict(monotonic=0,utc=10000,evictions=[],components={name:dict(uid=name,image='pinned',ready=True,restarts=0,cpu=dict(usage_usec=0,throttled_usec=0),working_set=int(memory*.5),rss=100,memory_current=100,memory_events=dict(oom_kill=0),logs=[],api_connections=2 if name=='alloy' else 0) for name,(cpu,memory) in LIMITS.items()},storage=dict(uuid='filesystem',image_bytes=4294967296,used=400000000,parent_free=10000000000,plugin_bytes=237485520,wal=100,head_chunks=100),active_series=100,head_series=100,compactions=0,rows_ingested=0,samples_appended=0,k3s_cpu_ticks=0,ticks_per_second=100)
+  samples=[]
+  for t in range(0,1801,10):
+   row=copy.deepcopy(base);row.update(monotonic=t,utc=10000+t)
+   for c in row['components'].values():c['cpu']['usage_usec']=t*1000
+   samples.append(row)
+  queries=[dict(view=view,started_utc=(10000+t)*1000,finished_utc=(10000+t)*1000+100,elapsed_ms=100,status=200,valid=True) for view in ['system-overview','judging-overview','explore'] for t in range(0,1801,30)]
+  return samples,queries
+ def test_fixed_budget_pass_and_actual_sample_duration(self):
+  samples,queries=self.inputs();value=evaluate(samples,queries,duration=1)
+  self.assertEqual(value['status'],'PASS');self.assertEqual(value['duration_seconds'],1800);self.assertEqual(value['views']['explore']['p95_ms'],100)
+ def test_missing_or_failing_acceptance_never_passes(self):
+  for change in ['duration','gap','missing','nan','memory','cpu','restart','oom','readiness','replacement','series','storage','reserve','plugin','latency','query_error','view_missing','query_gap','eviction','uuid']:
    with self.subTest(change=change):
-    samples=self.inputs();row=samples[-1]['components']['alloy'];duration=1800;latencies=[100]
-    if change=='duration':duration=1799
+    samples,queries=self.inputs();row=samples[-1]['components']['alloy']
+    if change=='duration':samples.pop()
+    elif change=='gap':del samples[1:8]
+    elif change=='missing':del samples[-1]['head_series']
+    elif change=='nan':samples[-1]['rows_ingested']=float('nan')
     elif change=='memory':row['working_set']=int(LIMITS['alloy'][1]*.81)
     elif change=='cpu':row['cpu']['usage_usec']=1800*1000000
     elif change=='restart':row['restarts']=1
@@ -26,6 +35,36 @@ class AcceptanceThresholds(unittest.TestCase):
     elif change=='storage':samples[-1]['storage']['used']=4294967296*.81
     elif change=='reserve':samples[-1]['storage']['parent_free']=8589934591
     elif change=='plugin':samples[-1]['storage']['plugin_bytes']=1
-    elif change=='latency':latencies=[5001]
-    else:latencies=[]
-    with self.assertRaises(AssertionError):evaluate(samples,latencies,duration)
+    elif change=='latency':
+     for q in queries:q['elapsed_ms']=5001
+    elif change=='query_error':queries[5]['valid']=False
+    elif change=='view_missing':queries=[q for q in queries if q['view']!='explore']
+    elif change=='query_gap':queries=[q for q in queries if not (10050000<q['started_utc']<11000000)]
+    elif change=='eviction':samples[-1]['evictions']=['Evicted']
+    else:samples[-1]['storage']['uuid']='different'
+    with self.assertRaises((AssertionError,KeyError)):evaluate(samples,queries,duration=2000)
+ def test_required_metric_presence_and_numeric_parse(self):
+  self.assertEqual(scalar('counter{a="b"} 0\ncounter{a="c"} 1','counter'),1)
+  for raw in ['','other 0','counter NaN','counter rubbish']:
+   with self.assertRaises((AssertionError,ValueError)):scalar(raw,'counter')
+ def test_browser_ready_identity_role_freshness_and_view_requirements(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   out=Path(tmp);value=dict(status='PASS',fixture={'ids':'current'},role='Editor',isGrafanaAdmin=False,utc=time.time(),views={v:'PASS' for v in ['system-overview','judging-overview','explore']})
+   for key,bad in [('status','BLOCKED'),('role','Viewer'),('fixture',{}),('utc',time.time()-31),('views',{})]:
+    wrong=dict(value,**{key:bad});(out/'resource-browser-ready.json').write_text(json.dumps(wrong))
+    with self.assertRaises(AssertionError):browser_ready(out,{'ids':'current'})
+ def test_stale_completion_abort_or_start_refuses_resource_execution(self):
+  for name in ['resource-start.json','resource-end.json','resource-result.json','resource-browser.json','abort-validation']:
+   with tempfile.TemporaryDirectory() as tmp:
+    out=Path(tmp);(out/name).touch()
+    with self.assertRaisesRegex(AssertionError,'Stale resource marker'):measure(None,out,1800)
+ def test_bound_phase_results_cannot_be_missing_tampered_or_other_fixture(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);f=dict(ids={'app':'current'});proof=root/'proof.json';proof.write_text('{"status":"PASS"}')
+   phases={p:receipt(root,f,p,['actual-command'],[proof],0) for p in PHASES};manifest=dict(status='PASS',fixture=f,phases=phases);p=root/'prerequisites.json';p.write_text(json.dumps(manifest))
+   self.assertEqual(validate_prerequisites(p,f)['fixture'],f)
+   with self.assertRaises(AssertionError):validate_prerequisites(p,{'ids':{'app':'stale'}})
+   proof.write_text('{"status":"BLOCKED"}')
+   with self.assertRaises(AssertionError):validate_prerequisites(p,f)
+   proof.unlink()
+   with self.assertRaises(FileNotFoundError):validate_prerequisites(p,f)

@@ -133,7 +133,7 @@ func main() {
 				burst.Store(value.Burst)
 			}
 		}
-		json.NewEncoder(w).Encode(map[string]int64{"sequence": sequence.Load(), "samples": extraSamples.Load()})
+		json.NewEncoder(w).Encode(map[string]any{"sequence": sequence.Load(), "samples": extraSamples.Load(), "burst": burst.Load(), "failed_observations": failObservations.Load(), "service": service})
 	})
 	go func() {
 		if err := http.ListenAndServe(":8080", nil); err != nil {

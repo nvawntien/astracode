@@ -51,5 +51,5 @@ for namespace,pod in [('astracode-app','auth-service'),('astracode-judge','judge
     if value.returncode!=1 or 'denied or unreachable' not in value.stdout:raise
   else:raise AssertionError('Unrelated Pod reached private monitoring endpoint')
   results[pod+'_'+name+'_network_denied']='PASS'
-(a.output/'result.json').write_text(json.dumps(dict(scope='native API/admission and actual Pod network enforcement; no browser acceptance',checks=results),indent=2)+'\n')
+(a.output/'result.json').write_text(json.dumps(dict(status='PASS',scope='native API/admission and actual Pod network enforcement; no browser acceptance',checks=results),indent=2)+'\n')
 print(json.dumps(results))

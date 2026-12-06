@@ -54,37 +54,55 @@ function setRole(role) {
 async function resourceWindow() {
   control('grant',{seconds:3600});setRole('Editor');
   const ctx=await context();const page=await ctx.newPage();await signIn(page);
-  const queries=[];const starts=new Map();const active=new Set();
-  page.on('request',request=>{if(request.url().includes('/api/ds/query')){starts.set(request,Date.now());active.add(request);}});
+  const user=await page.evaluate(async()=>(await fetch('/api/user')).json());
+  const orgs=await page.evaluate(async()=>(await fetch('/api/user/orgs')).json());
+  assert.equal(user.isGrafanaAdmin,false);assert.equal(orgs[0].role,'Editor');
+  const meta=JSON.parse(fs.readFileSync(path.join(resourceControl,'healthy-cluster.json'),'utf8'));
+  const fixture=Object.fromEntries(['image','prefix','nodes','ids','host_pids','work'].map(k=>[k,meta[k]]));
+  const queries=[];const starts=new Map();const active=new Set();let view='initialization';
+  function save(row) {queries.push(row);fs.appendFileSync(path.join(output,'queries.jsonl'),JSON.stringify(row)+'\n');}
+  page.on('request',request=>{if(request.url().includes('/api/ds/query')){starts.set(request,{started_utc:Date.now(),view});active.add(request);}});
   page.on('requestfinished',async request=>{
     if(!starts.has(request))return;
-    const response=await request.response();queries.push({started_utc:starts.get(request),elapsed_ms:Date.now()-starts.get(request),status:response.status()});active.delete(request);
+    let valid=false,data=false,status=0;
+    try {
+      const response=await request.response();status=response.status();const value=await response.json();const rows=Object.values(value.results??{});
+      valid=status===200&&rows.length>0&&rows.every(v=>!v.error&&(!v.status||v.status===200)&&Array.isArray(v.frames));
+      data=rows.some(v=>v.frames?.some(f=>f.data?.values?.some(column=>column.length>0)));
+    } catch {} finally {const finished=Date.now();save({...starts.get(request),finished_utc:finished,elapsed_ms:finished-starts.get(request).started_utc,status,valid,data});active.delete(request);}
   });
-  page.on('requestfailed',request=>{if(starts.has(request)){queries.push({started_utc:starts.get(request),elapsed_ms:Date.now()-starts.get(request),status:0});active.delete(request);}});
+  page.on('requestfailed',request=>{if(starts.has(request)){const finished=Date.now();save({...starts.get(request),finished_utc:finished,elapsed_ms:finished-starts.get(request).started_utc,status:0,valid:false,data:false});active.delete(request);}});
   const start=path.join(resourceControl,'resource-start.json'),end=path.join(resourceControl,'resource-end.json');
-  while(!fs.existsSync(start))await page.waitForTimeout(100);
+  const aborted=()=>fs.existsSync(path.join(resourceControl,'abort-validation'));
   let cycle=0;
-  while(!fs.existsSync(end)) {
+  async function visitViews() {
     const service=cycle%2===0?'submission-service':'judge-worker';
     for(const uid of ['system-overview','judging-overview','explore']) {
-      const response=page.waitForResponse(async value=>{
-        if(!value.url().includes('/api/ds/query')||!value.ok())return false;
-        const data=await value.json();return Object.values(data.results??{}).some(v=>(v.frames??[]).some(frame=>(frame.data?.values??[]).some(column=>column.length>0)));
-      },{timeout:15000});
+      view=uid;const before=queries.length;
       if(uid==='explore') {
         const panes={resource:{datasource:'victorialogs',queries:[{refId:'A',datasource:{type:'victoriametrics-logs-datasource',uid:'victorialogs'},expr:`service:"${service}" _time:5m | limit 5`,queryType:'instant',editorMode:'code'}],range:{from:'now-5m',to:'now'}}};
         await page.goto(`${origin}/explore?schemaVersion=1&panes=${encodeURIComponent(JSON.stringify(panes))}&orgId=1`);
       } else await page.goto(`${origin}/d/${uid}?from=${cycle%2===0?'now-5m':'now-15m'}&to=now&var-service=${service}`);
-      await response;
-      const deadline=Date.now()+10000;
-      while(active.size){assert.ok(Date.now()<deadline,'Datasource queries did not settle');await page.waitForTimeout(100);}
+      const deadline=Date.now()+15000;
+      while(active.size||!queries.slice(before).some(q=>q.valid&&q.data)) {
+        assert.ok(Date.now()<deadline,`No settled actual query data for ${uid}`);
+        await page.waitForTimeout(100);
+      }
+      assert.ok(queries.slice(before).every(q=>q.valid),`Failed datasource query for ${uid}`);
     }
     cycle++;
+  }
+  await visitViews();
+  fs.writeFileSync(path.join(resourceControl,'resource-browser-ready.json'),JSON.stringify({status:'PASS',fixture,role:'Editor',isGrafanaAdmin:false,utc:Date.now()/1000,views:Object.fromEntries(['system-overview','judging-overview','explore'].map(v=>[v,'PASS']))})+'\n');
+  const readyDeadline=Date.now()+30000;
+  while(!fs.existsSync(start)) {assert.ok(!aborted()&&Date.now()<readyDeadline,'Measurement gate did not open');await page.waitForTimeout(100);}
+  while(!fs.existsSync(end)) {
+    assert.ok(!aborted(),'Resource window aborted');await visitViews();
     for(let i=0;i<100&&!fs.existsSync(end);i++)await page.waitForTimeout(100);
   }
-  assert.ok(queries.length>0);assert.ok(queries.every(v=>v.status===200),'Failed resource-window datasource query');
+  assert.ok(queries.length>0&&queries.every(v=>v.valid),'Failed resource-window datasource query');
   await page.screenshot({path:path.join(output,'resource-final.png'),fullPage:true});
-  const value={status:'PASS',cycles:cycle,queries,scope:'actual authenticated Editor browser through integrated mTLS/session ingress; alternating time/service filters, both dashboards and Explore'};
+  const value={status:'PASS',fixture,cycles:cycle,queries,scope:'actual authenticated non-admin Editor browser through integrated mTLS/session ingress; alternating time/service filters, both dashboards and Explore'};
   fs.writeFileSync(path.join(resourceControl,'resource-browser.json'),JSON.stringify(value,null,2)+'\n');
   await ctx.close();result.status='PASS';result.checks.resource_window_browser='PASS';
 }

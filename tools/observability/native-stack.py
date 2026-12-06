@@ -112,18 +112,20 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   # Resource acceptance is last. The implementation owner supplies actual
   # prerequisite evidence after runtime/security/browser verification. Until
   # then keep the same healthy stack and permit process for those checks.
-  prerequisites=['rollout','alloy-update','mapping','cross-node','rbac','admission','network-policy','host-firewall','operator-mtls','operator-session','browser-viewer','dashboards','explore','expiry-revocation','collector-recovery','sample-limits','freshness','native-lifecycle-rollback']
   deadline=time.monotonic()+7200
   while not a.prerequisites.exists():
    if (a.output/'abort-validation').exists():raise RuntimeError('Native prerequisites failed; resource measurement not started')
    if time.monotonic()>=deadline:raise RuntimeError('Native prerequisite evidence unavailable; no resource acceptance')
    time.sleep(.5)
-  accepted=json.loads(a.prerequisites.read_text())
-  if accepted.get('nodes')!=c.nodes or any(accepted.get('checks',{}).get(name)!='PASS' for name in prerequisites):raise ValueError('Complete same-cluster native prerequisite evidence required')
+  if (a.output/'abort-validation').exists():raise RuntimeError('Native acceptance aborted before resource gate')
+  from native_evidence import identity,validate_prerequisites
+  validate_prerequisites(a.prerequisites,identity(json.loads(handoff.read_text())))
   if a.duration<1800:raise ValueError('Full 30-minute resource acceptance required')
   from native_resource import measure
   measure(c,a.output,a.duration)
   describe(c)
+  from native_diagnostics import capture
+  capture(c,a.output)
  except BaseException:
   from native_diagnostics import capture
   capture(c,a.output)
