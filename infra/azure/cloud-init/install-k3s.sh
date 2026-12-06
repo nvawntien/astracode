@@ -13,13 +13,14 @@ if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\+k3s[0-9]+$ || ! "$checksum" =~ ^
   exit 1
 fi
 
+# Every package path, including App's PostgreSQL client, needs HTTPS egress.
+for source in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+  if [[ -f "$source" ]]; then
+    sed -i 's|http://|https://|g' "$source"
+  fi
+done
+
 if ! command -v nft >/dev/null || ! command -v curl >/dev/null; then
-  # The node NSGs allow HTTPS egress. Use the same Ubuntu mirrors over HTTPS.
-  for source in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
-    if [[ -f "$source" ]]; then
-      sed -i 's|http://|https://|g' "$source"
-    fi
-  done
   apt-get update
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl nftables
 fi

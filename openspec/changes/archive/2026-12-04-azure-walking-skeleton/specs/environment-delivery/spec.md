@@ -173,13 +173,22 @@ When production promotion is enabled, a protected semantic tag SHALL identify th
 - **WHEN** the selected digest lacks matching canonical staging evidence, the only evidence is a temporary-test rehearsal, the approval is missing or a contest window is active
 - **THEN** the release cannot be promoted
 
+#### Scenario: Standing owner approval for M0-13
+- **WHEN** the reviewed protected-main implementation applies the owner's explicit standing M0-13 approval decision
+- **THEN** `nvawntien` is the sole M0-13 reviewer/approver and may approve the milestone's PR merges, S2 delivery and read-only promotion eligibility
+- **AND** runtime self-review requires an explicitly reviewed M0-13 semantic mapping, canonical source/bundle, S2 run/operation and trusted workflow context, without a tag-prefix or global bypass
+- **AND** actual native Environment approval remains required, recorded as owner self-review without claiming independent approval, and owner PR merge exceptions retain their actual merge/review history
+- **AND** this standing decision requires no repeated authorization for the same M0-13 approval exception; new release bindings still follow the existing reviewed publication and deployment process
+- **AND** subsequent milestones and unrelated releases retain designated independent-review requirements
+- **AND** canonical receipt, image, configuration, schema, smoke, contest-window and infrastructure security checks remain mandatory; no production deployment is authorized
+
 ### Requirement: ED-10 Cloud acceptance evidence
 Acceptance SHALL require recorded real-cloud evidence for a fresh environment recreation, canonical staging release delivery, workload isolation, migration and rollback, and staging lifecycle. Operators SHALL verify subscription budget thresholds of 50%, 80% and 100%, estimate recurring costs before staging provisioning, measure initial costs and use measured workload and platform resource usage to confirm sizing assumptions. Final acceptance SHALL require successful staging evidence for the release published after the implementation merge. Rehearsal evidence SHALL cover only the approved test target and exact reviewed candidate.
 
 #### Scenario: Azure checkpoint
 - **WHEN** operators seek acceptance after the authorized cloud exercises
 - **THEN** the record identifies the tested release, sanitized target, timings, workload and cluster footprint, costs, budget alerts and outcomes for required drills
-- **AND** any missing real-cloud evidence leaves the corresponding acceptance criterion open
+- **AND** any missing real-cloud evidence leaves the corresponding acceptance criterion open unless an explicitly approved bounded milestone scenario below assigns that experiment a deferred outcome without a passing claim
 
 #### Scenario: Owner-approved bounded M0-13 S3 acceptance
 - **WHEN** the owner explicitly approves the November 30, 2026 bounded Task 2.3 and Task 2.4 acceptance reductions after reviewing the actual S3 results
@@ -203,3 +212,16 @@ Acceptance SHALL require recorded real-cloud evidence for a fresh environment re
 #### Scenario: Canonical staging acceptance fails
 - **WHEN** the post-merge release fails staging acceptance
 - **THEN** acceptance remains open and the failed release is ineligible for promotion regardless of test rehearsal results
+
+
+#### Scenario: Owner-approved bounded final M0-13 S2 acceptance
+- **WHEN** the owner explicitly approves the December 4, 2026 final M0-13 S2 acceptance boundary after successful canonical deployment, all six smoke paths, operator browser HTTPS/mTLS and an ACCEPTED submission, and protected read-only eligibility
+- **THEN** Tasks 3.3 and 3.4 may close using the recorded real release, lifecycle, retained-resource, sizing and available financial evidence plus the minimal offline correction of the confirmed automatic drain defect and passing affected regression/security checks
+- **AND** the historical failed drain remains FAILED, and its correction is OFFLINE FIX VERIFIED with live installation/verification deferred; no failed journal is rewritten
+- **AND** additional active-work cutoff/clean drain, distinct canonical S2 rollback within 15 minutes, controlled stale-work and workflow interruption/partial-shutdown drills, and further retained-data restart remain DEFERRED, NOT PASSED
+- **AND** detailed workload/sustained-capacity measurements, unavailable detailed cost and session-cap reconciliation, actual native shutdown notification receipt and actual budget alert delivery remain DEFERRED, NOT PASSED
+- **AND** each deferred experiment retains an identified owner, applicable requirement, actual status, reason, risk, mitigation, future prerequisites, trigger, procedure and measurable success criterion in the archived change and evidence register
+- **AND** closure requires both VMs independently observed deallocated, publication/delivery disabled, tester access and temporary ingress closed, normal guest/native windows restored, retained state/resources preserved, and no live mutation or new compute spending for this final session
+- **AND** historical off-time proof is distinguished from a current interval that has not yet elapsed; future startup still requires fresh authority and at least 12 actual hours off
+- **AND** fifteen completed tasks mean bounded milestone completion, not that all original experiments passed; final technical review, owner merge and the established archive process remain separate prerequisites for closure
+- **AND** general ED/NFR targets, accepted ADRs, runtime security/recovery controls, future verification obligations, historical S3 recreation failure and existing S3 deferrals remain unchanged; this is not a permanent exception for later milestones
