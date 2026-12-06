@@ -7,11 +7,13 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from unittest.mock import patch
 import uuid
+from types import SimpleNamespace
 
 from activation_record import APP, JUDGE, V2
 from configuration import MONITORING
@@ -20,6 +22,8 @@ from node_state import RecoveryRequired
 from observer_proxy import TRAEFIK_DIGEST
 from operator_access import permitted, OperatorLease
 from telemetry_runtime import bindings, mount_current, activate
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'postgres/managed'))
+from host_services import observe_nodes
 import test_activation_record as journal_fixture
 
 
@@ -52,7 +56,63 @@ class OperatorContracts(unittest.TestCase):
         self.roster=patch('operator_access.roster',return_value={self.fingerprint});self.roster.start();self.addCleanup(self.roster.stop)
         f.views['app']['telemetry']=dict(mount=dict(uuid=str(uuid.uuid4()),image_bytes=4294967296,verified_at=f.now.timestamp(),expires=f.now.timestamp()+5,mount_id=1),containers=[dict(workload=name,uid=name,container='c-'+name,image=f.release['images'][name],config=f.release['environments']['s3']['workloads'][name],pid_namespace='pid:[1]') for name in MONITORING])
         f.views['app']['operator_proxy']=dict(peers=['10.42.0.20'],reported_at=f.now.timestamp(),image=TRAEFIK_DIGEST)
+        for view in f.views.values():view['reported_at']=f.now.timestamp()
         f.journal.observe_current(**f.views)
+
+    def production_observations(self):
+        f = self.fixture
+        raw = {role:dict(epoch=view['epoch'],boot_id=view['boot'],exited=[],
+                         reported_at=f.now.timestamp()) for role,view in f.views.items()}
+        raw['app'].update(telemetry=copy.deepcopy(f.views['app']['telemetry']),
+                          operator_proxy=copy.deepcopy(f.views['app']['operator_proxy']))
+        clients = {role:SimpleNamespace(observation=lambda role=role:raw[role]) for role in raw}
+        f.journal.observe = lambda:observe_nodes(clients['app'],clients['judge'])
+        return raw
+
+    def test_actual_journal_adapter_keeps_monitoring_and_operator_evidence(self):
+        f = self.fixture
+        raw = self.production_observations()
+        adapted = f.journal.observe()
+        self.assertEqual(adapted['app']['telemetry'],raw['app']['telemetry'])
+        self.assertEqual(adapted['app']['operator_proxy'],raw['app']['operator_proxy'])
+        for role in raw:self.assertEqual(adapted[role]['reported_at'],raw[role]['reported_at'])
+        f.journal.observe_current(**adapted)
+        self.grant()
+        f.journal.admit_testers('123',self.ticket,f.digest)
+        self.assertTrue(f.journal.act('operator')['observability_operator'])
+        raw['app']['telemetry']['containers'].clear()
+        self.assertEqual(len(f.journal.observations['app']['telemetry']['containers']),4)
+        del raw['app']['operator_proxy']
+        f.journal.observe_current(**f.journal.observe())
+        self.assertFalse(f.journal.act('operator')['observability_operator'])
+        self.assertTrue(f.journal.act('tester')['tester'])
+
+    def test_production_adapter_epoch_changes_close_both_roles(self):
+        for role in ['app','judge']:
+            with self.subTest(role=role):
+                self.setUp()
+                f=self.fixture;raw=self.production_observations()
+                f.journal.observe_current(**f.journal.observe());self.grant()
+                raw[role]['epoch']='new-boot-epoch'
+                f.journal.observe_current(**f.journal.observe())
+                self.assertEqual(f.journal.read()['phase'],'draining')
+                self.assertFalse(f.journal.act('operator')['observability_operator'])
+
+    def test_original_node_timestamp_is_not_refreshed_by_adapter_reads(self):
+        f=self.fixture;raw=self.production_observations()
+        f.journal.observe_current(**f.journal.observe());self.grant()
+        for role in ['app','judge']:
+            for age in [-1,10,11]:
+                with self.subTest(role=role,age=age):
+                    old=raw[role]['reported_at'];raw[role]['reported_at']=f.now.timestamp()-age
+                    f.journal.observe_current(**f.journal.observe())
+                    self.assertFalse(f.journal.act('operator')['observability_operator'])
+                    raw[role]['reported_at']=old
+        raw['judge']['reported_at']=f.now.timestamp()-9.75
+        f.journal.observe_current(**f.journal.observe())
+        value=f.journal.act('operator')
+        self.assertTrue(value['observability_operator'])
+        self.assertLessEqual((datetime.fromisoformat(value['until'])-f.now).total_seconds(),.25)
 
     def grant(self):
         f=self.fixture

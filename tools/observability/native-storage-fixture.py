@@ -14,11 +14,14 @@ if os.environ.get("M014_NATIVE_FILESYSTEM_FIXTURE") != "1" or not Path("/.docker
     raise SystemExit("Requires the explicit disposable container fixture")
 sys.path.insert(0,"/src/infra/azure/lifecycle")
 import telemetry_storage as storage
+import native_loop
+native_loop.install(storage)
 from telemetry_retire import detach
 from types import SimpleNamespace
 
 results={}
 def run(*args):
+    native_loop.prepare(args)
     result=subprocess.run(args,text=True,capture_output=True)
     if result.returncode:raise RuntimeError(str(args)+": "+result.stdout+result.stderr)
     return result.stdout.strip()

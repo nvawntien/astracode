@@ -1,64 +1,104 @@
 #!/usr/bin/env python3
-"""Disposable operator authority. Real journal/RPC/lease; synthetic prior core verification.
+"""Private native authority using the production Journal observation adapter.
 
-No canonical receipt, VM window or live ingress authorization is created.
+Core verification/approval is an explicit synthetic precondition. Runtime CRI,
+mount, peer, epoch files, timestamps, Journal, RPC and leases are actual native
+inputs. No Azure window or canonical receipt is produced.
 """
 from datetime import datetime,timedelta,timezone
-import hashlib,json,os,pwd,subprocess,sys,threading,time,uuid
+import copy,fcntl,hashlib,json,os,subprocess,sys,threading,time,traceback,uuid
 from pathlib import Path
 if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('Disposable native fixture only')
-sys.path.insert(0,'/src/infra/azure/lifecycle')
+sys.path[:0]=['/src/infra/azure/lifecycle','/src/infra/postgres/managed']
 from activation_record import Journal,V2
 from activation_client import ActivationClient
 from edge_lease import serve
 from configuration import MONITORING,mounted_config
+from host_services import observe_nodes
 import local_rpc,observer_proxy,telemetry_storage as storage
+STATE='/run/astracode/native-operator-state.sock';CONTROL='/run/astracode/native-operator-control.sock'
+def event(kind,**value):
+ print(json.dumps(dict(kind=kind,utc=datetime.now(timezone.utc).isoformat(),monotonic=time.monotonic(),**value)),flush=True)
+def error(kind,exception):
+ event(kind,error_type=type(exception).__name__,path=(getattr(exception,'filename',None) if str(getattr(exception,'filename','')).startswith(('/proc/','/srv/astracode/','/var/lib/kubelet/')) else None),frames=[dict(file=Path(f.filename).name,line=f.lineno,function=f.name) for f in traceback.extract_tb(exception.__traceback__)])
+def judge_report():
+ with Path('/fixture/judge-observation.lock').open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  value=dict(epoch=Path('/run/astracode/epoch').read_text().strip(),boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),exited=[],reported_at=time.time())
+  path=Path('/fixture/judge-observation.next-'+str(os.getpid()));path.write_text(json.dumps(value));path.chmod(0o600);path.replace('/fixture/judge-observation.json')
+  return value
 
-STATE='/run/astracode/native-operator-state.sock'
-CONTROL='/run/astracode/native-operator-control.sock'
-if sys.argv[1]=='edge':
+mode=sys.argv[1]
+if mode in ['judge-observer','judge-once']:
+ while True:
+  value=judge_report()
+  if mode=='judge-once':print(json.dumps(value));raise SystemExit()
+  time.sleep(.2)
+if mode=='edge':
  import operator_access
  check=operator_access.permitted
  def audit(value,headers,peer,now=None):
-  accepted=check(value,headers,peer,now)
-  cert=operator_access.certificate_fingerprint(headers)
-  print(json.dumps(dict(accepted=accepted,peer=peer,scope=value.get('observability_operator'),peer_matches=peer in value.get('peers',[]),certificate_parsed=bool(cert),certificate_matches=cert in value.get('fingerprints',[]),host=headers.get('X-Forwarded-Host'),proto=headers.get('X-Forwarded-Proto'),method=headers.get('X-Forwarded-Method'),uri=headers.get('X-Forwarded-Uri'),client=headers.get('X-Forwarded-For'))),flush=True)
+  accepted=check(value,headers,peer,now);cert=operator_access.certificate_fingerprint(headers)
+  event('authorization',accepted=accepted,peer=peer,scope=value.get('observability_operator'),peer_matches=peer in value.get('peers',[]),certificate_parsed=bool(cert),certificate_matches=cert in value.get('fingerprints',[]),host=headers.get('X-Forwarded-Host'),proto=headers.get('X-Forwarded-Proto'),method=headers.get('X-Forwarded-Method'),uri=headers.get('X-Forwarded-Uri'),client=headers.get('X-Forwarded-For'))
   return accepted
  operator_access.permitted=audit
- address=Path('/etc/astracode/bootstrap-network').read_text().split()[1]
- serve(address,lambda:ActivationClient(STATE,timeout=1),lambda:ActivationClient(STATE,timeout=1))
+ original=operator_access.OperatorLease.permits
+ def decision(self,headers,peer):
+  admitted=original(self,headers,peer);event('lease-decision',accepted=admitted,uri=headers.get('X-Forwarded-Uri'));return admitted
+ operator_access.OperatorLease.permits=decision
+ serve(Path('/etc/astracode/bootstrap-network').read_text().split()[1],lambda:ActivationClient(STATE,timeout=1),lambda:ActivationClient(STATE,timeout=1))
  raise SystemExit()
-
 def cri(*args):return json.loads(subprocess.check_output(['/bin/crictl',*args],stderr=subprocess.PIPE,timeout=6))
-
-def observe():
- expected=json.loads(Path('/fixture/expected-monitoring.json').read_text())
- rows=[]
- for item in cri('ps','-o','json')['containers']:
-  name=item['metadata']['name']
-  if name not in MONITORING or item['labels'].get('io.kubernetes.pod.namespace')!='astracode-app':continue
-  detail=cri('inspect','-o','json',item['id']);uid=item['labels']['io.kubernetes.pod.uid']
-  rows.append(dict(workload=name,uid=uid,container=item['id'],image=item['image']['userSpecifiedImage'],config=mounted_config(name,uid,detail['status']['mounts']),pid_namespace=os.readlink('/proc/'+str(detail['info']['pid'])+'/ns/pid')))
- return dict(app=dict(epoch=Path('/run/astracode/epoch').read_text().strip(),telemetry=dict(mount=storage.current_attestation(),containers=rows),operator_proxy=observer_proxy.observe(cri)),judge=dict(epoch=Path('/fixture/judge-epoch').read_text().strip()))
-
+class NativeApp:
+ def observation(self):
+  # Epoch/freshness survive telemetry races, matching node_agent's optional
+  # monitoring observation semantics. Synthetic core source Pods have no
+  # production core configuration, so they are not misrepresented as verified.
+  view=dict(epoch=Path('/run/astracode/epoch').read_text().strip(),boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),reported_at=time.time(),exited=[])
+  rows=[]
+  for item in cri('ps','-o','json')['containers']:
+   name=item['metadata']['name']
+   if name not in MONITORING or item['labels'].get('io.kubernetes.pod.namespace')!='astracode-app':continue
+   try:
+    detail=cri('inspect','-o','json',item['id']);uid=item['labels']['io.kubernetes.pod.uid']
+    rows.append(dict(workload=name,uid=uid,container=item['id'],image=item['image']['userSpecifiedImage'],config=mounted_config(name,uid,detail['status']['mounts']),pid_namespace=os.readlink('/proc/'+str(detail['info']['pid'])+'/ns/pid')))
+   except Exception as exception:error('telemetry-container-unavailable',exception)
+  try:mount=storage.current_attestation()
+  except Exception as exception:mount=None;error('mount-unavailable',exception)
+  view['telemetry']=dict(mount=mount,containers=rows)
+  try:view['operator_proxy']=observer_proxy.observe(cri)
+  except Exception as exception:error('proxy-unavailable',exception)
+  return view
+class NativeJudge:
+ def observation(self):
+  value=json.loads(Path('/fixture/judge-observation.json').read_text())
+  if not 0<=time.time()-value['reported_at']<10:raise ValueError('native Judge observation stale')
+  return value
+app=NativeApp();judge=NativeJudge()
+def observe():return observe_nodes(app,judge)
 now=datetime.now(timezone.utc);generation=str(uuid.uuid4());ticket=str(uuid.uuid4());session=str(uuid.uuid4())
-expected=json.loads(Path('/fixture/expected-monitoring.json').read_text())
-# The prior verified core record is an explicit offline precondition, while
-# current monitoring/peer observations and all access enforcement are native.
-release='sha256:'+hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
+expected=json.loads(Path('/fixture/expected-monitoring.json').read_text());release='sha256:'+hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
 directory=Path('/srv/astracode/data/native-operator');directory.mkdir(mode=0o700)
-journal=Journal(directory,'s3',{},None,observe)
-journal.generation=generation
-request=dict(id=ticket,release=release,session=generation,environment='s3',app_epoch='synthetic-app-epoch',judge_epoch='synthetic-judge-epoch',deadline=(now+timedelta(hours=2)).isoformat())
-state=dict(phase='ready',generation=generation,epochs=dict(app=request['app_epoch'],judge=request['judge_epoch']),expires=request['deadline'],heartbeat=now.isoformat(),app_seen=now.isoformat(),contest=False,tester_open=True,in_flight=None,last_verified=release,clean_drain=False,submission_uid=None,verified_releases={},operation=dict(request=request,phase='verified',run='native-fixture',monitoring='pending',expected=dict(release_format=V2,images=expected['images'],workloads=expected['workloads'])))
-journal.save(state)
-certificate=Path('/fixture/operator/certificate.der').read_bytes();fingerprint=hashlib.sha256(certificate).hexdigest()
-roster=Path('/etc/astracode/observability-operators.json');roster.write_text(json.dumps(dict(fingerprints=[fingerprint])));roster.chmod(0o640)
-
+journal=Journal(directory,'s3',{},None,observe);journal.generation=generation
+views=observe();request=dict(id=ticket,release=release,session=generation,environment='s3',app_epoch=views['app']['epoch'],judge_epoch=views['judge']['epoch'],deadline=(now+timedelta(hours=2)).isoformat())
+initial=dict(phase='ready',generation=generation,epochs=dict(app=request['app_epoch'],judge=request['judge_epoch']),expires=request['deadline'],heartbeat=now.isoformat(),app_seen=now.isoformat(),contest=False,tester_open=True,in_flight=None,last_verified=release,clean_drain=False,submission_uid=None,verified_releases={},operation=dict(request=request,phase='verified',run='native-fixture',monitoring='pending',expected=dict(release_format=V2,images=expected['images'],workloads=expected['workloads'])))
+journal.save(initial)
+fingerprint=hashlib.sha256(Path('/fixture/operator/certificate.der').read_bytes()).hexdigest();roster=Path('/etc/astracode/observability-operators.json');roster.write_text(json.dumps(dict(fingerprints=[fingerprint])));roster.chmod(0o640)
+observation_lock=threading.RLock()
+def refresh():
+ with observation_lock:return refresh_locked()
+def refresh_locked():
+ views=observe();before=journal.read()['phase'];status=journal.observe_current(**views)
+ with journal.lock:
+  value=journal.read();value.update(heartbeat=datetime.now(timezone.utc).isoformat(),app_seen=datetime.now(timezone.utc).isoformat());journal.save(value)
+ if status['phase']!=before:event('phase-transition',before=before,after=status['phase'],observed_epochs={r:views[r]['epoch'] for r in views})
+ if journal.read()['operation']['monitoring']=='pending':journal.act('monitoring',operation=ticket,status='ready')
+ return dict(status=status,observed_at=journal.observed_at.isoformat(),observed_epochs={r:views[r]['epoch'] for r in views},reported_at={r:views[r]['reported_at'] for r in views},monotonic=time.monotonic(),utc=time.time())
 def grant(seconds=60):
  journal.revoke_operator('native-fixture',session)
- return journal.grant_operator('native-fixture',ticket,release,session,(datetime.now(timezone.utc)+timedelta(seconds=seconds)).isoformat(),[fingerprint])
-
+ value=journal.grant_operator('native-fixture',ticket,release,session,(datetime.now(timezone.utc)+timedelta(seconds=seconds)).isoformat(),[fingerprint]);event('grant',expires=value['expires']);return value
+def revoke():
+ value=journal.revoke_operator('native-fixture',session);event('revoke');return value
 def mutate(kind):
  with journal.lock:
   value=journal.read()
@@ -66,42 +106,29 @@ def mutate(kind):
   elif kind=='restore':value['last_verified']=release
   elif kind=='close':value['phase']='draining'
   elif kind=='window':value['expires']=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat()
-  else:raise ValueError('unknown native negative fixture')
+  else:raise ValueError('unknown fixture mutation')
   journal.save(value)
- return dict(changed=kind)
-
+ event('mutation',mutation=kind);return dict(changed=kind)
 def fixture_operation():
- # Each destructive binding/lifecycle negative ends its operation. A new
- # synthetic prior-core precondition is explicit, with a new ticket/session;
- # it never makes a retired or stale grant valid again.
+ with observation_lock:return fixture_operation_locked()
+def fixture_operation_locked():
  global ticket,session
+ views=observe();ticket=str(uuid.uuid4());session=str(uuid.uuid4())
  with journal.lock:
-  ticket=str(uuid.uuid4());session=str(uuid.uuid4())
-  value=json.loads(json.dumps(state));value['operation']['request']['id']=ticket
-  value['epochs']={role:observe()[role]['epoch'] for role in ['app','judge']}
-  value['operation']['request'].update(app_epoch=value['epochs']['app'],judge_epoch=value['epochs']['judge'])
-  value['operation']['expected']=dict(release_format=V2,images=expected['images'],workloads=expected['workloads'])
+  value=copy.deepcopy(initial);value['operation']['request']['id']=ticket;value['epochs']={r:views[r]['epoch'] for r in views};value['operation']['request'].update(app_epoch=value['epochs']['app'],judge_epoch=value['epochs']['judge'])
   journal.save(value)
- return dict(operation=ticket,scope='new synthetic prior verified core precondition; no live authority')
-
+ event('new-synthetic-core-precondition',operation=ticket);return dict(operation=ticket,scope='new synthetic prior verified core precondition')
 ordinary=dict(tester=True,smoke=False)
-def tester_snapshot():
- return dict(**ordinary,until=(datetime.now(timezone.utc)+timedelta(seconds=2)).isoformat())
+def tester_snapshot():return dict(**ordinary,until=(datetime.now(timezone.utc)+timedelta(seconds=2)).isoformat())
 def ordinary_scope(tester,smoke):
  if type(tester)!=bool or type(smoke)!=bool:raise ValueError('fixture booleans required')
- ordinary.update(tester=tester,smoke=smoke)
- return dict(**ordinary)
-
+ ordinary.update(tester=tester,smoke=smoke);return dict(**ordinary)
 def watcher():
  while True:
-  try:
-   views=observe();journal.observe_current(**views)
-   with journal.lock:
-    value=journal.read();value.update(heartbeat=datetime.now(timezone.utc).isoformat(),app_seen=datetime.now(timezone.utc).isoformat());journal.save(value)
-   if journal.read()['operation']['monitoring']=='pending':journal.act('monitoring',operation=ticket,status='ready')
-  except Exception as error:print('Native observation unavailable:',type(error).__name__,flush=True)
+  try:refresh()
+  except Exception as exception:error('observation-unavailable',exception)
   time.sleep(.5)
-threading.Thread(target=watcher,daemon=True).start()
+refresh();threading.Thread(target=watcher,daemon=True).start()
 threading.Thread(target=local_rpc.serve,args=(STATE,'astra-poller',dict(operator=lambda:journal.act('operator'),tester=tester_snapshot)),daemon=True).start()
-Path('/fixture/operator/public-session.json').write_text(json.dumps(dict(operation=ticket,release=release,scope='synthetic prior verified core; actual journal, current telemetry/Traefik CRI and RPC enforcement')))
-local_rpc.serve(CONTROL,0,dict(grant=grant,revoke=lambda:journal.revoke_operator('native-fixture',session),mutate=mutate,fixture_operation=fixture_operation,ordinary=ordinary_scope,retire=lambda:journal.act('monitoring',operation=ticket,status='retired'),status=lambda:dict(monitoring=journal.read()['operation']['monitoring'],proxy=journal.observations['app'].get('operator_proxy') if journal.observations else None)))
+Path('/fixture/operator/public-session.json').write_text(json.dumps(dict(operation=ticket,release=release,scope='synthetic prior verified core; production observation adapter; native current evidence')))
+local_rpc.serve(CONTROL,0,dict(grant=grant,revoke=revoke,mutate=mutate,observe=refresh,fixture_operation=fixture_operation,ordinary=ordinary_scope,retire=lambda:journal.act('monitoring',operation=ticket,status='retired'),status=lambda:dict(monitoring=journal.read()['operation']['monitoring'],phase=journal.read()['phase'],proxy=journal.observations['app'].get('operator_proxy'),observed_at=journal.observed_at.isoformat())))

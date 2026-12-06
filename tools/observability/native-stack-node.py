@@ -12,6 +12,8 @@ import time
 import uuid
 sys.path.insert(0,'/src/infra/azure/lifecycle')
 import telemetry_storage as storage
+import native_loop
+native_loop.install(storage)
 from permits import sign,install
 from configuration import mounted_config, content_digest
 # Rancher image multicall CLI uses direct applets. This is a real CRI
@@ -20,7 +22,9 @@ def cri(*args):
  return json.loads(subprocess.check_output(['/bin/crictl',*args],stderr=subprocess.PIPE,timeout=6))
 
 if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('disposable native fixture only')
-def run(*args):return subprocess.check_output(args,text=True,stderr=subprocess.PIPE).strip()
+def run(*args):
+ native_loop.prepare(args)
+ return subprocess.check_output(args,text=True,stderr=subprocess.PIPE).strip()
 if sys.argv[1]=='setup':
  for name in ['data','telemetry']:Path('/srv/astracode/'+name).mkdir(parents=True,exist_ok=True,mode=0o700)
  Path('/run/astracode').mkdir(exist_ok=True)
@@ -47,6 +51,8 @@ if sys.argv[1]=='setup':
 elif sys.argv[1]=='permits':
  while True:
   try:
+   if Path('/run/astracode/native-telemetry.closed').exists():
+    time.sleep(.5);continue
    with storage.locked():attest=storage.attest()
    rows=cri('ps','-o','json')['containers']
    for row in rows:

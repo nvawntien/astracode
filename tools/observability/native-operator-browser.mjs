@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import dns from 'node:dns';
 import { execFileSync } from 'node:child_process';
-const [modulePath, executablePath, publicPath, output] = process.argv.slice(2);
+const [modulePath, executablePath, publicPath, output, resourceControl] = process.argv.slice(2);
 const { chromium } = await import(modulePath);
 const meta = JSON.parse(fs.readFileSync(publicPath, 'utf8'));
 const login = JSON.parse(fs.readFileSync(path.join(meta.cert_directory, 'browser-login.json'), 'utf8'));
@@ -51,7 +51,45 @@ function setRole(role) {
   const promote = `import base64,json,subprocess,urllib.request;from pathlib import Path;s=json.loads(subprocess.check_output(['/bin/kubectl','-n','astracode-app','get','secret/grafana-runtime','-o','json']))['data'];u=base64.b64decode(s['GF_SECURITY_ADMIN_USER']).decode();p=base64.b64decode(s['GF_SECURITY_ADMIN_PASSWORD']).decode();ip=json.loads(subprocess.check_output(['/bin/kubectl','-n','astracode-app','get','service/grafana','-o','json']))['spec']['clusterIP'];ident=Path('/fixture/operator/account-id').read_text();r=urllib.request.Request('http://'+ip+':3000/api/org/users/'+ident,json.dumps(dict(role=${JSON.stringify(role)})).encode(),{'Host':'grafana.testing.invalid','Content-Type':'application/json','Authorization':'Basic '+base64.b64encode((u+':'+p).encode()).decode()},method='PATCH');urllib.request.urlopen(r,timeout=8).read()`;
   execFileSync('docker',['--context','default','exec',meta.node,'python3','-c',promote]);
 }
+async function resourceWindow() {
+  control('grant',{seconds:3600});setRole('Editor');
+  const ctx=await context();const page=await ctx.newPage();await signIn(page);
+  const queries=[];const starts=new Map();const active=new Set();
+  page.on('request',request=>{if(request.url().includes('/api/ds/query')){starts.set(request,Date.now());active.add(request);}});
+  page.on('requestfinished',async request=>{
+    if(!starts.has(request))return;
+    const response=await request.response();queries.push({started_utc:starts.get(request),elapsed_ms:Date.now()-starts.get(request),status:response.status()});active.delete(request);
+  });
+  page.on('requestfailed',request=>{if(starts.has(request)){queries.push({started_utc:starts.get(request),elapsed_ms:Date.now()-starts.get(request),status:0});active.delete(request);}});
+  const start=path.join(resourceControl,'resource-start.json'),end=path.join(resourceControl,'resource-end.json');
+  while(!fs.existsSync(start))await page.waitForTimeout(100);
+  let cycle=0;
+  while(!fs.existsSync(end)) {
+    const service=cycle%2===0?'submission-service':'judge-worker';
+    for(const uid of ['system-overview','judging-overview','explore']) {
+      const response=page.waitForResponse(async value=>{
+        if(!value.url().includes('/api/ds/query')||!value.ok())return false;
+        const data=await value.json();return Object.values(data.results??{}).some(v=>(v.frames??[]).some(frame=>(frame.data?.values??[]).some(column=>column.length>0)));
+      },{timeout:15000});
+      if(uid==='explore') {
+        const panes={resource:{datasource:'victorialogs',queries:[{refId:'A',datasource:{type:'victoriametrics-logs-datasource',uid:'victorialogs'},expr:`service:"${service}" _time:5m | limit 5`,queryType:'instant',editorMode:'code'}],range:{from:'now-5m',to:'now'}}};
+        await page.goto(`${origin}/explore?schemaVersion=1&panes=${encodeURIComponent(JSON.stringify(panes))}&orgId=1`);
+      } else await page.goto(`${origin}/d/${uid}?from=${cycle%2===0?'now-5m':'now-15m'}&to=now&var-service=${service}`);
+      await response;
+      const deadline=Date.now()+10000;
+      while(active.size){assert.ok(Date.now()<deadline,'Datasource queries did not settle');await page.waitForTimeout(100);}
+    }
+    cycle++;
+    for(let i=0;i<100&&!fs.existsSync(end);i++)await page.waitForTimeout(100);
+  }
+  assert.ok(queries.length>0);assert.ok(queries.every(v=>v.status===200),'Failed resource-window datasource query');
+  await page.screenshot({path:path.join(output,'resource-final.png'),fullPage:true});
+  const value={status:'PASS',cycles:cycle,queries,scope:'actual authenticated Editor browser through integrated mTLS/session ingress; alternating time/service filters, both dashboards and Explore'};
+  fs.writeFileSync(path.join(resourceControl,'resource-browser.json'),JSON.stringify(value,null,2)+'\n');
+  await ctx.close();result.status='PASS';result.checks.resource_window_browser='PASS';
+}
 try {
+ if(resourceControl) { await resourceWindow(); } else {
   control('grant',{seconds:300});
   setRole('Viewer');
   let ctx = await context(); let page = await ctx.newPage();
@@ -127,5 +165,6 @@ try {
   result.checks.browser_navigation_denied_after_expiry='PASS';
   await page.screenshot({path:path.join(output,'expired-denial.png'),fullPage:true});
   await ctx.close();result.status='PASS';
+ }
 } catch(error) { result.status='BLOCKED';result.error=String(error);result.failures=failures;if(activePage){fs.writeFileSync(path.join(output,'failure-body.txt'),await activePage.locator('body').innerText());await activePage.screenshot({path:path.join(output,'failure.png'),fullPage:true});}throw error; }
 finally { fs.writeFileSync(path.join(output,'browser-result.json'),JSON.stringify(result,null,2)+'\n');await browser.close(); }

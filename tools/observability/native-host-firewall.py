@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Exercise the production host firewall inside the two disposable node netns."""
-import argparse,json,subprocess,time
+import argparse,base64,json,subprocess,time
 from pathlib import Path
 from native_cluster import Cluster
+from native_probe import classify
 p=argparse.ArgumentParser();p.add_argument('--handoff',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
 meta=json.loads(a.handoff.read_text());c=Cluster.reuse(a.handoff,meta['image'],a.output)
 active=json.loads((a.handoff.parent/'active-fixture.json').read_text())
@@ -10,16 +11,13 @@ addresses={r:json.loads(c.docker('inspect',n))[0]['NetworkSettings']['Networks']
 result=dict(scope='actual private node nft and post-DNAT paths; synthetic probe Pods; no Azure traffic',checks={})
 servers=[]
 def apply(value):c.kubectl('apply','-f','-',content=json.dumps(value))
-def probe(role,url,denied):
- command=['-n','m014-firewall','exec','source-'+role,'--','/fixture','probe-tls' if url.startswith('https:') else 'probe',url]
- try:
-  value=c.kubectl(*command,timeout=8)
- except RuntimeError as error:
-  if not denied:raise
-  if 'exit code 1' not in str(error):raise
-  return dict(denied=True)
- if denied:raise AssertionError('Host management unexpectedly reachable: '+role+' '+url+' '+value)
- return dict(status=int(value))
+certificate=base64.b64encode((c.work/'operator/certificate.der').read_bytes()).decode()
+def probe(role,url,expected):
+ command=['docker','--context','default','exec',c.nodes['app'],'/bin/kubectl','--request-timeout=5s','-n','m014-firewall','exec','source-'+role,'--','/fixture','network-probe-tls' if url.startswith('https:') else 'network-probe',url]
+ if expected=='operator-denial':command[-2]='network-probe-spoof';command.append(certificate)
+ value=subprocess.run(command,capture_output=True,text=True,timeout=8)
+ return classify(value,expected)
+
 try:
  apply(dict(apiVersion='v1',kind='Namespace',metadata=dict(name='m014-firewall')))
  for role in ['app','judge']:
@@ -40,16 +38,19 @@ try:
   for target in ['app','judge']:
    for port in [22,2379,2380,10250]:
     url=('https' if port==10250 else 'http')+'://'+addresses[target]+':'+str(port)
-    result['checks'][role+'_to_'+target+'_'+str(port)]=probe(role,url,True)
-  result['checks'][role+'_direct_app_api']=probe(role,'https://'+addresses['app']+':6443/readyz',True)
-  result['checks'][role+'_wrong_original_service']=probe(role,'https://'+wrong+'/readyz',True)
-  positive=probe(role,'https://10.43.0.1/readyz',False)
+    result['checks'][role+'_to_'+target+'_'+str(port)]=probe(role,url,'network')
+  result['checks'][role+'_direct_app_api']=probe(role,'https://'+addresses['app']+':6443/readyz','network')
+  result['checks'][role+'_wrong_original_service']=probe(role,'https://'+wrong+'/readyz','network')
+  positive=probe(role,'https://10.43.0.1/readyz','http')
   assert positive['status'] in [200,401,403],positive
   result['checks'][role+'_exact_api_service_post_dnat']=positive
   # Direct unrelated peers can never authenticate as the observed Traefik peer.
-  value=probe(role,'http://'+addresses['app']+':18080/observability-operator',False)
-  assert value['status']==403,value
+  value=probe(role,'http://'+addresses['app']+':18080/observability-operator','operator-denial')
   result['checks'][role+'_direct_operator_denied']=value
+ for namespace,pod in [('astracode-app','auth-service'),('astracode-judge','judge-worker')]:
+  command=['docker','--context','default','exec',c.nodes['app'],'/bin/kubectl','--request-timeout=5s','-n',namespace,'exec',pod,'--','/fixture','network-probe-spoof','http://'+addresses['app']+':18080/observability-operator',certificate]
+  value=subprocess.run(command,capture_output=True,text=True,timeout=8)
+  result['checks'][pod+'_forged_rostered_evidence_denied']=classify(value,'operator-denial')
  for role in ['app','judge']:
   (a.output/(role+'-nft.json')).write_text(c.exec(role,'nft','-j','list','table','inet','astra_host')+'\n')
  result['status']='PASS'

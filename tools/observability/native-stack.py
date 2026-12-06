@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Actual local K3s stack and synthetic load. Not live S2 or business-flow proof."""
-import argparse,base64,hashlib,json,os,secrets,shutil,subprocess,sys,time
+import argparse,base64,hashlib,json,os,secrets,shutil,signal,subprocess,sys,time
 from pathlib import Path
 from urllib.parse import urlencode
 import yaml
 from native_cluster import Cluster
 from native_readiness import rollout_ready
+def terminate(*args):raise KeyboardInterrupt('Owned native fixture terminated')
+signal.signal(signal.SIGTERM,terminate)
 ROOT=Path(__file__).resolve().parents[2]
 NAMES=['alloy','victorialogs','prometheus','grafana']
 p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800);p.add_argument('--reuse',type=Path);p.add_argument('--prerequisites',type=Path,required=True)
@@ -58,11 +60,11 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   fixture_image='offline.invalid/astracode/observability-load@'+fixture_digest
   for role in ['app','judge']:c.exec(role,'/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/observability-load:fixture',fixture_image)
   apply(docs('Namespace'))
-  for service in ['auth-service','problem-service','submission-service','judge-worker']:
+  for service in ['auth-service','problem-service','submission-service','judge-worker','envoy']:
    ns='astracode-judge' if service=='judge-worker' else 'astracode-app';role='judge' if service=='judge-worker' else 'app'
    pod=dict(apiVersion='v1',kind='Pod',metadata=dict(name=service,namespace=ns,labels={'app.kubernetes.io/name':service}),spec=dict(nodeSelector={'astracode.io/node-role':role},automountServiceAccountToken=False,containers=[dict(name=service,image=fixture_image,imagePullPolicy='Never',args=[service],resources=dict(requests=dict(cpu='10m',memory='32Mi'),limits=dict(cpu='100m',memory='128Mi')))]))
    apply([pod])
-   apply([dict(apiVersion='v1',kind='Service',metadata=dict(name=service,namespace=ns),spec=dict(selector={'app.kubernetes.io/name':service},ports=[dict(name='metrics',port=9400,targetPort=9400)]))])
+   apply([dict(apiVersion='v1',kind='Service',metadata=dict(name=service,namespace=ns),spec=dict(selector={'app.kubernetes.io/name':service},ports=[dict(name='metrics',port=9400,targetPort=9400),*([dict(name='http',port=8080,targetPort=8080)] if service=='envoy' else [])]))])
   # The synthetic source Pods are created before production namespace admission;
   # they are explicitly not represented as accepted application templates.
   for kind in ['ServiceAccount','ConfigMap','StorageClass','PersistentVolume','PersistentVolumeClaim','Role','RoleBinding','NetworkPolicy','PodTemplate','ValidatingAdmissionPolicy','ValidatingAdmissionPolicyBinding']:
@@ -119,14 +121,13 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   accepted=json.loads(a.prerequisites.read_text())
   if accepted.get('nodes')!=c.nodes or any(accepted.get('checks',{}).get(name)!='PASS' for name in prerequisites):raise ValueError('Complete same-cluster native prerequisite evidence required')
   if a.duration<1800:raise ValueError('Full 30-minute resource acceptance required')
-  observations=[];started=time.monotonic()
-  while time.monotonic()-started<a.duration:
-   summary=json.loads(c.kubectl('get','--raw=/api/v1/nodes/app/proxy/stats/summary'))
-   observations.append(dict(elapsed=time.monotonic()-started,summary=summary))
-   if len(observations)%6==0:print('measured seconds',int(time.monotonic()-started),flush=True)
-   time.sleep(10)
-  (a.output/'samples.json').write_text(json.dumps(observations))
+  from native_resource import measure
+  measure(c,a.output,a.duration)
   describe(c)
+ except BaseException:
+  from native_diagnostics import capture
+  capture(c,a.output)
+  raise
  finally:
   permit.terminate()
   try:permit.wait(timeout=5)

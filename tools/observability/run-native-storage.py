@@ -16,6 +16,11 @@ args=parser.parse_args()
 if not re.fullmatch('sha256:[a-f0-9]{64}',args.tool_image):raise SystemExit('Exact local fixture image required')
 endpoint=subprocess.check_output(['docker','context','inspect','default','--format','{{.Endpoints.docker.Host}}'],text=True).strip()
 if os.environ.get('DOCKER_HOST') or os.environ.get('DOCKER_TLS_VERIFY') or endpoint!='unix:///var/run/docker.sock':raise SystemExit('Local default Docker engine required')
+# Privileged Docker snapshots existing device nodes at container creation.
+# Fail before the fixture if the host prerequisite is absent; never load a
+# kernel module or manufacture host device nodes as an implicit repair.
+if not Path('/sys/module/loop').exists() or not Path('/dev/loop-control').exists():
+    raise SystemExit('Existing loop kernel/device prerequisite unavailable; no host repair authorized')
 args.output.mkdir(parents=True,exist_ok=True)
 root=Path(__file__).resolve().parents[2]
 work=Path(tempfile.mkdtemp(prefix='m014-native-storage-',dir='/var/tmp'))

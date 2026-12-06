@@ -6,13 +6,16 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,6 +27,52 @@ import (
 )
 
 func main() {
+	if len(os.Args) >= 3 && strings.HasPrefix(os.Args[1], "network-probe") {
+		started := time.Now()
+		result := map[string]any{"kind": "execution_error", "reason": "transport", "status": 0}
+		client := http.Client{Timeout: 3 * time.Second}
+		if os.Args[1] == "network-probe-tls" {
+			client.Transport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
+		}
+		request, err := http.NewRequest(http.MethodGet, os.Args[2], nil)
+		if err == nil && os.Args[1] == "network-probe-spoof" && len(os.Args) == 4 {
+			for key, value := range map[string]string{"X-Forwarded-Tls-Client-Cert": os.Args[3], "X-Forwarded-Host": "grafana.testing.invalid", "X-Forwarded-Proto": "https", "X-Forwarded-Method": "GET", "X-Forwarded-Uri": "/login"} {
+				request.Header.Set(key, value)
+			}
+		}
+		var response *http.Response
+		if err == nil {
+			response, err = client.Do(request)
+		}
+		if err == nil {
+			result["kind"] = "http"
+			result["reason"] = "response"
+			result["status"] = response.StatusCode
+			response.Body.Close()
+		} else {
+			var network net.Error
+			switch {
+			case errors.As(err, &network) && network.Timeout():
+				result["kind"] = "network_denial"
+				result["reason"] = "timeout"
+			case errors.Is(err, syscall.ECONNREFUSED):
+				result["kind"] = "network_denial"
+				result["reason"] = "refused"
+			case errors.Is(err, syscall.ECONNRESET):
+				result["kind"] = "network_denial"
+				result["reason"] = "reset"
+			case errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.EHOSTUNREACH):
+				result["kind"] = "network_denial"
+				result["reason"] = "unreachable"
+			}
+		}
+		result["elapsed_ms"] = time.Since(started).Milliseconds()
+		json.NewEncoder(os.Stdout).Encode(result)
+		if result["kind"] == "execution_error" {
+			os.Exit(2)
+		}
+		return
+	}
 	if len(os.Args) == 3 && strings.HasPrefix(os.Args[1], "probe") {
 		client := http.Client{Timeout: 3 * time.Second}
 		if os.Args[1] == "probe-tls" {
@@ -43,6 +92,7 @@ func main() {
 	service := os.Args[1]
 	var sequence atomic.Int64
 	var extraSamples atomic.Int64
+	var failObservations atomic.Bool
 	var burst atomic.Int64
 	burst.Store(1)
 	var gate sync.Mutex
@@ -65,9 +115,10 @@ func main() {
 	http.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPut {
 			var value struct {
-				Samples     int64
-				Correlation string
-				Burst       int64
+				Samples          int64
+				Correlation      string
+				Burst            int64
+				FailObservations bool
 			}
 			if json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&value) != nil || value.Samples < 0 || value.Samples > 3100 {
 				w.WriteHeader(http.StatusBadRequest)
@@ -77,6 +128,7 @@ func main() {
 			correlation = value.Correlation
 			gate.Unlock()
 			extraSamples.Store(value.Samples)
+			failObservations.Store(value.FailObservations)
 			if value.Burst > 0 && value.Burst <= 20 {
 				burst.Store(value.Burst)
 			}
@@ -100,7 +152,7 @@ func main() {
 			ctx := requestctx.WithCorrelation(context.Background(), id, "propagated")
 			request := registry.BeginHTTP()
 			route := "/api/v1/submissions"
-			if now.UnixNano()%2 == 0 {
+			if sequence.Load()%2 == 0 {
 				route = "/api/v1/code/run"
 			}
 			rpc := registry.BeginRPC("/problem.ProblemService/GetProblemForJudging", "client", "problem-service")
@@ -108,8 +160,12 @@ func main() {
 			finish := registry.BeginJudge()
 			finish("ACCEPTED")
 			registry.PersistedVerdict("ACCEPTED")
-			for _, source := range []string{"readiness", "outbox", "kafka"} {
-				registry.Observe(source, metrics.Sample{}, nil, now)
+			for _, source := range []string{"application_health", "outbox", "kafka_lag"} {
+				var observationError error
+				if failObservations.Load() {
+					observationError = errors.New("synthetic observation failure")
+				}
+				registry.Observe(source, metrics.Sample{Group: "submission-service-v1", Topic: "judge.submission.results"}, observationError, now)
 			}
 			request.Finish(route, "POST", 201, "success", "", time.Millisecond)
 			logger.FromContext(ctx, log).Info("Synthetic fixture verdict", zap.String("event", "submission.verdict.persisted"), zap.Int64("submission_id", sequence.Add(1)), zap.String("attempt_id", attempt), zap.String("verdict", "ACCEPTED"), zap.String("source_code", "M014_CENTRAL_SENSITIVE_SENTINEL"))

@@ -5,6 +5,9 @@ import hashlib
 from pathlib import Path
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'infra/azure/lifecycle'))
@@ -12,6 +15,36 @@ import operator_access
 
 
 class OperatorProduction(unittest.TestCase):
+    def test_cache_cannot_extend_grant_after_slow_failed_or_expired_reply(self):
+        wall=datetime(2026,12,6,tzinfo=timezone.utc);elapsed=[0.0];calls=[]
+        value=dict(observability_operator=True,until=(wall+timedelta(seconds=2)).isoformat(),
+                   host='grafana.testing.invalid',peers=['10.42.0.1'],fingerprints=[hashlib.sha256(b'leaf').hexdigest()])
+        h=Message()
+        for key,item in {'X-Forwarded-Tls-Client-Cert':base64.b64encode(b'leaf').decode(),
+                         'X-Forwarded-Host':value['host'],'X-Forwarded-Proto':'https',
+                         'X-Forwarded-Method':'GET','X-Forwarded-Uri':'/login'}.items():h[key]=item
+        def call(method):
+            calls.append(elapsed[0])
+            if len(calls)==1:return value
+            elapsed[0]+=1
+            raise TimeoutError('synthetic authority outage')
+        clock=SimpleNamespace(now=lambda tz:wall+timedelta(seconds=elapsed[0]),fromisoformat=datetime.fromisoformat)
+        lease=operator_access.OperatorLease(lambda:SimpleNamespace(call=call))
+        with patch.object(operator_access,'datetime',clock),patch.object(operator_access.time,'monotonic',lambda:elapsed[0]):
+            self.assertTrue(lease.permits(h,'10.42.0.1'))
+            elapsed[0]=1.99;self.assertTrue(lease.permits(h,'10.42.0.1'))
+            self.assertEqual(calls,[0.0])
+            elapsed[0]=2;self.assertFalse(lease.permits(h,'10.42.0.1'))
+            self.assertEqual(lease.value,{})
+            self.assertEqual(lease.until,0)
+            self.assertFalse(lease.permits(h,'10.42.0.1'))
+            def expired(method):
+                elapsed[0]+=2
+                return dict(value,until=(wall+timedelta(seconds=elapsed[0]-1)).isoformat())
+            lease.activation=lambda:SimpleNamespace(call=expired)
+            self.assertFalse(lease.permits(h,'10.42.0.1'))
+            self.assertEqual(lease.value,{})
+
     def test_leaf_only_chain_and_one_header_bounds(self):
         # These public bytes test framing. TLS validates real certificate chains.
         leaf, issuer, other = b'synthetic public leaf', b'issuer', b'unrostered'

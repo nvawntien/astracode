@@ -4,6 +4,7 @@ import argparse,base64,json,os,subprocess,time
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--public',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--audit',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
 meta=json.loads(a.public.read_text());directory=Path(meta['cert_directory']);node=meta['node'];origin='https://'+meta['host']
+timeline=[]
 result=dict(scope='integrated production configuration; real TLS, ingress, source policy, journal/RPC/lease; synthetic credentials and prior core record',checks={})
 def control(method,params=None):
  code="import sys,json;sys.path.insert(0,'/src/infra/azure/lifecycle');import local_rpc;print(json.dumps(local_rpc.call('/run/astracode/native-operator-control.sock',"+repr(method)+","+repr(params or {})+")))"
@@ -14,8 +15,8 @@ def request(path='/login',cert='certificate',headers=None,host=None,data=None):
  if cert:args+=['--cert',str(directory/(cert+'.crt')),'--key',str(directory/(cert+'.key'))]
  for name,value in ((headers or {}).items() if isinstance(headers,dict) else (headers or [])):args+=['--header',name+': '+value]
  if data:args+=['--data-binary','@'+str(data)]
- response=subprocess.run(args+['https://'+hostname+path],capture_output=True,text=True)
- return dict(exit=response.returncode,status=response.stdout,error=response.stderr)
+ started=time.monotonic();utc=time.time();response=subprocess.run(args+['https://'+hostname+path],capture_output=True,text=True)
+ value=dict(exit=response.returncode,status=response.stdout,error=response.stderr);timeline.append(dict(path=path,started_monotonic=started,finished_monotonic=time.monotonic(),started_utc=utc,**value));return value
 def check(name,condition):
  if not condition:raise AssertionError(name)
  result['checks'][name]='PASS'
@@ -37,7 +38,7 @@ try:
  forged['X-Forwarded-For']='203.0.113.99'
  check('forged_identity_and_request_metadata_do_not_bypass_grafana',request('/api/user?fixture_metadata=1',headers=forged)['status']=='401')
  rows=[json.loads(line) for line in a.audit.read_text().splitlines() if line.startswith('{')]
- metadata=next(row for row in reversed(rows) if row.get('uri')=='/api/user?fixture_metadata=1')
+ metadata=next(row for row in reversed(rows) if row.get('kind')=='authorization' and row.get('uri')=='/api/user?fixture_metadata=1')
  assert {key:metadata[key] for key in ['host','proto','method','uri','client']}==dict(host=meta['host'],proto='https',method='GET',uri='/api/user?fixture_metadata=1',client=meta['allowed_source'].removesuffix('/32')),metadata
  check('actual_regenerated_metadata_at_authorizer',metadata['accepted'] and metadata['peer_matches'])
  result['regenerated_metadata']=metadata
@@ -97,18 +98,28 @@ try:
   target=node.removesuffix('-app')+'-'+role
   code="from pathlib import Path;p=Path('/run/astracode/epoch');p.write_text(p.read_text().strip()+'-changed\\n');print(p.read_text(),end='')"
   actual=subprocess.check_output(['docker','--context','default','exec',target,'python3','-c',code],text=True)
-  if role=='judge':(directory.parent/'judge-epoch').write_text(actual)
-  result[role+'_epoch_denial_seconds']=until_status(403,timeout=3)
-  check('actual_native_'+role+'_epoch_change_closes_authorization',True)
-  original='synthetic-'+role+'-epoch\n'
-  restore="from pathlib import Path;Path('/run/astracode/epoch').write_text("+repr(original)+")"
-  subprocess.run(['docker','--context','default','exec',target,'python3','-c',restore],check=True,capture_output=True)
-  if role=='judge':(directory.parent/'judge-epoch').write_text(original)
+  try:
+   if role=='judge':subprocess.run(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',target,'python3','-B','/src/tools/observability/native-operator-node.py','judge-once'],check=True,capture_output=True)
+   observation=control('observe');assert observation['status']['phase']=='draining',observation
+   result[role+'_epoch_observation']=observation
+   result[role+'_epoch_denial_seconds']=until_status(403,timeout=3)
+   audits=[json.loads(line) for line in a.audit.read_text().splitlines() if line.startswith('{')]
+   decisions=[row for row in audits if row.get('kind')=='lease-decision' and row['monotonic']>=observation['monotonic'] and row.get('uri')=='/login']
+   assert decisions and any(not row['accepted'] for row in decisions),decisions
+   assert not any(row['accepted'] and row['monotonic']>observation['monotonic']+2 for row in decisions),decisions
+   check('actual_native_'+role+'_epoch_change_closes_authorization',True)
+  finally:
+   original='synthetic-'+role+'-epoch\n'
+   restore="from pathlib import Path;Path('/run/astracode/epoch').write_text("+repr(original)+")"
+   subprocess.run(['docker','--context','default','exec',target,'python3','-c',restore],check=True,capture_output=True)
+   if role=='judge':subprocess.run(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',target,'python3','-B','/src/tools/observability/native-operator-node.py','judge-once'],check=True,capture_output=True)
   fresh_operation()
  control('mutate',dict(kind='close'));result['closure_seconds']=until_status(403)
  check('closing_window_denies_operator',True)
  fresh_operation()
  result['status']='PASS'
 except BaseException as error:result['status']='BLOCKED';result['error']=str(error);raise
-finally:(a.output/'denials-result.json').write_text(json.dumps(result,indent=2)+'\n')
+finally:
+ (a.output/'request-timeline.json').write_text(json.dumps(timeline,indent=2)+'\n')
+ (a.output/'denials-result.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result))

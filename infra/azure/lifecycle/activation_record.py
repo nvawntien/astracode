@@ -693,6 +693,14 @@ class Journal:
         grant = state.get("operator") or {}
         request = op.get("request", {})
         try:
+            # Cluster.observation already caps original node age at ten
+            # seconds. Re-reading the journal must never renew that evidence.
+            node_until = min(datetime.fromtimestamp(self.observations[role]["reported_at"], timezone.utc)
+                             + timedelta(seconds=10) for role in ("app", "judge"))
+            if (not now < node_until or any(
+                    self.observations[role]["reported_at"] > now.timestamp()
+                    for role in ("app", "judge"))):
+                raise ValueError("fresh original node observations required")
             proxy = self.observations["app"]["operator_proxy"]
             observed = datetime.fromtimestamp(proxy["reported_at"], timezone.utc)
             if (not self._live(state, now) or state["phase"] != "ready"
@@ -710,10 +718,10 @@ class Journal:
                     or not timedelta(0) <= now - observed < timedelta(seconds=5)):
                 raise ValueError("operator session unavailable")
             until = min(now + timedelta(seconds=2), timestamp(grant["expires"]),
-                        timestamp(state["expires"]), observed + timedelta(seconds=5))
+                        timestamp(state["expires"]), observed + timedelta(seconds=5), node_until)
             return dict(observability_operator=True, until=until.isoformat(),
                         fingerprints=grant["fingerprints"], peers=proxy["peers"], host=HOSTS[self.slot])
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, OverflowError):
             return dict(observability_operator=False, until=None)
 
     def record_monitoring(self, state, data, now):

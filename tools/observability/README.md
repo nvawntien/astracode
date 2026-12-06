@@ -101,3 +101,19 @@ The new host-firewall helper has an unresolved expectation mismatch for a Judge
 network denial; its partial result is not a complete acceptance pass. The
 App-epoch assertion also remains unresolved. Do not open resource prerequisites
 or rerun native acceptance merely because unit and repository checks are green.
+
+The December 6 corrected checkpoint is `docs/evidence/m0-14-task5-corrections.md`.
+The HTTP-403-only firewall expectation is superseded by structured network/HTTP/
+execution classification. Production observation-adapter and freshness tests pass.
+Native suites remain incomplete after two explicitly authorized fixtures stopped
+on corrected runner errors; the owner chose to push 5/8. No additional native
+execution is implied. `native-acceptance.py` is the prepared single-cluster
+orchestrator; it checks frozen preflight source hashes and all nine real phase
+parsers before creating nodes. Parent and child processes share the existing
+fixture authorization guard. Run fixture tests using the pinned PyYAML/jsonschema
+Python environment, including `test_native_cli.py` and `test_native_runner.py`.
+The `native_loop.py` adapter exposes dynamic loop devices only inside verified
+private Docker `/dev` tmpfs; it never repairs host module/device configuration.
+The new collector/lifecycle/resource/browser helpers are prepared, not accepted
+native results. `native_resource.py` rejects short/missing or over-budget samples;
+unit tests of its calculations do not constitute measured resource acceptance.
