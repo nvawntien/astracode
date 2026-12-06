@@ -32,3 +32,20 @@ are separate gates. Accepted ADR-0009 and its historical review pin remain uncha
 No production runtime Apply, merge, actual archive, deployment, managed-email activation or owner readiness
 sign-off is authorized or implied. Both PRs remain draft pending final independent review of their completion
 checkpoints. Auth, Notification and deployment owner implementation/activation gates remain mandatory.
+
+
+## Final completion and protocol acceptance addendum
+
+Independent completion review PASSED PR #88 `84fa257a57c6fb5f43282e8748e8b41ffb4d9135` (14/14 contract tasks)
+and PR #90 `2cb33618b5a1bf4525b73594eedd188c8372708c` (ADR0014-R01/R02), with 19 successful checks and three
+intentional skips each. The Orchestrator explicitly accepts the reviewed ADR-0014 protocol and bounds.
+The [Accepted ADR-0014 metadata checkpoint](https://github.com/nvawntien/astracode/blob/8a498df41da02349cfa61ba90c94d7f974146737/docs/architecture/adr/0014-contest-reminder-authorization.md)
+is `8a498df41da02349cfa61ba90c94d7f974146737`. Earlier Proposed/review-pending status statements above are
+historical records, superseded by this supplied human acceptance; their original wording remains intact.
+
+ADR-0009 remains Accepted and unchanged. M1-06 contract-only completion is accepted; all 14 types/six cohorts
+and completed evidence remain preserved. Protocol acceptance does not authorize production Apply or replace
+M1-10/M2-01 physical fencing, exclusive deadline, durable authorization, channel recovery, security, capacity
+and owner-readiness proof. Both PRs remain draft until final merge authorization and formal GitHub review.
+No merge/archive/deploy/provisioning/managed-email activation is authorized. Any M1-06 staging substitution
+requires separate explicit approval; no general documentation-only exception has been silently applied.
