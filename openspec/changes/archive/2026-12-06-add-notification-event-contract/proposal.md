@@ -49,8 +49,8 @@ in the primary design inventory. Runtime work remains with its owning milestones
 
 Independent Round 3 technical review passed the previous exact heads. The Orchestrator explicitly approved
 D01–D06 and ADR-0009 transport/uncertainty architecture. See the permanent
-[approval record](../../../docs/architecture/contracts/events/approvals.md) and
-[owner handoffs](../../../docs/architecture/contracts/events/handoffs.md).
+[approval record](../../../../docs/architecture/contracts/events/approvals.md) and
+[owner handoffs](../../../../docs/architecture/contracts/events/handoffs.md).
 D01/D02 use background durable per-attempt authorization and catch-up under the existing reminder identity;
 no new Kafka event type/cohort is added. The new supplemental protocol remains Proposed for independent review.
 Independent finalized-head review has passed and explicit Orchestrator Gate 1 approval authorizes all 14 contract-only Apply tasks, now reverified complete; no runtime completion is a
