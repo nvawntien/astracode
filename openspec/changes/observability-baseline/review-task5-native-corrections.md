@@ -231,3 +231,10 @@ syntax/artifact/source/50-reader/historical-index/diff checks PASS. See
 docs/evidence/m0-14-r06-r07.md. No full Phase B or production changes. Progress
 5/8, native resource 0/0, Task 5.1 OPEN/6.1 PENDING/6.2 gated. Original failures and
 M0-13 obligations preserved; M1-13 Task 2.6 disposition unchanged.
+
+The initial pushed R06/R07 source 5d97847 failed two pair tests in hosted CI.
+Inventory enumeration reused the historical evidence-directory variable. The
+local failed rerun was also overlooked while its summary reflected an earlier
+passing source. Both actual failures are retained in the R06/R07 checks package.
+The lookup variable is corrected; final 61/119/14 checks pass on the corrected
+source with current bindings. No runtime authority or acceptance changed.

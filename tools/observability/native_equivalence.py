@@ -24,8 +24,8 @@ def verify_retained(manifest, root):
     assert manifest['executable_inputs'] and len(manifest['mode_verifier_functions'])==3,'Complete executable/verifier bindings required'
     inventory=manifest['input_inventory']
     present=set(inventory['root_files']+inventory['module_files'])
-    for directory in inventory['roots']:
-        for path in (root/directory).rglob('*'):
+    for input_root in inventory['roots']:
+        for path in (root/input_root).rglob('*'):
             if path.is_file() and (path.suffix in ('.go','.s','.S','.syso') or path.name in ('go.mod','go.sum','Dockerfile')):
                 present.add(str(path.relative_to(root)))
     assert present==set(manifest['executable_inputs']),'Executable input inventory changed (addition/deletion)'

@@ -37,7 +37,7 @@
     "tools/observability/test_native_archive.py": "f8ae6895244b0e9c34b25922304fcf0e5b9cdfe0d42eeea73e2e0a66e155bdab",
     "tools/observability/test_native_phase_c.py": "aab9ea3a9391d7c014801e29dcc845c6537faaea56b2558d9c06288052a44cf8",
     "tools/observability/test_native_sources.py": "eef1b139f794ff8646676af49558336e3ed887ef176bfab30047c10cf181f73c",
-    "tools/observability/native_equivalence.py": "bb0c8625efd5e8c0c4e65b99ca22ebb1c074044c89aa96fe05de051f93c3c6a2",
+    "tools/observability/native_equivalence.py": "e9551fd900b0e6e271381fd7dd8640dfe6fe1f5f261f39ed52d08798059883f3",
     "tools/observability/phase-c-pair-plan.json": "68213ecd6692814cb8c6a6136e22f346b5fc953adfcf928e45e6b1b1ec5325f8",
     "tools/observability/phase-c-retained-evidence.json": "195bb0e1ac5a1f60ab176d3ff4b11adeac31a69b038890c17a82020aaa796598",
     "tools/observability/build-load.py": "127d9678f7c876faded047bee8548db6d3dc16ae4264e410a12458e7ac0c911c",

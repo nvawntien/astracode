@@ -40,8 +40,8 @@
   "progress": "5/8",
   "host_coordination": {
     "lock": "/var/tmp/m014-native-measurement.lock",
-    "acquired_utc": "2026-12-06T15:36:31.048513+00:00",
-    "released_utc": "2026-12-06T15:36:47.130585+00:00",
+    "acquired_utc": "2026-12-06T15:45:52.026406+00:00",
+    "released_utc": "2026-12-06T15:46:08.011703+00:00",
     "independent_reacquisition_and_release": true
   }
 }

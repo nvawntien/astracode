@@ -5,13 +5,21 @@
       "bytes": 16581,
       "sha256": "9b583d10f2688955effab2c6bb97bbb397ca2c1c359ad537c516e01ec253f9f4"
     },
-    "checks/ci-composition.json": {
+    "checks/ci-composition-before-correction.json": {
       "bytes": 20363,
       "sha256": "16e7932ae0a344068002ebdb74b94398c37d38d3263ade2342f4000af3a1fa39"
     },
+    "checks/ci-composition.json": {
+      "bytes": 18519,
+      "sha256": "e8484cafbaaf2fc6070764f3565e3ed324b9138367380eeddb5ba5d633d00bcd"
+    },
     "checks/diff.json": {
       "bytes": 8772,
-      "sha256": "daab9c2e32dbc4ed5967bbd82a89d51b72dcd839123a156a056733e83c839049"
+      "sha256": "a5d9b4355dfc6627ded5b7363abdbe25125d0e25afec4f504b48969c003f43c9"
+    },
+    "checks/hosted-before-correction.json": {
+      "bytes": 769,
+      "sha256": "0b34e8b14a1b5b7ba0b19246d72a04006cb3567278f37c89d2d406f6ef96ab65"
     },
     "checks/independent-read-only.json": {
       "bytes": 450,
@@ -19,11 +27,11 @@
     },
     "checks/observability-complete.json": {
       "bytes": 28352,
-      "sha256": "be1879871c4e6d26b8099e6bf5b5bb1e1e2dc53e29f84129ca7a39d362444df3"
+      "sha256": "e54a7e51e454d552c81b9186a4d846ccf862051395a28d2b5ee02a8e528da234"
     },
     "checks/openspec.json": {
       "bytes": 11831,
-      "sha256": "90dd6b74d0ada916f2473a99a16bc334f326cf8ad71104b83a0b4ca859323e74"
+      "sha256": "34eb1fbea9dda667dfe661ef87538e2e9fb6d1316a3ca1c630a5f25835bdebd4"
     },
     "evidence-equivalence.json": {
       "bytes": 2973,
@@ -31,7 +39,7 @@
     },
     "full-composition.json": {
       "bytes": 144807,
-      "sha256": "3e2a12792dabdba3ca628bb03441b4cece267d33f6e019e9fed27d2c6f8fa570"
+      "sha256": "f599bd47479da4d2a826451eefaf256785751cd3c1ae2eb70452084ae952c0c2"
     },
     "historical-selector-source.json": {
       "bytes": 410,
@@ -47,7 +55,7 @@
     },
     "pair-only-composition.json": {
       "bytes": 67306,
-      "sha256": "857e187435c8684a9135de31469df1e37977a28610bda67970da3b61d8b4ad9f"
+      "sha256": "621173da65d59e42cc38524e55916f9ced8e639dde194eb26b34e6328b8ec3ff"
     },
     "prometheus-initial-state.json": {
       "bytes": 1394,
@@ -67,7 +75,7 @@
     },
     "validation.json": {
       "bytes": 1436,
-      "sha256": "77887842d8054d6c857e22f4f06f37c300dd9b2d539462cc03e09478523de4d3"
+      "sha256": "d6feca5440f29b6a62f694fc2dc4e6d5bf58cf9f29879dfca59fd4fe69f9ae2d"
     }
   }
 }

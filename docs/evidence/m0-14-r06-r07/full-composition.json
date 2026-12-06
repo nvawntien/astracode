@@ -4,8 +4,8 @@
     "status": "PASS",
     "owner": "aaaaaaaaaaaa",
     "executed_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "owner_pid": 1590087,
-    "directory": "/tmp/tmptd_mk_49/owner",
+    "owner_pid": 1597060,
+    "directory": "/tmp/tmpd7kpt2iv/owner",
     "modes": {
       "auth-service": {
         "status": "PASS",
@@ -2328,14 +2328,14 @@
         "tools/observability/test_native_archive.py": "f8ae6895244b0e9c34b25922304fcf0e5b9cdfe0d42eeea73e2e0a66e155bdab",
         "tools/observability/test_native_phase_c.py": "aab9ea3a9391d7c014801e29dcc845c6537faaea56b2558d9c06288052a44cf8",
         "tools/observability/test_native_sources.py": "eef1b139f794ff8646676af49558336e3ed887ef176bfab30047c10cf181f73c",
-        "tools/observability/native_equivalence.py": "b1a78b91747abacd2e175a66c9b726cda766261b3a7da157347b1f81e4511592",
+        "tools/observability/native_equivalence.py": "e9551fd900b0e6e271381fd7dd8640dfe6fe1f5f261f39ed52d08798059883f3",
         "tools/observability/phase-c-pair-plan.json": "68213ecd6692814cb8c6a6136e22f346b5fc953adfcf928e45e6b1b1ec5325f8",
-        "tools/observability/phase-c-retained-evidence.json": "4c82265eeb8f5ff3f9f5c608bd7682e87c230e53d89796438edbf3d1dfe3ee16",
+        "tools/observability/phase-c-retained-evidence.json": "195bb0e1ac5a1f60ab176d3ff4b11adeac31a69b038890c17a82020aaa796598",
         "tools/observability/build-load.py": "127d9678f7c876faded047bee8548db6d3dc16ae4264e410a12458e7ac0c911c",
         "tools/observability/test_native_preflight.py": "77ba2a87ccdc789f43187d7287bea775aea4d348cc4c1a0cb72d3184189aa8be",
         "tools/observability/test_native_baseline.py": "7b3c60f7339acc3efe456a8623149164045679110507d4c22ef159c9a5032e8e",
         "tools/observability/test_native_references.py": "e85c97e3e6d35a94c7db392dbfe41defec01ec7c918cc490741e2f378602fb0b",
-        "tools/observability/test_native_pair.py": "a8e76b9b033b0c23cfebd369e5d61d1cce3ef0c6f710dda36b3bdf9629bd62d3",
+        "tools/observability/test_native_pair.py": "41d4f2506a478e127ca6d92893163fdd119ad7731bed16d366ff3976a32c833b",
         "tools/observability/native_cleanup.py": "266b2c8f71253b2a30f28edf6878d0b2ec328889442591ccbd057f80b788a8d9",
         "tools/observability/test_native_cleanup.py": "a9b56562c9ae9e07333b3260259a3568db19ef9ab8369ab85ed093495f29306d",
         "tools/observability/fixtures/r06-target.py.txt": "0a816f30f0265397ba66bd61f377fa9fe1be3f07bd8d46495eefe9c34fad0496"
@@ -2949,7 +2949,7 @@
         "go",
         "build",
         "-o",
-        "/tmp/tmptd_mk_49/owner/load-fixture",
+        "/tmp/tmpd7kpt2iv/owner/load-fixture",
         "tools/observability/load-fixture/main.go"
       ],
       "timeout": 120.0,
@@ -2961,7 +2961,7 @@
         "go",
         "version",
         "-m",
-        "/tmp/tmptd_mk_49/owner/load-fixture"
+        "/tmp/tmpd7kpt2iv/owner/load-fixture"
       ],
       "timeout": 15.0,
       "started_monotonic": 0.09999999999999999,
@@ -2972,7 +2972,7 @@
         "readelf",
         "-h",
         "-l",
-        "/tmp/tmptd_mk_49/owner/load-fixture"
+        "/tmp/tmpd7kpt2iv/owner/load-fixture"
       ],
       "timeout": 15.0,
       "started_monotonic": 0.10999999999999999,
@@ -2993,7 +2993,7 @@
         "astracode.fixture.scope=m014-phase-c",
         "--tag",
         "offline.invalid/astracode/observability-load:m014-phase-c-aaaaaaaaaaaa",
-        "/tmp/tmptd_mk_49/owner"
+        "/tmp/tmpd7kpt2iv/owner"
       ],
       "timeout": 119.97,
       "started_monotonic": 0.11999999999999998,
@@ -3020,7 +3020,7 @@
         "image",
         "save",
         "--output",
-        "/tmp/tmptd_mk_49/owner/load-fixture.tar",
+        "/tmp/tmpd7kpt2iv/owner/load-fixture.tar",
         "offline.invalid/astracode/observability-load:m014-phase-c-aaaaaaaaaaaa"
       ],
       "timeout": 15.0,
@@ -3035,7 +3035,7 @@
         "image",
         "load",
         "--input",
-        "/tmp/tmptd_mk_49/owner/load-fixture.tar"
+        "/tmp/tmpd7kpt2iv/owner/load-fixture.tar"
       ],
       "timeout": 30.0,
       "started_monotonic": 0.15,

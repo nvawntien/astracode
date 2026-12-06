@@ -5,8 +5,8 @@
     "--check"
   ],
   "cwd": "/home/vantien/Projects/go/go-judge-system",
-  "started_utc": "2026-12-06T15:36:46.426320+00:00",
-  "finished_utc": "2026-12-06T15:36:46.458480+00:00",
+  "started_utc": "2026-12-06T15:46:07.513577+00:00",
+  "finished_utc": "2026-12-06T15:46:07.522064+00:00",
   "exit_status": 0,
   "stdout": "",
   "stderr": "",
@@ -78,10 +78,10 @@
     "tools/observability/native_inspection.py": "a20bdc29bcb70526d9f9a6a8909c439f13fb858cc39af500b985c77630ffd9fe",
     "tools/observability/test_native_archive.py": "f8ae6895244b0e9c34b25922304fcf0e5b9cdfe0d42eeea73e2e0a66e155bdab",
     "tools/observability/test_native_phase_c.py": "aab9ea3a9391d7c014801e29dcc845c6537faaea56b2558d9c06288052a44cf8",
-    "tools/observability/native_equivalence.py": "b1a78b91747abacd2e175a66c9b726cda766261b3a7da157347b1f81e4511592",
+    "tools/observability/native_equivalence.py": "e9551fd900b0e6e271381fd7dd8640dfe6fe1f5f261f39ed52d08798059883f3",
     "tools/observability/test_native_baseline.py": "7b3c60f7339acc3efe456a8623149164045679110507d4c22ef159c9a5032e8e",
     "tools/observability/test_native_references.py": "e85c97e3e6d35a94c7db392dbfe41defec01ec7c918cc490741e2f378602fb0b",
-    "tools/observability/test_native_pair.py": "a8e76b9b033b0c23cfebd369e5d61d1cce3ef0c6f710dda36b3bdf9629bd62d3",
+    "tools/observability/test_native_pair.py": "41d4f2506a478e127ca6d92893163fdd119ad7731bed16d366ff3976a32c833b",
     "tools/observability/native_cleanup.py": "266b2c8f71253b2a30f28edf6878d0b2ec328889442591ccbd057f80b788a8d9",
     "tools/observability/test_native_cleanup.py": "a9b56562c9ae9e07333b3260259a3568db19ef9ab8369ab85ed093495f29306d"
   }
