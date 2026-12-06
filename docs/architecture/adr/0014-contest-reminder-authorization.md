@@ -2,19 +2,19 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed — protocol requires independent review |
+| Status | Accepted |
+| Accepted | 2026-12-06 — explicit Orchestrator acceptance after independent completion review PASS at `2cb33618b5a1bf4525b73594eedd188c8372708c`; reviewed protocol and bounds accepted, runtime proof still required |
 | Date | 2026-12-06 |
 | Approved direction | Orchestrator D01/D02: restricted background Notification → Contest authorization; bounded old-schedule completion and catch-up reminders |
 | Implements | F-21; supplements accepted ADR-0007 without rewriting it |
 | Owners | M2-01: Contest protocol/storage; M1-10: Notification delivery/fencing and channel effects |
-| Review | Independent architecture review before protocol acceptance or runtime implementation |
+| Review | Independent completion review PASS supplied by Orchestrator; formal GitHub review/merge and owning runtime/readiness gates remain |
 
 ## Context and approval boundary
 
 Independent Round 3 review passed M1-06 `a7743a5890d01892a3545b0502ff5743448e1ff8` and M1-11
 `46297e3d612da09ef9c940496803cfd1230f85de`. The Orchestrator subsequently approved D01–D06 and the
-shared SMTP transport/uncertainty trade-off. This record proposes the detailed D01 protocol; approval of the
-direction is not independent approval of this new protocol. ADR-0009 records transport architecture acceptance.
+shared SMTP transport/uncertainty trade-off. The detailed D01 protocol was subsequently reviewed at `2cb33618b5a1bf4525b73594eedd188c8372708c`: ADR0014-R01 and ADR0014-R02 both passed independent completion review, and the Orchestrator explicitly accepted the protocol and reviewed bounds. ADR-0009 records transport architecture acceptance. No runtime implementation/readiness acceptance is inferred.
 Accepted [ADR-0007](0007-service-boundaries-and-data-ownership.md) retains service ownership and core-journey
 isolation. This supplemental decision adds only a restricted background dependency, never a core request path.
 
@@ -46,7 +46,7 @@ authorizations/effect histories; SMTP failure does not suppress in-app delivery.
 |---|---|
 | Read current schedule or cache, then send | Rejected: reschedule can commit between read and send; no durable authority or recovery identity |
 | Revoke every authorization upon reschedule | Not selected: requires stopping already handed-off external work; SMTP cannot be recalled atomically |
-| Durable per-attempt authorization, bounded completion across reschedule | Approved architecture direction; detailed protocol below remains Proposed |
+| Durable per-attempt authorization, bounded completion across reschedule | Architecture direction and detailed protocol explicitly accepted after focused independent review; runtime gates remain |
 
 ## Protocol identities, evidence and limits
 
@@ -65,7 +65,7 @@ New methods are proposed NON-BREAKING private additions; no public route or anon
 | authorized_at, starts_at, not_after | Contest server time and immutable revision snapshot; deadline is exclusive |
 | predecessor and outcome evidence | Notification-owned terminal attempt record; required before a safe new retry authorization |
 
-Proposed concrete bounds for independent review: authorization lifetime at most **30 seconds**;
+Accepted design bounds: authorization lifetime at most **30 seconds**;
 `not_after = min(authorized_at + 30 seconds, revision.starts_at)`. For email, the entire physical operation, including connection setup and bounded cleanup, must finish/cancel by not_after; in-app durable commit has the separate exclusive-cutoff rules below; start is prohibited at or after either
 not_after or the applicable starts_at. The applicable contest-start deadline is the grant's captured revision
 start, even if a later revision starts earlier. This is the approved bounded old-schedule trade-off, not an
@@ -286,12 +286,12 @@ own database/migrations; none are introduced here. Follow ADR-0011 for future ow
 Before runtime: independent protocol review and acceptance, reviewed M2-01/M1-10 RPC/native field contracts,
 service identity/auth/deadline verification and durable protocol tests. Before managed email: all ADR-0009
 capacity, security, quota, Auth-isolation and owner readiness gates. No infrastructure, runtime Apply, deployment
-or activation is authorized by this Proposed ADR. It does not change M1-13 lane/outbox contracts or rating policy.
+or activation is authorized by this Accepted architecture decision. It does not change M1-13 lane/outbox contracts or rating policy.
 
 
 ## Focused acceptance scenarios for independent re-review
 
-These refine only the Proposed protocol. They change no event schema, registry, ordering cohort or approved
+These reviewed acceptance scenarios refine the now-Accepted protocol. They change no event schema, registry, ordering cohort or approved
 business policy. The 30-second maximum grant, 2-second RPC timeout, 5-second operation budget and at most three
 calls remain design baselines; runtime deadline/fencing measurements and owner acceptance remain mandatory.
 

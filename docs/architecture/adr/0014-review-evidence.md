@@ -57,3 +57,11 @@ workers, deploy/managed-mail activation, provisioning, merge, actual archive, fo
 agent's worktree/branch changes. Synthetic contract tests do not prove this proposed protocol's runtime behavior.
 
 Final static checks PASS: three changed ADR/evidence Markdown files, three local links/applicable anchors, zero errors; channel outcome sets share only NOT_STARTED; all 14 R01/R02 acceptance scenarios present; decision classes/baseline bounds consistent; whitespace clean. Accepted ADR-0009 hash and its historical dependency are unchanged. No local verification check failed this session. Exact pushed-head hosted results and focused re-review request are recorded on existing draft PR #90 after push.
+
+## Final acceptance — supersedes the historical Proposed status above
+
+Independent completion review PASSED at `2cb33618b5a1bf4525b73594eedd188c8372708c`, including ADR0014-R01/R02,
+with 19 successful hosted checks and three intentional skips. The Orchestrator explicitly accepted the reviewed
+ADR-0014 protocol and its bounds; ADR-0014 transitions to Accepted under the ADR workflow. ADR-0009 remains
+unchanged. Prior records are preserved as history; see [acceptance closeout](0014-acceptance-closeout.md) for current
+acceptance, integration/Gate 2 readiness, lifecycle and verification. Runtime proof obligations remain mandatory.
