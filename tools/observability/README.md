@@ -217,3 +217,11 @@ fresh target sample-limit cause and successful recovery. Enhanced archived
 preflight requires actual 0 → 3100 → 0 transitions for all five modes. Its
 implementation does not authorize running containers. Keep historical failed
 observations distinct from regression results and future actual execution.
+
+The subsequent [completed Phase B record](../../docs/evidence/m0-14-phase-b.md)
+contains local command outputs and the proposed focused executable/Prometheus
+plan. The shared `workload_runtime` supports predetermined owned names and an
+optional existing 100m source cap for that reviewed future owner. Cleanup uses
+only returned container IDs and preserves create collisions; timeout diagnostics
+retain original endpoint observations. Default callers retain their resource
+behavior. No Phase C or native runtime follows automatically from this package.

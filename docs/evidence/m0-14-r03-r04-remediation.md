@@ -168,3 +168,14 @@ above are recorded as hosted results; they are not claimed to be a local
 This checkpoint is **implemented, partially validated, not Phase-C ready**. No
 focused executable or native authorization is requested before completing Phase
 B. Normal review and all operational approval gates remain in force.
+
+## Subsequent Phase B completion
+
+The Orchestrator subsequently confirmed explicit M1-13 cleanup/release at
+committed evidence `f0d191aeb74f118ba9f61dafdff358164c10d306`. The authorized
+local work resumed under the existing lock and completed. The earlier pending
+status above is preserved as the actual historical checkpoint, not current state.
+See [completed Phase B](m0-14-phase-b.md) for all local results, additional
+preflight regression corrections, latest reviewed develop integration, unchanged
+reader provenance, verified lock release and the unexecuted Phase C package.
+Progress remains 5/8, accepted resource duration/samples 0/0.

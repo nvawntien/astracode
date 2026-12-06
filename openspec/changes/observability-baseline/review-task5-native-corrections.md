@@ -61,3 +61,36 @@ available advisory lock do not authorize those checks under the owner's latest
 coordination instruction. The evidence record lists exactly what ran and what
 remains pending. Task/progress/resource status stays **5/8, 0/0**; this is not a
 request for Phase C or new native authorization.
+
+## Completed Phase B after explicit M1-13 release
+
+The Orchestrator confirmed cleanup/release from committed PR #89 evidence
+`f0d191aeb74f118ba9f61dafdff358164c10d306` and authorized remaining local checks
+plus a review-only Phase C package. The existing lock was acquired after current
+activity inspection, held through local validation and released with independent
+reacquisition proof. No new container/native/Prometheus/Azure execution occurred.
+
+R03 and R04 source corrections have complete local Phase B evidence:
+73 observability tests; 15 focused collector/preflight tests; actual Go
+HTTP/race/vet and restored-old-handler mutation; nine frozen-contract tests;
+legacy wire; focused Submission and full integrated `make test`; lifecycle
+82 passes/six explicit protected-root skips; release 40; incoming contracts 206;
+strict renders 175 resources/17 pins per slot; strict OpenSpec 14/14. No protected
+skip or local database guard is relabeled runtime acceptance.
+
+Additional R03 preflight defects were reproduced and corrected: nested-import
+timeout classification and unsafe cleanup by a requested name on collision.
+The corrected code preserves primary diagnostics and removes only returned
+owned IDs. Optional known names and the existing 100m source cap support the
+focused owner without changing default callers or production limits. Actual
+old/new failures and exact cleanup mutation hashes are retained.
+
+Current integrated develop is `c7a56ee341887652702c9eeed287a7920b60ad08`; its
+48-path delta after eff1bd4 consists of approved notification contracts and ADRs,
+with no production reader/service/instrumentation changes. All original reader
+artifact bytes/provenance and failed native evidence remain preserved.
+
+See `docs/evidence/m0-14-phase-b.md` and its review-only Phase C plan. This records
+implemented/tested dispositions, not fabricated independent acceptance. Phase C
+requires explicit exact-source authorization after source review. Progress stays
+**5/8** and accepted resource duration/samples **0/0**. Task 5.1 remains open.
