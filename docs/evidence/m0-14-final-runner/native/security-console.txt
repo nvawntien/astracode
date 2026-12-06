@@ -11,4 +11,3 @@ Traceback (most recent call last):
   File "/home/vantien/Projects/go/go-judge-system/tools/observability/native_cluster.py", line 35, in docker
     raise RuntimeError('Local fixture command failed: ' + result.stderr[-3000:])
 RuntimeError: Local fixture command failed: error: Internal error occurred: unable to upgrade connection: container not found ("auth-service")
-

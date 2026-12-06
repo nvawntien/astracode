@@ -198,4 +198,3 @@ W1206 05:52:37.980801      42 fs.go:641] Unable to get btrfs mountpoint IDs: sta
 W1206 05:52:37.991519      42 fs.go:641] Unable to get btrfs mountpoint IDs: stat failed on /dev/mapper/root with error: no such file or directory
 time="2026-12-06T05:52:42Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
 time="2026-12-06T05:52:42Z" level=warning msg="Proxy error: tunnel disconnect"
-

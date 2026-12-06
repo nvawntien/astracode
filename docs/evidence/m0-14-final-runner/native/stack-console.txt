@@ -1,5 +1,5 @@
 native storage and synthetic permit fixture ready
-offline.invalid/astracode/grafana:fixtur	saved	
+offline.invalid/astracode/grafana:fixtur	saved
 application/vnd.oci.image.manifest.v1+json sha256:ae86f24d1af9bc32c296c6883339d7070b48f9fb0c6103de9fa84b35595d8c99
 Importing	elapsed: 16.7s	total:   0.0 B	(0.0 B/s)
 NATIVE_STACK_READY
