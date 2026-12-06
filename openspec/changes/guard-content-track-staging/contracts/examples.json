@@ -1,0 +1,459 @@
+[
+  {
+    "name": "synthetic valid shape only",
+    "valid": true,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "wrong environment",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "production",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "missing hash value",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "unsupported problem version",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 3,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "missing exact source",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "latest",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "not a PASS output",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "pending",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "malformed operation",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "arbitrary",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "malformed time",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "tomorrow",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "missing snapshots",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z"
+    }
+  },
+  {
+    "name": "extra untrusted command",
+    "valid": false,
+    "value": {
+      "format": "m103-inventory-v1",
+      "decision": "PASS",
+      "environment": "s3",
+      "operation": "11111111-1111-4111-8111-111111111111",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "configuration": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "generation": "22222222-2222-4222-8222-222222222222",
+      "nodes": {
+        "app": {
+          "epoch": "synthetic-app",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        },
+        "judge": {
+          "epoch": "synthetic-judge",
+          "boot": "33333333-3333-4333-8333-333333333333"
+        }
+      },
+      "versions": {
+        "auth": 1,
+        "problem": 2,
+        "submission": 1
+      },
+      "database_bindings": {
+        "problem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "submission": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "snapshots": {
+        "problem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "submission": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "catalogs": {
+        "auth": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "problem": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "submission": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "provenance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_reference": "synthetic schema fixture only; no real approval",
+      "verified_at": "2026-12-06T12:10:00Z",
+      "expires_at": "2026-12-06T12:14:00Z",
+      "command": "untrusted"
+    }
+  }
+]

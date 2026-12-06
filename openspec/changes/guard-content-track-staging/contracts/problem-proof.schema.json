@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M1-03 private issuer Problem readiness result (draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "environment",
+    "operation",
+    "source",
+    "release",
+    "configuration",
+    "generation",
+    "verified_at",
+    "expires_at",
+    "format",
+    "decision",
+    "inventory_receipt_sha256",
+    "problem"
+  ],
+  "properties": {
+    "environment": {
+      "enum": [
+        "s2",
+        "s3"
+      ]
+    },
+    "operation": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "configuration": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "generation": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "format": {
+      "const": "m103-problem-v1"
+    },
+    "decision": {
+      "const": "PASS"
+    },
+    "inventory_receipt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pod",
+        "image",
+        "configuration",
+        "app_epoch",
+        "app_boot",
+        "fixture_id",
+        "track",
+        "time_ms",
+        "memory_kib"
+      ],
+      "properties": {
+        "pod": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "image": {
+          "type": "string",
+          "pattern": "^[^\\s]+@sha256:[0-9a-f]{64}$"
+        },
+        "configuration": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "app_epoch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "app_boot": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fixture_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "track": {
+          "const": "dsa"
+        },
+        "time_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "memory_kib": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

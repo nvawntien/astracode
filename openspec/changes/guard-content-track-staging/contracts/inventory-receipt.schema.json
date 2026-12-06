@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M1-03 private issuer inventory result (draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "decision",
+    "environment",
+    "operation",
+    "source",
+    "release",
+    "configuration",
+    "generation",
+    "nodes",
+    "versions",
+    "database_bindings",
+    "snapshots",
+    "catalogs",
+    "provenance_sha256",
+    "review_reference",
+    "verified_at",
+    "expires_at"
+  ],
+  "properties": {
+    "format": {
+      "const": "m103-inventory-v1"
+    },
+    "decision": {
+      "const": "PASS"
+    },
+    "environment": {
+      "enum": [
+        "s2",
+        "s3"
+      ]
+    },
+    "operation": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "configuration": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "generation": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "judge"
+      ],
+      "properties": {
+        "app": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "epoch",
+            "boot"
+          ],
+          "properties": {
+            "epoch": {
+              "type": "string",
+              "minLength": 1
+            },
+            "boot": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "judge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "epoch",
+            "boot"
+          ],
+          "properties": {
+            "epoch": {
+              "type": "string",
+              "minLength": 1
+            },
+            "boot": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "auth",
+        "problem",
+        "submission"
+      ],
+      "properties": {
+        "auth": {
+          "const": 1
+        },
+        "problem": {
+          "const": 2
+        },
+        "submission": {
+          "const": 1
+        }
+      }
+    },
+    "database_bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem",
+        "submission"
+      ],
+      "properties": {
+        "problem": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "submission": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "snapshots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem",
+        "submission"
+      ],
+      "properties": {
+        "problem": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "submission": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "catalogs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "auth",
+        "problem",
+        "submission"
+      ],
+      "properties": {
+        "auth": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "problem": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "submission": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "provenance_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "review_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
