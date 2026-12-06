@@ -8,7 +8,7 @@ Implement the moderation vertical slice against the reviewed Foundation and perm
 
 - Implement author outcome mapping from accepted facts.
 - Apply atomic receipts/effects through shared partition infrastructure.
-- Implement proposed daily scheduler with advisory-lock ownership.
+- Implement approved-direction daily scheduler with advisory-lock ownership.
 - Generate reviewed count/directory clients before adapter implementation.
 - Implement frozen daily evidence and unique restartable fanout.
 - Verify moderation/digest privacy and owning SQL races.

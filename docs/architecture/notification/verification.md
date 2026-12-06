@@ -15,7 +15,7 @@ Six behavioral children exclusively own 9 Notification and 3 realtime requiremen
 | F-21 inbox/unread/on-site | NC-02; T04,T11 | API-01–05/10, owned page/count snapshot, first read idempotency, empty state, no staff override |
 | F-21/UC-08 problem/quiz approval/changes/rejection | NC-03; T05,T11 | Each accepted outcome, exact historical review/decision, no content/comment, frontend authorized detail read |
 | FRD UC-01 failed pre-check | NC-03; T05 | Failed only creates notice; passed/system_error no failure notice; safe reference and no diagnostics |
-| F-21 moderator count digest; PRD Appendix A | NC-04; T06 | 09:00 UTC+7 nonzero counts, real authoritative query not event projection; snapshot/fanout restart and role authorization; proposed 09:15 cutoff remains Gate 1 decision |
+| F-21 moderator count digest; PRD Appendix A | NC-04; T06 | 09:00 UTC+7 nonzero counts, real authoritative query not event projection; snapshot/fanout restart and role authorization; approved exclusive 09:15 cutoff; authoritative eligibility/queue definitions still need owning review |
 | F-21 registered contest reminder + D01/D02 | NC-08; T10 | Same logical normal/catch-up identity, independent channels/grants, original immutable window and obsolete/late denial; server/producer M2-01 |
 | NFR-R04 at-most-once effect under replay | NC-01/05/08; T02,T04–06,T09–10,T13 | Duplicate/concurrent fact, version switch, offset gap, logical alias, persistent read/delivery evidence; no exactly-once mailbox claim |
 | ADR-0009 generic SMTP/Auth isolation | NC-05, NC-06; T08,T09,T13 | Transcript/fault and Auth regression tests, DATA vs QUIT, accepted/uncertain no resend, actual controller fencing and cleanup |

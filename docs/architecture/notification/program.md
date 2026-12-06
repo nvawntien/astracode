@@ -21,7 +21,7 @@ design, tasks and progress, and exclusive behavioral delta or explicit structura
 | realtime / add-notification-realtime | C: Realtime | F-READY | NTF-RT01/02/03 | C01–C06 |
 | email / add-notification-email-delivery | Central delivery | F-READY, SMTP prerequisite; Auth email native review | NC-05/07 | D01–D06 |
 | reminder / add-contest-reminder-client | Central authorization | F-READY; Contest native review for wire adapter | NC-08 | E01–E06 |
-| integration / integrate-notifications-core | Central integration | Reviewed feature merges; GOV-01 approval if archives pending | NC-01/06/09 | I01–I07 |
+| integration / integrate-notifications-core | Central integration | Reviewed feature merges; approved GOV-01 timing if archives pending | NC-01/06/09 | I01–I07 |
 | smtp / extract-shared-smtp-transport | Central Auth/shared transport | Own Gate 1; Auth regression boundary | Structural refactor, skip_specs | S01–S05 |
 
 All **52 leaf tasks are unchecked**. Twelve requirement identifiers and T01–T14 program-card identifiers remain
@@ -104,17 +104,15 @@ Foundation has structural skip_specs, but is an implementation/enabler change, N
 staging and archive requirements. SMTP refactor similarly requires Auth regression and controlled staging
 verification before archive. Prior M1-06-CONTRACT-STAGING-SUBSTITUTION is change-specific and does not apply.
 
-**GOV-01 — Proposed bounded dependency/staging interpretation, Orchestrator approval required:** allow feature
+**GOV-01 — Approved narrowly scoped M1-10 dependency/staging policy:** allow feature
 code merges behind disabled flags and central integration after their reviewed merges while their archives
 await the common staged assembly. One approved immutable staged release can provide separately mapped evidence
 for multiple child scenarios; then archive children in dependency order and verify each canonical delta/receipt.
 This changes dependency timing, NOT the obligation to stage/archive or obtain resource/deployment approval.
-Until approved, do not treat an unarchived dependency as lifecycle complete or silently proceed across that gate;
-hold the affected integration step for a reviewed alternative. Foundation uses its normal independent lifecycle.
+Do not treat an unarchived dependency as lifecycle complete; the approved timing permits assembly only with the recorded review/CI/disabled-feature boundaries. No unrelated staging exemption is created. Foundation uses its normal independent lifecycle.
 
 The canonical delivery plan is not edited. This ledger proposes refining M1-10's one row into these work
-packages and interpreting M1-10→M2-01 as contract/client checkpoint first, server/joint readiness later. Explicit
-Orchestrator approval records those semantics before execution; no plan edge is silently removed.
+packages and interpreting M1-10→M2-01 as contract/client checkpoint first, server/joint readiness later. The explicit Orchestrator decision records these semantics; no canonical plan edge is removed.
 
 Code/mock conformance can complete without an external server. Actual moderation details/counts/quiz producers,
 Auth directory/security, M1-13 publication and Contest serialized authorization remain named live activation
@@ -124,7 +122,6 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 
 ## Evidence and status
 
-Independent review supports the original direction at edc70e5; M110-R01–R06 require this focused checkpoint's
-review. Proposed ADR-0015/digest policy/GOV-01 and native owning reviews remain pending. Current actual
+Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1 remains pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
 No Apply, business handlers, migration execution, deployment, resources or managed email occur in this phase.

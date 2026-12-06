@@ -13,10 +13,14 @@
         "C01"
       ],
       "artifacts": [
-        "notification.openapi.yaml"
+        "@notification-rest"
       ],
       "review": "Gate 1 pending",
-      "scope": "self-owned Actor/REST/DTO/testkit; no external native client import"
+      "scope": "self-owned Actor/REST/DTO/testkit; no external native client import",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
     },
     {
       "id": "auth-email",
@@ -27,7 +31,11 @@
         "proto/auth/v1/notification_recipient.proto"
       ],
       "review": "Auth native/security review pending",
-      "scope": "eligible email only, independent of directory ADR"
+      "scope": "eligible email only, independent of directory ADR",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
     },
     {
       "id": "digest-directory",
@@ -38,7 +46,11 @@
         "proto/auth/v1/moderator_directory.proto"
       ],
       "review": "ADR-0015 architecture + Auth native review pending",
-      "scope": "directory only"
+      "scope": "directory only",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
     },
     {
       "id": "digest-counts",
@@ -49,7 +61,11 @@
         "proto/problem/v1/review_digest.proto"
       ],
       "review": "Problem native/count-definition review pending",
-      "scope": "count snapshot only"
+      "scope": "count snapshot only",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
     },
     {
       "id": "contest-reminder",
@@ -60,7 +76,11 @@
         "proto/contest/v1/reminder_authorization.proto"
       ],
       "review": "M2-01/Notification native review pending",
-      "scope": "Accepted ADR-0014 client protocol refinement only"
+      "scope": "Accepted ADR-0014 client protocol refinement only",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
     }
   ],
   "toolchain_plan": {

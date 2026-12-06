@@ -153,7 +153,7 @@ No fixture result supplies real remote/staging/managed evidence. No production/r
 
 **Deliver daily authoritative moderator digest**
 
-- **Objective / why:** Implement durable 09:00 local-date batch, frozen counts/directory pages and restartable unique recipient fanout; proposed exclusive 09:15 cutoff only after approval.
+- **Objective / why:** Implement durable 09:00 local-date batch, frozen counts/directory pages and restartable unique recipient fanout; approved exclusive 09:15 cutoff with required durable commit proof.
 - **Requirements/contracts:** NC-04; D10-02/03; Auth directory and Problem count proto; read the common source pack and exact relevant draft.
 - **Prerequisites:** T05; F-READY required.
 
@@ -162,8 +162,8 @@ No fixture result supplies real remote/staging/managed evidence. No production/r
 - **Owned files:** `services/notification/internal/application/usecase/digest/*; outbound/problem/review_counts*.go; outbound/auth/digest_directory*.go; outbound/persistence/postgres/digest*.go`.
 - **Shared files:** common exclusions above; request central/owning review for any edit.
 
-- **Required behavior/deliverables:** Implement durable 09:00 local-date batch, frozen counts/directory pages and restartable unique recipient fanout; proposed exclusive 09:15 cutoff only after approval.
-- **Positive, negative, authorization and concurrency tests:** Nonzero/zero counts; upstream unavailable vs zero; incomplete/expired directory; role eligibility; two schedulers; crash after partial fanout; midnight/UTC+7 date; 09:00/09:15 equality and no historical catch-up. Defaults remain gated until policy/contracts approved.
+- **Required behavior/deliverables:** Implement durable 09:00 local-date batch, frozen counts/directory pages and restartable unique recipient fanout; approved exclusive 09:15 cutoff with required durable commit proof.
+- **Positive, negative, authorization and concurrency tests:** Nonzero/zero counts; upstream unavailable vs zero; incomplete/expired directory; role eligibility; two schedulers; crash after partial fanout; midnight/UTC+7 date; 09:00/09:15 equality and no historical catch-up. Defaults remain gated until affected owner contracts and runtime acceptance pass.
 
 - **Verification:** `(cd services/notification && GOTOOLCHAIN=go1.25.8 go test -race ./internal/application/usecase/digest/... ./internal/adapter/outbound/problem/... ./internal/adapter/outbound/auth/...)`. Include fixture opt-in/source identity and non-skipped results for SQL/broker/controller evidence.
 - **External dependencies:** see [gate matrix](verification.md#cross-milestone-gates); remote/server/security evidence is not implied by doubles.

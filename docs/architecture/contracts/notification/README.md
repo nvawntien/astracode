@@ -7,7 +7,7 @@ Read [design](../../notification/design.md), [persistence](../../notification/pe
 
 ## REST inventory
 
-[OpenAPI 3.1](notification.openapi.yaml) defines complete schemas, operation IDs, successful responses,
+[OpenAPI 3.1 draft](../../../../openspec/changes/integrate-notifications-core/contracts/notification.openapi.yaml) defines complete schemas, operation IDs, successful responses,
 safe service errors and request examples. [Fourteen case groups](api-cases.json) map positive/negative/authorization
 acceptance; these are specifications of future tests, not an executed HTTP test suite.
 
@@ -19,7 +19,7 @@ acceptance; these are specifications of future tests, not an executed HTTP test 
 | issueMyNotificationStreamTicket | POST /api/v1/notifications/events/ticket | Authenticated bootstrap using repository's ticket/SSE pattern |
 | streamMyNotificationChanges | GET /events/notifications?ticket=… | F-21 on-site updates, NFR-P05/C04; metadata-only |
 
-A separately marked [Problem moderation-detail REST candidate](problem-moderation.openapi.yaml) gives Member A an implementation-ready frontend boundary for D04/F-21. Its one GET operation is **M1-07/M1-08-owned**, needs Problem review, and is not Notification server scope. Author ownership, independent staff/track/visibility checks, immutable history, safe 404/403 and reason/comment examples are drafted; no endpoint is claimed implemented.
+A separately marked [Problem moderation-detail REST candidate](../../../../openspec/changes/integrate-notifications-core/contracts/problem-moderation.openapi.yaml) gives Member A an implementation-ready frontend boundary for D04/F-21. Its one GET operation is **M1-07/M1-08-owned**, needs Problem review, and is not Notification server scope. Author ownership, independent staff/track/visibility checks, immutable history, safe 404/403 and reason/comment examples are drafted; no endpoint is claimed implemented.
 
 No caller-selectable recipient. Notification UUID is canonical; malformed path UUID is 400/40002, invalid
 read body 400/40001, malformed/unknown/repeated pagination/query 400/40000. All non-stream routes require
@@ -126,7 +126,11 @@ ack the rejection after that diagnostic disposition commits. DB failure retries 
 DLT/replay policy must preserve privacy and owner-controlled repair; no raw unsafe payload persistence or generic
 SMTP resend tool is authorized. Replay and restart preserve read/delivery/uncertainty evidence and deadlines.
 
-Schema/example validation and task/DAG/link audit: `python checks/validate-proposal.py` from this change with the locked validation-only dependencies in `checks/requirements.lock`. Proto syntax is verified separately with `protoc -I contracts/proto --descriptor_set_out=/tmp/m110-private-contracts.pb --include_imports auth/v1/notification_recipient.proto auth/v1/moderator_directory.proto problem/v1/review_digest.proto contest/v1/reminder_authorization.proto`. No Go generation occurs.
+Reusable commands, locked dependencies and descriptor-only syntax verification are in the
+[check responsibilities](checks/README.md). Use `validate-contracts.py` and `validate-lifecycle.py` for permanent
+verification. `validate-proposal.py` intentionally guards only this 0/52 Propose snapshot and must never enter
+implementation CI. Descriptor syntax checks generate no Go code. The [REST registry](rest-contracts.json) and
+[controlled publication policy](contract-management.md) resolve active/archived owners and final canonical promotion.
 
 Auth private methods also need independently bounded admission/query timeouts and Auth-owned role/active indexes/snapshot migrations; a separate listener alone does not prove isolation. T12/T13 test directory/email lookup bursts against reserved Auth core capacity. Frontend clears owned item/cache/ticket state on logout or user switch, and never converts API unavailability into a false empty inbox.
 
@@ -156,7 +160,7 @@ on conflicting terminal history. Resolve recovers outcome after expiry as audit 
 
 For digest runs the dedicated session advisory lock and daily unique recipients are both required. A failed or
 partial directory cannot become a complete empty population. Original source snapshots/requests remain stable
-across response loss; cutoff/recovery semantics are explicitly Proposed in design.md and ADR-0015.
+across response loss; cutoff/recovery product direction is explicitly approved in decision-record.md; owner-specific eligibility/queue semantics and ADR-0015 acceptance remain pending.
 
 ## Foundation generation recipe
 

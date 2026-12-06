@@ -1,29 +1,33 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Scope narrowed to executable Foundation, F01–F09: 0/9; whole program 0/52 across eight child proposals.
-- Discovery/Propose only. Base develop 0855e6bb8cf66af1484294952048c0170c427dc7; PR #95 stays draft.
-- Go1.25.8 quick/full PASS including 627 website tests; locked permanent event suite 206/206 and archive test 1/1 PASS.
-- Strict all OpenSpec 21/21 PASS; locked planning/API audit PASS: 40 examples, 52 tasks, 46 scenarios, 217 links/anchors.
-- Four draft proto files/six RPCs pass descriptor syntax; accepted event/ADR/canonical baselines unchanged.
+- Propose only. Foundation F01–F09: 0/9; eight-child program: 0/52; every implementation box unchecked.
+- Fetched develop: 0855e6bb8cf66af1484294952048c0170c427dc7; reviewed input 5d60b1f851f82958e49eba6fa1215951950cf720.
+- Locked lifecycle fixtures: 48/48 PASS; proposal-only, permanent contracts and lifecycle commands PASS.
+- Locked accepted event suite 206/206 and isolated archive test 1/1 PASS; no accepted sources changed.
+- Strict all OpenSpec 21/21 PASS; 40 API examples, 12 exclusive requirements/46 scenarios and DAG audit PASS.
+- Four native draft files/six RPCs descriptor syntax PASS; no runtime generation.
+- Go1.25.8 quick/full PASS, including 627 website tests/build; docs/anchors/scope/whitespace verified.
 
 ## Last session
-- Resolve M110-R01–R06; permanent program/ledger/contracts and actual child scopes prepared.
-- Move initial module/CI/generation/migration/test harness to Foundation; A/B/C probes required for F-READY.
-- Unify Actor/session policy, coherent counts/versions, advisory-lock digest and contiguous offset/native recovery.
-- Prepare Proposed ADR-0015 and GOV-01; no architecture/product/lifecycle approval fabricated.
+- R07: separate proposal snapshot guard from permanent contract/lifecycle CI checks; fixed synthetic baseline.
+- Cover legitimate task/gate/merge/stage/archive/F-READY/ADR acceptance/OpenAPI publication and invalid claims.
+- R08 withdrawn: unchanged shared REST draft moved to Integration/contracts; one registry/revision authority.
+- Record approved decomposition, digest direction, polling/SSE, client-first sequence and narrow GOV-01.
+- F08 must integrate reusable checks, never the proposal-only no-Apply snapshot guard.
 
 ## Broken or unverified
-- F-READY ready/merge/archive/CI/staging receipts are null/unpublished; no executable baseline claimed today.
-- ADR0015/digest policy/GOV-01 and affected native/ingress owner gates await review.
-- Actual runtime/SQL/Kafka/SMTP/replica/remote/managed acceptance unexecuted and unauthorized here.
+- F-READY remains unpublished; actual ready/merge/archive/CI/staging/publication receipts are null.
+- Foundation-only Gate 1 and Apply remain unapproved; each child retains independent gates/lifecycle.
+- ADR0015 remains Proposed; architecture/Auth review and selective external owner/native/security gates pending.
+- No runtime/SQL/Kafka/SMTP/replica/remote/managed acceptance executed; no resource/deployment authorization.
 
 ## Next action
-- Focused independent Gate 1 review of refined exact head and each child scope; no Apply until authorized.
-- Central Foundation first; named A/B/C assignments later. Do not edit accepted sources, runtime or other worktrees.
+- Independent Foundation-only Gate 1 review at final exact PR #95 head; no unrelated child approval required.
+- After explicit Gate 1/Apply authorization, central owner executes F01–F09 and publishes genuine F-READY.
+- A/B/C onboarding and child PRs follow real F-READY and each child's reviewed authorization.
 
 ## Notes for reviewer
-- Historical reviewed packet edc70e5 supported direction; new exact pushed head/CI posted in PR #95.
-- Existing OpenSpec scalar-rule/long-requirement and website lint notices remain non-failing.
-- Local Node v25.9.0; hosted workflow config uses Node22. No new application dependencies or resources.
-- Initial index EOF whitespace was corrected and checks rerun; no required check weakened.
+- Full local commands/results: docs/architecture/notification/review-refinement.md; exact hosted results in PR #95.
+- Existing scalar-rule/long-requirement/website lint notices non-failing; local Node25 vs hosted Node22 disclosed.
+- No Apply, runtime implementation, CI config, canonical spec, accepted contract/ADR, merge/archive/deploy changes.

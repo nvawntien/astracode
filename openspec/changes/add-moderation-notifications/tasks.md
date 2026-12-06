@@ -4,7 +4,7 @@
 
 - [ ] 1.2 B02 Apply atomic receipts/effects through shared partition infrastructure. Verify: Concurrent duplicate/version replay/commit-offset gap; known-field conflict quarantine; no direct MarkMessage on a later unresolved partition record. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.3 B03 Implement proposed daily scheduler with advisory-lock ownership. Verify: TestDigestAdvisoryLock requires dedicated session while running; loss cancels/fences writes; 09:00 due, [09:00,09:15), Pending+claimed-undecided, zero closes daily batch. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [ ] 1.3 B03 Implement approved-direction daily scheduler with advisory-lock ownership. Verify: TestDigestAdvisoryLock requires dedicated session while running; loss cancels/fences writes; 09:00 due, [09:00,09:15), Pending+claimed-undecided, zero closes daily batch. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
 - [ ] 1.4 B04 Generate reviewed count/directory clients before adapter implementation. Verify: Blocked only for wire adapters until ADR0015/native owners approve exact contracts; pinned generation/diff check plus deterministic lost/expired/incomplete snapshot doubles; do not invent wire or wait for real servers to write B01/B02. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 

@@ -1,8 +1,8 @@
 # A/B/C contributor onboarding
 
-Read [program/F-READY](program.md), [ledger](ledger.json), [shared Actor policy](authorization.md),
+Read [shared REST authority/revision policy](../contracts/notification/contract-management.md), [program/F-READY](program.md), [ledger](ledger.json), [shared Actor policy](authorization.md),
 [supported design](design.md), [persistence/ports](persistence.md), [contracts](../contracts/notification/README.md)
-and canonical Notification/Realtime plus Accepted ADR-0005/0007/0009/0011/0014. All links are permanent.
+and canonical Notification/Realtime plus Accepted ADR-0005/0007/0009/0011/0014. The permanent index resolves the sole Integration-owned REST draft and eventual canonical publication; Foundation archive does not remove it.
 No named assignment is made here. No implementation or resource use is authorized by this guide alone.
 
 ## Select a real Foundation baseline

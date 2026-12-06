@@ -52,7 +52,7 @@ define scope. Feature members own vertical slices rather than handler/use-case/r
 
 ### Public API and identity
 
-[OpenAPI 3.1 draft](../contracts/notification/notification.openapi.yaml) is the API source of truth: list, unread count, mark one
+[shared OpenAPI authority and revision](../contracts/notification/contract-management.md) is the API source of truth: list, unread count, mark one
 read, stream-ticket issuance and SSE. No mark-all, mark-unread, delete, preferences or arbitrary-recipient API.
 These five operations implement the minimum inbox/read lifecycle and on-site updates; all are NON-BREAKING
 new routes. Notification UUIDs are new entity IDs. The new reference.subject projection preserves the existing CloudEvents string subject to avoid JavaScript int64 rounding; it does not redefine the numeric event content_id field.
@@ -103,10 +103,8 @@ Retry a partial batch without duplicating completed users; zero counts create no
 or an incomplete directory never become zero or a partial 'complete' batch. Expired directory snapshots cannot
 be silently reopened with a different population. Snapshot recovery needs owning review.
 
-The proposed same-day retry window ends exclusively at 09:15; no historical daily catch-up is proposed.
-The Orchestrator authorized proposing this option, NOT accepting it. [D10-02](decisions.md) records alternatives
-and role/queue-snapshot review. Production digest remains disabled until those decisions and server contracts
-pass Gate 1. A prior in-progress batch may recover committed rows after cutoff, but starts no new effects.
+The Orchestrator approves the same-day [09:00,09:15) recovery window and no historical daily catch-up. Owner-specific eligibility/queue and native details still require confirmation. [D10-02](decisions.md) records alternatives
+and role/queue-snapshot review. Production digest remains disabled until affected owner contracts and implementation/readiness gates pass. A prior in-progress batch may recover committed rows after cutoff, but starts no new effects.
 
 ### Realtime and frontend
 
@@ -172,13 +170,12 @@ Contract/F-READY checkpoint → M1-10 client/state implementation against determ
 scheduler and durable authorization → joint races/security/deadline evidence → separately approved activation.
 M2-01 contract/server work can start against the reviewed client contract; it does not wait for full M1-10
 production activation. M1-10 inbox/moderation/core can be reviewed with Contest features disabled; missing real
-Contest evidence remains explicitly M2-01/M1-10-owned, not 'passed'. This dependency interpretation needs
-Orchestrator Gate 1 confirmation, without editing the canonical delivery plan. See [gate matrix](verification.md).
+Contest evidence remains explicitly M2-01/M1-10-owned, not 'passed'. This dependency interpretation is explicitly approved, without editing the canonical delivery plan; live cross-service readiness is still required. See [gate matrix](verification.md).
 
 ## Risks / Trade-offs
 
 - Broad milestone exceeds one 1–4 day change → seven functional single-owner changes plus a separate SMTP
-  refactor prerequisite, now concrete proposals; each still requires Gate 1 and one accountable owner. GOV-01 needs explicit approval for shared staging/dependency timing.
+  refactor prerequisite, now concrete proposals; each still requires Gate 1 and one accountable owner. GOV-01 is explicitly approved for this M1-10 timing only; it waives no staging or archive.
 - Physical sender and exclusive commit deadlines are difficult → dedicated controller, conservative admission,
   real fault/clock tests; keep gated if proof fails. No token/lease-only correctness claim.
 - Private servers and secure identities do not exist → contract sign-off, typed doubles and explicit server/readiness gates.
@@ -215,7 +212,7 @@ that can return to another caller. Each batch transaction uses that connection p
 Lock/connection loss stops admission, cancels outstanding RPC work and prevents further writes; reacquisition
 requires a new fenced run. Durability/uniqueness remain necessary even with the advisory lock.
 
-Proposed due/recovery is [09:00,09:15) Asia/Ho_Chi_Minh; eligible nonsuspended Moderator/Admin recipients and
+Approved due/recovery is [09:00,09:15) Asia/Ho_Chi_Minh; eligible nonsuspended Moderator/Admin recipients and
 Pending plus claimed-undecided count definition need owning review. Zero authoritative count closes the day
 without notices. Freeze successful count and COMPLETE recipient snapshot; partial directory is not complete.
 At cutoff admit no new recipient effect, cancel/roll back uncommitted work and retain unresolved commit recovery.
@@ -223,8 +220,8 @@ The proposed effect acceptance is durable commit before cutoff; transaction BEGI
 COMMIT reply recovers on the primary after resolving the in-flight transaction. Post-cutoff recovery can identify
 an already committed effect, never create a missing one. Proven late commit is a visible policy violation for
 owner review, not permission to delete history/retry. Remaining recipients do not become a historical backlog.
-The shared bounded-transaction helper/proof is central; B need not invent a commit-bound guarantee. Policy remains
-Proposed. ADR-0015 independently proposes the Auth moderator-directory purpose, not a change to ADR-0007.
+The shared bounded-transaction helper/proof is central; B need not invent a commit-bound guarantee.
+The product direction is approved, while eligibility/queue/native acceptance remains pending. ADR-0015 independently proposes the Auth moderator-directory purpose, not a change to ADR-0007.
 
 M110-R05: Foundation owns contiguous observed-record partition advancement and native state/response DTOs;
 see persistence.md and contracts README. Supported, unsupported and malformed dispositions remain distinct.

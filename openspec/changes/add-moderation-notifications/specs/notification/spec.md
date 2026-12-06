@@ -18,7 +18,7 @@ The system SHALL create author in-app notifications for Problem/Quiz approval, r
 
 ### Requirement: NC-04 Daily authoritative moderator digest
 
-The system SHALL trigger a count-only digest once daily at 09:00 Asia/Ho_Chi_Minh for active review-capable recipients when authoritative Problem/Quiz waiting counts are nonzero. The scheduled job SHALL hold a PostgreSQL advisory lock while running and retain durable completion evidence; the lock alone SHALL NOT replace uniqueness or recovery. One daily recipient effect SHALL survive repeated/concurrent scheduling and restart. As a PROPOSED policy requiring Gate 1 approval, new same-day effect attempts SHALL NOT start at/after 09:15 and no historical daily backlog SHALL be sent. Missing source evidence SHALL not be interpreted as zero.
+The system SHALL trigger a count-only digest once daily at 09:00 Asia/Ho_Chi_Minh for active review-capable recipients when authoritative Problem/Quiz waiting counts are nonzero. The scheduled job SHALL hold a PostgreSQL advisory lock while running and retain durable completion evidence; the lock alone SHALL NOT replace uniqueness or recovery. One daily recipient effect SHALL survive repeated/concurrent scheduling and restart. Under the approved Orchestrator product direction, new same-day effect attempts SHALL NOT start at/after 09:15 and no historical daily backlog SHALL be sent. Missing source evidence SHALL not be interpreted as zero.
 
 #### Scenario: Nonzero due batch
 - **WHEN** the daily trigger has a successful authoritative count and completed eligible recipient snapshot

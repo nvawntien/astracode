@@ -6,7 +6,7 @@
 | Date | 2026-12-06 |
 | Owners | Auth capability owner; Notification capability owner |
 | Requirement | F-21 moderator digest; M110-R03 |
-| Review | Orchestrator architecture acceptance and Auth owning-service review pending |
+| Review | Orchestrator supports direction; independent architecture and Auth owner review pending |
 
 ## Context
 
@@ -33,9 +33,12 @@ snapshot/caller, pages are ordered/unique, incomplete pagination is not a comple
 owns any snapshot schema/index/migration and bounded query/admission capacity. Unknown/expired snapshots fail
 explicitly; Notification cannot silently substitute a changed population during partial daily recovery.
 
-Digest policy remains Proposed: due 09:00 Asia/Ho_Chi_Minh, same-day [09:00,09:15) recovery, Pending plus
-claimed-undecided counts subject to Problem review, zero no notice, frozen successful evidence, daily recipient
-uniqueness and the existing ADR-0007 PostgreSQL advisory-lock obligation. See the permanent
+The Orchestrator approves digest product direction: due 09:00 Asia/Ho_Chi_Minh, same-day [09:00,09:15) recovery,
+no new effect attempts at/after cutoff or historical backlog, zero no notice, frozen complete successful evidence,
+daily recipient uniqueness and the existing ADR-0007 PostgreSQL advisory-lock obligation. Active eligible
+non-suspended Moderator/Admin and Pending plus claimed-undecided definitions remain subject to Auth/Problem
+owner confirmation. Support for this restricted directory direction does not constitute independent architecture
+or Auth owner acceptance; this ADR remains Proposed. See the permanent
 [program decisions](../notification/decisions.md) and [contracts](../contracts/notification/README.md).
 
 ## Alternatives
@@ -50,7 +53,7 @@ uniqueness and the existing ADR-0007 PostgreSQL advisory-lock obligation. See th
 ## Consequences and gates
 
 This proposal permits no implementation by itself. Architecture acceptance, Auth native/security/schema review,
-Problem count definition and digest product policy must pass before affected adapters activate. Foundation and
+Problem count/recipient definitions and all applicable runtime readiness must pass before affected adapters activate. Foundation and
 Inbox/Realtime/moderation-fact work can proceed without the directory server; deterministic ports/doubles do
 not invent wire contracts. The approved email-recipient method remains in a separate proto/service contract so
 this decision does not block its otherwise reviewed native integration.
