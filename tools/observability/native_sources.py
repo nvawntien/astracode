@@ -22,7 +22,7 @@ def workload_probe(cluster,namespace,mode,pod,timeout,expected_samples=0):
     except WorkloadProbeError as error:
         error.diagnostic.update(started_monotonic=started,started_at_utc=utc,finished_monotonic=time.monotonic(),
             fixture=dict(prefix=getattr(cluster,'prefix',None),nodes=getattr(cluster,'nodes',{})),
-            source=dict(mode=mode,uid=pod['metadata']['uid'],node=pod['spec']['nodeName'],image=pod['spec']['containers'][0]['image'],containers=pod.get('status',{}).get('containerStatuses',[])))
+            source=dict(mode=mode,uid=pod['metadata']['uid'],node=pod['spec']['nodeName'],image=pod['spec']['containers'][0]['image'],containers=[{k:c[k] for k in ('containerID','imageID','ready','restartCount') if k in c} for c in pod.get('status',{}).get('containerStatuses',[])]))
         # Persist the failing exec's own output before the owner can clean up.
         target=getattr(cluster,'output',None)
         if target is not None:

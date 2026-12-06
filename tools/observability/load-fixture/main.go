@@ -442,6 +442,9 @@ func validateExposition(body []byte, header http.Header, service string, expecte
 		if family == nil || len(family.Metric) == 0 {
 			return "missing_metrics"
 		}
+	}
+	for _, name := range []string{"go_goroutines", "astra_http_requests_total"} {
+		family := families[name]
 		for _, metric := range family.Metric {
 			correct := false
 			for _, label := range metric.Label {
