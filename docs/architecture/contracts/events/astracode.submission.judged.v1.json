@@ -27,12 +27,14 @@
     },
     "attempt_id": {
       "type": "string",
-      "format": "uuid"
+      "format": "uuid",
+      "description": "Identity of the current attempt whose terminal verdict was committed."
     },
     "submitted_at": {
       "type": "string",
       "format": "date-time",
-      "pattern": "Z$"
+      "pattern": "Z$",
+      "description": "Original submission time, preserved across rejudges."
     },
     "contest_id": {
       "type": "string",
@@ -49,7 +51,8 @@
         "runtime_error",
         "compilation_error",
         "system_error"
-      ]
+      ],
+      "description": "The existing Submission terminal verdict in lower_snake_case."
     }
   },
   "additionalProperties": true

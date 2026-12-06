@@ -1,5 +1,10 @@
 [
   {
+    "name": "content-submitted",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000c8"
+    },
     "topic": "astracode.problem.events",
     "key": "17",
     "event": {
@@ -20,6 +25,11 @@
     }
   },
   {
+    "name": "pre-check-completed",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000c9"
+    },
     "topic": "astracode.problem.events",
     "key": "17",
     "event": {
@@ -41,6 +51,63 @@
     }
   },
   {
+    "name": "pre-check-problem-failed",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000c9"
+    },
+    "topic": "astracode.problem.events",
+    "key": "19",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000031",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.pre-check-completed.v1",
+      "subject": "19",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000c9",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "fa9b767f-be10-48e4-9640-000000000071",
+        "content_kind": "problem",
+        "content_id": 19,
+        "outcome": "failed"
+      }
+    }
+  },
+  {
+    "name": "pre-check-quiz-failed",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000c9"
+    },
+    "topic": "astracode.problem.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000072",
+    "event": {
+      "specversion": "1.0",
+      "id": "fa9b767f-be10-48e4-9640-000000000032",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.pre-check-completed.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000072",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "fa9b767f-be10-48e4-9640-0000000000c9",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "fa9b767f-be10-48e4-9640-000000000073",
+        "content_kind": "quiz",
+        "content_id": "fa9b767f-be10-48e4-9640-000000000072",
+        "outcome": "failed"
+      }
+    }
+  },
+  {
+    "name": "moderation-problem-rejected",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000ca"
+    },
     "topic": "astracode.problem.events",
     "key": "17",
     "event": {
@@ -64,6 +131,11 @@
     }
   },
   {
+    "name": "quiz-answered",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000cb"
+    },
     "topic": "astracode.problem.events",
     "key": "fa9b767f-be10-48e4-9640-000000000068",
     "event": {
@@ -84,6 +156,11 @@
     }
   },
   {
+    "name": "submission-judged",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000cc"
+    },
     "topic": "astracode.submission.events",
     "key": "81",
     "event": {
@@ -107,6 +184,11 @@
     }
   },
   {
+    "name": "contest-registered",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000cd"
+    },
     "topic": "astracode.contest.events",
     "key": "fa9b767f-be10-48e4-9640-000000000066",
     "event": {
@@ -125,6 +207,10 @@
     }
   },
   {
+    "name": "reminder-first",
+    "context": {
+      "origin": "scheduled"
+    },
     "topic": "astracode.contest.events",
     "key": "fa9b767f-be10-48e4-9640-000000000066",
     "event": {
@@ -143,6 +229,10 @@
     }
   },
   {
+    "name": "contest-finished",
+    "context": {
+      "origin": "scheduled"
+    },
     "topic": "astracode.contest.events",
     "key": "fa9b767f-be10-48e4-9640-000000000066",
     "event": {
@@ -159,6 +249,11 @@
     }
   },
   {
+    "name": "node-completed",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000d0"
+    },
     "topic": "astracode.learning.events",
     "key": "fa9b767f-be10-48e4-9640-00000000006b",
     "event": {
@@ -177,6 +272,11 @@
     }
   },
   {
+    "name": "auth-registered",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000d1"
+    },
     "topic": "astracode.auth.events",
     "key": "fa9b767f-be10-48e4-9640-000000000065",
     "event": {
@@ -194,6 +294,11 @@
     }
   },
   {
+    "name": "auth-verified",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000d2"
+    },
     "topic": "astracode.auth.events",
     "key": "fa9b767f-be10-48e4-9640-000000000065",
     "event": {
@@ -211,6 +316,11 @@
     }
   },
   {
+    "name": "entitlement-granted",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "fa9b767f-be10-48e4-9640-0000000000d3"
+    },
     "topic": "astracode.auth.events",
     "key": "fa9b767f-be10-48e4-9640-000000000065",
     "event": {
@@ -225,11 +335,15 @@
       "data": {
         "user_id": "fa9b767f-be10-48e4-9640-000000000065",
         "change": "granted",
-        "premium_until": "2027-01-05T00:00:00Z"
+        "premium_until": "2027-01-02T03:00:00Z"
       }
     }
   },
   {
+    "name": "reminder-second",
+    "context": {
+      "origin": "scheduled"
+    },
     "topic": "astracode.contest.events",
     "key": "fa9b767f-be10-48e4-9640-000000000066",
     "event": {
@@ -244,6 +358,189 @@
         "user_id": "fa9b767f-be10-48e4-9640-00000000006c",
         "contest_id": "fa9b767f-be10-48e4-9640-000000000066",
         "starts_at": "2026-12-06T02:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "moderation-problem-approved",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-000000000004"
+    },
+    "topic": "astracode.problem.events",
+    "key": "36",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-000000000001",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.moderation-decided.v1",
+      "subject": "36",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-000000000004",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "f2b10746-bc3b-4d6a-8bc0-000000000002",
+        "content_kind": "problem",
+        "content_id": 36,
+        "decision_id": "f2b10746-bc3b-4d6a-8bc0-000000000003",
+        "decision": "approved"
+      }
+    }
+  },
+  {
+    "name": "moderation-problem-changes-requested",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-000000000008"
+    },
+    "topic": "astracode.problem.events",
+    "key": "40",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-000000000005",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.moderation-decided.v1",
+      "subject": "40",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-000000000008",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "f2b10746-bc3b-4d6a-8bc0-000000000006",
+        "content_kind": "problem",
+        "content_id": 40,
+        "decision_id": "f2b10746-bc3b-4d6a-8bc0-000000000007",
+        "decision": "changes_requested"
+      }
+    }
+  },
+  {
+    "name": "moderation-quiz-approved",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-00000000000c"
+    },
+    "topic": "astracode.problem.events",
+    "key": "f2b10746-bc3b-4d6a-8bc0-00000000000d",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-000000000009",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.moderation-decided.v1",
+      "subject": "f2b10746-bc3b-4d6a-8bc0-00000000000d",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-00000000000c",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "f2b10746-bc3b-4d6a-8bc0-00000000000a",
+        "content_kind": "quiz",
+        "content_id": "f2b10746-bc3b-4d6a-8bc0-00000000000d",
+        "decision_id": "f2b10746-bc3b-4d6a-8bc0-00000000000b",
+        "decision": "approved"
+      }
+    }
+  },
+  {
+    "name": "moderation-quiz-changes-requested",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-000000000011"
+    },
+    "topic": "astracode.problem.events",
+    "key": "f2b10746-bc3b-4d6a-8bc0-000000000012",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-00000000000e",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.moderation-decided.v1",
+      "subject": "f2b10746-bc3b-4d6a-8bc0-000000000012",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-000000000011",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "f2b10746-bc3b-4d6a-8bc0-00000000000f",
+        "content_kind": "quiz",
+        "content_id": "f2b10746-bc3b-4d6a-8bc0-000000000012",
+        "decision_id": "f2b10746-bc3b-4d6a-8bc0-000000000010",
+        "decision": "changes_requested"
+      }
+    }
+  },
+  {
+    "name": "moderation-quiz-rejected",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-000000000016"
+    },
+    "topic": "astracode.problem.events",
+    "key": "f2b10746-bc3b-4d6a-8bc0-000000000017",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-000000000013",
+      "source": "astracode/problem-service",
+      "type": "astracode.problem.moderation-decided.v1",
+      "subject": "f2b10746-bc3b-4d6a-8bc0-000000000017",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-000000000016",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "review_id": "f2b10746-bc3b-4d6a-8bc0-000000000014",
+        "content_kind": "quiz",
+        "content_id": "f2b10746-bc3b-4d6a-8bc0-000000000017",
+        "decision_id": "f2b10746-bc3b-4d6a-8bc0-000000000015",
+        "decision": "rejected",
+        "reason_category": "quality"
+      }
+    }
+  },
+  {
+    "name": "entitlement-extended",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-000000000019"
+    },
+    "topic": "astracode.auth.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000065",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-000000000018",
+      "source": "astracode/auth-service",
+      "type": "astracode.auth.entitlement-changed.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000065",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-000000000019",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "change": "extended",
+        "premium_until": "2027-02-01T03:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "entitlement-revoked",
+    "context": {
+      "origin": "request",
+      "originatingRequestId": "f2b10746-bc3b-4d6a-8bc0-00000000001b"
+    },
+    "topic": "astracode.auth.events",
+    "key": "fa9b767f-be10-48e4-9640-000000000065",
+    "event": {
+      "specversion": "1.0",
+      "id": "f2b10746-bc3b-4d6a-8bc0-00000000001a",
+      "source": "astracode/auth-service",
+      "type": "astracode.auth.entitlement-changed.v1",
+      "subject": "fa9b767f-be10-48e4-9640-000000000065",
+      "time": "2026-12-03T03:00:00Z",
+      "datacontenttype": "application/json",
+      "correlationid": "f2b10746-bc3b-4d6a-8bc0-00000000001b",
+      "data": {
+        "user_id": "fa9b767f-be10-48e4-9640-000000000065",
+        "change": "revoked"
       }
     }
   }

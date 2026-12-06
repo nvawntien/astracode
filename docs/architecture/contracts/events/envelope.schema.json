@@ -44,7 +44,11 @@
     },
     "correlationid": {
       "type": "string",
-      "minLength": 1
+      "format": "uuid",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Optional canonical lowercase 8-4-4-4-12 UUID of a known originating request. Scheduled events without one omit it."
     },
     "data": {
       "type": "object"

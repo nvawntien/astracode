@@ -2,16 +2,17 @@ Implements: F-21 | Addresses: NFR-R04, NFR-S13, NFR-O01 | Follows: ADR-0005, ADR
 
 ## Why
 
-Notification producers and consumers need one reviewed event contract before they can integrate moderation outcomes
-or contest reminders. Defining the shared envelope and first M1/M2 event types now lets the feature changes build
+Notification producers and consumers need one reviewed event contract before they can integrate moderation
+outcomes, failed pre-checks and contest reminders. Defining the shared envelope and first M1/M2 event types now lets the feature changes build
 against the same payloads, identity and compatibility rules.
 
 ## What Changes
 
 - Add **NON-BREAKING** draft contracts for the new domain events identified in ADR-0007 for M1/M2 producers.
 - Define the common envelope, producer topics, aggregate keys, event identity and payload rules for those contracts.
-- Provide versioned JSON Schemas and synthetic examples, including both core Notification integrations.
-- Describe the consumer requirements for redelivery, unsupported versions, invalid events and additive fields.
+- Provide versioned JSON Schemas, synthetic examples and reproducible contract checks for the core Notification
+  integrations.
+- Describe consumer requirements for redelivery, version switching, invalid events and additive fields.
 - Exclude runtime publishers, consumers, inbox APIs, realtime updates, email delivery, database changes, and
   changes to judge commands, gateway routes or protobuf. Those changes retain their own scope.
 
@@ -32,5 +33,5 @@ None.
   contracts README; the currently published index is unchanged by the draft.
 - Notification, Problem, Contest, Submission, Auth and Learning use the contracts in their respective changes.
   Analytics is an expected downstream consumer. M1-13 owns the relay and its runtime guarantees.
-- This Gate 1 draft uses the proposed ADR-0005 and ADR-0007 on `develop`. Review must reconcile the draft with the
-  accepted convention before finalizing the contracts. M1-10 remains responsible for notification delivery.
+- This Gate 1 draft uses accepted ADR-0005 and proposed ADR-0007 on `develop`. Review the contract choices and
+  ownership before finalizing. M1-10 remains responsible for notification delivery.

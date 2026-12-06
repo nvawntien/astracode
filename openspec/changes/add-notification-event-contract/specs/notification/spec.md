@@ -8,8 +8,9 @@ This capability covers exchange and compatibility. User-facing delivery is speci
 ### Requirement: Versioned notification event contracts
 
 Each event SHALL identify its producer, event type and version, aggregate, occurrence time and event identity.
-Each supported type and version SHALL have a declared payload. The event SHALL preserve its originating request
-correlation when available.
+Each supported type and version SHALL have a declared payload. The event SHALL preserve its known originating
+request correlation as a canonical lowercase UUID in 8-4-4-4-12 hexadecimal form. Events without known
+originating request correlation SHALL omit it.
 
 #### Scenario: Supported event has its routing metadata
 - **WHEN** a producer publishes a fact for a supported event type
@@ -19,11 +20,25 @@ correlation when available.
 - **WHEN** a scheduled reminder originates without a request
 - **THEN** the reminder has an event identity and occurrence time and omits request correlation.
 
+#### Scenario: Request origin is unverified
+- **WHEN** a submission verdict is committed without verified originating request correlation
+- **THEN** the event omits request correlation and preserves separate fact and attempt identities.
+
+### Requirement: Pre-check outcome facts
+
+A pre-check outcome event SHALL identify the content author, content kind, content item, review cycle and outcome.
+The event SHALL exclude free-text reasons, diagnostics, email addresses and content.
+Analytics SHALL consume the pre-check outcomes. Notification SHALL use a failed pre-check to notify the author.
+
+#### Scenario: Content fails pre-check
+- **WHEN** Problem records a failed pre-check and returns a problem or quiz to Draft
+- **THEN** Notification can identify the author to notify and the affected content and review cycle.
+
 ### Requirement: Moderation outcome facts
 
 A moderation outcome event SHALL refer to the finalized decision and content item and identify the author to notify.
-It SHALL distinguish approval, a request for changes and rejection. It SHALL use a controlled reason category when
-provided, and SHALL exclude free-text review comments.
+It SHALL distinguish approval, a request for changes and rejection. Rejections SHALL carry a controlled reason
+category. The event SHALL exclude free-text review comments.
 
 #### Scenario: Content is rejected
 - **WHEN** a moderator commits a rejection of a problem or quiz
@@ -54,9 +69,11 @@ Events SHALL satisfy the contract's serialized size limit.
 
 ### Requirement: Redelivery and additive evolution
 
-A repeat delivery of the same fact SHALL preserve the event identity. Each consumer SHALL apply a supported fact's
-effect at most once, tolerate added optional fields, and ignore unsupported types or versions without registering
-their effects as processed. A malformed event of a supported version SHALL have no business effect.
+Redelivery and different representations of one fact SHALL preserve its event identity. Each consumer SHALL
+select one supported version per effect, retain processing history across version changes and apply a supported
+fact's effect at most once. Consumers SHALL tolerate added optional fields and skip unsupported types or versions
+without registering their effects as processed. A malformed event of a supported version SHALL have no
+business effect.
 
 #### Scenario: A supported event is redelivered
 - **WHEN** a consumer receives the same event again or receives another supported representation of the same fact
@@ -69,6 +86,10 @@ their effects as processed. A malformed event of a supported version SHALL have 
 #### Scenario: A version is unsupported
 - **WHEN** an unsupported version arrives before the supported representation of the same fact
 - **THEN** the unsupported version has no business effect and does not prevent processing of the supported representation.
+
+#### Scenario: A consumer switches its selected version
+- **WHEN** a consumer switches versions after processing one fact and receives its replay plus a previously unprocessed fact
+- **THEN** the replay causes no duplicate effect and the previously unprocessed fact takes effect once.
 
 #### Scenario: A required field is invalid
 - **WHEN** a supported version arrives with a missing or incorrectly typed required field

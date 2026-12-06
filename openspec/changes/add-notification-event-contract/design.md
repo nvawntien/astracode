@@ -3,12 +3,11 @@
 See [proposal.md](proposal.md). The current Kafka traffic for official judging uses commands and results in
 [pkg/judge](../../../pkg/judge/). Submission applies a result only for its current attempt before downstream
 domain facts should be visible. See [flows](../../../docs/codebase/FLOWS.md) and
-[Submission's spec](../../specs/submission/spec.md). The separate event contracts are proposed in
+[Submission's spec](../../specs/submission/spec.md). The separate event contracts follow
 [ADR-0005 §§3–5](../../../docs/architecture/adr/0005-api-and-event-conventions.md#3-domain-events) and the
 [ADR-0007 dependency map](../../../docs/architecture/adr/0007-service-boundaries-and-data-ownership.md#3-dependency-map).
-Both ADRs are still Proposed on develop. The draft follows the conventions available there, with the specific
-interpretations below marked for Gate 1 reconciliation. NFR-R04 governs duplicate effects, NFR-S13 privacy and
-NFR-O01 request correlation.
+ADR-0005 is Accepted on develop and ADR-0007 remains Proposed. This change stays a Gate 1 draft.
+NFR-R04 governs duplicate effects, NFR-S13 privacy and NFR-O01 request correlation.
 
 ## Goals / Non-Goals
 
@@ -26,64 +25,88 @@ envelope and a separate schema for each full event type. Select the payload sche
 the broker topic, key and encoded length separately. Using a schema per event lets one payload evolve without
 requiring unrelated producers to release. A single service-wide union would couple their contract updates.
 
-The actual wire value is the CloudEvents object. The fixture wrappers contain a topic and key because those values
-are Kafka metadata. Retain `id» as the UUID of the fact across redelivery. An aggregate `subject» is a string.
-Canonical decimal IDs go in `subject» and the UTF-8 Kafka key for existing numeric aggregates, while payload
-`problem_id» and `submission_id» retain integer types. New entity IDs use UUIDs. Consumers must preserve numeric
-identities when decoding legacy-sized integers. `time» is UTC with a trailing Z and is kept stable on replay.
-Include `correlationid» for request-triggered events and omit it for scheduled events without a request.
+The actual wire value is the CloudEvents object. The fixture wrappers record topic/key and request origin as
+metadata. The [registry](../../../docs/architecture/contracts/events/registry.json) records the payload schema,
+producer, source/topic, subject field and correlation policy for each type. Retain `id` as the UUID of the fact across redelivery. An aggregate `subject` is a string.
+Canonical decimal IDs go in `subject` and the UTF-8 Kafka key for existing numeric aggregates, while payload
+`problem_id` and `submission_id` retain integer types. New entity IDs use UUIDs. Consumers must preserve numeric
+identities when decoding legacy-sized integers. `time` is UTC with a trailing Z and is kept stable on replay.
+Preserve known originating request correlation as an optional canonical lowercase 8-4-4-4-12 UUID
+in `correlationid`. Omit it when no originating request correlation is known, including scheduled events
+without a request and asynchronously recorded results with unverified request origin. An event ID or
+`AttemptID` does not establish request origin.
 
-The draft interprets the 64 KB cap as **65,536 UTF-8 bytes for the complete serialized value**. Producers emit only
-declared fields, while older consumers allow unknown optional fields. Payload schemas alone cannot verify byte
-size, source/type/topic relationships, privacy of arbitrary fields or delivery semantics. Apply those as separate
-contract checks.
+ADR-0005 sets a **65,536 UTF-8 byte limit for the complete serialized value**. The fixture checker measures
+compact JSON for the event only. Producers emit only
+declared fields, while older consumers allow new optional fields. A separate check enforces routing, encoded size
+and the correlation policy from declared request, scheduled or unknown origin context. The fixtures model
+dispatch and event identity across replay and a version switch. Runtime redelivery and durable effects need
+their own integration tests.
 
 ### Event inventory — NON-BREAKING, new domain events only
 
 | Producer / later change | Type | Subject / key | Trigger and consumers |
 |---|---|---|---|
-| Problem · M1-07/M1-08 | `astracode.problem.content-submitted.v1» | Content item | Content enters review. Analytics. |
-| Problem · M1-07/M1-08 | `astracode.problem.pre-check-completed.v1» | Content item | Automated pre-check finishes. Analytics. |
-| Problem · M1-07/M1-08 | `astracode.problem.moderation-decided.v1» | Content item | Review decision commits. Notification and Analytics. |
-| Problem · M1-08 | `astracode.quiz.answered.v1» | Quiz attempt | Answer outcome commits. Learning and Analytics. |
-| Submission · M2-01 | `astracode.submission.judged.v1» | Submission | A terminal verdict commits for the current attempt. Contest, Learning and Analytics. |
-| Contest · M2-01 | `astracode.contest.registered.v1» | Contest | Registration commits. Analytics. |
-| Contest · M2-01 | `astracode.contest.starting-soon.v1» | Contest | Reminder recorded for one registered participant. Notification. |
-| Contest · M2-03 | `astracode.contest.finished.v1» | Contest | Final standings and ratings are recorded. Analytics. |
-| Learning · M2-04 | `astracode.learning.node-completed.v1» | Roadmap node | Node completion recorded for one user. Analytics. |
-| Auth · producer scope to assign | `astracode.auth.user-registered.v1» | User | Account creation commits. Analytics. |
-| Auth · producer scope to assign | `astracode.auth.user-verified.v1» | User | Account verification commits. Analytics. |
-| Auth · M1-04 | `astracode.auth.entitlement-changed.v1» | User | Premium is granted, extended or revoked. Analytics and later Notification. |
+| Problem · M1-07/M1-08 | `astracode.problem.content-submitted.v1` | Content item | Content submission is recorded for review. Analytics. |
+| Problem · M1-07/M1-08 | `astracode.problem.pre-check-completed.v1` | Content item | An automated pre-check outcome is recorded. Analytics for all outcomes. Notification for `failed`. |
+| Problem · M1-07/M1-08 | `astracode.problem.moderation-decided.v1` | Content item | Review decision commits. Notification and Analytics. |
+| Problem · M1-08 | `astracode.quiz.answered.v1` | Quiz attempt | Answer outcome commits. Learning and Analytics. |
+| Submission · M2-01 | `astracode.submission.judged.v1` | Submission | A terminal verdict commits for the current attempt. Contest, Learning and Analytics. |
+| Contest · M2-01 | `astracode.contest.registered.v1` | Contest | Registration commits. Analytics. |
+| Contest · M2-01 | `astracode.contest.starting-soon.v1` | Contest | Reminder recorded for one registered participant. Notification. |
+| Contest · M2-03 | `astracode.contest.finished.v1` | Contest | Final standings and ratings are recorded. Analytics. |
+| Learning · M2-04 | `astracode.learning.node-completed.v1` | Roadmap node | Node completion recorded for one user. Analytics. |
+| Auth · producer scope to assign | `astracode.auth.user-registered.v1` | User | Account creation commits. Analytics. |
+| Auth · producer scope to assign | `astracode.auth.user-verified.v1` | User | Account verification commits. Analytics. |
+| Auth · M1-04 | `astracode.auth.entitlement-changed.v1` | User | Premium is granted, extended or revoked. Analytics and later Notification. |
 
-Each producer uses `astracode.<service>.events», with `source» set to `astracode/<service>-service». For instance,
+Each producer uses `astracode.<service>.events`, with `source` set to `astracode/<service>-service`. For instance,
 the Quiz type above uses the Problem producer's topic. Producer change IDs in the table indicate the intended
-handoff, rather than approval to expand any change. Assign and review any unowned Auth publication in a separate
-producer scope.
+handoff, rather than approval to expand any change. Auth owns the facts, and the implementation change/owner
+for account registration and verification publication has yet to be assigned.
+
+For pre-checks, `user_id` is the content author. The pair `content_kind` and `content_id` identifies the
+content, and `review_id` identifies the review cycle. Legacy problem IDs are positive integers in the
+payload, with decimal subject and key. Quiz IDs are UUID strings. Under
+[FRD UC-01](../../../docs/product/frd.md#uc-01-submit-community-content), a failed pre-check returns
+the item to Draft. Notification uses `outcome: failed` and the author ID to create an author-facing notice
+under M1-10. Analytics consumes all outcomes. Technical `system_error` is distinct from a content failure.
+Problem owns recording the outcome and returning the item to Draft. M1-10 owns consumption and delivery
+of the notice. The event excludes free-text reasons, diagnostics, email addresses and content.
 
 For moderation, use controlled categories and a decision identifier. Arbitrary moderator comments can contain
-personal or premium content and are excluded from Kafka. M1-07/M1-10 must decide the authorized path for displaying
-the full reason or comment required by F-21. The moderator digest remains a scheduled count lookup to Problem,
+personal or premium content and are excluded from Kafka. M1-07 and M1-10 must agree on an authorized path to read
+the F-21 reason or comment using the decision and content identity, including who can read it and when. The moderator digest remains a scheduled count lookup to Problem,
 as described in ADR-0007. For a reminder, keep one event per recipient instead of one unbounded recipient array.
-M2-01 owns scheduling, including reschedule and late-registration rules.
+M2-01 owns scheduling and late-registration rules. M2-01 and M1-10 must agree on how a reminder created for an
+older start time is handled after a reschedule. The existing contest subject and key stay in place.
 
 A judged event carries the current attempt identity, original submission time and terminal verdict after the
 accepted state transition. It carries no source, diagnostics or testcases and never substitutes for the judge
-result message. Contest uses original submission time for ranking. M2-01 and M2-03 review how rejudging affects
-final standings; the event contract supplies attempt and time provenance. `contest.finished» means finalized
+result message. Contest uses original submission time for ranking. The event verdict is the lower_snake_case
+form of the eight existing terminal statuses used by Submission. The checks cover all eight and reject pending
+or judging states. M2-01 and M2-03 review how rejudging affects
+final standings; the event contract supplies attempt and time provenance. `contest.finished` means finalized
 standings and ratings, so the window closing alone does not trigger this event.
 
 ### Evolution and production ownership
 
-New optional fields and new event types are additive. A breaking payload change needs a new version. Consumers
-dispatch supported versions before deduplication and keep the event identity when two representations of one
-fact coexist. The producers and consumers own replay and durable idempotency tests under their changes, and M1-13
-owns relay guarantees. Use the existing outbox and accepted current-attempt result as sources of truth, and
-preserve the existing judge message format.
+New optional fields and new event types are additive. A breaking payload change needs a new version.
+Representations of the same fact share `source`, `id`, `subject`, `time`, any known `correlationid` and
+the aggregate key. Publication identity is separate per destination and full versioned type.
+Each consumer selects one supported version per effect. It skips other versions before recording
+processing and retains effect history under the same fact identity when switching versions.
+
+During Apply, producers and consumers verify replay and durable idempotency under their changes. M1-13
+owns relay guarantees, including ordered publishing per aggregate and supported version. Event producers
+record the fact and the required publications in the transaction that commits the state change.
+Consumers tolerate redelivery and out-of-order arrival. Submission preserves the current-attempt result
+boundary and the existing judge message format.
 
 ## Risks / Trade-offs
 
-- Proposed conventions may change at review → reconcile envelope options, sizes and versioning with the accepted
-  ADR-0005 and ownership with ADR-0007 before finalizing.
+- ADR-0007 ownership remains proposed. Review ownership and reconcile remaining contract assumptions with the
+  accepted ADR-0005 before finalizing.
 - A shared delivery ID alone cannot guarantee an external effect runs once → verify idempotency at the producer
   and each consumer, including the channel-specific delivery behavior in M1-10.
 - Optional-field compatibility is independent from producer privacy → verify published allowlisted fields and use
@@ -92,11 +115,14 @@ preserve the existing judge message format.
 ## Migration Plan
 
 Review and merge the approved contract before dependent consumers. This contract change has no runtime rollout.
-If a later change publishes a new version, publish both versions as specified by ADR-0005, and remove the old
-version only after consumers move. Runtime deployment and rollback remain part of the producer and consumer changes.
+For a later version change, record the owner and selected version per consumer effect, evidence that backlog
+facts still apply once and replayed siblings do not duplicate effects, and retirement evidence. Publish both
+versions as specified by [ADR-0005](../../../docs/architecture/adr/0005-api-and-event-conventions.md#4-versioning-and-compatibility).
+Retire the old version only after at least one release of parallel publication and after every consumer
+has migrated. The producer and consumer changes own runtime rollout and rollback.
 
 **Doc impact:** Finalize the contract index in
 [docs/architecture/contracts/README.md](../../../docs/architecture/contracts/README.md).
 The [draft catalog](../../../docs/architecture/contracts/events/README.md) describes schemas and fixtures. The
-planned architecture file `docs/architecture/integration-events.md» is absent. Record that in review and leave
+planned architecture file `docs/architecture/integration-events.md` is absent. Record that in review and leave
 the broader integration document for its own authorized work.

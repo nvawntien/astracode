@@ -6,8 +6,8 @@
 ## 2. Finalize and verify
 
 - [ ] 2.1 Finalize the envelope and payload schemas. Use Draft 2020-12 with format assertions to check every type, numeric IDs, missing fields and wrong types.
-- [ ] 2.2 Verify approval, changes requested, rejection with a category and two distinct reminder recipients for the same contest. Check that producer fields exclude addresses, comments, source code and testcases.
-- [ ] 2.3 Verify additive fields, unsupported then supported versions and repeated identity in the contract fixtures. Document which consumer-effect tests belong to runtime feature changes.
+- [ ] 2.2 Verify approval, changes requested, rejection with a category, failed pre-checks with author and content identity, and two distinct reminder recipients for the same contest. Check that producer fields exclude addresses, comments, source code and testcases.
+- [ ] 2.3 Verify additive fields, unsupported versions that leave no marker, and version switching with stable identity, replay and backlog in the contract fixtures. Review migration evidence requirements and the handoff for runtime consumer-effect tests.
 - [ ] 2.4 Verify producer source, topic, subject/key, optional correlation and the complete UTF-8 value cap outside the payload validator. Exercise invalid routing, extra producer fields and oversize values.
 
 ## 3. Complete documentation and evidence
