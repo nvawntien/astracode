@@ -2,7 +2,7 @@
 import copy,json,tempfile,time,unittest
 from pathlib import Path
 from unittest.mock import patch
-from native_resource import evaluate,LIMITS,scalar,browser_ready,measure
+from native_resource import evaluate,LIMITS,scalar,browser_ready,measure,memory_snapshot
 from native_evidence import identity,receipt,validate_prerequisites,PHASES
 class AcceptanceThresholds(unittest.TestCase):
  def inputs(self):
@@ -43,6 +43,10 @@ class AcceptanceThresholds(unittest.TestCase):
     elif change=='eviction':samples[-1]['evictions']=['Evicted']
     else:samples[-1]['storage']['uuid']='different'
     with self.assertRaises((AssertionError,KeyError)):evaluate(samples,queries,duration=2000)
+ def test_missing_pod_memory_cannot_fall_back_to_container_or_zero(self):
+  self.assertEqual(memory_snapshot(dict(workingSetBytes=100,rssBytes=50),dict(workingSetBytes=150))['working_set'],150)
+  for pod in [{},dict(workingSetBytes=None),dict(workingSetBytes=float('nan'))]:
+   with self.assertRaises((KeyError,AssertionError)):memory_snapshot(dict(workingSetBytes=100,rssBytes=50),pod)
  def test_required_metric_presence_and_numeric_parse(self):
   self.assertEqual(scalar('counter{a="b"} 0\ncounter{a="c"} 1','counter'),1)
   for raw in ['','other 0','counter NaN','counter rubbish']:

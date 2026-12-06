@@ -4,7 +4,7 @@
 - Branch feature/observability-baseline; draft PR #84; reviewed start 2fe37476b67d982da542c49501cd9bfd4929c43d.
 - Completed 1.1, 2.1, 2.2, 3.1, 4.1: 5/8. Task 5.1 open, 6.1 not begun, 6.2 unchecked; target 7/8 not achieved.
 - Baseline test-quick/full Go1.25.8 make test PASS; strict OpenSpec 12/12; strict S3/S2 175 resources/17 pins each.
-- Final fixture 35 PASS, lifecycle 87 (six root-only skips separately PASS), release 40, root installer 6 PASS.
+- Final fixture 36 PASS, lifecycle 87 (six root-only skips separately PASS), release 40, root installer 6 PASS.
 - Production, component/plugin/resource locks and previous sealed reader/maintenance bytes unchanged.
 
 ## Last session
@@ -18,7 +18,7 @@
 - Same-cluster source replacement was denied by actual server dry-run admission; controls remained unchanged.
 - Captured complete diagnostics before abort/cleanup; no owned containers/network/cgroups/loops or private work remain.
 - Corrected static build and actual non-root standalone image execution preflight PASS; this created no Kubernetes nodes.
-- Final executable/receipt-shape regressions PASS. No replacement native fixture ran.
+- Final executable/receipt-shape and required Pod/container memory regressions PASS. No replacement native fixture ran.
 - Evidence: docs/evidence/m0-14-final-runner.md and folder; previous evidence/history preserved.
 
 ## Broken or unverified

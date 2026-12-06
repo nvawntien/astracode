@@ -12,12 +12,12 @@ def metrics(service):
  raw=execute(dict(service=service,path='/metrics',format='text'))
  if raw['status']!=200:raise ValueError('required self metrics unavailable')
  return raw['data']
-from native_resource import scalar
+from native_resource import scalar,memory_snapshot
 def keyed(path):return {line.split()[0]:int(line.split()[1]) for line in path.read_text().splitlines()}
 def size(path):return int(run('du','-s','-B1',str(path)).split()[0]) if path.exists() else 0
 if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('disposable native node only')
 started=time.monotonic();pods=kube('-n','astracode-app','get','pods','-o','json')['items'];summary=kube('get','--raw=/api/v1/nodes/app/proxy/stats/summary')
-pod_memory={container['name']:pod.get('memory',{}) for pod in summary['pods'] if pod['podRef']['namespace']=='astracode-app' for container in pod['containers'] if container['name'] in NAMES}
+pod_memory={container['name']:pod['memory'] for pod in summary['pods'] if pod['podRef']['namespace']=='astracode-app' for container in pod['containers'] if container['name'] in NAMES}
 statistics={container['name']:container for pod in summary['pods'] if pod['podRef']['namespace']=='astracode-app' for container in pod['containers'] if container['name'] in NAMES}
 rows=json.loads(run('/bin/crictl','ps','-o','json'))['containers'];components={}
 for name in NAMES:
@@ -34,7 +34,7 @@ for name in NAMES:
    for line in Path('/proc/'+str(pid)+'/net/'+table).read_text().splitlines()[1:]:
     fields=line.split();port=int(fields[2].split(':')[-1],16)
     if fields[3]=='01' and port in [443,6443]:connections.append(dict(port=port))
- components[name]=dict(uid=pod['metadata']['uid'],image=row['image']['userSpecifiedImage'],ready=status['ready'] and any(c['type']=='Ready' and c['status']=='True' for c in pod['status']['conditions']),restarts=status['restartCount'],last_state=status.get('lastState',{}),cpu=cpu,working_set=max(memory['workingSetBytes'],pod_memory[name].get('workingSetBytes',0)),container_working_set=memory['workingSetBytes'],pod_working_set=pod_memory[name].get('workingSetBytes'),rss=memory['rssBytes'],memory_current=int((group/'memory.current').read_text()),memory_events=keyed(group/'memory.events'),logs=files,api_connections=len(connections))
+ components[name]=dict(uid=pod['metadata']['uid'],image=row['image']['userSpecifiedImage'],ready=status['ready'] and any(c['type']=='Ready' and c['status']=='True' for c in pod['status']['conditions']),restarts=status['restartCount'],last_state=status.get('lastState',{}),cpu=cpu,**memory_snapshot(memory,pod_memory[name]),memory_current=int((group/'memory.current').read_text()),memory_events=keyed(group/'memory.events'),logs=files,api_connections=len(connections))
 prom=metrics('prometheus');vlogs=metrics('victorialogs');alloy=metrics('alloy');mount=storage.verify_mount();filesystem=os.statvfs(storage.MOUNT);parent=os.statvfs(storage.PARENT)
 plugin=storage.MOUNT/'grafana/plugins/victoriametrics-logs-datasource';plugin_bytes=sum(p.stat().st_size for p in plugin.rglob('*') if p.is_file())
 query=execute(dict(service='prometheus',path='/api/v1/query?query=count(%7B__name__%3D~%22.%2B%22%7D)'))

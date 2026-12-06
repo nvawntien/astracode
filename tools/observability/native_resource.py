@@ -8,6 +8,12 @@ def finite(value):
     assert isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value) and value>=0,'Missing/unparseable numeric observation'
     return value
 
+def memory_snapshot(container,pod):
+    # Both scopes are required. A missing Pod summary must not quietly use
+    # only the container value and understate the accepted peak.
+    container_bytes=finite(container['workingSetBytes']);pod_bytes=finite(pod['workingSetBytes'])
+    return dict(working_set=max(container_bytes,pod_bytes),container_working_set=container_bytes,pod_working_set=pod_bytes,rss=finite(container['rssBytes']))
+
 def scalar(raw,name):
     rows=[line for line in raw.splitlines() if line.startswith(name+' ') or line.startswith(name+'{')]
     assert rows,('Required metric absent',name)
