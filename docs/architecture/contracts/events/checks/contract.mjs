@@ -28,25 +28,26 @@ export function decodeRaw(rawValue) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   return JSON.parse(text, (key, value, context) => {
     if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
-      if (!/^-?[0-9]+$/.test(context.source)) throw new Error('invalid-numeric-identity');
+      if (!/^-?[0-9]+$/.test(context.source)) return value;
       return BigInt(context.source);
     }
     return value;
   });
 }
 
-function schemaValue(value) {
+function schemaValue(value, path = '') {
+  const identity = /^data\.(submission_id|problem_id|content_id)$/.test(path);
   if (typeof value === 'bigint') {
-    if (value < 1n || value > 9223372036854775807n) throw new Error('invalid-numeric-identity');
+    if (identity && (value < 1n || value > 9223372036854775807n)) throw new Error('invalid-numeric-identity');
     // Range is checked exactly above; Ajv sees a representative integer only.
     return Number.MAX_SAFE_INTEGER;
   }
-  if (typeof value === 'number' && !Number.isSafeInteger(value) && Number.isInteger(value)) {
+  if (identity && typeof value === 'number' && !Number.isSafeInteger(value) && Number.isInteger(value)) {
     throw new Error('invalid-numeric-identity');
   }
-  if (Array.isArray(value)) return value.map(schemaValue);
+  if (Array.isArray(value)) return value.map((item, index) => schemaValue(item, path + '.' + index));
   if (value && typeof value === 'object') return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, schemaValue(item)]));
+    Object.entries(value).map(([key, item]) => [key, schemaValue(item, path ? path + '.' + key : key)]));
   return value;
 }
 

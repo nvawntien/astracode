@@ -20,7 +20,7 @@ legacy remote go-judge-system to nvawntien/astracode. No remote URL or branch re
 Verification commands (run in M1-06 worktree):
 
 - `npm --prefix docs/architecture/contracts/events/checks ci --ignore-scripts`: passed, locked 6 packages, zero audit vulnerabilities.
-- `npm --prefix docs/architecture/contracts/events/checks test`: passed, 131 tests including all registry schemas/examples and new positive/negative cases.
+- `npm --prefix docs/architecture/contracts/events/checks test`: passed, 133 tests including all registry schemas/examples and new positive/negative cases.
 - `openspec validate add-notification-event-contract --strict --no-interactive`: passed.
 - `openspec validate --all --strict --no-interactive`: passed, 12 items; existing long-requirement informational notices.
 - `make test-quick`: passed on clean baseline.
@@ -32,3 +32,5 @@ The standalone Harness Engineering document is absent; applicable harness instru
 openspec/config.yaml, docs/process/workflow.md and scripts/verify.sh. progress.md was absent at baseline.
 The broader planned integration-events.md is absent. Neither absence is hidden by creating unrelated docs.
 - `make test`: passed full Go tests/vet/race, benchmark/JWK checks, website typecheck/tests/build, Compose configuration and strict OpenSpec. Existing website ESLint warnings remain; no check was weakened.
+- `GOTOOLCHAIN=go1.25.8 make test`: PASS. The initial ambient run used Go 1.27 and warned; this rerun used the required version. Existing website lint warnings remain.
+- Final compatibility follow-up: exact numeric identity guards do not constrain unknown optional numeric fields; two additional raw fixtures cover wide integers/exponents. Final suite: 133 PASS.

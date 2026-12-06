@@ -428,3 +428,10 @@ for (const offset of [-3600000, 3600000]) test('new schedule reminder snapshot '
   r.event.time = d.remind_at;
   assert.equal(checkProducer(r), 'accepted');
 });
+
+for (const token of ['9223372036854775808', '1e100']) test('unknown optional numeric field remains compatible: ' + token, () => {
+  const r = fixture(judge);
+  r.rawValue = JSON.stringify(r.event).replace('"data":{', '"data":{"future_numeric":' + token + ',');
+  assert.equal(checkConsumer(r), 'accepted');
+  assert.equal(checkProducer(r), 'undeclared-payload-field');
+});

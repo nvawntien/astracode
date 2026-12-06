@@ -2,7 +2,7 @@
 
 ## Verified state
 - Branch / worktree: feature/m1-06-add-notification-event-contract; astracode-m1-06.
-- Last verify: make test → PASS; npm locked ci + contract tests → 131 PASS; strict change/all OpenSpec → PASS.
+- Last verify: GOTOOLCHAIN=go1.25.8 make test → PASS; npm locked ci + contract tests → 133 PASS; strict change/all OpenSpec → PASS.
 - Tasks done: none; 0/14. Original 8 plus 6 review-derived acceptance tasks remain unchecked.
 
 ## Last session

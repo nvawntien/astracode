@@ -65,6 +65,6 @@ JSON integers. Revision strings use the same positive range. Consumers must deco
 or routing (Go UseNumber/int64, or equivalent). Never first decode into JavaScript Number. The raw checker uses
 JSON.parse source-aware revivers (Node >=22.12), exact BigInt range checks and an integer surrogate for Ajv shape
 validation only. Routing uses the original exact value. Already unsafe Number fixture inputs fail closed.
-Optional unknown numeric fields also undergo this conservative guard; no numeric rounding is accepted.
+Unknown optional numeric fields remain compatible and are not interpreted as identity; exact range guards apply to declared numeric identities.
 Actual raw bytes include whitespace, escapes and multibyte UTF-8; malformed UTF-8 is rejected before parsing.
 Producer raw inputs and consumer raw inputs both use this path. Compact fixture checks are explicitly separate.
