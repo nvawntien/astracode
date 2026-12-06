@@ -116,3 +116,51 @@ and repeat required checks before proceeding beyond this prerequisite.
 
 The uniquely tagged disposable migrator image was removed after verification;
 no fixture container remains. Existing unrelated local containers were untouched.
+
+## Separately approved bounded diagnostic attempt
+
+After the original one-retry STOP, the Orchestrator selected bounded diagnosis
+with no further start before exact bounds approval. A concrete private plan
+(digest `93480164502bdac96016784278ad16419ae5c1b86405cf3ace9cb01f17410fe4`)
+was then explicitly approved: one S3 attempt starting 13:05–13:15 UTC; unchanged
+150s start limit, read-only observations, guest authority probe only on successful
+startup, cleanup by 13:22 targeting deallocation by 13:30, unchanged 14:00 end.
+No repair, candidate installation, database change or automatic retry was allowed.
+
+Fresh exact-target/independent cleanup permissions, both deallocated, daily
+off-time, schedules and no conflicting operations passed before the attempt. The
+private operating-window record binds that approval and plan. No serving window
+was opened. The attempt began **13:05:42 UTC**:
+
+- Both VMs reported running at ~31s. App remained provisioning `Updating`, with
+  no guest-agent status, at ~31/61/91/121s. Judge reported provisioning and agent
+  success by ~61s. Neither VM had guest-agent provisioning disabled. Power state
+  alone was not substituted for successful startup.
+- App again exceeded the fixed 150s limit. No guest probe ran. Cleanup began
+  **13:08:12 UTC**; both VMs were read back deallocated by **13:08:49 UTC**.
+- The first cleanup check correctly returned STOP because the activity log had
+  not yet exposed App's terminal start event. That failed check is retained.
+  Fresh readback at **13:11 UTC** proved both deallocated and all starts terminal.
+  Delayed activity records show App start succeeded at 13:08:24 (~162s), followed
+  by deallocation at 13:08:25; Judge deallocation succeeded at 13:08:26. This is
+  successful cleanup, not successful startup or guest acceptance.
+- Read-only resource-health, actual NIC/subnet/NSG and CPU checks were retained
+  privately. The NSGs contain no explicit platform-IMDS/DNS/wire-server rule.
+  Available App CPU samples were low, but sparse metrics do not exclude a brief
+  boot bottleneck. Current health reflects intentional deallocation. Serial
+  markers show cloud-init completion/agent service start, not agent readiness.
+  These observations do not identify a safe repair or prove platform fault.
+
+The blocker is narrowed to the App provisioning/guest-agent readiness path, not
+allocation alone and not a demonstrated PostgreSQL privilege denial. Existing
+Azure/operator investigation using private correlation/serial evidence is needed
+before proposing a specific bounded repair. No fourth start, timeout bypass,
+new guest access or permission expansion is authorized. Task 1.1 remains STOP;
+0/7 pre-merge tasks complete. Existing native security and review gates remain.
+
+Additional baseline: the documented offline lifecycle unit/rollout suite passed
+**65 tests** via `PYTHONPATH=infra/azure/lifecycle:infra/postgres/managed:scripts/release
+python3 -B -m unittest discover -s infra/azure/lifecycle -p 'test_*.py'`;
+`/tmp/m103-apply-lifecycle-baseline.log`. No candidate barrier behavior is claimed.
+Exact prior implementation-checkpoint hosted CI and OpenSpec both passed at
+`a2d280efcf266ea9f96a5d64ab0d6ca764ca4cc5` (runs 47652121107/47652121109).
