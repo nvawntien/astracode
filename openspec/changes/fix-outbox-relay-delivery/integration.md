@@ -20,7 +20,7 @@ Refresh at Gate 1 review and before apply; changed member heads require renewed 
 | `services/submission/internal/container/providers.go` | YES — Direct wiring | Compose M0-14 registry/hooks, not old provider snapshot; verify Wire version before generation |
 | `services/submission/internal/container/app.go` | YES — Direct lifecycle | Preserve metrics server and ServiceStarted readiness wait; bound shared relay shutdown |
 | `services/submission/cmd/server/wire_gen.go` | YES — Direct generated | Regenerate from integrated source; never hand-resolve generated snapshot |
-| `pkg/schema/startup.go` | NO — Version gate | Change Submission expected version only; preserve active M1-03 Problem version changes |
+| `pkg/schema/startup.go` | NO — Version gate | Change Submission expected version only; preserve merged M1-03 Problem version 2 |
 | `scripts/test-postgres-integration.sh` | NO — Test runner | New separate fixture identity/suites; no edits to M0-14 runner or shared resources |
 | `docs/codebase/ARCHITECTURE.md` | NO — source-grounded doc impact | Update only relay/storage/recovery facts after implementation; no native or member-proposal changes |
 | `docs/codebase/FLOWS.md` | NO — source-grounded doc impact | Update only relay/storage/recovery facts after implementation; no native or member-proposal changes |
@@ -101,3 +101,25 @@ is empty. The complete committed path intersection remains 10 future direct over
 no pkg/outbox path overlaps. Current updates remain shared-only plus this change's records. No member branch,
 worktree, native fixture, service, manifest or production schema/wiring was modified. PostgreSQL execution is held
 for explicit M0-14 exclusive timing coordination; no fixture was started or borrowed. Product PR #91 is separate.
+
+## Reviewed develop baseline reconciliation
+
+Independent source review passed at `8e13b47d7bbba46ab3e611a778fdb1aeef7b5c69`. The authorized normal merge
+`dec94a9ccda9ab542dcfef3de4e12e2f4fbfde71` imports reviewed develop
+`eff1bd491e5ac03d76248430652f09997cba9dbc` (M1-03 via PR #87), without conflict or force-push.
+The complete pkg/outbox tree is byte-identical to reviewed 8e13b47. M1-03's existing service changes, generated
+contracts, Problem version 2 and owning migration/test tooling are baseline imports, not M1-13 authorship.
+Current PR scope is checked against eff1bd4; historical M0-14 comparisons retain original a395294 as their base.
+No old evidence is rewritten to imply it ran against this later baseline.
+
+PR #84 is OPEN at `7ba7b59d0beeb17f35566aa36f1f989bc14ab618`.
+`git diff --stat 0a3ca4429c68e9a7ca66409125f09b90502879e2..7ba7b59d0beeb17f35566aa36f1f989bc14ab618 -- pkg services/submission workers/judge`
+is empty. New committed paths are member evidence/native tooling; none was executed or modified. Full member
+intersection still gives 10 future direct targets and 15 protected dependencies; no pkg/outbox overlap. The
+baseline merge does not integrate PR #84 or complete task 2.1. Tasks 2.1–3.3 remain blocked and unauthorized.
+
+PR #91 is OPEN at `0bca0dadbe7d73e781ddc24241647993c4740509`, synchronized with eff1bd4 and awaiting normal
+GitHub review. The Orchestrator approved its planning hypotheses, but explicitly kept repository acceptance
+pending approval/merge. M1-13 verification continues independently; no NFR revision is imported from that branch.
+If it later merges, synchronize only through reviewed develop and record the new baseline separately. PostgreSQL
+execution still requires positive confirmation from both Orchestrator and M0-14 owner for the exclusive host window.

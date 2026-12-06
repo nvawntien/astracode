@@ -1,36 +1,35 @@
 # progress.md — fix-outbox-relay-delivery
 
 ## Verified state
-- Branch/worktree: feature/fix-outbox-relay-delivery; astracode-m1-13; PR #89 remains draft.
-- Reviewed baseline db21357; authorized isolated tasks 1.1–1.4 and revised findings I01–I04 only.
-- Baseline/final pkg Go 1.25.8 unit/race/vet PASS; strict OpenSpec PASS.
-- Tasks complete: 1.1 baseline/dependencies, 1.2 isolated scheduler/values/lifecycle, 1.4 synthetic publication/replay.
-- Race result: 53 top-level PASS (25 outbox); eleven PostgreSQL SKIP; zero failures.
-- Latest evidence: review-continuation.md; prior bounded-apply-evidence.md is historical.
+- Branch/worktree: feature/fix-outbox-relay-delivery; astracode-m1-13; PR #89 draft.
+- Independent source review accepted I01–I04 at 8e13b47; shared pkg/outbox tree remains unchanged.
+- Reviewed develop eff1bd491e5ac03d76248430652f09997cba9dbc merged normally via dec94a9; no conflict/force push.
+- Reconciled pkg Go 1.25.8 unit/race/vet PASS; race 54 top-level PASS (25 outbox), eleven PostgreSQL SKIP.
+- Strict OpenSpec all: 13 PASS; change validation, links/scope/overlap/whitespace PASS.
+- Tasks complete: 1.1 baseline, 1.2 isolated core/scheduler, 1.4 synthetic recovery; total 3/13.
+- Latest evidence: baseline-reconciliation.md; older review-continuation/bounded evidence retains original provenance.
 
 ## Last session
-- Separate documentation PR #91 at f8b024469529f781e6d0eabe2672791c37a239ee; revised workload remains unmerged.
-- I01: independent bounded workers, immediate eligible backlog progress; idle/error polling only.
-- I02: current unresolved dispatch + valid ACK required; no reserved release/defer/fabricated pre-send outcome.
-- I03: atomic takeover uncertainty once per unresolved dispatched generation; undispatched/failure states distinct.
-- I04: sole numeric group signal before sole Wait; repeated cleanup cannot signal recycled identity.
-- M0-14 pinned 0a3ca4429c68e9a7ca66409125f09b90502879e2; protected runtime seams unchanged.
+- M1-03 service/contracts/Problem schema version 2 preserved as reviewed develop baseline imports.
+- M0-14 pin 7ba7b59d0beeb17f35566aa36f1f989bc14ab618; runtime seam diff empty; 10 direct/15 protected paths.
+- Future sender-feasibility-plan.md prepared for the existing candidate only; no runtime or architecture change.
+- PR #91 synchronized at 0bca0dadbe7d73e781ddc24241647993c4740509; its planning assumptions approved in chat.
 
 ## Broken or unverified
-- User holds PostgreSQL execution pending exclusive M0-14 timing coordination; no fixture/resource started.
-- Task 1.3 implemented but eleven DB tests unexecuted; stays unchecked. Total remains 3/13.
-- I02/I03 SQL behavior, healthy Kafka throughput, helper connection cost/container PID 1/resource limits unverified.
-- Candidate sender retained; simpler persistent supervised alternative documented for review, not implemented.
-- Initial scheduler regression returned worked=false and failed; corrected; final unit/race PASS.
-- No production service/migration/manifest/judge/event/accepted ADR/main-spec/product NFR edits in PR #89.
+- PR #91 remains pending normal GitHub review; no accepted repository NFR change until merged; M0-15 open.
+- PostgreSQL window lacks positive confirmation from both Orchestrator and M0-14 owner; execution held.
+- Task 1.3 incomplete: all eleven SQL tests unexecuted/skipped; no database fixture or broker started.
+- SQL runtime evidence, healthy Kafka/helper resource cost and full Contest acceptance remain unverified.
+- Kafka experiment/harness execution unauthorized; candidate retained, no persistent sender implementation.
 
 ## Next action
-- Independent review; resume DB execution only after explicit timing coordination within the authorized budget.
-- Tasks 2.1–3.3 remain blocked on reviewed M0-14 integration and separate apply authorization.
-- Do not touch member worktrees/native/shared resources, schemas, deployment or Azure.
+- Independent review; run exactly one DB fixture only after dual-owner exclusive-window confirmation and enforced existing budget.
+- Import workload revision through reviewed develop only after normal approval/merge; do not block independent shared verification on it.
+- Tasks 2.1–3.3 remain blocked on reviewed M0-14 integration and separate authorization.
+- Do not modify member worktrees/branches, production integration, accepted ADRs, M1-06 schemas or shared infrastructure.
 
 ## Notes for the reviewer
-- New workload assumptions are sensitivity input from unmerged PR #91, not accepted requirements.
-- Existing evidence remains valid for its original scope; no throughput/Contest NFR acceptance claimed.
-- Normal CI is separate from opted-out shared-store evidence; exact SHA/check results recorded in PR/final.
-- No Gate 2, bypass, merge, archive or deployment authorized.
+- No source-test failure in reconciliation; prior 53-pass evidence stays historical, merged contenttrack adds one test.
+- Current PR scope compares against eff1bd4; member overlap history keeps original a395294 diff base.
+- Normal remote CI is not non-skipped shared-store or measured Kafka/Contest evidence; exact heads/results in PR/final.
+- No merge, bypass, Gate 2, archive, deployment or Azure operations authorized.

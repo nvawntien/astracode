@@ -5,7 +5,10 @@ from pathlib import Path
 
 change = Path('openspec/changes/fix-outbox-relay-delivery')
 base = 'a395294d89933c96354ab38512609b1d08178a39'
-member = '0a3ca4429c68e9a7ca66409125f09b90502879e2'
+member = '7ba7b59d0beeb17f35566aa36f1f989bc14ab618'
+# Keep the original member-diff base for provenance; scope against reviewed develop.
+scope_base = 'eff1bd491e5ac03d76248430652f09997cba9dbc'
+reviewed_core = '8e13b47d7bbba46ab3e611a778fdb1aeef7b5c69'
 
 def git(*args):
     return subprocess.check_output(['git', *args], text=True).splitlines()
@@ -52,7 +55,9 @@ assert len(protected) == 15 and all(p in changed for p in protected)
 assert not any(p.startswith('pkg/outbox/') for p in changed)
 assert not git('diff', '--name-only', '491862d485803f103529bf4b34abf0067f9fdbce..' + member,
                '--', 'pkg', 'services/submission', 'workers/judge')
-paths = set(git('diff', '--name-only', base)) | set(git('ls-files', '--others', '--exclude-standard'))
+assert git('merge-base', scope_base, 'HEAD') == [scope_base]
+assert not git('diff', '--name-only', reviewed_core, 'HEAD', '--', 'pkg/outbox')
+paths = set(git('diff', '--name-only', scope_base)) | set(git('ls-files', '--others', '--exclude-standard'))
 assert all(p.startswith(str(change) + '/') or p.startswith('pkg/outbox/') for p in paths), paths
 print(f'PASS: {len(files)} Markdown files, {links} local links, tables, 3/13 completed tasks, '
-      '36 mapped scenarios, 10 direct + 15 protected overlaps, zero shared-code overlap, bounded scope')
+      '36 mapped scenarios, 10 direct + 15 protected overlaps, zero shared-code overlap, reviewed outbox tree unchanged, bounded scope')

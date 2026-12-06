@@ -1,7 +1,7 @@
 ## 1. Isolated shared work — only after Gate 1 and separate apply authorization
 
 These tasks can proceed before PR #84 merges without editing its overlapping/protected files. Gate 1 and bounded apply for 1.1–1.4 were explicitly approved.
-Checkboxes below reflect only executed evidence; see bounded-apply-evidence.md. Test names in the original
+Checkboxes below reflect only executed evidence; see baseline-reconciliation.md for the latest evidence and preserved historical checkpoints. Test names in the original
 scenario map remain future evidence unless that record identifies an executed result. Disposable resource tests need independent authorization
 and budget; no M0-14 fixture/native runner or shared benchmark is used.
 
@@ -81,3 +81,12 @@ integration and further apply authorization. No Gate 2, merge, archive, deployme
 PostgreSQL execution is pending explicit M0-14 timing coordination, per the user's subsequent instruction.
 Task 1.3 stays unchecked; target remains 3/13 completed. Workload PR #91 is unmerged and changes no accepted
 requirement for this change. See review-continuation.md for finding dispositions and sender alternatives.
+
+## Baseline reconciliation checkpoint
+
+Source review accepted I01–I04 at 8e13b47. Reviewed develop eff1bd4 is now included by a normal merge; the
+reviewed shared source/tests/fixtures remain unchanged. This does not execute or complete task 2.1, which still
+requires M0-14 integration. Workload PR #91 remains unmerged and is not a prerequisite for independent shared
+verification. All eleven PostgreSQL tests remain unexecuted pending the required positive dual-owner window
+confirmation, so 1.3 remains unchecked and accounting stays 3/13. No replacement fixture or Kafka run is authorized.
+A focused future healthy-broker experiment is documented in sender-feasibility-plan.md, without new sender code.
