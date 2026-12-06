@@ -60,8 +60,9 @@ jobs:
         if: matrix.module == 'pkg'
         working-directory: pkg
         run: |
-          go test -race ../tools/observability/load-fixture/main.go ../tools/observability/load-fixture/main_test.go
+          go test -race -v ../tools/observability/load-fixture/main.go ../tools/observability/load-fixture/main_test.go
           go vet ../tools/observability/load-fixture/main.go ../tools/observability/load-fixture/main_test.go
+          python3 -B ../tools/observability/check-wire-mutation.py
 
   postgres-integration:
     name: PostgreSQL integration suites
