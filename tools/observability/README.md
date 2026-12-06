@@ -1,6 +1,6 @@
 # Task 1.1 compatibility fixtures
 
-Latest checkpoint: [R01/R02 corrections](../../docs/evidence/m0-14-native-review-corrections.md). Task 5.1 and resource acceptance remain open. The current `native-continue.py` is diagnostic-only and cannot adopt an orphan or open a gate. Earlier runner descriptions below are historical. No native execution is authorized by this documentation.
+Latest checkpoint: [failed authorized native attempt](../../docs/evidence/m0-14-final-native-attempt.md). Task 5.1 and resource acceptance remain open. The current `native-continue.py` is diagnostic-only and cannot adopt an orphan or open a gate. Earlier runner descriptions below are historical. No native execution is authorized by this documentation.
 
 `contract.json` freezes the approved diagnostic schema, event boundaries, correlation/fallback convention, metric names/dimensions, provisional resource/storage constraints and release transition order. `components.lock.json` records exact Linux/amd64 images and the signed datasource archive checksum. The legacy Go fixtures preserve the baseline wire definitions with source hashes.
 
@@ -193,3 +193,15 @@ to a slow capture. The resource browser stops between views after the end marker
 actual query coverage and the 30s completion deadline remain enforced. Timing
 tests use virtual clocks, not an accepted native/resource run. Regenerate clean
 source preflight and obtain separate authorization before any new fixture.
+
+
+The one zero-repair native attempt from `0a3ca4429c68e9a7ca66409125f09b90502879e2`
+failed at the collector sample-limit health/metrics probe. No replacement or
+repair ran; retirement, retained restart and resource acceptance were not reached.
+A post-cleanup local HTTP diagnostic reproduces invalid gzip framing when the
+synthetic source appends extra samples after the compressed registry handler.
+Its native probe hides the exact endpoint/status/read error, so those native
+observations remain unavailable. This checkpoint does not correct executable
+source or authorize another run. The resource gate remains closed and progress
+stays 5/8; preserve the complete failed record before any separately authorized
+source correction or future execution.
