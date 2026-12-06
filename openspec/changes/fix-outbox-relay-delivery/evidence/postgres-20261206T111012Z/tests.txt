@@ -1,0 +1,29 @@
+Running as unit: m113-pg-4f1bd444ad79-test.service
+=== RUN   TestPostgresAtomicEnqueueAndImmutableBytes
+--- PASS: TestPostgresAtomicEnqueueAndImmutableBytes (0.06s)
+=== RUN   TestPostgresDuplicateAndSiblingFailureRollsBack
+--- PASS: TestPostgresDuplicateAndSiblingFailureRollsBack (0.06s)
+=== RUN   TestPostgresConcurrentClaims
+--- PASS: TestPostgresConcurrentClaims (0.06s)
+=== RUN   TestPostgresPostLockClockAndStaleOwner
+--- PASS: TestPostgresPostLockClockAndStaleOwner (0.29s)
+=== RUN   TestPostgresOrderedCommitRollbackAndLaneProgress
+--- PASS: TestPostgresOrderedCommitRollbackAndLaneProgress (0.13s)
+=== RUN   TestPostgresMappingEvolutionRequiresDrain
+--- PASS: TestPostgresMappingEvolutionRequiresDrain (0.05s)
+=== RUN   TestPostgresRecoveryAuditAndCorruptRefusal
+--- PASS: TestPostgresRecoveryAuditAndCorruptRefusal (0.04s)
+=== RUN   TestPostgresCountersAndDueTime
+--- PASS: TestPostgresCountersAndDueTime (0.03s)
+=== RUN   TestPostgresSameVersionDriftAndConcurrentEvolution
+--- PASS: TestPostgresSameVersionDriftAndConcurrentEvolution (0.04s)
+=== RUN   TestPostgresDispatchStateEnforcement
+--- PASS: TestPostgresDispatchStateEnforcement (0.06s)
+=== RUN   TestPostgresExpiredDispatchUncertaintyExactlyOnce
+--- PASS: TestPostgresExpiredDispatchUncertaintyExactlyOnce (0.24s)
+PASS
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 1.133s
+             CPU time consumed: 116ms
+                   Memory peak: 23.2M (swap: 0B)

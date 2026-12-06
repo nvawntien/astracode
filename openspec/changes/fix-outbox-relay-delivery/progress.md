@@ -2,34 +2,33 @@
 
 ## Verified state
 - Branch/worktree: feature/fix-outbox-relay-delivery; astracode-m1-13; PR #89 draft.
-- Independent source review accepted I01–I04 at 8e13b47; shared pkg/outbox tree remains unchanged.
-- Reviewed develop eff1bd491e5ac03d76248430652f09997cba9dbc merged normally via dec94a9; no conflict/force push.
-- Reconciled pkg Go 1.25.8 unit/race/vet PASS; race 54 top-level PASS (25 outbox), eleven PostgreSQL SKIP.
-- Strict OpenSpec all: 13 PASS; change validation, links/scope/overlap/whitespace PASS.
-- Tasks complete: 1.1 baseline, 1.2 isolated core/scheduler, 1.4 synthetic recovery; total 3/13.
-- Latest evidence: baseline-reconciliation.md; older review-continuation/bounded evidence retains original provenance.
+- Reviewed source f2b46a3 unchanged; task 1.3 now has eleven real PostgreSQL PASS without skips/failures.
+- Tasks complete: 1.1, 1.2, 1.3, 1.4; accounting 4/13. No later task executed.
+- Current evidence: postgres-verification.md and evidence/postgres-20261206T111012Z with hashes/source provenance.
+- Prior unit/race/vet evidence remains scoped to f2b46a3 (54 top-level PASS, eleven then-skipped SQL tests).
 
 ## Last session
-- M1-03 service/contracts/Problem schema version 2 preserved as reviewed develop baseline imports.
-- M0-14 pin 7ba7b59d0beeb17f35566aa36f1f989bc14ab618; runtime seam diff empty; 10 direct/15 protected paths.
-- Future sender-feasibility-plan.md prepared for the existing candidate only; no runtime or architecture change.
-- PR #91 synchronized at 0bca0dadbe7d73e781ddc24241647993c4740509; its planning assumptions approved in chat.
+- User explicitly confirmed dual-owner exclusive window 2026-12-06 11:07–11:17 UTC, no concurrent M0-14 work.
+- Acquired /var/tmp/m014-native-measurement.lock, checked actual host/container activity; no conflicts.
+- One owned fixture m113-pg-4f1bd444ad79; no image pull/replacement. Source/test/schema bytes unchanged.
+- PostgreSQL 1 CPU/512MiB/256MiB tmpfs; loopback ephemeral port and exact database marker verified.
+- Test actual cgroup: cpu.max 100000/100000, memory.max 256MiB, swap 0; runtime 1.133s, eleven tests PASS.
+- Lifecycle 8.897s including initial cleanup; independent cleanup/lock recheck <48s from start, within window.
+- Owned containers/networks/volumes absent, port closed, units inactive, coordinated lock released.
 
 ## Broken or unverified
-- PR #91 remains pending normal GitHub review; no accepted repository NFR change until merged; M0-15 open.
-- PostgreSQL window lacks positive confirmation from both Orchestrator and M0-14 owner; execution held.
-- Task 1.3 incomplete: all eleven SQL tests unexecuted/skipped; no database fixture or broker started.
-- SQL runtime evidence, healthy Kafka/helper resource cost and full Contest acceptance remain unverified.
-- Kafka experiment/harness execution unauthorized; candidate retained, no persistent sender implementation.
+- No demonstrated source defect or source-test failure; expected readiness/negative-test/control statuses retained.
+- Kafka/helper healthy-connection capacity and full Contest NFR acceptance remain unverified and unauthorized.
+- PR #91 remains pending normal GitHub review; no accepted repository NFR change; M0-15 open.
 
 ## Next action
-- Independent review; run exactly one DB fixture only after dual-owner exclusive-window confirmation and enforced existing budget.
-- Import workload revision through reviewed develop only after normal approval/merge; do not block independent shared verification on it.
+- Independent review of task 1.3 evidence; no automatic second fixture or budget expansion.
 - Tasks 2.1–3.3 remain blocked on reviewed M0-14 integration and separate authorization.
-- Do not modify member worktrees/branches, production integration, accepted ADRs, M1-06 schemas or shared infrastructure.
+- Sender feasibility proposal only; no Kafka execution or persistent sender implementation.
+- Do not modify member branches/worktrees, production integration, accepted ADRs, M1-06 schemas or infrastructure.
 
 ## Notes for the reviewer
-- No source-test failure in reconciliation; prior 53-pass evidence stays historical, merged contenttrack adds one test.
-- Current PR scope compares against eff1bd4; member overlap history keeps original a395294 diff base.
-- Normal remote CI is not non-skipped shared-store or measured Kafka/Contest evidence; exact heads/results in PR/final.
-- No merge, bypass, Gate 2, archive, deployment or Azure operations authorized.
+- Eleven SQL PASS now supersede the historical skipped status without rewriting old checkpoint provenance.
+- Checker validates evidence hashes, resource caps, eleven non-skipped PASS, cleanup/window and reviewed core equality.
+- Exact post-run validation/CI and commit SHA recorded in PR/final; normal CI is separate from this one real fixture.
+- No Gate 2, merge, bypass, archive, deployment or Azure operations authorized.

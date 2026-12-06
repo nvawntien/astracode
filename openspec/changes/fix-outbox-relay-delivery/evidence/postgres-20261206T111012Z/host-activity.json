@@ -1,0 +1,15 @@
+{
+  "conflicts": [],
+  "loadavg": [
+    "1.26",
+    "1.77",
+    "2.49"
+  ],
+  "meminfo": [
+    "MemTotal:       11939440 kB",
+    "MemAvailable:    3823028 kB"
+  ],
+  "running_container_count": 1,
+  "no_m014_or_benchmark_container_name_detected": true,
+  "raw_inventory_sha256": "faf020f94d6ed550dc217a6ffe8084a5d59cfc6dbf62b791235f34fe9f101ece"
+}

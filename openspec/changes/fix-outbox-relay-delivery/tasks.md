@@ -7,7 +7,7 @@ and budget; no M0-14 fixture/native runner or shared benchmark is used.
 
 - [x] 1.1 Recheck develop, PR #84 head, module AGENTS and M1-06 handoff against integration.md; freeze approved contract/target set and establish Go 1.25.8. Verify recorded Git SHAs, regenerated overlap intersection and `GOTOOLCHAIN=go1.25.8 go version`; stop for renewed review if scope/contract changed.
 - [x] 1.2 Implement shared immutable values, ports, fake-clock backoff and bounded sender loop under pkg/outbox without service imports or manifest changes. Verify planned policy/ownership tests with `(cd pkg && GOTOOLCHAIN=go1.25.8 go test -race ./outbox/...)`, including five idle polls, long outage, capacity saturation, expired-before-send, cancellation, nonreturning transport/Close supervision and stale-token completion; no goroutine wrapper is accepted as cancellation.
-- [ ] 1.3 Implement owning-database shared store and isolated schema fixture for fact guards, atomic multi-publication enqueue, stream sequencing, fenced claims and failed-head barriers. Verify planned PostgreSQL tests for concurrent transactions, rollback, commit-order inversion, two owners, post-lock database-clock expiry, conflicting lane/key metadata, same-sequence uniqueness, concurrent mapping evolution, stale claim and stale recovery action; require exact PASS with no skip using a separately provisioned disposable fixture, never a shared DB.
+- [x] 1.3 Implement owning-database shared store and isolated schema fixture for fact guards, atomic multi-publication enqueue, stream sequencing, fenced claims and failed-head barriers. Verify planned PostgreSQL tests for concurrent transactions, rollback, commit-order inversion, two owners, post-lock database-clock expiry, conflicting lane/key metadata, same-sequence uniqueness, concurrent mapping evolution, stale claim and stale recovery action; require exact PASS with no skip using a separately provisioned disposable fixture, never a shared DB.
 - [x] 1.4 Build synthetic domain consumer/replay harness and delayed-sender fault tests for dual-version partial failure, unsupported sibling, version switch, immutable replay and fair independent streams. Verify planned TestDualPublicationRecovery/TestVersionSwitchReplay/TestOrderedStreams tests under `go test -race`; record that this does not implement M1-06 schemas or real producers.
 
 ## 2. M0-14 integration gate and owning-service changes — wait for PR #84 merge
@@ -60,7 +60,7 @@ and budget; no M0-14 fixture/native runner or shared benchmark is used.
 | Repairable configuration failure | 1.2 + 2.5 configuration retry and unchanged immutable bytes |
 | Failure threshold versus permanent state | 2.6 baseline/failure/send/uncertainty/freshness cases |
 
-## Bounded apply checkpoint
+## Historical bounded apply checkpoint
 
 Tasks 1.1, 1.2 and 1.4 have isolated unit/race evidence; 1.3 is implemented but remains unchecked because
 all eleven PostgreSQL integration tests skipped without separately authorized resources. A test-port model and
@@ -72,17 +72,17 @@ integration and further apply authorization. No Gate 2, merge, archive, deployme
 | Delta scenario | Task evidence |
 |---|---|
 | Busy slot and eligible backlog | 1.2 TestSchedulerIndependentSlotsAndBacklog (isolated race PASS; real Kafka performance pending) |
-| Completion without dispatch or valid acknowledgement | 1.2 model test PASS; 1.3 TestPostgresDispatchStateEnforcement (UNEXECUTED) |
-| Unresolved dispatch cannot be released or deferred | 1.2 model test PASS; 1.3 TestPostgresDispatchStateEnforcement (UNEXECUTED) |
-| Expired dispatch counted once | 1.2 model test PASS; 1.3 TestPostgresExpiredDispatchUncertaintyExactlyOnce (UNEXECUTED) |
-| Expired undispatched claim does not imply send | 1.2 model test PASS; 1.3 TestPostgresExpiredDispatchUncertaintyExactlyOnce (UNEXECUTED) |
+| Completion without dispatch or valid acknowledgement | 1.2 model test PASS; 1.3 TestPostgresDispatchStateEnforcement (PASS: single fixture at reviewed f2b46a3) |
+| Unresolved dispatch cannot be released or deferred | 1.2 model test PASS; 1.3 TestPostgresDispatchStateEnforcement (PASS: single fixture at reviewed f2b46a3) |
+| Expired dispatch counted once | 1.2 model test PASS; 1.3 TestPostgresExpiredDispatchUncertaintyExactlyOnce (PASS: single fixture at reviewed f2b46a3) |
+| Expired undispatched claim does not imply send | 1.2 model test PASS; 1.3 TestPostgresExpiredDispatchUncertaintyExactlyOnce (PASS: single fixture at reviewed f2b46a3) |
 | Child exit before cleanup and recycled identity | 1.2 TestCleanupCannotSignalRecycledIdentity + process race tests PASS |
 
 PostgreSQL execution is pending explicit M0-14 timing coordination, per the user's subsequent instruction.
 Task 1.3 stays unchecked; target remains 3/13 completed. Workload PR #91 is unmerged and changes no accepted
 requirement for this change. See review-continuation.md for finding dispositions and sender alternatives.
 
-## Baseline reconciliation checkpoint
+## Historical baseline reconciliation checkpoint
 
 Source review accepted I01–I04 at 8e13b47. Reviewed develop eff1bd4 is now included by a normal merge; the
 reviewed shared source/tests/fixtures remain unchanged. This does not execute or complete task 2.1, which still
@@ -90,3 +90,13 @@ requires M0-14 integration. Workload PR #91 remains unmerged and is not a prereq
 verification. All eleven PostgreSQL tests remain unexecuted pending the required positive dual-owner window
 confirmation, so 1.3 remains unchecked and accounting stays 3/13. No replacement fixture or Kafka run is authorized.
 A focused future healthy-broker experiment is documented in sender-feasibility-plan.md, without new sender code.
+
+## Current checkpoint: task 1.3 verified
+
+The explicit dual-owner exclusive window (2026-12-06 11:07–11:17 UTC) was confirmed. One independently owned
+PostgreSQL fixture ran at reviewed f2b46a3, under the coordinated measurement lock and enforced resource caps.
+All eleven PostgreSQL tests PASS without skips; 8.90s including cleanup, owned resources/port absent and lock
+release verified. See postgres-verification.md and evidence/postgres-20261206T111012Z. Task 1.3 is now complete;
+accounting is 4/13. Earlier skipped/pending statements above are historical, not current results. Source/tests
+were unchanged; no demonstrated defect required refactoring. Tasks 2.1–3.3 remain blocked/unauthorized; Kafka,
+persistent sender, Gate 2, merge, bypass, archive and deployment remain unauthorized.

@@ -1,0 +1,382 @@
+{
+  "project": "m113-pg-4f1bd444ad79",
+  "source": "f2b46a3a524d3dc0a07118cf31277d36c70ad352",
+  "window": [
+    "2026-12-06T11:07:00Z",
+    "2026-12-06T11:17:00Z"
+  ],
+  "started_utc": "2026-12-06T11:10:12.537522+00:00",
+  "status": "PASS",
+  "commands": [
+    {
+      "name": "host-containers",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "ps",
+        "--format",
+        "{{.Names}} {{.Label \"astracode.fixture\"}}"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.11426368300089962
+    },
+    {
+      "name": "image",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "image",
+        "inspect",
+        "postgres:15.6-alpine",
+        "--format",
+        "{{.Id}} {{json .RepoDigests}}"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.16512949900061358
+    },
+    {
+      "name": "collision",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "ps",
+        "-aq",
+        "--filter",
+        "label=com.docker.compose.project=m113-pg-4f1bd444ad79"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.032726569999795174
+    },
+    {
+      "name": "build",
+      "argv": [
+        "systemd-run",
+        "--user",
+        "--unit=m113-pg-4f1bd444ad79-build",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "--property=CPUQuota=100%",
+        "--property=MemoryMax=268435456",
+        "--property=MemorySwapMax=0",
+        "--property=TasksMax=128",
+        "--property=RuntimeMaxSec=70",
+        "--working-directory=/home/vantien/Projects/go/astracode-m1-13/pkg/outbox/postgres",
+        "env",
+        "GOTOOLCHAIN=go1.25.8",
+        "GOMAXPROCS=1",
+        "GOMEMLIMIT=192MiB",
+        "go",
+        "test",
+        "-c",
+        "-o",
+        "/var/tmp/m113-pg-4f1bd444ad79/postgres.test",
+        "."
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.422660806998465
+    },
+    {
+      "name": "up",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "compose",
+        "--project-name",
+        "m113-pg-4f1bd444ad79",
+        "-f",
+        "/home/vantien/Projects/go/astracode-m1-13/pkg/outbox/postgres/testdata/compose.yaml",
+        "up",
+        "-d",
+        "--no-deps",
+        "--pull",
+        "never",
+        "postgres"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.316870195001684
+    },
+    {
+      "name": "db-id",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "compose",
+        "--project-name",
+        "m113-pg-4f1bd444ad79",
+        "-f",
+        "/home/vantien/Projects/go/astracode-m1-13/pkg/outbox/postgres/testdata/compose.yaml",
+        "ps",
+        "-q",
+        "postgres"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.11412181099876761
+    },
+    {
+      "name": "db-inspect",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "inspect",
+        "ebb3f1d6732bb23b4e9ec10c161cbff5a625f61982a5331f413f2a14411ea8ea"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.01578962900020997
+    },
+    {
+      "name": "ready-0",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "exec",
+        "ebb3f1d6732bb23b4e9ec10c161cbff5a625f61982a5331f413f2a14411ea8ea",
+        "psql",
+        "-U",
+        "postgres",
+        "-d",
+        "m113_outbox_fixture",
+        "-tAc",
+        "SELECT current_database()||'|'||coalesce(shobj_description(oid,'pg_database'),'') FROM pg_database WHERE datname=current_database()"
+      ],
+      "exit_code": 2,
+      "elapsed_seconds": 0.06400909800140653
+    },
+    {
+      "name": "ready-1",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "exec",
+        "ebb3f1d6732bb23b4e9ec10c161cbff5a625f61982a5331f413f2a14411ea8ea",
+        "psql",
+        "-U",
+        "postgres",
+        "-d",
+        "m113_outbox_fixture",
+        "-tAc",
+        "SELECT current_database()||'|'||coalesce(shobj_description(oid,'pg_database'),'') FROM pg_database WHERE datname=current_database()"
+      ],
+      "exit_code": 2,
+      "elapsed_seconds": 0.11545270900023752
+    },
+    {
+      "name": "ready-2",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "exec",
+        "ebb3f1d6732bb23b4e9ec10c161cbff5a625f61982a5331f413f2a14411ea8ea",
+        "psql",
+        "-U",
+        "postgres",
+        "-d",
+        "m113_outbox_fixture",
+        "-tAc",
+        "SELECT current_database()||'|'||coalesce(shobj_description(oid,'pg_database'),'') FROM pg_database WHERE datname=current_database()"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.11532512399935513
+    },
+    {
+      "name": "tests",
+      "argv": [
+        "systemd-run",
+        "--user",
+        "--unit=m113-pg-4f1bd444ad79-test",
+        "--wait",
+        "--pipe",
+        "--collect",
+        "--property=CPUQuota=100%",
+        "--property=MemoryMax=268435456",
+        "--property=MemorySwapMax=0",
+        "--property=TasksMax=128",
+        "--property=RuntimeMaxSec=140",
+        "--working-directory=/home/vantien/Projects/go/astracode-m1-13/pkg/outbox/postgres",
+        "env",
+        "M113_OUTBOX_ALLOW_FIXTURE=1",
+        "M113_OUTBOX_PG_DSN=postgres://postgres@127.0.0.1:32811/m113_outbox_fixture?sslmode=disable",
+        "M113_LIMITS_FILE=/var/tmp/m113-pg-4f1bd444ad79/test-limits.json",
+        "M113_BINARY=/var/tmp/m113-pg-4f1bd444ad79/postgres.test",
+        "GOMAXPROCS=1",
+        "GOMEMLIMIT=192MiB",
+        "python3",
+        "/var/tmp/m113-pg-4f1bd444ad79/exec-test.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.2180168619997858
+    },
+    {
+      "name": "stop-m113-pg-4f1bd444ad79-test",
+      "argv": [
+        "systemctl",
+        "--user",
+        "stop",
+        "m113-pg-4f1bd444ad79-test.service"
+      ],
+      "exit_code": 5,
+      "elapsed_seconds": 0.016835045000334503
+    },
+    {
+      "name": "stop-m113-pg-4f1bd444ad79-build",
+      "argv": [
+        "systemctl",
+        "--user",
+        "stop",
+        "m113-pg-4f1bd444ad79-build.service"
+      ],
+      "exit_code": 5,
+      "elapsed_seconds": 0.01717242200174951
+    },
+    {
+      "name": "db-logs",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "compose",
+        "--project-name",
+        "m113-pg-4f1bd444ad79",
+        "-f",
+        "/home/vantien/Projects/go/astracode-m1-13/pkg/outbox/postgres/testdata/compose.yaml",
+        "logs",
+        "--no-color",
+        "postgres"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.11501680299988948
+    },
+    {
+      "name": "down",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "compose",
+        "--project-name",
+        "m113-pg-4f1bd444ad79",
+        "-f",
+        "/home/vantien/Projects/go/astracode-m1-13/pkg/outbox/postgres/testdata/compose.yaml",
+        "down",
+        "--volumes",
+        "--remove-orphans",
+        "--timeout",
+        "5"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.920168275002652
+    },
+    {
+      "name": "remaining-containers",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "ps",
+        "-aq",
+        "--filter",
+        "label=com.docker.compose.project=m113-pg-4f1bd444ad79"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.03297660699900007
+    },
+    {
+      "name": "remaining-networks",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "network",
+        "ls",
+        "-q",
+        "--filter",
+        "label=com.docker.compose.project=m113-pg-4f1bd444ad79"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.032778220000182046
+    },
+    {
+      "name": "remaining-volumes",
+      "argv": [
+        "docker",
+        "--context",
+        "default",
+        "volume",
+        "ls",
+        "-q",
+        "--filter",
+        "label=com.docker.compose.project=m113-pg-4f1bd444ad79"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.032519553999009077
+    }
+  ],
+  "lock": {
+    "path": "/var/tmp/m014-native-measurement.lock",
+    "held": true,
+    "pid": 1240256,
+    "released": true
+  },
+  "activity": {
+    "conflicts": [],
+    "loadavg": [
+      "1.26",
+      "1.77",
+      "2.49"
+    ],
+    "meminfo": [
+      "MemTotal:       11939440 kB",
+      "MemAvailable:    3823028 kB"
+    ]
+  },
+  "database_limits": {
+    "cpus": 1.0,
+    "memory_bytes": 536870912,
+    "tmpfs": {
+      "/var/lib/postgresql/data": "rw,nosuid,nodev,size=256m"
+    },
+    "port_binding": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "32811"
+      }
+    ],
+    "container_id": "ebb3f1d6732bb23b4e9ec10c161cbff5a625f61982a5331f413f2a14411ea8ea"
+  },
+  "test_passes": [
+    "TestPostgresAtomicEnqueueAndImmutableBytes",
+    "TestPostgresDuplicateAndSiblingFailureRollsBack",
+    "TestPostgresConcurrentClaims",
+    "TestPostgresPostLockClockAndStaleOwner",
+    "TestPostgresOrderedCommitRollbackAndLaneProgress",
+    "TestPostgresMappingEvolutionRequiresDrain",
+    "TestPostgresRecoveryAuditAndCorruptRefusal",
+    "TestPostgresCountersAndDueTime",
+    "TestPostgresSameVersionDriftAndConcurrentEvolution",
+    "TestPostgresDispatchStateEnforcement",
+    "TestPostgresExpiredDispatchUncertaintyExactlyOnce"
+  ],
+  "test_skips": [],
+  "test_failures": [],
+  "cleanup_remaining": {
+    "containers": "",
+    "networks": "",
+    "volumes": ""
+  },
+  "cleanup_verified": true,
+  "owned_port_closed": true,
+  "elapsed_seconds": 8.896779106002214,
+  "ended_utc": "2026-12-06T11:10:21.434458+00:00",
+  "within_window": true,
+  "test_started": true,
+  "fixture_start_commands": 1
+}
