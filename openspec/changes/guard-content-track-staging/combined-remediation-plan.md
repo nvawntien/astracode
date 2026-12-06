@@ -1,5 +1,15 @@
 # Combined S3 boot-unit remediation and verification — exact approval pending
 
+## Subsequent operating decision and no-dispatch result
+
+The Orchestrator approved exact plan/head9b86c5c and the complete combined effect
+scope, retaining the independent protected evidence acknowledgement as pending.
+No genuine acknowledgement arrived by17:04 UTC; no startup was dispatched.
+Independent17:05:02 readbacks confirmed both VMs off/all operations terminal.
+See [the actual window receipt](combined-window-result.md). The sections below
+retain the pre-approval plan; no later start is authorized by its expired bounds.
+
+
 ## Review boundary and protected prerequisite
 
 The Orchestrator supplied independent infrastructure remediation **PASS (source
