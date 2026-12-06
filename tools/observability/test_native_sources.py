@@ -22,16 +22,15 @@ class SourcePrerequisites(unittest.TestCase):
      result=verify_sources(Cluster(),'exact',path);self.assertEqual(set(result['modes']),set(MODES))
      self.assertEqual(result['modes']['judge-worker']['node'],'judge')
  def test_archive_identity_is_selected_without_consulting_mutable_tag(self):
-  import hashlib,io,tarfile
   from native_preflight import archive_image
-  blob=b'actual manifest';digest=hashlib.sha256(blob).hexdigest()
+  from test_native_archive import Fixture
+  from unittest.mock import patch
+  fixture=Fixture();root=fixture.index([fixture.image()])
   with tempfile.TemporaryDirectory() as tmp:
    p=Path(tmp)/'load.tar'
-   with tarfile.open(p,'w') as t:
-    index=json.dumps(dict(manifests=[dict(digest='sha256:'+digest,annotations={'io.containerd.image.name':'offline.invalid/astracode/observability-load:fixture'})])).encode()
-    for name,data in [('index.json',index),('blobs/sha256/'+digest,blob)]:
-     info=tarfile.TarInfo(name);info.size=len(data);t.addfile(info,io.BytesIO(data))
-   self.assertEqual(archive_image(p),'sha256:'+digest)
+   fixture.write(p,root)
+   with patch('subprocess.run',side_effect=AssertionError('Mutable tag lookup forbidden')),patch('subprocess.check_output',side_effect=AssertionError('Mutable tag lookup forbidden')):
+    self.assertEqual(archive_image(p),root['digest'])
 
 class SourceHealthBudgets(unittest.TestCase):
  def test_batch_health_fits_fixed_budget_and_late_results_fail(self):

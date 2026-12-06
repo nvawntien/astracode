@@ -225,3 +225,67 @@ optional existing 100m source cap for that reviewed future owner. Cleanup uses
 only returned container IDs and preserves create collisions; timeout diagnostics
 retain original endpoint observations. Default callers retain their resource
 behavior. No Phase C or native runtime follows automatically from this package.
+
+### R05 maintained focused owner
+
+`phase_c.py` replaces the failed temporary Phase C wrapper as the next review
+candidate. Importing it or constructing `Owner` executes no command and creates
+no directories. `verify-archive` is strictly read-only, including with no Docker
+daemon available:
+
+```sh
+python3 -B tools/observability/phase_c.py verify-archive \
+  --archive /var/tmp/m014-phase-c-947b16a29c84/load-fixture.tar \
+  --expected-archive-sha256 65a6e03d311e084aaf1a5a4a6b01a352112120bdc2fcfc485db40947cc4f9054 \
+  --expected-binary-sha256 ee60ad10094fe4ffeaab83e52b570d0fca603f31f5b80e0a5c9fb1da3b2e5e2a
+```
+
+`native_archive.verify_archive` is the single archive identity implementation;
+`native_preflight.archive_image` projects its root descriptor digest. The graph
+verifier supports nested OCI indexes and Docker manifest/list equivalents,
+verifies descriptor media/digest/size/JSON and attestation subjects, selects one
+Linux/amd64 image, checks its config/diff identity and binds its sole executable
+scratch layer to `/fixture`. It limits depth to eight, descriptor visits to 128,
+members to 512 and archive/expanded-layer bytes to 128 MiB. It never extracts to
+disk or follows descriptor URLs. Image index, selected manifest, config, layer,
+attestation, binary and archive identities are separate receipt fields. A later
+authorized load must independently inspect the actual Docker identity and verify
+the observed root-index mapping; offline resolution does not claim a load.
+
+`phase-c-plan.json` and `phase-c-bindings.json` are current fixture-only successor
+inputs. Historical Phase B plans/bindings and the failed owner remain unchanged.
+The future `execute` subcommand requires `--approved-commit`, `--plan`, `--output`,
+`--authorize-execution-for` matching that exact commit and `--driver-sha256`
+matching the reviewed committed driver. These flags are safeguards, not owner
+authorization. **No new execution is currently authorized.** The tool checks
+clean HEAD, bindings, current host conflicts/reservations, cached pins and name
+collisions under the original exclusive measurement lock before any build.
+
+The 600-second window and 30-second cleanup reserve are unchanged. Work is bounded
+at 560 seconds, leaving ten seconds of orchestration headroom in addition to the
+cleanup reserve. Individual phase ceilings remain unchanged, including 70-second
+baseline/rejection/recovery limits. Their nominal sum is 570 seconds; all maxima
+cannot be spent in one successful run. Each full next phase must fit the actual
+remaining work budget. Failure to fit stops acceptance; unused earlier budget
+can be reclaimed without extending a ceiling. Commands/HTTP are bounded by
+their individual and enclosing deadlines, and late success is rejected. A real
+owner uses signal alarms as well as monotonic checks. Tests use injected clocks.
+
+Cleanup uses `native_inspection` PRESENT/ABSENT/UNKNOWN states. Only definitive
+not-found results establish absence; timeouts, daemon/permission errors, malformed
+JSON and unexpected exits remain UNKNOWN and fail acceptance. Container deletion
+requires matching owner/scope labels, immutable image/ID, creation time and any
+returned ID; network deletion also requires its returned immutable ID. Generic
+tag inspection failures cannot masquerade as a missing/restored tag. The original
+primary failure is retained before cleanup; missing diagnostics stay missing.
+Build entry, attempted starts, confirmed execution and uncertain starts are
+recorded separately. Defaults in the shared workload helper are preserved; its
+new optional process/clock/sleep boundaries avoid global subprocess mutation.
+
+Run the offline tests with `python3 -B -m unittest discover -s tools/observability
+-p 'test_*.py' -v`. Owner composition tests run the actual owner and shared
+`workload_runtime` / `native_samples` functions against deterministic process and
+HTTP doubles. They are not container, Prometheus or accepted resource evidence.
+See [R05 evidence](../../docs/evidence/m0-14-r05.md). Progress remains 5/8; the
+single historical Phase C allowance remains consumed and a new exact-source and
+committed-driver review/authorization is required before another runtime attempt.

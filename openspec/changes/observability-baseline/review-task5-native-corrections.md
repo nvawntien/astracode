@@ -120,3 +120,38 @@ in `docs/evidence/m0-14-phase-c-attempt.md` and adjacent artifacts. Read-only
 postmortem distinguishes the valid nested index from the owner's parsing error;
 an initial incorrect textual classification is explicitly superseded. No
 missing runtime observations are fabricated. Progress stays **5/8, 0/0**.
+
+
+## R05 — accepted failed evidence; targeted offline correction
+
+The owner reviewed failed-evidence head 067b049f78e031fbce4d076beec706958d3dd2aa
+and accepted its original failure/cleanup record. The previous one-attempt
+allowance remains consumed. R05 authorizes a reusable read-only OCI resolver,
+fail-closed cleanup inspection, a committed testable Phase C owner and offline
+regressions only. It does not reopen accepted R03/R04 production implementation.
+
+Disposition: correction PREPARED FOR INDEPENDENT REVIEW. The actual retained
+archive/binary are unchanged; exact historical reader block fails with exit 1,
+while the reusable resolver succeeds with exit 0 and separate root/platform/
+config/layer/attestation/binary identities. Full composition invokes the actual
+owner/shared verifiers through process/HTTP/clock doubles, not containers.
+Unknown inspection state never establishes absence or cleanup success. Original
+primary failures, immutable ownership and returned IDs are retained. Phase
+ceilings and 600s/30s limits are unchanged; 560s work admission includes 10s
+headroom, and late successes are refused. See docs/evidence/m0-14-r05.md.
+
+Evidence: OCI 11 PASS; owner/inspection 14 PASS; affected CI composition 40 PASS;
+full observability 98 PASS; strict OpenSpec 14/14 and syntax/bindings/provenance/
+artifact/diff PASS. All 50 reader inputs/archive/maintenance bytes and original
+historical records stay unchanged. No full Phase B rerun, image build/load,
+workload/network creation, Prometheus runtime or acceptance execution occurred.
+Progress stays 5/8 and accepted resource duration/samples 0/0. Task 5.1 remains
+OPEN, 6.1 PENDING, 6.2 separately gated. New runtime authorization must bind the
+reviewed committed driver and exact source, with zero automatic replacement.
+
+Separate cross-owner review: M1-13 14e5f7d9adf0c41b0a98b740fa3413aac351a370
+received REQUEST CHANGES for cached-snapshot masking of scrape failure and
+missing current-schema compatibility/freshness/recovery evidence. The Orchestrator
+accepted that disposition; Codex 2 owns correction and a separately reviewed
+dashboard/documentation amendment. Task 2.6 acceptance stays withheld. No M1-13
+semantics or provisional branch changes are adopted into this M0-14 checkpoint.

@@ -13,17 +13,8 @@ def inputs(a):
 def node_identity(image):
     return json.loads(subprocess.check_output(['docker','--context','default','image','inspect',image],text=True))[0]['Id']
 def archive_image(archive):
-    with tarfile.open(archive) as stream:
-        index=json.load(stream.extractfile('index.json'));rows=index['manifests']
-        assert len(rows)==1 and rows[0]['annotations']['io.containerd.image.name']=='offline.invalid/astracode/observability-load:fixture'
-        image=rows[0]['digest'];assert image.startswith('sha256:') and len(image)==71
-        for member in stream.getmembers():
-            if member.isfile() and member.name.startswith('blobs/sha256/'):
-                h=hashlib.sha256();f=stream.extractfile(member)
-                while data:=f.read(1024*1024):h.update(data)
-                assert h.hexdigest()==member.name.split('/')[-1],'Corrupt archived image blob'
-        stream.getmember('blobs/sha256/'+image.removeprefix('sha256:'))
-    return image
+    from native_archive import verify_archive
+    return verify_archive(archive)['root_digest']
 
 def validate_workload_probe(probe,mode,samples):
     assert probe['status']=='PASS' and probe['mode']==mode and probe['health_status']==probe['metrics_status']==200
@@ -34,17 +25,20 @@ def validate_workload_probe(probe,mode,samples):
     assert metric['fixture_sample_count']==metric['unique_slots']==samples
     assert metric['valid_exposition'] and metric['required_families'] and metric['identity_verified']
 
-def workload_runtime(image,mode,*,name=None,cpu_limit=None):
+def workload_runtime(image,mode,*,name=None,cpu_limit=None,run=None,clock=None,sleep=None):
     from native_sources import log_record
+    run=subprocess.run if run is None else run
+    clock=time.monotonic if clock is None else clock
+    sleep=time.sleep if sleep is None else sleep
     name=name or 'm014-executable-'+uuid.uuid4().hex[:12]
     assert re.fullmatch(r'm014-executable-[a-z0-9-]{1,48}',name),'Owned executable fixture name required'
     assert cpu_limit in (None,'.1'),'Focused preflight uses only the existing 100m source cap'
     cpu_args=['--cpus',cpu_limit] if cpu_limit else []
-    started=time.monotonic();value=dict(status='RUNNING',mode=mode,image=image,transitions=[]);failure=None;ident=None
+    started=clock();value=dict(status='RUNNING',mode=mode,image=image,transitions=[]);failure=None;ident=None
     def docker(*args):
         command=['docker','--context','default',*args]
         try:
-            response=subprocess.run(command,text=True,capture_output=True,timeout=15)
+            response=run(command,text=True,capture_output=True,timeout=15)
         except subprocess.TimeoutExpired as error:
             if 'workload-probe' in args:
                 from native_probe import management_failure
@@ -61,7 +55,7 @@ def workload_runtime(image,mode,*,name=None,cpu_limit=None):
     try:
         ident=docker('run','-d','--name',name,'--network','none','--read-only','--cap-drop','ALL','--user','65532:65532','--memory','128m',*cpu_args,'--entrypoint','/fixture',image,mode)
         value['container_id']=ident
-        end=time.monotonic()+10
+        end=clock()+10
         while True:
             state=json.loads(docker('inspect',name))[0];assert state['Id']==ident and state['Image']==image,'Unexpected executable container identity'
             assert state['State']['Running'],'Synthetic workload exited before readiness'
@@ -70,15 +64,15 @@ def workload_runtime(image,mode,*,name=None,cpu_limit=None):
                 value['initial_probe']=probe
                 validate_workload_probe(probe,mode,0)
                 record=log_record(docker('logs','--tail','10',name),mode)
-                control=subprocess.run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=0,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
+                control=run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=0,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
                 controlled=json.loads(control.stdout);assert controlled['samples']==0 and controlled['burst']==1 and controlled['failed_observations'] is False and controlled['service']==mode
                 break
             except (subprocess.CalledProcessError,AssertionError,WorkloadProbeError):
-                if time.monotonic()>=end:raise
-                time.sleep(.1)
+                if clock()>=end:raise
+                sleep(.1)
         transitions=value['transitions']
         for samples in (3100,0):
-            control=subprocess.run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=samples,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
+            control=run(['docker','--context','default','exec','-i',name,'/fixture','workload-control',mode],input=json.dumps(dict(Samples=samples,Burst=1,FailObservations=False)),capture_output=True,text=True,timeout=10,check=True)
             readback=json.loads(control.stdout)
             transition=dict(samples=samples,readback=readback);transitions.append(transition)
             assert readback['samples']==samples and readback['burst']==1 and readback['failed_observations'] is False and readback['service']==mode,'Exact state transition required'
@@ -91,7 +85,7 @@ def workload_runtime(image,mode,*,name=None,cpu_limit=None):
         docker('stop','--time','5',name)
         final=json.loads(docker('inspect',name))[0]
         assert final['State']['ExitCode']==0 and not final['State']['OOMKilled'],'Unclean synthetic workload termination'
-        value.update(status='PASS',probe=probe,record=record,control=controlled,exit_code=final['State']['ExitCode'],started_monotonic=started,finished_monotonic=time.monotonic())
+        value.update(status='PASS',probe=probe,record=record,control=controlled,exit_code=final['State']['ExitCode'],started_monotonic=started,finished_monotonic=clock())
         return value
     except BaseException as error:
         failure=error
@@ -106,7 +100,7 @@ def workload_runtime(image,mode,*,name=None,cpu_limit=None):
                 # existing container. Never remove it by the requested name.
                 value['cleanup']=dict(container=name,owned_id=None,remove_attempted=False,status='UNVERIFIED')
             else:
-                removed=subprocess.run(['docker','--context','default','rm','-f',ident],capture_output=True,timeout=15)
+                removed=run(['docker','--context','default','rm','-f',ident],capture_output=True,timeout=15)
                 value['cleanup']=dict(container=name,owned_id=ident,remove_exit=removed.returncode)
                 assert removed.returncode==0,'Owned executable container removal failed'
                 remaining=json.loads(docker('ps','-a','--filter','id='+ident,'--format','json') or 'null')
