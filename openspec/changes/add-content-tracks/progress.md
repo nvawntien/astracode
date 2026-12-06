@@ -15,6 +15,8 @@
 - 4.3: GOTOOLCHAIN=go1.25.8 make test PASS Go/vet/race/benchmark, 627 website tests/25 files, typecheck/build, Compose, strict OpenSpec 12/12. Formal checks, scope/scenario audit and whitespace against base PASS.
 - Extra CI gates: website lint PASS (six existing unrelated warnings), tooling-format PASS; Envoy integration PASS 12 tests with one optional old-gateway comparison skipped; generated bootstrap/route parity PASS.
 
+- Final decoder follow-up: JSON field aliases/duplicate track members and noncanonical/duplicate Redis members now fail closed. TestTrackJSONCannotEraseClassificationThroughAliasesOrDuplicates and cache/DTO/metadata race suites PASS. Full make test and all four no-skip PostgreSQL suites rerun after the correction: PASS; 10/10 restored.
+
 ## Last session
 - Scoped migration/domain/authoring/catalog/cache/proto/admission/UI implemented and committed incrementally. No shared entitlement, producer, gateway route, Submission migration/wiring/relay or canonical/product spec change.
 - Corrected fixture readiness/Hidden/sequence setup and a test import typo; none waived. Earlier failed attempts preserved in acceptance notes; subsequent required runs passed.

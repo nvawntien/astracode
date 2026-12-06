@@ -24,3 +24,14 @@ func TestTrackJSONPresenceAndExactValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestTrackJSONCannotEraseClassificationThroughAliasesOrDuplicates(t *testing.T) {
+	for _, body := range []string{`{"Track":null}`, `{"TRACK":"dsa"}`, `{"track":"beyond-leetcode","Track":null}`, `{"track":"beyond-leetcode","track":"dsa"}`, `{"track":"dsa","track":"dsa"}`} {
+		if err := json.Unmarshal([]byte(body), &CreateProblemRequest{}); err == nil {
+			t.Fatalf("create accepted ambiguous %s", body)
+		}
+		if err := json.Unmarshal([]byte(body), &UpdateProblemRequest{}); err == nil {
+			t.Fatalf("update accepted ambiguous %s", body)
+		}
+	}
+}

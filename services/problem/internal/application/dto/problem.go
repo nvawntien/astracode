@@ -1,9 +1,11 @@
 package dto
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"go-judge-system/pkg/contenttrack"
+	"strings"
 )
 
 type ProblemSlugRequest struct {
@@ -153,6 +155,35 @@ func validateTrackJSON(data []byte) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return err
+	}
+
+	// encoding/json otherwise accepts case-insensitive aliases and last duplicate
+	// values, which can erase supplied classification/presence before validation.
+	for key := range fields {
+		if strings.EqualFold(key, "track") && key != "track" {
+			return fmt.Errorf("track field must use its exact name")
+		}
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	if _, err := decoder.Token(); err != nil {
+		return err
+	}
+	occurrences := 0
+	for decoder.More() {
+		key, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		var raw json.RawMessage
+		if err := decoder.Decode(&raw); err != nil {
+			return err
+		}
+		if key == "track" {
+			occurrences++
+			if occurrences > 1 {
+				return fmt.Errorf("track must occur once")
+			}
+		}
 	}
 	if raw, present := fields["track"]; present {
 		var value string

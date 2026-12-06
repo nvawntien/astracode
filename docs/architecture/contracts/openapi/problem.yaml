@@ -1282,6 +1282,7 @@ components:
       - required:
         - output
     CreateProblem:
+      description: Track must use the exact field name once; aliases and duplicate track members are invalid.
       type: object
       properties:
         title: &id008
@@ -1338,6 +1339,7 @@ components:
       - examples
       additionalProperties: true
     UpdateProblem:
+      description: Track must use the exact field name once; aliases and duplicate track members are invalid before stored-state checks.
       type: object
       properties:
         title: *id008

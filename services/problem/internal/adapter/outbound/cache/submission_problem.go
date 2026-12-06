@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -105,6 +106,41 @@ func submissionProblemKey(problemID int64) string {
 }
 
 func decodeSubmissionProblemMetadata(problemID int64, encoded []byte) (outbound.SubmissionProblemMetadata, error) {
+
+	// Require exact member names and unambiguous values. Go's case-insensitive
+	// struct decoder alone cannot distinguish missing canonical fields/duplicates.
+	required := []string{"track", "id", "title", "slug", "time_limit", "memory_limit", "author_id", "is_hidden"}
+	decoder := json.NewDecoder(bytes.NewReader(encoded))
+	token, err := decoder.Token()
+	if err != nil || token != json.Delim('{') {
+		return outbound.SubmissionProblemMetadata{}, errors.New("invalid cache object")
+	}
+	seen := map[string]bool{}
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return outbound.SubmissionProblemMetadata{}, err
+		}
+		key, ok := token.(string)
+		if !ok || seen[key] {
+			return outbound.SubmissionProblemMetadata{}, errors.New("ambiguous cache member")
+		}
+		for _, name := range required {
+			if strings.EqualFold(key, name) && key != name {
+				return outbound.SubmissionProblemMetadata{}, errors.New("noncanonical cache member")
+			}
+		}
+		seen[key] = true
+		var raw json.RawMessage
+		if err := decoder.Decode(&raw); err != nil {
+			return outbound.SubmissionProblemMetadata{}, err
+		}
+	}
+	for _, name := range required {
+		if !seen[name] {
+			return outbound.SubmissionProblemMetadata{}, errors.New("missing cache member")
+		}
+	}
 	var payload submissionProblemCachePayload
 	if err := json.Unmarshal(encoded, &payload); err != nil {
 		return outbound.SubmissionProblemMetadata{}, fmt.Errorf("decode submission problem cache entry: %w", err)

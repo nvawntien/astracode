@@ -47,7 +47,7 @@ func TestCacheV2TrackIsMandatory(t *testing.T) {
 	if submissionProblemKey(42) != "problem:submission:v2:42" {
 		t.Fatal("old namespace reused")
 	}
-	for _, raw := range []string{``, `,"track":null`, `,"track":""`, `,"track":"system-design"`, `,"track":7`} {
+	for _, raw := range []string{``, `,"track":null`, `,"track":""`, `,"track":"system-design"`, `,"track":7`, `,"Track":"dsa"`, `,"track":"beyond-leetcode","track":"dsa"`, `,"track":"dsa","Track":null`} {
 		data := []byte(`{"id":42,"title":"Fixture","slug":"fixture","time_limit":1,"memory_limit":128,"author_id":"fixture","is_hidden":false` + raw + `}`)
 		if _, err := decodeSubmissionProblemMetadata(42, data); err == nil {
 			t.Fatalf("accepted invalid classification %s", raw)
