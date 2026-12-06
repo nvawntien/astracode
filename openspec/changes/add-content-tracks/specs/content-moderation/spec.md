@@ -3,7 +3,7 @@ Gate 1 draft: only the track restrictions required by proposed P2–P3 are chang
 ## MODIFIED Requirements
 
 ### Requirement: CM-01 Authoring and moderation roles
-The backend SHALL permit only authenticated Users, Moderators, and Admins to create coding problem drafts and perform authoring mutations subject to ownership and visibility checks. Before separately approved entitlement support, Beyond LeetCode creation and authoring mutations SHALL additionally require Moderator or Admin role. It SHALL reserve publication and hiding for Moderators and Admins.
+The backend SHALL permit only authenticated Users, Moderators, and Admins to create coding problem drafts and perform authoring mutations subject to ownership and visibility checks. Before separately approved entitlement support, Beyond LeetCode creation and authoring mutations SHALL be denied for every role; only independently authorized staff inspection of isolated synthetic fixtures is permitted. It SHALL reserve publication and hiding for Moderators and Admins.
 
 #### Scenario: Base-role user attempts authoring
 - **WHEN** an authenticated User requests creation of a valid DSA coding problem draft or edits their own hidden DSA draft
@@ -42,7 +42,7 @@ The website SHALL provide the Contributions workspace to authenticated Users, se
 - **AND** it does not offer the draft editor or testcase mutation controls
 
 ### Requirement: CM-05 Ownership and draft mutation
-The system SHALL permit a User to edit or delete only their own undeleted hidden DSA problem. Moderators and Admins SHALL be allowed to edit or delete any undeleted problem regardless of author and visibility, subject to track immutability. Before entitlement support, a User SHALL be denied mutation of Beyond LeetCode even as a former staff author.
+The system SHALL permit a User to edit or delete only their own undeleted hidden DSA problem. Moderators and Admins SHALL be allowed to edit or delete any undeleted DSA problem regardless of author and visibility, subject to track immutability. Beyond LeetCode edits and deletion SHALL be denied for every role during the transition. Before entitlement support, a User SHALL be denied mutation of Beyond LeetCode even as a former staff author.
 
 #### Scenario: Contributor mutates another author's draft
 - **WHEN** a User attempts to edit or delete another author's hidden problem
@@ -53,7 +53,7 @@ The system SHALL permit a User to edit or delete only their own undeleted hidden
 - **THEN** the system denies the operation
 
 #### Scenario: Staff edits another author's Published problem
-- **WHEN** a Moderator or Admin supplies a valid edit for another author's Published problem
+- **WHEN** a Moderator or Admin supplies a valid edit for another author's Published DSA problem
 - **THEN** the system accepts the edit without requiring the problem to be hidden first
 
 ### Requirement: CM-12 Admin Console row actions
@@ -69,7 +69,7 @@ The Admin Console SHALL restrict access to problem management to Moderators and 
 
 #### Scenario: Premium draft has no publish action
 - **WHEN** staff views a Hidden Beyond LeetCode draft before entitlement support
-- **THEN** editing and deletion remain available but publication is unavailable
+- **THEN** inspection remains independently authorized but editing, deletion and publication are unavailable
 
 ### Requirement: CM-13 Publication
 The system SHALL let a Moderator or Admin publish an undeleted DSA problem if none of its attached tags is inactive. Before entitlement support, Beyond LeetCode publication SHALL be denied even for staff and leave state unchanged. Unsupported tracks SHALL also be denied. Publication SHALL NOT require a testcase package, Reference solution, Automatic pre-check, or prior review decision.
@@ -91,22 +91,22 @@ The system SHALL let a Moderator or Admin publish an undeleted DSA problem if no
 - **THEN** the operation is forbidden and the draft remains Hidden
 
 ### Requirement: CM-14 Hiding and author editing
-The system SHALL let a Moderator or Admin hide an undeleted problem regardless of author or current visibility. Hiding a Published DSA contribution SHALL make it eligible for its author's hidden-draft editing and testcase mutation permissions again.
+The system SHALL let a Moderator or Admin hide an undeleted DSA problem regardless of author or current visibility. Beyond LeetCode hiding SHALL be forbidden for every role during the transition. Hiding a Published DSA contribution SHALL make it eligible for its author's hidden-draft editing and testcase mutation permissions again.
 
 #### Scenario: Hide a Published contribution
 - **WHEN** a Moderator hides a Published DSA problem owned by a User
 - **THEN** it becomes Hidden and that User can edit it and manage its testcase package again
 
 #### Scenario: Hide an already hidden problem
-- **WHEN** an Admin hides a problem that is already hidden
+- **WHEN** an Admin hides a DSA problem that is already hidden
 - **THEN** the operation succeeds and the problem remains hidden
 
 #### Scenario: Hiding does not grant premium author access
 - **WHEN** staff hides a mistakenly Published Beyond LeetCode problem authored by a current User
-- **THEN** it becomes Hidden and the User still cannot edit it or manage its package
+- **THEN** hiding is forbidden, visibility is unchanged and the User cannot edit it or manage its package
 
 ### Requirement: CM-15 Testcase package permissions
-The system SHALL allow a User to read testcase metadata for their own undeleted hidden or Published DSA problem and to upload, replace, or delete a package only while their own undeleted DSA problem is hidden. Moderators and Admins SHALL have those package-management permissions for any undeleted problem, including Published problems in either supported track. Before entitlement support, a User SHALL be denied Beyond LeetCode package reads and mutations even as author.
+The system SHALL allow a User to read testcase metadata for their own undeleted hidden or Published DSA problem and to upload, replace, or delete a package only while their own undeleted DSA problem is hidden. Moderators and Admins SHALL have those package-management permissions for any undeleted DSA problem, including Published problems. Staff SHALL be allowed to inspect testcase metadata for supported Beyond LeetCode fixtures under existing authorization and visibility rules; all Beyond LeetCode package mutations SHALL be forbidden for every role. Before entitlement support, a User SHALL be denied Beyond LeetCode package reads and mutations even as author.
 
 #### Scenario: User manages an owned hidden package
 - **WHEN** a User requests testcase metadata, a valid upload or replacement, or deletion of an existing package for their own hidden DSA draft
@@ -121,9 +121,13 @@ The system SHALL allow a User to read testcase metadata for their own undeleted 
 - **THEN** the system denies access
 
 #### Scenario: Staff replaces a Published package
-- **WHEN** a Moderator or Admin supplies a valid replacement package for another author's Published problem
+- **WHEN** a Moderator or Admin supplies a valid replacement package for another author's Published DSA problem
 - **THEN** the system permits the replacement
 
 #### Scenario: Former staff author cannot access premium package
 - **WHEN** a current User requests metadata or a package mutation for their Beyond LeetCode problem
 - **THEN** the request is denied without returning package metadata or modifying package state
+
+#### Scenario: Staff cannot mutate a premium package
+- **WHEN** a Moderator or Admin uploads, replaces or deletes a Testcase package for a synthetic Beyond LeetCode problem
+- **THEN** the operation is forbidden before storage or metadata changes

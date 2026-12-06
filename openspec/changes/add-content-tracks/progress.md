@@ -1,32 +1,34 @@
 # progress.md — add-content-tracks
 
 ## Verified state
-- Branch/worktree: feature/add-content-tracks, astracode-content-tracks; fetched authoritative origin/develop `2c557509c460717bf43b08d9a63942b4fd3c906b`.
-- Existing clean branch fast-forwarded; other branches/worktrees inventoried and preserved. Final fetch confirmed unchanged base.
-- `make test-quick` passed; toolchain warning prompted a successful `GOTOOLCHAIN=go1.25.8 make test-quick` rerun (11 baseline OpenSpec items).
-- `GOTOOLCHAIN=go1.25.8 make test` passed: Go tests/vet/race, benchmark checks, 620 website tests in 24 files, typecheck/build, Compose and strict OpenSpec (12 items).
-- `openspec validate add-content-tracks --strict` passed after both deltas; no implementation tasks completed.
+- Branch/worktree: feature/add-content-tracks, astracode-content-tracks; latest fetched develop `a395294d89933c96354ab38512609b1d08178a39` merged normally without discarding work.
+- Independent Round 1 verdict REQUEST_CHANGES at `9e3dd435c8dd81e61b1b6ebc5bd29eafa6f8c6db`; all ten implementation tasks remain unchecked.
+- `GOTOOLCHAIN=go1.25.8 make test-quick` PASS on refreshed baseline and final revision (Go modules, website typecheck, Compose, strict OpenSpec 12 items).
+- `openspec validate add-content-tracks --strict` PASS; `openspec validate --all --strict --no-interactive` PASS, 12/12.
+- Formal `openapi-spec-validator` 0.7.2 PASS (isolated /tmp virtual environment, no repository dependency).
+- Reproducible checker in review-gate1-round1.md PASS: 15 operations, 125 resolved refs, 28 schema/example assertions, 15 preserved modified scenario sets, 11 local links/anchors, A01–A24, ten unchecked tasks, change-only scope.
+- `git diff --check` PASS. Prior reviewed head hosted CI/OpenSpec passed; corrected-head hosted results are separate PR evidence, not assumed here.
 
 ## Last session
-- Goal: M1-03 planning only, Gate 1 technical review draft PR targeting develop.
-- Created proposal, design, problem-catalog and narrow content-moderation deltas, ten unchecked tasks, REST OpenAPI fragment and gRPC/compatibility draft.
-- Inspected archived M0-04/M1-01/M1-02: zero unchecked tasks; M1-02 Gate 2 approved; historical pending progress wording retained in archive.
-- Read committed M0-12 PR #86 (`1741733`), M0-14 PR #84 (`2fe3747`) and M1-06 remote draft (`2347b5d`); proposals are not accepted decisions.
-- Accepted ADR-0005 and ADR-0011 applied. No runtime, canonical spec, product document or production configuration edited.
+- Revised proposal/design/two deltas/contracts/tasks and added finding-by-finding Gate 1 correction record; planning only.
+- Confirmed PR #86 MERGED; Accepted ADR-0007 at `6a59b7329cc0ac7e539a339025ac58c3315c5c94` is in latest develop. Read §4/4.1 and documented M1-03 response/M1-04 handoff.
+- M0-14 PR #84 remains draft at committed `4f1cef3edc245fea5453b6092407de61e260e8af`, 5/8 tasks; M1-06 unchanged proposal `2347b5df77e96be1207c9b94f1a2bed9f59774df`. Other worktrees untouched.
+- Replaced staff premium drafts/judging with all-role runtime premium creation/mutation/admission denial plus temporary DSA-only storage CHECK; synthetic fixtures only.
+- Added complete primary/secondary matrix, verified-role/session semantics, enforceable storage boundary, server-first cutover, unsupported strict-consumer/old-server case and guarded rollback.
+- Contract wire additions NON-BREAKING; newly interpreted supplied track conservatively BREAKING with coordinated website/server release. No new route/header.
 
 ## Broken or unverified
-- Independent Gate 1 review pending: P1 omitted creation→DSA/filter omission, P2 immutability, P3 staff-only Hidden premium drafts, fleet cutover/rollback fence, enum convention exception and ignored-input compatibility classification.
-- Protobuf generation tooling must be established before apply; no generation attempted.
-- Static planning checker passed: 8 operations, 37 resolved schema references, 15 modified requirements preserving scenario names, 10 local links and 10 unchecked tasks.
-- Static OpenAPI checks cover JSON/YAML structure, operation IDs/path parameters and resolved references; a formal OpenAPI meta-schema validator is not installed and was not run.
-- Future track/migration/access/cache acceptance scenarios are not executed by this planning PR. Existing full suite passing is regression evidence only.
-- Baseline npm setup reported two dependency vulnerabilities (one low, one critical); quick/full gates passed. Dependency remediation is outside this planning scope.
-- OpenSpec 1.13.0 ignores config rules stored as scalar YAML; rules were applied manually, without editing harness.
+- Independent Gate 1 Round 2 required for revised P3, storage fence/cutover/secondary invariant and compatibility classification; no self-approval.
+- M1-04 owner/Orchestrator handoff and rule-6 sequencing require review; containment cannot be removed before all-path TrackAccess enforcement.
+- Protobuf toolchain/reproducible generation remains a prerequisite for apply.
+- Feature/migration/cache/cutover/access-matrix tests are future acceptance criteria, not executed successes. Existing regression suite and schema checks do not prove them.
+- Full make test not repeated for this planning-only correction; prior head full/local and hosted evidence retained in PR history. No runtime fixture/deployment.
+- Existing OpenSpec scalar-rule warnings handled manually without changing harness; prior baseline npm audit findings remain outside scope.
 
 ## Next action
-- Independent reviewer/Orchestrator resolves Gate 1 proposals; reconcile artifacts before a separate apply request. No apply, merge, archive or deployment.
-- Do not touch Premium membership, System Design, notification producers, other worktrees, accepted ADRs or product documents.
+- Request independent Gate 1 Round 2 on corrected PR #87. Stop after proposal revision; separate apply request and accepted Gate 1 required.
+- Do not touch canonical specs, product docs, Auth/JWT, entitlement, other worktrees or production configuration. Do not merge/archive/deploy.
 
 ## Notes for the reviewer
-- Content-moderation delta only qualifies conflicting existing authoring/publication/package permissions for track safety; no lifecycle expansion.
-- Full-suite logs are local `/tmp/add-content-tracks-full-test.log`; baseline log `/tmp/add-content-tracks-baseline.log`.
+- review-gate1-round1.md contains findings, dispositions and reproducible static checker; design contains A01–A24 and no-gap M1-04 handoff.
+- Logs: /tmp/m103-r1-baseline.log, /tmp/m103-r1-final-quick.log, /tmp/m103-r1-final-openspec.log. Current head CI evidence is recorded separately in PR/final summary.

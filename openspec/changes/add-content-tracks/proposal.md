@@ -1,18 +1,17 @@
-Implements: F-02 | Addresses: NFR-D05, NFR-S03 | Follows: ADR-0005, ADR-0011
+Implements: F-02 | Addresses: NFR-D05, NFR-S03 | Follows: ADR-0005, ADR-0007, ADR-0011
 
 ## Why
 
-M1-03 needs a durable distinction between DSA and Beyond LeetCode before M1-04 adds entitlement. Today's catalog has neither a track attribute nor a track-aware authorization boundary, so adding premium content without an explicit transition would expose it through existing reads.
+M1-03 needs mandatory track classification before M1-04 entitlement readiness. Existing catalog and Submission history paths have no track checks; allowing premium judging now would retain premium metadata readable after staff credentials change.
 
 ## What Changes
 
-- Require exactly `dsa` or `beyond-leetcode` on persisted coding problems; migrate existing problems to `dsa` without changing their identities, visibility, statements, tags or testcases.
-- Add an optional exact track filter to public, own and staff catalogs, intersected with current search, difficulty, tag and visibility rules before counting/pagination. Return track on allowed problem representations and internal submission metadata.
-- Propose **P1**: omitted creation input means `dsa`; omitted list filter means all tracks eligible for that caller. Empty, null, malformed, unknown and unsupported tracks fail closed rather than becoming DSA.
-- Propose **P2**: track is immutable after creation, including for staff; explicitly supplied updates may only repeat the stored track.
-- Propose **P3**: before M1-04, Beyond LeetCode exists only as staff-authored Hidden drafts for staff authoring/inspection. Deny its publication and ordinary-user access across reads, mutations, testcase administration and internal submission metadata; deny public content even if mistakenly Published. No teasers yet. These are Gate 1 proposals, **not approved requirements**.
-- Version Redis metadata and reject missing/invalid tracks; reapply authorization on every request. Preserve the existing judging, outbox and AttemptID contracts.
-- REST additions and gRPC response field: **NON-BREAKING** under ADR-0005. Explicitly supplied unknown `track` values, previously ignored, now fail validation; this intended tightening is recorded in the contract draft. If review classifies it as BREAKING, require coordinated website/release handling under ADR-0005 before apply.
+- Add shared identifiers/validation in `pkg/` for exactly `dsa` and `beyond-leetcode`. Unknown, malformed and reserved `system-design` fail closed, including for staff; no teasers.
+- Backfill all existing coding problems to DSA with a versioned Problem-owned Goose migration, preserving identity/content/visibility. Require track, with a two-value CHECK and an additional temporary DSA-only storage CHECK until M1-04. No premium seeding or runtime premium creation, including staff drafts.
+- Preserve reviewed P1: omitted create input defaults to DSA; omitted filter means all caller-eligible tracks. Supplied empty/null/malformed/repeated values are invalid. Preserve reviewed P2: track is immutable and conflicting updates reject atomically.
+- Revised **P3, pending Round 2**: reject Beyond LeetCode creation and all authoring mutations for every role. Deny public/User premium reads and learner Run/Submit for every role; internal admission metadata never authorizes premium judging. Staff inspection through existing privileged read paths is independently authorized and tested only against isolated synthetic fixtures.
+- Add track fields/filtering to existing representations/catalogs, before count/pagination; use Redis v2 metadata with mandatory track and per-request authorization. Preserve DSA behavior, outbox and AttemptID handling.
+- Include complete affected-operation contract drafts. Wire additions are **NON-BREAKING**; runtime coexistence is separately constrained. The newly validated formerly ignored `track` input changes meaning: conservatively classify that REST input tightening **BREAKING**, with coordinated website/server changes in the same PR/release under ADR-0005.
 
 ## Capabilities
 
@@ -22,16 +21,13 @@ None.
 
 ### Modified Capabilities
 
-- `problem-catalog`: track classification, filtering, representations and safe transitional visibility; track-aware authoring constraints expressed here to avoid reopening the wider moderation lifecycle.
-
-- `content-moderation`: narrowly qualify existing authoring, publication, console and testcase permissions for the proposed transitional track policy; no new moderation lifecycle.
+- `problem-catalog`: classification, discovery, track-aware visibility, admission metadata and transitional Run/Submit denial criteria.
+- `content-moderation`: narrowly qualify existing authoring/publication/testcase permissions for the transition; no new moderation lifecycle.
 
 ## Impact
 
-Problem domain/application, PostgreSQL migration and owning expected schema version, HTTP DTOs/repositories/mappers, submission metadata gRPC/cache and website catalog/authoring types and controls. Interface drafts live in `contracts/` inside this change. No gateway route additions or identity-header changes. See design for the content-moderation boundary and downstream handoffs.
+Planning only: Problem migration/domain/application/ports/DTOs/repositories/cache, shared `pkg/` identifiers, additive protobuf response and Submission metadata validation, website track representation/filter and DSA authoring behavior. Submission persistence/history/Auth/JWT/refresh are not redesigned. Secondary Submission containment rests on DSA-only stored problems, immutable classification and zero premium admissions, with an explicit inventory prerequisite and stop-on-violation rule.
 
-Dependencies verified on `origin/develop` at `2c557509c460717bf43b08d9a63942b4fd3c906b`: M0-04, M1-01 pilot and M1-02 are archived. Accepted ADR-0005 and ADR-0011 govern this proposal; ADR-0007/PR #86 and M0-14/PR #84 remain proposals/in-flight work. M1-06's remote contract draft is coordination evidence, not an approved dependency or permission to emit events.
+Authoritative refreshed `origin/develop`: `a395294d89933c96354ab38512609b1d08178a39`. PR #86 has now merged: ADR-0007 Accepted at `6a59b7329cc0ac7e539a339025ac58c3315c5c94` is present in this baseline. P1/P2, exact identifiers, migration/backfill, Redis v2 and filtering decisions were accepted by the independent Round 1 review; revised P3/rollout/compatibility still require independent Round 2 review. M0-14 remains an open draft and M1-06 remains an unmerged proposal. M0-04/M1-01/M1-02 archives remain satisfied.
 
-Out of scope: Premium membership/entitlement, gateway entitlement propagation, System Design, quizzes, notification producers/consumers, relay changes, contest reservations, leaderboard/XP, pilot content seeding, production configuration and deployment. No canonical spec or product-document edits in this planning PR.
-
-Gate 1 must resolve P1–P3 and the rollout fence before implementation. This proposal stops at independent technical review; neither apply nor merge is authorized.
+Out of scope: full Premium/TrackAccess, entitlement claims, checkout/grant/revoke, System Design, quizzes, notification producers, contests, new infrastructure/flag frameworks, production configuration/deployment, canonical specs and product documents. No apply, merge, archive or self-approval. See design's dedicated handoff/access matrix and review record for finding dispositions.
