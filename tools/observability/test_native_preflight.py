@@ -45,9 +45,10 @@ class ExecutablePreflight(unittest.TestCase):
    self.assertEqual(result['observations']['app_exact_api_service_post_dnat']['status'],401)
 
 class WorkloadTransitions(unittest.TestCase):
- def runtime(self,fault=None):
+ def runtime(self,fault=None,explicit_name=False):
   from native_preflight import workload_runtime
   image='sha256:'+'a'*64;events=[];samples=[0];stopped=[False];removed=[False]
+  options=dict(name='m014-executable-plan-auth-service',cpu_limit='.1') if explicit_name else {}
   def execute(command,**kwargs):
    args=command[3:];events.append(args)
    out=''
@@ -70,20 +71,35 @@ class WorkloadTransitions(unittest.TestCase):
   with patch('subprocess.run',side_effect=execute):
    if fault=='timeout':
     from native_probe import WorkloadProbeError
-    with self.assertRaises(WorkloadProbeError) as caught:workload_runtime(image,'auth-service')
+    with self.assertRaises(WorkloadProbeError) as caught:workload_runtime(image,'auth-service',**options)
     self.assertTrue(caught.exception.diagnostic['command_timeout']);self.assertIsNone(caught.exception.diagnostic['exit_status'])
     self.assertEqual(caught.exception.diagnostic['endpoint_diagnostics'][0]['observed_at'],'original')
     self.assertTrue(caught.exception.runtime_observation['cleanup']['remaining'] is False)
    elif fault:
-    with self.assertRaises(AssertionError):workload_runtime(image,'auth-service')
+    with self.assertRaises(AssertionError):workload_runtime(image,'auth-service',**options)
    else:
-    result=workload_runtime(image,'auth-service')
+    result=workload_runtime(image,'auth-service',**options)
     self.assertEqual([r['samples'] for r in result['transitions']],[3100,0]);self.assertTrue(result['cleanup']['remaining'] is False)
     self.assertTrue(stopped[0]);self.assertTrue(removed[0])
     self.assertEqual([c[-1] for c in events if 'workload-probe' in c],['auth-service','3100','0'])
+    if explicit_name:
+     self.assertEqual(events[0][events[0].index('--name')+1],options['name']);self.assertEqual(events[0][events[0].index('--cpus')+1],'.1');self.assertIn(['rm','-f','original-container'],events)
   self.assertTrue(removed[0])
  def test_actual_runtime_driver_checks_zero_oversized_recovery_and_cleanup(self):self.runtime()
  def test_wrong_archived_sample_count_is_not_accepted(self):self.runtime('count')
  def test_cleanup_absence_is_required(self):self.runtime('cleanup')
 
  def test_archived_probe_timeout_retains_primary_diagnostics(self):self.runtime('timeout')
+
+ def test_phase_c_names_are_known_before_any_runtime_creation(self):self.runtime(explicit_name=True)
+
+class OwnedCleanup(unittest.TestCase):
+ def test_name_collision_never_removes_an_existing_container(self):
+  from native_preflight import workload_runtime
+  commands=[]
+  def command(argv,**kwargs):
+   args=argv[3:];commands.append(args)
+   return subprocess.CompletedProcess(argv,125 if args[0]=='run' else 0,'','name collision')
+  with patch('subprocess.run',side_effect=command):
+   with self.assertRaises(subprocess.CalledProcessError):workload_runtime('sha256:'+'a'*64,'auth-service',name='m014-executable-plan-auth-service',cpu_limit='.1')
+  self.assertFalse(any(c[0]=='rm' for c in commands),'No returned owned ID: must preserve the colliding container')

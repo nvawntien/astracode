@@ -1,5 +1,5 @@
 """Seal complete committed fixture sources and the actual local execution inputs."""
-import argparse,hashlib,json,subprocess,tarfile,time,uuid
+import argparse,hashlib,json,re,subprocess,tarfile,time,uuid
 from pathlib import Path
 from native_probe import WorkloadProbeError
 ROOT=Path(__file__).resolve().parents[2]
@@ -34,9 +34,13 @@ def validate_workload_probe(probe,mode,samples):
     assert metric['fixture_sample_count']==metric['unique_slots']==samples
     assert metric['valid_exposition'] and metric['required_families'] and metric['identity_verified']
 
-def workload_runtime(image,mode):
+def workload_runtime(image,mode,*,name=None,cpu_limit=None):
     from native_sources import log_record
-    name='m014-executable-'+uuid.uuid4().hex[:12];started=time.monotonic();value=dict(status='RUNNING',mode=mode,image=image,transitions=[]);failure=None
+    name=name or 'm014-executable-'+uuid.uuid4().hex[:12]
+    assert re.fullmatch(r'm014-executable-[a-z0-9-]{1,48}',name),'Owned executable fixture name required'
+    assert cpu_limit in (None,'.1'),'Focused preflight uses only the existing 100m source cap'
+    cpu_args=['--cpus',cpu_limit] if cpu_limit else []
+    started=time.monotonic();value=dict(status='RUNNING',mode=mode,image=image,transitions=[]);failure=None;ident=None
     def docker(*args):
         command=['docker','--context','default',*args]
         try:
@@ -55,11 +59,12 @@ def workload_runtime(image,mode):
             raise subprocess.CalledProcessError(response.returncode,command,output=response.stdout,stderr=response.stderr)
         return response.stdout.strip()
     try:
-        ident=docker('run','-d','--name',name,'--network','none','--read-only','--cap-drop','ALL','--user','65532:65532','--memory','128m','--entrypoint','/fixture',image,mode)
+        ident=docker('run','-d','--name',name,'--network','none','--read-only','--cap-drop','ALL','--user','65532:65532','--memory','128m',*cpu_args,'--entrypoint','/fixture',image,mode)
         value['container_id']=ident
         end=time.monotonic()+10
         while True:
-            state=json.loads(docker('inspect',name))[0];assert state['State']['Running'],'Synthetic workload exited before readiness'
+            state=json.loads(docker('inspect',name))[0];assert state['Id']==ident and state['Image']==image,'Unexpected executable container identity'
+            assert state['State']['Running'],'Synthetic workload exited before readiness'
             try:
                 probe=json.loads(docker('exec',name,'/fixture','workload-probe',mode))
                 value['initial_probe']=probe
@@ -96,12 +101,17 @@ def workload_runtime(image,mode):
         raise
     finally:
         try:
-            removed=subprocess.run(['docker','--context','default','rm','-f',name],capture_output=True,timeout=15)
-            value['cleanup']=dict(container=name,remove_exit=removed.returncode)
-            assert removed.returncode==0,'Owned executable container removal failed'
-            remaining=json.loads(docker('ps','-a','--filter','name=^/'+name+'$','--format','json') or 'null')
-            value['cleanup']['remaining']=remaining is not None
-            assert remaining is None,'Owned executable container remains'
+            if ident is None:
+                # A failed create/run can be a collision with somebody else's
+                # existing container. Never remove it by the requested name.
+                value['cleanup']=dict(container=name,owned_id=None,remove_attempted=False,status='UNVERIFIED')
+            else:
+                removed=subprocess.run(['docker','--context','default','rm','-f',ident],capture_output=True,timeout=15)
+                value['cleanup']=dict(container=name,owned_id=ident,remove_exit=removed.returncode)
+                assert removed.returncode==0,'Owned executable container removal failed'
+                remaining=json.loads(docker('ps','-a','--filter','id='+ident,'--format','json') or 'null')
+                value['cleanup']['remaining']=remaining is not None
+                assert remaining is None,'Owned executable container remains'
         except BaseException as cleanup_error:
             value.update(status='BLOCKED',cleanup_error=type(cleanup_error).__name__)
             if failure is None:
