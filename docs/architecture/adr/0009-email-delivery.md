@@ -34,12 +34,12 @@ Use the current Azure/k3s runbook for the authority and secret-handling boundari
 ### Recipient resolution
 
 M1-10 consumes the corrected M1-06 contract only after Gate 1 approval. Exact dependency:
-`96e409ff830a18c458d83cb2e083fc866089b17d` in existing draft PR #88. It adds logical reminder identity,
+`a7743a5890d01892a3545b0502ff5743448e1ff8` in existing draft PR #88. It adds logical reminder identity,
 schedule revision and validity window: `user_id`, `contest_id`, `starts_at`, `reminder_id`,
 `schedule_revision`, `remind_at` and `expires_at`. Fact ID survives redelivery; durable uniqueness at
 Contest covers contest + schedule revision + user + 30-minute reminder kind. Notification must deduplicate
 logical delivery as well as the fact so different scheduler IDs cannot cause a second effect.
-[M1-06 corrected semantic handoff](https://github.com/nvawntien/astracode/blob/96e409ff830a18c458d83cb2e083fc866089b17d/docs/architecture/contracts/events/semantics.md#reminders-and-rescheduling-g1-03) · [corrected schema](https://github.com/nvawntien/astracode/blob/96e409ff830a18c458d83cb2e083fc866089b17d/docs/architecture/contracts/events/astracode.contest.starting-soon.v1.json)
+[M1-06 corrected semantic handoff](https://github.com/nvawntien/astracode/blob/a7743a5890d01892a3545b0502ff5743448e1ff8/docs/architecture/contracts/events/semantics.md#reminders-and-rescheduling-g1-03) · [corrected schema](https://github.com/nvawntien/astracode/blob/a7743a5890d01892a3545b0502ff5743448e1ff8/docs/architecture/contracts/events/astracode.contest.starting-soon.v1.json)
 
 ### Schedule validity gate
 
@@ -51,13 +51,22 @@ A claim alone is not schedule authorization. Work already handed to the relay ca
 or indeterminate delivery history must remain, not be reset for a new schedule.
 New schedule reminders have new logical identities; a retry/redelivery of the same schedule does not.
 
-Corrected M1-06 explicitly leaves two choices for Orchestrator review: an authorized private schedule-validity
-query, or a Contest-owned authorization/projection protocol with evidence closing the reschedule/send race.
+Corrected M1-06 explicitly leaves two choices for Orchestrator review: restricted background-only Notification → Contest validity
+authorization with a reviewed race-safe protocol, or a Contest-owned authorization/projection protocol with evidence closing the reschedule/send race.
 ADR-0007 does not currently authorize Notification → Contest RPC. An eventually consistent projection alone
 cannot prove current validity. This ADR selects neither mechanism and adds no dependency. If validity cannot
 be established, defer within the window or close as ineligible; do not send using stale data.
 Late registration after the normal trigger and a reschedule into the final 30 minutes also require explicit
 product review (cutoff-only recipients versus catch-up before start). Neither policy is approved or implemented.
+Round 2 review recommends the restricted authorization option and catch-up reminders for eligible late
+registrants before start; these remain recommendations, not approvals. Any new Notification → Contest
+dependency requires a supplemental architectural decision; accepted ADR-0007 stays unchanged. The protocol
+must define a durable authorization linearization point serialized with schedule/eligibility changes, binding
+reminder, schedule revision, recipient, channel, expiry and permitted attempt. A bare read RPC or token expiry
+alone cannot fence a paused sender. Review must settle whether reschedule waits for, safely revokes unstarted,
+or recognizes irrevocably authorized handoff, with recovery for uncertain replies and stale workers. SMTP
+acceptance cannot be atomic with Contest scheduling and cannot be recalled. The corrected M1-06 semantic
+handoff records alternatives and limitations; none is implemented or approved by this pin refresh.
 Managed reminder delivery remains disabled until M2-01/M1-10 have reviewed validity and eligibility contracts.
 On every allowed retry, recheck schedule/recipient eligibility and the earliest deadline; start no send at/after
 contest start. Claimed work invalidated before SMTP is cancelled without sending; SMTP already begun uses the

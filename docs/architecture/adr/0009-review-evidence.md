@@ -6,7 +6,7 @@ until reviewed schedule validity, recipient eligibility and capacity/isolation e
 
 Baseline PR #90: `8608a4c38a25f947e70a2f8e355fe029edd45a8f`; no post-reviewed commits or worktree modifications.
 Accepted architecture: develop `a395294d89933c96354ab38512609b1d08178a39`, ADR-0005 and ADR-0007 read from
-committed sources. Corrected M1-06 dependency: `96e409ff830a18c458d83cb2e083fc866089b17d` (draft PR #88).
+committed sources. Corrected M1-06 dependency: `a7743a5890d01892a3545b0502ff5743448e1ff8` (draft PR #88).
 Exact reminder schema and semantic handoff were read from that Git object, not an uncommitted member tree.
 Auth adapter, SMTP tests/configuration and verification/password-reset source were inspected locally.
 
@@ -31,3 +31,28 @@ Hosted exact-head CI and independent re-review requests are recorded on existing
 
 - `GOTOOLCHAIN=go1.25.8 make test`: PASS with the required toolchain, including all Auth regression suites. No new SMTP uncertainty/runtime claims are inferred from existing tests.
 - Final local Markdown check: 11 relative targets in ADR-0009, all exist. Scope and whitespace rechecked before commit.
+
+
+## Round 2 dependency refresh
+
+Starting PR #90 head: `b37d8133f92baa7598efd740fbf071f4fe92d6ef`, clean and matching upstream/draft PR.
+M1-06 Round 2 checkpoint: `a7743a5890d01892a3545b0502ff5743448e1ff8` replaces the previously reviewed
+`96e409ff830a18c458d83cb2e083fc866089b17d`. The exact committed reminder schema/semantic handoff were read
+through Git objects. Changes here only refresh that dependency and the affected authorization handoff;
+SMTP transport, delivery ownership and uncertainty approach are preserved. ADR status remains Proposed.
+
+The recommended restricted background validity authorization requires a supplemental architecture decision,
+with durable authorization linearization and reschedule/send race semantics. Catch-up reminders remain a
+product recommendation. SMTP uncertainty, Problem-owned details, Auth publication follow-up and M3-04 KPI
+handoffs remain pending their identified approvals; no recommendation is treated as accepted.
+
+Round 2 checks from this worktree are recorded below; exact-head hosted evidence and independent Round 3
+review request are posted to existing draft PR #90 after push. No runtime implementation is claimed.
+
+- `GOTOOLCHAIN=go1.25.8 make test-quick`: PASS on clean reviewed baseline.
+- `GOTOOLCHAIN=go1.25.8 make test`: PASS after dependency/handoff refresh, including existing Auth regressions, website tests/build, Compose and strict OpenSpec. Existing website lint warnings remain.
+- `openspec validate --all --strict --no-interactive`: PASS, 11 items; existing informational notices only.
+- `python /tmp/check-r2-docs.py b37d813`: PASS, 2 changed Markdown files, 11 local links and applicable heading anchors, zero errors; external links not fetched.
+- `git show a7743a5:docs/architecture/contracts/events/semantics.md` and the reminder schema: PASS, exact dependency inspected. These files are absent from this secondary branch and were read only through committed Git objects.
+- `git diff --check`, reviewed-head two-file allowlist, unchanged SMTP section and Proposed-status assertions: PASS.
+- No failed or skipped local verification checks in this round. No managed readiness, production mail or durable new runtime behavior tested/claimed.
