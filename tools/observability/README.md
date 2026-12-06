@@ -117,3 +117,13 @@ private Docker `/dev` tmpfs; it never repairs host module/device configuration.
 The new collector/lifecycle/resource/browser helpers are prepared, not accepted
 native results. `native_resource.py` rejects short/missing or over-budget samples;
 unit tests of its calculations do not constitute measured resource acceptance.
+
+The final-runner continuation and failed single fixture are recorded in
+`docs/evidence/m0-14-final-runner.md`. Build synthetic inputs with
+`build-load.py --output ABSOLUTE_DISPOSABLE_TOOL_DIRECTORY`; it forces a static
+Linux/amd64 Go 1.25.8 executable for the checked-in scratch image and tests the
+actual image entrypoint before accepting it. `native_preflight.py` seals every
+invoked helper (including native_plan/launcher), real tool/archive identities and
+this executable check. Hash/parser success alone is insufficient. Its final
+manifest does not authorize another native run. The latest native fixture failed
+on the earlier dynamic artifact; Task 5.1 and the resource window remain open.

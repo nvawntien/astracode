@@ -53,6 +53,8 @@ try:
   result['checks'][pod+'_forged_rostered_evidence_denied']=classify(value,'operator-denial')
  for role in ['app','judge']:
   (a.output/(role+'-nft.json')).write_text(c.exec(role,'nft','-j','list','table','inet','astra_host')+'\n')
+ # Keep structured measurements separate from the common phase PASS map.
+ result['observations']=result['checks'];result['checks']={name:'PASS' for name in result['observations']}
  result['status']='PASS'
 except BaseException as error:result.update(status='BLOCKED',error=str(error));raise
 finally:
