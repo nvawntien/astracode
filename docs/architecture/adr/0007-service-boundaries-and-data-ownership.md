@@ -4,6 +4,7 @@
 |---|---|
 | Status | Proposed |
 | Date | 2026-11-24 |
+| Revision | 2026-12-06 — M0-12 integration review; remains Proposed |
 | Milestone | M0-12 |
 | Requirement | FRD-1 (owning service of each new capability); NFR-A04, NFR-S03, NFR-R04, NFR-C04 |
 | Implementation | M1-13, M1-04, M1-06, M1-07, M1-08, M1-10, M2-01, M2-04, M3-04; Should capabilities in M4 |
@@ -16,7 +17,7 @@ talk to each other, fixes the direction of every cross-service dependency, and d
 product rules **inside** this frame. A change that needs to move ownership or add a synchronous dependency to a core
 journey needs a new ADR that supersedes this one.
 
-Out of scope: event envelope, error format, versioning and compatibility rules ([ADR-0005](0005-api-and-event-conventions.md), M0-10). Event and API fields belong to M1-06 and each feature change. Physical placement on Azure ([ADR-0004](0004-azure-topology-and-subscription-layout.md), M0-09); product rules (PRD Appendix A, then specs).
+Out of scope: event envelope, error format, versioning and compatibility rules (accepted [ADR-0005](0005-api-and-event-conventions.md), M0-10). Event and API fields belong to M1-06 and each feature change. Physical placement on Azure ([ADR-0004](0004-azure-topology-and-subscription-layout.md), M0-09); product rules (PRD Appendix A, then specs).
 [Delivery plan](../../product/delivery-plan.md) · [FRD capability map](../../product/frd.md#2-capability-map) ·
 [PRD features](../../product/prd.md#part-3--features)
 
@@ -26,6 +27,9 @@ AstraCode runs Auth, Problem and Submission services, each owning one PostgreSQL
 `submission_db`) on one PostgreSQL server, and a Judge Worker without a database. Services read each other only
 through gRPC; no service reads another service's tables. [Data ownership](../../codebase/DATA.md) ·
 [Architecture](../../codebase/ARCHITECTURE.md)
+
+The context describes current behavior on `develop`; the Decision sections are future obligations, not a claim
+that new services, RPCs, entitlement enforcement or domain-event delivery already exist.
 
 Facts that shape this decision:
 
@@ -85,7 +89,7 @@ Facts that shape this decision:
 | content-moderation | Problem | `problem_db` | Already there; extended to quizzes. Whether other content types (posts, design problems) reuse it stays open as FRD-2. |
 | problem-catalog | Problem | `problem_db` | Also owns the visibility of problems reserved for a contest (§3). |
 | learning-roadmap | **Learning** (new) | `learning_db` | Roadmaps, nodes, readings, user progress, "Continue learning", and a projection of the practice items each user has solved. |
-| contest, rating | **Contest** (new) | `contest_db` | Scheduling, registration, record of contest submissions, standings, live leaderboard, rating job and rating history. |
+| contest, rating | **Contest** (new) | `contest_db` | Authoritative contest lifecycle, registration, standings, live leaderboard, ratings and rating history; Contest-owned projections of admitted submissions and applied verdicts. Submission remains authoritative for submissions, attempts and verdicts. |
 | notification | **Notification** (new) | `notification_db` | Notification rules, in-app inbox, unread count, moderator digest, notification emails. Auth keeps account emails (verification, password reset). |
 | kpi-analytics | **Analytics** (new) | `analytics_db` | Event-fed read model (per-user daily activity and daily counters) and the admin KPI API. |
 
@@ -93,6 +97,12 @@ Existing capabilities keep their owners: identity-session and user-profile in Au
 submission realtime updates in Submission; judging and code-run in Judge Worker. The profile page is composed by the
 frontend from Auth (profile), Submission (statistics) and Contest (rating and history); there is no profile
 aggregation service.
+
+Contest projections are derived from Submission-owned state through reviewed APIs/events; they are not a second
+source of truth for judging. Contest owns the admission decision and its evidence (§3.1). Submission owns whether
+an admitted submission actually committed and which attempt/verdict is current. No cross-service database read,
+foreign-table join or distributed database transaction is assumed, including when services share a PostgreSQL
+server or deployable. Cross-service progress must be recoverable from each owner's durable records.
 
 **Should capabilities** (placement reserved; details decided by their changes)
 
@@ -105,20 +115,29 @@ aggregation service.
 | discussion | Own service; how post moderation reuses the Problem lifecycle is decided with FRD-2 in M4-11 |
 
 Each new service has its own database on the shared PostgreSQL server and its own Goose migrations, per
-[ADR-0006](0006-schema-migration-policy.md). New services follow the module layout and boundaries in `AGENTS.md`.
+[ADR-0006](0006-schema-migration-policy.md), with local execution and protected cutover provisions superseded by
+[ADR-0011](0011-local-goose-migrations.md). New services follow the module layout and boundaries in `AGENTS.md`.
 
 ### 2. Communication rules
 
 1. A service reads and writes only its own database. Other services' data is reached through gRPC or events.
-2. Every service that publishes domain events writes them in the same transaction as the state change, through a
-   transactional outbox. All producers use one shared relay in `pkg/`. It claims rows so that several relay instances
-   never publish the same row (§5), publishes in order, retries with time-based backoff so that a broker outage does
-   not exhaust messages, and moves a message that finally fails to a visible failed state with a metric and an alert.
-   M1-13 `fix-outbox-relay-delivery` builds it before any second producer is added.
-3. Domain events travel over Kafka. Envelope, naming, versioning and compatibility follow ADR-0005.
-4. Consumers are idempotent by event ID and tolerate redelivery and out-of-order delivery within a key (NFR-R04).
-5. gRPC is for queries and for checks that must be answered before a write. Synchronous calls have a timeout and a
-   defined behaviour when the callee is unavailable.
+2. Every domain-event producer commits the state change, fact identity and all required publications atomically
+   in its own transactional outbox. All producers use the shared relay in `pkg/`, implemented by M1-13 before
+   additional domain-event producers. Replica-safe claiming prevents competing active ownership; broker delivery
+   remains **at least once** because acknowledgement and database status updates are not one transaction. Preserve
+   ADR-0005's separate event and durable publication identities, independent publication status/retry state,
+   dual-version atomic creation and ordering per aggregate/version. Retry uses time-based backoff; exhausted or
+   blocked work has visible failure state, metrics, alerts and a defined recovery path, not silent loss. Failure
+   recovery must not bypass required aggregate ordering. M1-13 owns concrete storage, leases and recovery design.
+3. Domain events travel over Kafka. Envelope, correlation, naming, versioning, replay and compatibility follow
+   accepted ADR-0005. Request correlation, event identity, publication identity and Judge AttemptID remain distinct.
+4. Consumers durably deduplicate their effects by event identity as specified in ADR-0005, atomically with the
+   effect or through an equivalent idempotent operation. They tolerate redelivery and out-of-order arrival within
+   a key. This does not promise exactly-once broker publication or exactly-once external email delivery.
+5. gRPC serves queries and pre-write checks. This ADR also authorizes narrowly scoped Contest → Problem reservation,
+   rescheduling and release commands (§3.2), with idempotency and recovery obligations. Synchronous calls define
+   authenticated caller trust/authorization, deadlines, bounded retry safety and unavailable behavior under
+   ADR-0005. A deadline or lost response never proves a remote operation did not commit.
 6. **Core journeys** (sign-in, catalog, problem page, practice submit, judging) have no synchronous dependency on
    Learning, Contest, Notification, Analytics or any Should service (NFR-A04).
 
@@ -131,12 +150,13 @@ Event names are descriptive; M1-06 and each producing change define the contract
 | Caller → callee | Purpose | When the callee is unavailable |
 |---|---|---|
 | Submission → Problem | Problem metadata and access before a submission (existing) | Submit fails (existing behaviour) |
-| Submission → Contest | Contest submission check (registered, inside the window, problem belongs to the contest). Only for submissions that carry a contest ID | Contest submissions fail; practice submissions are unaffected |
-| Contest → Problem | Reserve the contest's problems and set when they become visible; release or reschedule them | Scheduling fails; running contests are unaffected |
+| Submission → Contest | Trusted contest admission decision/evidence: registration, window and problem membership (§3.1). Only submissions carrying a contest ID | No unverified contest admission; an uncertain prior decision is reconciled. Practice submissions are unaffected |
+| Contest → Problem | Restricted idempotent reserve/reschedule/release commands; Problem owns durable reservation and visibility (§3.2) | Scheduling changes remain unconfirmed until reconciled; already committed running visibility is independent of Contest |
 | Learning → Problem | Batch metadata (title, difficulty, track) for practice items when a roadmap is read | Roadmap shows structure and progress without item metadata |
 | Learning → Submission | One-time backfill of problems each user had already solved, at Learning's first deployment | Backfill retried; not on a request path |
 | Notification → Problem | Count of items waiting for review, for the moderator digest | Digest skipped and retried |
-| Any service → Auth | Entitlement lookup, only on paths with no user request (jobs, consumers) | Treated as no entitlement |
+| Any service → Auth | Authorized entitlement lookup, only on paths with no user request (jobs, consumers) | No premium access granted; recoverable work may defer rather than persist an outage as a permanent lack of entitlement |
+| Notification → Auth | Restricted background-only current eligible email-recipient lookup by user ID (§3.4), separate from entitlement/public identity lookup | Bounded retry and deferred email within its validity window; in-app notifications and core journeys continue |
 
 **Asynchronous (events through the outbox and Kafka)**
 
@@ -145,12 +165,122 @@ Event names are descriptive; M1-06 and each producing change define the contract
 | Problem | Content submitted, pre-check result, moderation decision | Notification (outcomes), Analytics (review time, pre-check effectiveness) |
 | Problem | Quiz answered | Learning (progress), Analytics (practice volume, activity) |
 | Submission | Submission judged (final result of an attempt, with contest ID when present) | Contest (standings), Learning (progress), Analytics (practice volume, acceptance, activity) |
-| Contest | Registered; starting soon; finished (standings and ratings final) | Notification (reminder), Analytics (participation, activity) |
+| Contest | Registered; starting soon; standings finalized; rating completed as distinct lifecycle facts (§3.3). Final type names/versions belong to M1-06 and owners | Notification (reminder), Analytics (participation/activity and reviewed finalization facts) |
 | Learning | Node completed | Analytics (roadmap progress, activity) |
 | Auth | User registered and verified; entitlement changed | Analytics (signups, retention, premium conversion); Notification (premium expiry, Should) |
 
-Judge Worker keeps consuming only judge jobs and producing judge results. No new service sits on the judging path;
-Contest, Learning and Analytics act after Submission has applied the result.
+Judge Worker keeps consuming only judge jobs and producing judge results. Official execution and result application
+retain their legacy contracts and AttemptID fencing. The optional contest-admission call precedes acceptance of a
+contest submission; it is not a new dependency for practice or worker execution. Contest, Learning and Analytics
+consume judged facts only after Submission has applied the current-attempt result and committed its domain event.
+
+### 3.1 Contest admission and durable reconciliation
+
+- Contest owns registration, contest-window and contest/problem membership validation. It serializes admission
+  decisions against concurrent registration/lifecycle changes and uses trusted server-side time. Submission
+  captures server-side receipt time; Contest owns the authoritative admission timestamp/decision. Client-supplied
+  timestamps cannot authorize admission or choose ranking time. M2-01 defines the precise server-time relationship,
+  cutoff inclusivity and clock-skew handling in its contract; receipt time and verdict completion time are distinct.
+- A successful check is not enough: before Submission acknowledges acceptance, it durably associates the committed
+  submission with recoverable Contest-issued admission evidence. Evidence binds the actor, contest, problem and
+  logical submission operation to the decision and trusted time, so rechecks/retries cannot silently change their
+  meaning. Submission, its first attempt and judge outbox remain one Submission-owned transaction. Detailed RPC
+  fields and storage models belong to M2-01; no transaction spans Contest and Submission databases.
+- M2-01 must close the check-to-write race: a valid admission followed by delayed persistence remains discoverable
+  during reconciliation; an admission whose Submission transaction fails is not counted as a submitted solution.
+  Persist recoverable progress at each owner, identify uncertain/in-flight operations and resolve them through
+  reviewed internal APIs/events. Neither a transient failure nor window closure silently deletes committed work.
+- Give every logical submission operation a stable server-validated identity. A retry of that operation recovers
+  its existing admission/commit outcome instead of creating a second logical submission. Concurrent distinct
+  operations remain distinct and are each validated; concurrency for one operation cannot create duplicate
+  acceptance. Do not deduplicate genuine separate attempts by source content, user ID or correlation ID. M2-01
+  specifies client-retry signaling, identity allocation and recovery without weakening Judge AttemptID fencing.
+- Calls have bounded deadlines and only contractually safe bounded retries within the overall request budget.
+  On definite denial or unavailable Contest, fail closed for new contest admission; do not relabel it as practice.
+  On uncertain remote success, resolve the same logical operation rather than issuing a fresh admission blindly.
+  An already committed submission remains accepted even if its response was lost. Practice submissions make no
+  Contest call and preserve their existing behavior.
+
+### 3.2 Problem reservation and visibility
+
+- Contest authorizes scheduling intent; Problem authoritatively validates and persists the problem's DSA track,
+  reservation ownership and visibility schedule. Commands require authenticated service identity and authorized
+  scheduling context; they cannot become an untrusted alternative to existing Problem authorization.
+- Reserve/reschedule/release operations are idempotent for a stable operation identity and protect concurrent
+  changes with owner-validated revisions or equivalent serialization. Stale reschedule/cancel retries must not
+  undo a newer reservation or another contest's ownership. M2-01 defines command fields and storage.
+- Cross-service scheduling is a recoverable workflow: Contest records pending progress and confirms success only
+  after required Problem changes are established. Lost responses, partial multi-problem success and restarts must
+  be reconciled by operation identity and authoritative Problem state. Compensation is conditional, never a blind
+  release of possibly newer state; failed recovery stays visible for retry/operator resolution.
+- Rescheduling and cancellation must coordinate all affected reservations before confirming the new schedule.
+  While changes are incomplete, no read path may reveal material earlier than the authorized committed schedule.
+  M2-01 defines safe sequencing, race resolution at start time and cancellation visibility with product review;
+  this ADR does not invent a release-on-cancel product policy.
+- Problem enforces visibility from its own durable reservation/schedule and synchronized server clock on every
+  affected read/access path, including list/search/direct reads and internal metadata. Caches cannot expose stale
+  premature visibility. Public statements become readable at the agreed start and normal practice follows the
+  contest under settled product rules; official testcase inputs/expected outputs remain private. Once the running
+  schedule is established, reads do not call Contest, so Contest outage cannot gate visibility or core journeys.
+
+### 3.3 Admission closure, standings and rating completion
+
+These are distinct durable transitions owned by Contest:
+
+1. **Close admission:** stop admitting new operations according to the reviewed server-time rule. This is not
+   evidence that all previously admitted submissions have committed or received their verdicts.
+2. **Finalize standings:** reconcile admission evidence against actual Submission commits, account for every
+   accepted submission and resolve applicable attempts before fixing a standings revision. Broker silence, an
+   empty queue, wall-clock closure or a local projection alone cannot prove completeness. M2-01 defines durable
+   completion evidence and bounded reconciliation/recovery; unresolved work keeps finalization visibly pending.
+3. **Complete rating:** M2-03 consumes an identified finalized standings revision and eligibility snapshot. It
+   records the rating job identity, input/algorithm version and rating/history effects durably and idempotently.
+   Restart, concurrent jobs or repeated triggering events cannot apply the same rating run twice.
+
+Accepted submissions receiving verdicts after admission closes must still reach the standings projection; they
+cannot be discarded by checking consumer processing time against the contest window. Contest reconciles missing
+commits/events through an authorized Submission-owned API/event protocol, never Submission's tables. Submission
+remains the attempt authority. A later applicable attempt replaces that submission's projected contribution;
+duplicate or stale results cannot add another solve or wrong attempt. M2-01 defines attempt ordering/reconciliation
+metadata with M1-06, preserving existing stale-result rejection before any judged event is emitted.
+
+Rejudging or eligibility changes after finalization must surface as explicit reconciliation work against the
+identified standings/rating revisions, never silently mutate finalized ratings. Whether to reopen standings or
+recompute ratings, who approves it and what users see are unresolved product correction choices for Orchestrator
+review in M2-01/M2-03. This ADR neither invents a correction policy nor authorizes silently dropping late work.
+
+M2-01 can complete admission, result reconciliation and standings finalization with rating unavailable/not yet
+implemented. It must not report rating completion falsely. Coordinate separate completion semantics with M1-06:
+its proposed `astracode.contest.finished.v1` currently means both standings and ratings are final. Do not emit it
+at admission closure or standings-only completion, or silently weaken its meaning. M1-06 and M2-01/M2-03 must
+reconcile names, triggers, payloads and compatibility before contract readiness; retaining that combined fact for
+M2-03 and defining a separate standings fact is one option for their review, not a schema change made here.
+
+### 3.4 Background email-recipient resolution
+
+Auth remains authoritative for current eligible delivery addresses. Notification's background worker looks up
+one selected recipient by `user_id` immediately before a permitted send. Auth returns only the delivery address
+needed for that purpose, only for an active, verified, non-suspended account. This is a separate restricted RPC,
+not an extension exposing addresses through the public identity lookup.
+
+- Require encrypted internal transport with certificate verification and authenticated service identity scoped
+  to Notification, plus per-method authorization. No public gateway route is added. Existing private-network
+  plaintext gRPC is not sufficient evidence of readiness for this lookup.
+- Keep the address transiently in memory for lookup/send only: no addresses in Kafka, Notification storage,
+  outbox/delivery records, caches, logs, traces, metric labels or other telemetry. Redact lookup and mail errors;
+  upstream messages may contain addresses. Auth keeps authoritative account data in its own database.
+- Missing or ineligible recipients are skipped. Timeout/temporary unavailability defers email with bounded
+  backoff, attempt budget and delivery deadline. Resolve eligibility/address again before a permitted retry;
+  for contest reminders no new attempt starts at contest start. Expired work is closed with a safe reason category.
+- Lookup or mail failure does not roll back/suppress the in-app notification or block core journeys. Persist
+  only delivery identity/state/timing and sanitized failure categories in Notification. Business recipient
+  selection remains with the producer (Contest for reminders); Auth determines current delivery eligibility.
+
+This reconciles the member's **Proposed** ADR-0009 at `docs/m1-11-adr-0009-email-delivery`, commit
+`edc31c73105fd4c70ffc62766fb66172584aec5b`, read through committed Git objects. That file is absent on this branch.
+SMTP transport selection, extraction, external handoff uncertainty and the missed-reminder trade-off remain
+M1-11 decisions; this ADR does not accept them. M1-10 owns the classified RPC contract, implementation, bounded
+lookup retries, privacy checks and delivery integration after the M1-11 decision is reviewed.
 
 ### 4. Premium entitlement and track access
 
@@ -172,11 +302,21 @@ Contest, Learning and Analytics act after Submission has applied the result.
 **Track access.**
 
 - `TrackAccess` is a pure function in `pkg/`: inputs are the content's track, the caller's role, `premium_until` and
-  the current time; the result is `full` or `teaser`. Moderators and Admins get `full`. The track list (`dsa`,
-  `beyond-leetcode`, `system-design`) is a constant in `pkg/`; no service owns tracks.
+  the current time; the result is `full` or `teaser` for supported tracks. Moderators and Admins get `full`
+  for supported tracks, subject to independent authorization/visibility rules below. Track identifiers are shared
+  constants in `pkg/`; no service owns tracks. M1-03 implements only `dsa` and `beyond-leetcode`. A future
+  `system-design` definition is reserved, not permission to accept it, expose content or expand M1-03's scope.
+- Unknown, malformed or reserved-but-unsupported track values fail closed: no full content, submission or
+  privileged-role bypass. Writes reject unsupported values; reads never reinterpret them as free DSA. A teaser
+  is allowed only through an explicitly reviewed safe metadata projection, otherwise deny. Coordinate supported
+  values, validation and error classification with M1-03 through its owners without expanding that change.
+- TrackAccess does not replace authentication, authorization, ownership, moderation/publication state or contest
+  reservation/visibility checks. `full` is an entitlement result, not permission to read hidden content. Access
+  requires all applicable checks. At `now >= premium_until`, premium access ends even if the token is still valid.
 - Every content read path and submit path calls it, and the change that adds the path adds its rows to the
   access-matrix test (NFR-S03; delivery plan rule 6). Read paths include list, detail, search, roadmap content and,
-  later, AI retrieval.
+  later, AI retrieval, notification previews and leaderboards. Submit paths require full access rather than teaser.
+  No hidden/private fields may leak through a teaser or a secondary read path.
 - Paths without a user request (consumers, jobs) that need entitlement ask Auth through gRPC (§3).
 
 ### 5. Deployment independence
@@ -187,10 +327,12 @@ The decisions above are logical. ADR-0004 maps services to machines. To keep the
 1. **No in-process source of truth.** A service keeps no state in memory that another replica would need; its
    database is the source of truth.
 2. **Outbox relay is replica-safe.** The relay claims rows (for example `FOR UPDATE SKIP LOCKED` with a lease) before
-   publishing.
-3. **Scheduled jobs run once across all replicas.** Examples: moderator digest, contest reminders, rating computation,
-   premium expiry notices. A job holds a PostgreSQL advisory lock while it runs and is idempotent (it records what it has
-   already done).
+   publishing. Recovery after a lease expiry or acknowledgement/status-write gap can still redeliver; durable
+   consumer-effect idempotency remains required by §2 and ADR-0005.
+3. **Scheduled jobs serialize across replicas.** Examples: moderator digest, contest reminders, rating computation,
+   premium expiry notices. A job holds a PostgreSQL advisory lock while it runs and durably records completed
+   effects so retries/restarts remain idempotent. The lock alone does not promise exactly-once execution or email
+   delivery; external handoff recovery follows the separately reviewed M1-11 decision.
 4. **Clocks are synchronized** (NTP) on every node, because contest windows, problem visibility and premium expiry
    depend on time.
 5. **Realtime.** Until multi-replica realtime (NFR-C04, M4-06), each service that serves SSE (Submission, Contest,
@@ -219,22 +361,123 @@ The decisions above are logical. ADR-0004 maps services to machines. To keep the
 
 | Change | What it must do because of this ADR |
 |---|---|
-| M1-13 `fix-outbox-relay-delivery` | Moves the Submission relay to `pkg/` with the guarantees in §2 rule 2 and §5. Must merge before M1-07 and before the M2-07 fault-injection tests. |
+| M1-13 `fix-outbox-relay-delivery` | Implements §2 and accepted ADR-0005 publication/recovery invariants; preserves judge delivery and AttemptID fencing. Must precede additional domain-event producers, including Problem, Auth and Contest, and M2-07 failure tests. |
 | M1-04 `add-premium-entitlement` | Delta spec for `identity-session`: refresh carries the current entitlement; checkout returns new credentials. Gateway contract update (NON-BREAKING) for `X-User-Premium-Until`. `TrackAccess` and middleware support in `pkg/`. Access-matrix test with a locked-track fixture. |
-| M1-06 `add-notification-event-contract` | Defines the events in §3 that M1 and M2 producers need, under ADR-0005. |
+| M1-06 `add-notification-event-contract` | Reconciles envelope and all event contracts with accepted ADR-0005, this dependency map and §3.3 staged finalization. Owners agree judged-attempt/admission provenance and reconciliation needs before integration. |
 | M1-07 / M1-08 | Problem gains an outbox using the shared relay from M1-13 and publishes moderation and quiz events. |
-| M1-10 `add-notifications-core` | Creates Notification with `notification_db`; digest via gRPC count; scheduled jobs follow §5. |
-| M2-01 `add-contests` | Creates Contest with `contest_db`; Submission accepts an optional contest ID and calls Contest; Problem supports reserved visibility; Submission publishes the judged event. |
+| M1-10 `add-notifications-core` | Creates Notification with `notification_db`; digest via gRPC count; restricted Auth recipient lookup under §3.4; in-app/email independence, safe previews and M1-11 transport decision; scheduled jobs follow §5. |
+| M2-01 `add-contests` | Creates Contest with `contest_db`; engineers admission/reconciliation, Problem reservation commands, attempt-aware judged projection and standings finalization under §§3.1–3.3. Rating runtime is not a completion prerequisite. Produces reminders for M1-10 after shared contracts/relay are ready. |
 | M2-04 `add-learning-roadmaps` | Creates Learning with `learning_db`; consumes judged and quiz events; runs the backfill. |
 | M3-04 `add-kpi-dashboard` | Creates Analytics with `analytics_db`; consumes the events in §3. |
-| Every change adding a service | Gateway routes in `envoy/routes.json`, Compose entry, migrations per ADR-0006, health checks. |
+| Every change adding a service | Gateway routes in `envoy/routes.json`, Compose entry, migrations per ADR-0006 as superseded in part by ADR-0011, health checks. |
 
 Documentation:
 
-- `frd.md` §2.2 records the owning services decided here, and FRD-1 is closed.
+- `frd.md` §2.2 records the target ownership; closure of FRD-1 requires human acceptance of this Proposed ADR.
 - `docs/codebase/TECH_DEBT.md` records that refresh copies the role from the presented token, so role changes apply
   only at the next sign-in (accepted, no fix planned), and the outbox relay defects that M1-13 fixes.
 - `delivery-plan.md` adds M1-13 `fix-outbox-relay-delivery`; M1-07 depends on it.
 - `application.md` and `data.md` (M0-15) describe the target structure from this ADR.
-- PRD Appendix A receives the product rules agreed while preparing this ADR (contest problem visibility, rejection
-  reason categories, digest and reminder timing) in a separate change.
+- [PRD Appendix A](../../product/prd.md#appendix-a--agreed-product-rules-temporary) already holds settled product
+  rules: DSA-only contests, registration/late join, start-time statement visibility, solved-descending and
+  penalty-ascending ranking with five minutes per wrong attempt before acceptance, no leaderboard freeze,
+  Codeforces-style rating initially 1500 and stated rating exclusions. Preserve them. Exact tied-rank semantics,
+  wrong-attempt verdict categories, cancellation visibility and post-finalization correction policy require
+  owning-change/Orchestrator review where not already specified; they are not chosen by this ADR.
+
+## Dependency review and milestone handoffs
+
+This matrix supplements the [delivery plan](../../product/delivery-plan.md), which remains Orchestrator-owned
+and unmodified. An architectural prerequisite fixes a boundary; contract readiness fixes shared interfaces;
+runtime readiness supplies working implementations; integration/acceptance supplies evidence. These are not
+interchangeable gates. A reference to a pending member proposal does not accept it or authorize its implementation.
+
+| Milestone | Architectural decision prerequisites | Contract readiness prerequisites | Runtime prerequisites | Integration / acceptance handoff and delivery-plan finding |
+|---|---|---|---|---|
+| M0-12 | Existing baseline ownership (M0-02…M0-08, M0-16); accepted M0-10 conventions | Review boundaries with Auth, Problem, Submission, Contest and Notification owners; reconcile pending M1-11 without importing its transport decision | None for ADR acceptance | Add/record M0-10 decision dependency: publication/finality rules now rely on it. Baseline dependencies already listed; this ADR remains Proposed pending review |
+| M1-03 | Existing Problem ownership; coordinate supported values with M0-12/TrackAccess design | DSA and Beyond LeetCode only; unsupported/reserved values and future M1-04 handoff explicit | Listed M0-04 and M1-02 | Do not add premium implementation or reserved tracks to active M1-03. M1-04 owns entitlement enforcement; coordination is not authorization to expand the member's scope |
+| M1-04 | Listed M0-12; accepted M0-10 for identity-header/event contracts | M1-03 track semantics; M1-06 entitlement-event schema before emitting that event | Listed M1-03; M1-13 before Auth publishes domain events | Gateway sanitation, exact expiry and all-path access matrix; missing M1-06 contract and M1-13 producer gates must be recorded even if core entitlement can be implemented first |
+| M1-06 | Listed M0-10; M0-12 ownership and staged lifecycle decisions before final contract review | Reconcile envelope correlation format/identity with accepted ADR-0005; producer/consumer review of judged and Contest completion contracts | None: schema work does not require a running relay or new services | M0-12 is an omitted decision prerequisite for the all-producer inventory; assign unowned Auth producer work explicitly. No new producer scope is granted here |
+| M1-07 | Reviewed moderation ownership and entitlement boundaries | Listed M1-06; M1-04 access contracts; review authorized display path for moderation details omitted from events | Listed M1-01, M1-04 and M1-13 | Existing edges are appropriate; verify Problem outbox, access and notification-consumer integration when delivered |
+| M1-10 | M0-12 restricted recipient dependency and access boundaries; listed M1-11 email decision | Listed M1-06; Auth private recipient RPC, Problem digest RPC and current preview-access contracts | Auth lookup and approved encrypted service identity for email; M1-04 entitlement support where premium previews exist | M0-12 decision and conditional M1-04 preview gates are omitted. M1-07 producer readiness is required for real moderation-outcome acceptance, not a prerequisite for synthetic consumer contract work |
+| M1-11 | M0-12 authorization of background recipient lookup; consult M0-10 privacy/identity rules | Recipient boundary agreed with M1-10; no public lookup route | None for ADR acceptance; SMTP/provider runtime belongs to M1-10 | Record missing M0-12 decision edge. M1-11 retains transport choice and uncertain-handoff trade-off; it does not wait for running Contest |
+| M1-13 | Listed M0-12 plus accepted M0-10 publication invariants | M1-06 envelope/key conventions coordinated; concrete relay contract preserves legacy judge format | Existing Submission transactional outbox; owning versioned migrations for schema changes | M0-10 decision edge is omitted. M1-06 running producers are not prerequisites for implementing the shared relay; verify atomic publication creation, ordering and recovery with fixtures |
+| M2-01 | M0-12 admission/reservation/finalization boundaries | M1-06 reconciled event schemas; jointly reviewed Contest/Problem/Submission RPCs and REST contracts under ADR-0005 | Listed M1-03 and M1-10, plus M1-13 and owning service migrations/auth | Missing direct M0-12 decision, M1-06 contract and M1-13 runtime gates. Require admission/reservation/late-verdict reconciliation evidence. M2-03 is not a runtime dependency |
+
+M1-10 need not publish domain events merely to consume them or send email. Its private email delivery ledger is
+not permission to introduce an additional Kafka producer; if one is proposed, M1-13 becomes a runtime prerequisite.
+Keep the M1-10 → M2-01 relationship acyclic: M1-10 can verify a synthetic reminder, while M2-01 supplies the actual
+reminder producer and end-to-end reminder evidence. M2-02 and M2-03 may engineer contracts in parallel against
+reviewed M2-01 standings/finalization interfaces; runtime readiness still requires Contest Core. Delivery-plan
+edge changes, producer-scope assignments and any rescheduling remain Orchestrator decisions.
+
+### Committed member proposal evidence
+
+Only committed Git objects were read; member working files, native fixtures and shared resources were untouched.
+M1-03's visible local branch `feature/add-content-tracks` pointed at `8c377b0492ccf9b50d42ae322aea54d886661eaa`
+when reviewed and contained no committed `add-content-tracks` change folder. This is not an assessment of its
+uncommitted work or status. Coordination is specified through the authorized two-track scope and delivery plan.
+
+M1-06 was reviewed at `origin/feature/m1-06-add-notification-event-contract`, commit
+`2347b5df77e96be1207c9b94f1a2bed9f59774df`: its `envelope.schema.json` accepts any nonempty `correlationid`,
+while accepted ADR-0005 requires canonical lowercase UUID correlation. Its design still calls both ADRs Proposed
+and assigns the combined `astracode.contest.finished.v1` fact to M2-03; the payload description says both standings
+and ratings are final. M1-06 must reconcile that envelope, stale status text and completion semantics with
+accepted ADR-0005 and this proposed staged lifecycle before contract readiness. Do not silently change the
+combined event's meaning or make M2-01 falsely claim completed ratings. No member schema is edited here.
+
+## Future acceptance scenarios
+
+These are concrete requirements for owning implementation changes, reviewed here as documentation walkthroughs.
+They were **not executed as runtime acceptance tests** in M0-12. Detailed RPC fields, persistence models and any
+remaining product choices belong to the identified changes and their review gates.
+
+| Scenario | Required outcome / evidence | Owner |
+|---|---|---|
+| Admission boundary races | Race registration/window closure with a contest submit and delay persistence after admission. Server time and durable evidence yield one recoverable decision; forged client time never authorizes admission; no committed accepted submission is lost at closure | M2-01 |
+| Duplicate and concurrent admission | Retry one logical operation after a lost response and run it concurrently; recover one commit/admission. Submit distinct operations concurrently; retain each legitimate submission. Failed local commit leaves no phantom counted solution | M2-01 |
+| Contest unavailable / deadline | Denial/unavailable Contest does not admit a new contest submission or downgrade it to practice; uncertain success resolves the same operation. Practice continues without Contest calls | M2-01 |
+| Accepted submission, late verdict | Close admission before a previously accepted submission is judged; delay/reorder its event and restart the projection. The submission is reconciled and counted once; standings stay visibly pending until completeness is established | M2-01 with M1-06 |
+| Attempt replacement | Deliver duplicate old and new judged facts around rejudge/restart. Submission fences stale results; Contest replaces only the applicable contribution rather than accumulating solves/penalties. Post-finalization changes enter explicit reconciliation, not silent rerating | M2-01/M2-03 with M1-06 |
+| Reservation partial failure | Reserve one problem, lose the response for another and restart Contest. Recover by stable operation identity/Problem state; scheduling is not falsely confirmed. Conditional compensation cannot release newer or foreign reservations | M2-01 |
+| Premature visibility prevention | Race reschedule/cancel/start and stale command retries with list/search/direct/internal reads and caches. No pre-start content disclosure; newer reservations survive stale retries. After the committed start, stopping Contest does not block allowed Problem reads; private testcase data stays private | M2-01 |
+| Auth recipient-lookup outage | Make Auth timeout while a reminder is handled. In-app persists independently; email defers with bounded retries/deadline and resolves current eligibility again. Untrusted identity/plaintext/unverified or suspended recipients obtain no address; no address appears in storage, Kafka or telemetry | M1-10 under M1-11 |
+| Entitlement expiry / unauthorized access | Read immediately before/at/after premium expiry with a still-valid JWT across all paths/previews; at expiry no premium body is exposed. Hidden/reserved content stays protected even for a `full` entitlement. Unknown/reserved track values cannot become free content or a role bypass | M1-04 and each content owner; M1-03 value coordination |
+| Outbox recovery / duplicate delivery | Roll back state plus required publications; crash after broker acknowledgement before status persistence; race relay instances; fail one version's publication and restart. Recover independently with stable identities/order and visible failed work; consumer durable effects occur once despite redelivery. Legacy judge payloads and AttemptID fencing remain unchanged | M1-13 plus producers/consumers |
+| Standings/rating independence | With no M2-03 runtime, complete M2-01 reconciliation/standings without emitting a combined ratings-final fact. Later run rating twice/concurrently and restart; apply one durable run to the identified standings/eligibility snapshot. A correction is surfaced for reviewed policy, not silently applied | M2-01/M2-03 with M1-06 |
+
+M0-12 documentation readiness requires coherent ownership and dependency text, preserved settled product rules,
+explicit unresolved decisions, local-link/format checks, OpenSpec validation and independent technical review.
+ADR-0007 stays Proposed until Orchestrator acceptance; a green documentation PR is not runtime acceptance.
+
+## M0-12 documentation verification (2026-12-06)
+
+Baseline: clean `docs/m0-12-service-boundaries` at merged `develop`
+`2c557509c460717bf43b08d9a63942b4fd3c906b`; baseline OpenSpec validation passed 11 items. Only this Proposed ADR
+is revised. Accepted ADR-0005, the delivery plan, product rules, member proposals and runtime contracts are unchanged.
+The committed member snapshots above informed self-review; independent technical review remains required.
+
+Exact local verification commands, all successful:
+
+```sh
+git diff --check
+OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive
+python3 /tmp/m0-12-doc-check.py
+python3 envoy/generate.py --check
+python3 envoy/tests/route_parity.py
+POSTGRES_ENV_FILE=./environment/postgres.env.example REDIS_ENV_FILE=./environment/redis.env.example SERVICE_ENV_FILE=./environment/service.env.example GATEWAY_JWK_FILE=./envoy/symmetric.json docker compose config --quiet
+```
+
+Results: OpenSpec 11 passed, 0 failed, with existing informational long-requirement notices; route parity 1 test
+passed; generation/Compose/whitespace checks exited 0. The temporary Python documentation checker resolved all
+16 local links/anchors, checked table structure, the four technical subsections, all 11 future acceptance rows and
+nine dependency rows, preserved capability owners/databases and chosen options, confirmed Proposed status and
+verified that only ADR-0007 differs from the base. This is static coverage and a documentation walkthrough,
+not execution or proof of the future acceptance scenarios.
+
+`make test-quick` / `make test` were not run locally: their wrapper writes environment files and runs dependency
+setup/runtime suites beyond this ADR-only change. Go/race/database, frontend, container builds, live network,
+mail/broker, native acceptance fixtures, load tests and deployment were not run locally. Existing GitHub CI and
+OpenSpec CI still apply to the draft PR; exact commit/run results and any skips are recorded there after push.
+Remaining gates are independent technical review and Orchestrator acceptance. Remaining design/product decisions
+are assigned to M1-06/M1-11/M2-01/M2-03 above; no transport/correction policy or other milestone is accepted here.
