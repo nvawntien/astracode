@@ -3,13 +3,21 @@ import argparse,hashlib,json,re,subprocess,tarfile,time,uuid
 from pathlib import Path
 from native_probe import WorkloadProbeError
 ROOT=Path(__file__).resolve().parents[2]
+TAG='offline.invalid/astracode/observability-load:fixture'
+RECONCILIATION='docs/evidence/m0-14-focused-phase-c/verified-reconciliation.json'
+RECONCILIATION_SHA256='def58f00d9515e7b25b5f7a3a9c3a4c172b52943584520977721b1f847b419de'
+
+def workload_arguments(parser):
+    parser.add_argument('--workload-reference',default=TAG)
+    parser.add_argument('--reuse-accepted-workload',action='store_true',help='Read-only reuse of exact accepted archive/executable evidence; never load or rerun modes')
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def sources():
     names=subprocess.check_output(['git','ls-files','tools/observability','infra/azure/lifecycle','infra/kubernetes','scripts/release'],cwd=ROOT,text=True).splitlines()
     return {n:sha(ROOT/n) for n in names if (ROOT/n).is_file()}
 def inputs(a):
-    return [*map(lambda n:a.tools/n,['kustomize','launch-guard','load-fixture.tar','monitoring.oci.tar','traefik.oci.tar','traefik-crds.yaml','plugin.zip']),a.grafana_oci,Path(a.browser_module),Path(a.browser_executable),Path(subprocess.check_output(['which','node'],text=True).strip()),Path(__import__('sys').executable).resolve()]
+    accepted=[ROOT/'tools/observability/phase-c-retained-evidence.json',ROOT/RECONCILIATION] if getattr(a,'reuse_accepted_workload',False) else []
+    return [*map(lambda n:a.tools/n,['kustomize','launch-guard','load-fixture.tar','monitoring.oci.tar','traefik.oci.tar','traefik-crds.yaml','plugin.zip']),a.grafana_oci,Path(a.browser_module),Path(a.browser_executable),Path(subprocess.check_output(['which','node'],text=True).strip()),Path(__import__('sys').executable).resolve(),*accepted]
 def node_identity(image):
     return json.loads(subprocess.check_output(['docker','--context','default','image','inspect',image],text=True))[0]['Id']
 def archive_image(archive,*,expected_tag='offline.invalid/astracode/observability-load:fixture'):
@@ -137,6 +145,45 @@ def load_runtime(archive,*,expected_tag='offline.invalid/astracode/observability
         result.update(status='BLOCKED',error=type(error).__name__,failed_runtime=getattr(error,'runtime_observation',None));raise
     finally:
         Path(archive).with_name('load-runtime-'+uuid.uuid4().hex+'.json').write_text(json.dumps(result,indent=2)+'\n')
+
+def retained_runtime(archive,*,expected_tag=TAG):
+    """Verify accepted bytes and protected cache references without any mutation.
+
+    The legacy reference embedded in this accepted archive is imported only into
+    disposable node namespaces. It is never loaded over the host's restored tag.
+    Fresh archives can use their scoped reference through the existing load path.
+    """
+    from native_archive import verify_archive
+    from native_equivalence import verify_retained
+    from native_inspection import inspect_resource,State
+    manifest=json.loads((ROOT/'tools/observability/phase-c-retained-evidence.json').read_text())
+    evidence=verify_retained(manifest,ROOT)
+    accepted=manifest['artifact']
+    assert sha(archive)==accepted['archive_sha256'],'Native source archive differs from accepted executable evidence'
+    graph=verify_archive(archive,accepted['embedded_executable_sha256'],expected_tag=expected_tag)
+    for key in ('root_digest','selected_manifest_digest','config_digest','layer_digests','embedded_executable_sha256'):
+        assert graph[key]==accepted[key],('Native artifact differs',key)
+    assert sha(ROOT/RECONCILIATION)==RECONCILIATION_SHA256,'Accepted reconciliation receipt differs'
+    receipt=json.loads((ROOT/RECONCILIATION).read_text())
+    assert receipt['status']=='VERIFIED_RECONCILIATION' and receipt['independent_verification'] is True
+    assert receipt['preserved_root_digest']==graph['root_digest'] and receipt['shared_reference']==TAG
+    def docker(*args,**kw):
+        assert args[:2]==('image','inspect'),'Accepted reuse is read-only'
+        return subprocess.run(['docker','--context','default',*args],capture_output=True,text=True,timeout=3)
+    observed=[]
+    for reference,image in ((graph['root_digest'],graph['root_digest']),(receipt['preserved_reference'],graph['root_digest']),(TAG,receipt['restored_root_digest'])):
+        seen=inspect_resource(docker,'image',reference)
+        assert seen.state is State.PRESENT and seen.value['Id']==image,('Accepted cached image/reference unavailable or changed',reference,seen.state.value)
+        observed.append(dict(reference=reference,image=image))
+    return dict(status='PASS',image=graph['root_digest'],archive_sha256=graph['archive_sha256'],archive_reference=expected_tag,
+                mode_evidence='ACCEPTED HISTORICAL ACTUAL EXECUTION; NOT RERUN',fresh_mode_execution=False,
+                image_load_performed=False,equivalence=evidence,reconciliation_receipt_sha256=RECONCILIATION_SHA256,host_references=observed)
+
+def runtime_evidence(a):
+    reference=getattr(a,'workload_reference',TAG)
+    if getattr(a,'reuse_accepted_workload',False):return retained_runtime(a.tools/'load-fixture.tar',expected_tag=reference)
+    return load_runtime(a.tools/'load-fixture.tar',expected_tag=reference)
+
 def verify(a):
     value=json.loads(a.preflight.read_text())
     assert value['status']=='PASS' and value['script_sha256']==sources(),'Complete final-source preflight required'
@@ -144,13 +191,14 @@ def verify(a):
     assert not subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True),'Committed clean source required'
     assert value['node_image']==a.node_image==node_identity(a.node_image)
     assert value['inputs']=={str(p.resolve()):sha(p) for p in inputs(a)},'Tool/artifact identity changed'
-    actual=load_runtime(a.tools/'load-fixture.tar');assert value['load_runtime']['image']==actual['image'] and actual['status']=='PASS','Synthetic runtime artifact changed'
+    assert value.get('workload_reference',TAG)==getattr(a,'workload_reference',TAG) and value.get('reuse_accepted_workload',False)==getattr(a,'reuse_accepted_workload',False),'Preflight workload mode/reference changed'
+    actual=runtime_evidence(a);assert value['load_runtime']['image']==actual['image'] and actual['status']=='PASS','Synthetic runtime artifact changed'
     assert Path('/dev/loop-control').exists() and Path('/sys/module/loop').exists()
     return value
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--node-image',required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--node-image',required=True);p.add_argument('--output',type=Path,required=True);workload_arguments(p);a=p.parse_args()
     from native_plan import validate_phase_parsers
     assert validate_phase_parsers()==9
-    value=dict(status='PASS',commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),script_sha256=sources(),node_image=node_identity(a.node_image),inputs={str(p.resolve()):sha(p) for p in inputs(a)},actual_phase_parsers=9,load_runtime=load_runtime(a.tools/'load-fixture.tar'))
+    value=dict(status='PASS',commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),script_sha256=sources(),node_image=node_identity(a.node_image),inputs={str(p.resolve()):sha(p) for p in inputs(a)},actual_phase_parsers=9,workload_reference=a.workload_reference,reuse_accepted_workload=a.reuse_accepted_workload,load_runtime=runtime_evidence(a))
     assert value['node_image']==a.node_image
     a.output.write_text(json.dumps(value,indent=2)+'\n')

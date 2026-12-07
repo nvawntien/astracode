@@ -6,12 +6,16 @@ from urllib.parse import urlencode
 import yaml
 from native_cluster import Cluster
 from native_readiness import rollout_ready
+from native_archive import TAG
 def terminate(*args):raise KeyboardInterrupt('Owned native fixture terminated')
 signal.signal(signal.SIGTERM,terminate)
 ROOT=Path(__file__).resolve().parents[2]
 NAMES=['alloy','victorialogs','prometheus','grafana']
-p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800);p.add_argument('--reuse',type=Path);p.add_argument('--prerequisites',type=Path,required=True)
+p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800);p.add_argument('--reuse',type=Path);p.add_argument('--prerequisites',type=Path,required=True);p.add_argument('--workload-reference',default=TAG)
 a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
+from native_preflight import archive_image
+fixture_digest=archive_image(a.tools/'load-fixture.tar',expected_tag=a.workload_reference)
+fixture_image=a.workload_reference.rsplit(':',1)[0]+'@'+fixture_digest
 objects=list(yaml.safe_load_all(subprocess.check_output([a.kustomize,'build','infra/kubernetes/overlays/testing'],cwd=ROOT,text=True)))
 lock=json.loads((ROOT/'tools/observability/components.lock.json').read_text())
 password=secrets.token_hex(24)
@@ -56,14 +60,11 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   grafana=next(o for o in docs('Deployment') if o['metadata']['name']=='grafana')['spec']['template']['spec']['containers'][0]['image']
   c.exec('app','/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/grafana:fixture',grafana)
   rows=c.exec('app','/bin/ctr','-n','k8s.io','images','ls').splitlines()
-  fixture_digest=next(row.split()[2] for row in rows if row.startswith('offline.invalid/astracode/observability-load:fixture '))
-  from native_preflight import archive_image
-  assert fixture_digest==archive_image(a.tools/'load-fixture.tar'),'Imported source differs from sealed archive'
-  fixture_image='offline.invalid/astracode/observability-load@'+fixture_digest
+  assert any(row.startswith(a.workload_reference+' ') and row.split()[2]==fixture_digest for row in rows),'Imported source differs from sealed archive'
   for role in ['app','judge']:
    imported=c.exec(role,'/bin/ctr','-n','k8s.io','images','ls').splitlines()
-   assert any(row.startswith('offline.invalid/astracode/observability-load:fixture ') and row.split()[2]==fixture_digest for row in imported),'Wrong node source archive identity'
-   c.exec(role,'/bin/ctr','-n','k8s.io','images','tag','offline.invalid/astracode/observability-load:fixture',fixture_image)
+   assert any(row.startswith(a.workload_reference+' ') and row.split()[2]==fixture_digest for row in imported),'Wrong node source archive identity'
+   c.exec(role,'/bin/ctr','-n','k8s.io','images','tag',a.workload_reference,fixture_image)
   apply(docs('Namespace'))
   for service in ['auth-service','problem-service','submission-service','judge-worker','envoy']:
    ns='astracode-judge' if service=='judge-worker' else 'astracode-app';role='judge' if service=='judge-worker' else 'app'

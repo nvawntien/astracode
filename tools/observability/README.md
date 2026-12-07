@@ -356,3 +356,31 @@ It never changes a Docker resource or overwrites a historical receipt. This
 receipt verifies cleanup only, not sample-limit acceptance. Legacy standalone
 build/preflight helpers still require the approved exclusive measurement owner;
 their collision checks are not a general host-concurrency lock.
+
+### Native workload reuse and retained-store verification
+
+The native preflight and acceptance commands accept `--workload-reference` and
+`--reuse-accepted-workload`. The reference is propagated to both node imports;
+fresh scoped archives no longer depend on a hardcoded shared tag. Defaults stay
+compatible with legacy callers. For the unchanged accepted archive, use the
+reuse flag with its existing embedded reference. This path verifies exact
+accepted executable/archive/source/mode evidence and the committed reconciliation
+receipt, then inspects the immutable image and both protected host references.
+It never loads the archive on the host or reruns the five standalone modes.
+The legacy embedded alias is imported only into the disposable node runtimes;
+the host's restored shared tag and preservation reference remain untouched.
+
+If executable inputs change, reuse fails closed. A separately bounded fresh
+build can use `build-load.py --image-reference
+offline.invalid/astracode/observability-load:m014-native-<12-hex-owner>` and pass
+that same `--workload-reference` to preflight/acceptance. This is not automatic
+fallback from missing or changed accepted artifacts.
+
+The existing lifecycle receipt now also contains `retained-before.json` and
+`retained-after.json`: the same actual centralized log record and historical
+Prometheus sample must be returned after retained restart. A filesystem sentinel,
+fresh logs or fresh health alone cannot satisfy this criterion. The existing
+authoritative access-revocation sequence and all resource thresholds are retained.
+Full native execution still requires the original measurement lock, current
+host checks, owner-confirmed exclusive coordination and existing loop-module
+prerequisites; preparation does not load host kernel modules automatically.

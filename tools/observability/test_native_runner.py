@@ -5,13 +5,13 @@ No Docker call, browser, node creation or runtime/resource acceptance occurs.
 import copy,hashlib,json,os,runpy,signal,subprocess,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-import native_support,native_preflight,native_diagnostics,native_supervisor,native_retirement,native_sources
+import native_support,native_preflight,native_diagnostics,native_supervisor,native_retirement,native_sources,native_retained
 from native_evidence import PHASES,validate_prerequisites
 from test_native_resource import startup_evidence
 ROOT=Path(__file__).resolve().parents[2]
 
 class Orchestration(unittest.TestCase):
- def run_launcher(self,failure=None):
+ def run_launcher(self,failure=None,workload_reference=None):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);out=root/'fresh';work=root/'work';work.mkdir()
    expected=dict(workloads=dict(alloy='exact-production'));(work/'expected-monitoring.json').write_text(json.dumps(expected));(work/'native-query-result.json').write_text('{}');(work/'judge-observation.json').write_text('{}')
@@ -96,6 +96,15 @@ class Orchestration(unittest.TestCase):
    def authorize(f,public,audit,output,run):
     if failure=='retirement':raise AssertionError('retirement denied')
     write(output,dict(status='PASS'))
+   def retained_capture(f,output):
+    events.append(('retained-before',))
+    if failure=='retained-before':raise AssertionError('original retained data unavailable')
+    write(output,dict(status='PASS',original_record='old-log-and-metric'))
+   def retained_verify(f,before,output):
+    events.append(('retained-after',))
+    assert json.loads(before.read_text())['original_record']=='old-log-and-metric'
+    if failure=='retained-after':raise AssertionError('old retained data lost despite fresh health')
+    write(output,dict(status='PASS',original_record='old-log-and-metric'))
    def process_identity(pid):
     child=next((c for c in children if c.pid==pid),None)
     sha=hashlib.sha256(b'\0'.join(os.fsencode(str(v)) for v in child.args)+b'\0').hexdigest() if child else str(pid)
@@ -109,9 +118,10 @@ class Orchestration(unittest.TestCase):
     next(c for c in children if c.pid==pid).returncode=-sig
    successful=failure in [None,'repair-security']
    argv=['native-acceptance.py','--node-image',fixture['image'],'--tools',str(root),'--grafana-oci',str(root/'grafana.tar'),'--output',str(out),'--preflight',str(root/'preflight.json'),'--browser-module','browser-module','--browser-executable','browser-executable']
+   if workload_reference is not None:argv+=['--workload-reference',workload_reference,'--reuse-accepted-workload']
    original=Path.exists
    def exists(path):return True if str(path) in ['/dev/loop-control','/sys/module/loop'] else original(path)
-   with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch.object(native_preflight,'verify',return_value={'status':'PASS'}),patch('subprocess.Popen',side_effect=Child),patch('subprocess.run',side_effect=run),patch.object(native_support,'Fixture',FakeFixture),patch.object(native_diagnostics,'capture',side_effect=capture),patch.object(Path,'exists',exists),patch('time.monotonic',side_effect=tick),patch('time.sleep',side_effect=tick),patch('os.killpg',side_effect=kill),patch.object(native_supervisor,'process_identity',side_effect=process_identity),patch.object(native_supervisor,'same_process',side_effect=same_process),patch.object(native_retirement,'authorize_retirement',side_effect=authorize),patch.object(native_retirement,'observe_shutdown',side_effect=lambda f,p,c,o,r:(c.wait(timeout=90)==0 and dict(status='PASS'))):
+   with patch.dict(os.environ,{},clear=True),patch('sys.argv',argv),patch.object(native_preflight,'verify',return_value={'status':'PASS'}),patch('subprocess.Popen',side_effect=Child),patch('subprocess.run',side_effect=run),patch.object(native_support,'Fixture',FakeFixture),patch.object(native_diagnostics,'capture',side_effect=capture),patch.object(Path,'exists',exists),patch('time.monotonic',side_effect=tick),patch('time.sleep',side_effect=tick),patch('os.killpg',side_effect=kill),patch.object(native_supervisor,'process_identity',side_effect=process_identity),patch.object(native_supervisor,'same_process',side_effect=same_process),patch.object(native_retirement,'authorize_retirement',side_effect=authorize),patch.object(native_retirement,'observe_shutdown',side_effect=lambda f,p,c,o,r:(c.wait(timeout=90)==0 and dict(status='PASS'))),patch.object(native_retained,'capture',side_effect=retained_capture),patch.object(native_retained,'verify',side_effect=retained_verify):
     if failure in ['repair-security','repair-exhausted']:argv+=['--repair-window-seconds','10']
     # Real parser validation is covered separately; the launcher invokes the
     # same shared stage_command used there. Do not let doubles run real CLIs.
@@ -132,11 +142,16 @@ class Orchestration(unittest.TestCase):
     self.assertEqual(json.loads((out/'result.json').read_text())['status'],'PASS')
     self.assertEqual([c.args[-1] for c in children if 'native-operator-node.py' in ' '.join(c.args)],['judge-observer','authority','edge'])
     self.assertTrue(any('native-lifecycle-node.py' in ' '.join(c.args) and c.args[-1]=='resume' for c in children))
+    self.assertLess(events.index(('retained-before',)),next(i for i,e in enumerate(events) if e[0]=='launch' and e[1][-1]=='retire'))
+    self.assertLess(events.index(('retained-after',)),events.index(('resource-gate',)))
+    stack=next(c for c in children if c.owner).args
+    self.assertEqual(stack[stack.index('--workload-reference')+1],workload_reference or native_preflight.TAG)
  def test_complete_entrypoint_success(self):self.run_launcher()
+ def test_scoped_workload_reference_reaches_actual_stack_command(self):self.run_launcher(workload_reference='offline.invalid/astracode/observability-load:m014-native-'+'a'*12)
  def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
  def test_two_repairs_is_a_global_bound_and_never_opens_resource_gate(self):self.run_launcher('repair-exhausted')
  def test_mandatory_failure_diagnostics_cleanup_reaping_and_resource_refusal(self):
-  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result','retirement','signal','source-replacement']:
+  for boundary in ['alloy-update','security','restore','operator-denials','browser','collector','browser-ready','missing-result','bad-result','retirement','signal','source-replacement','retained-before','retained-after']:
    with self.subTest(boundary=boundary):self.run_launcher(boundary)
  def test_stale_output_rejected_before_any_process_or_handoff_read(self):
   for marker in ['stack/healthy-cluster.json','prerequisites.json','stack/abort-validation','stack/resource-result.json']:

@@ -5,14 +5,15 @@ from pathlib import Path
 from native_support import Fixture
 from native_diagnostics import capture
 from native_plan import stage_command,validate_phase_parsers
-from native_preflight import verify
+from native_preflight import verify,workload_arguments
 from native_evidence import identity,receipt,read_pass,PHASES
 from native_supervisor import Supervisor
 from native_retirement import authorize_retirement,observe_shutdown
+from native_retained import capture as capture_retained,verify as verify_retained
 from native_deadline import request_with_deadline
 import signal
 ROOT=Path(__file__).resolve().parents[2];TOOLS=Path(__file__).resolve().parent
-p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--repair-window-seconds',type=int,default=0);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--repair-window-seconds',type=int,default=0);workload_arguments(p);a=p.parse_args()
 assert 0<=a.repair_window_seconds<=600
 # An existing directory can contain stale acceptance markers even when startup
 # handoff happens to look healthy. Never reuse it for a new authorization.
@@ -85,7 +86,7 @@ def curl_login():
 handoff=a.output/'stack/healthy-cluster.json';public=a.output/'operator/public.json';audit=a.output/'operator-audit.jsonl'
 owner=None
 try:
-    owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json')],'stack-console.txt')
+    owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json'),'--workload-reference',a.workload_reference],'stack-console.txt')
     wait_for(handoff.exists,'four-component startup',360);f=Fixture(handoff,a.output/'initial-verification');fixture=identity(json.loads(handoff.read_text()));result['fixture']=fixture
     startup=a.output/'stack/source-startup.json';source_proof=read_pass(startup);assert source_proof['nodes']==f.c.nodes
     from native_sources import MODES
@@ -138,6 +139,8 @@ try:
     assert browser.wait()==0,'Integrated browser failed'
     phases['browser']=record('browser',browser.args,[browser_output/'browser-result.json'],child=browser);result['checks']['browser']='PASS'
     stage('collector','native-collector.py')
+    retained_before=a.output/'retained-before.json';retained_after=a.output/'retained-after.json'
+    capture_retained(f,retained_before)
     authorize_retirement(f,public,audit,a.output/'retirement-authorization.json',subprocess.run)
     retire=process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','retire'],'lifecycle-retire.json')
     physical=observe_shutdown(f,public,retire,a.output/'physical-retirement-requests.json',subprocess.run)
@@ -149,9 +152,10 @@ try:
     assert resume.wait(timeout=90)==0,'Retained resume failed'
     f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'retained restart of exact components',120)
     f.wait(lambda:f.control('status')['monitoring']=='ready','new operation current monitoring evidence',30)
+    verify_retained(f,retained_before,retained_after)
     f.c.exec('app','python3','-B','/src/tools/observability/native-query-fixture.py')
     lifecycle_path=a.output/'native-lifecycle-result.json';lifecycle_path.write_text(json.dumps(dict(status='PASS',retire=read_pass(a.output/'lifecycle-retire.json'),resume=read_pass(a.output/'lifecycle-resume.json'))))
-    phases['native-lifecycle-rollback']=record('native-lifecycle-rollback',['native-lifecycle-node.py','retire','resume'],[lifecycle_path,a.output/'physical-retirement.json',a.output/'retirement-authorization.json',a.output/'post-retirement-core-health.json'],supporting=(retire,resume))
+    phases['native-lifecycle-rollback']=record('native-lifecycle-rollback',['native-lifecycle-node.py','retire','resume'],[lifecycle_path,a.output/'physical-retirement.json',a.output/'retirement-authorization.json',a.output/'post-retirement-core-health.json',retained_before,retained_after],supporting=(retire,resume))
     result['checks']['native-lifecycle-rollback']='PASS'
     (a.output/'prerequisite-results.json').write_text(json.dumps(result,indent=2)+'\n')
     for source in ['auth-service','problem-service','submission-service','judge-worker','envoy']:

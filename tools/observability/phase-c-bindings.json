@@ -27,7 +27,7 @@
     "tools/observability/components.lock.json": "20d4a081cbee86a8645ddf99628297c11712b7143d1a258e0e485395f5d34fb5",
     "tools/observability/load-fixture/Dockerfile": "ad73a655279447a3d50ff9608618a7fdec8053f1558e1c994cb9921996ea6879",
     "tools/observability/load-fixture/main.go": "7c92b6e2bfd4c4b4f34588d102d228258c0385806467aa08b98541f1fa9a0ae2",
-    "tools/observability/native_preflight.py": "30ad4ebe784cf53e909887f0f345e4329c999a8781b2c33f74923c33ec632ba8",
+    "tools/observability/native_preflight.py": "3799aaf0bc0f5b5e04afb88240c2bd9be486e397d72fc14345f225eeb369c12c",
     "tools/observability/native_probe.py": "03a8ff221971dd0a34490b6c233a2d6c44c9d88e9d0038c48f09b2eecc0ab77b",
     "tools/observability/native_samples.py": "6b0df671eb2daac848bc8d7202786b3cadaa19c8f687af22e76b480d008fd690",
     "tools/observability/native_archive.py": "7374cfafb0d1d07ee85498216e396d16a10006aaa7d8121a9f0ef5289707f240",
