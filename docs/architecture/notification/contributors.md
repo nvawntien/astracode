@@ -1,7 +1,7 @@
 # Contributor ownership and stable program cards
 
 The Orchestrator directs A: Inbox/UI, B: Moderation/Digest and C: Realtime as initial human streams.
-Foundation, SMTP refactor, complex delivery/authorization and integration stay central. The Orchestrator assigns Member 1 to C01–C06, Member 2 to A01–A03/A05–A06 as Inbox owner, Member 3 to B01–B07, and Member 4 to A04 under that same Inbox owner. See [four self-contained prompts and three child Gate1 packets](handoff/README.md). These assignments supply no child Apply approval.
+Foundation, SMTP refactor, complex delivery/authorization and integration stay central. Assignment authority is GitHub Issues [96](https://github.com/nvawntien/astracode/issues/96), [97](https://github.com/nvawntien/astracode/issues/97), and [98](https://github.com/nvawntien/astracode/issues/98); the generic roles below are not per-person assignment records. Each child design/tasks/progress owns its implementation plan, verification and current blockers; no personal prompts or duplicate Gate1 checklists are published here.
 Read [program and actual child map](program.md), [onboarding](onboarding.md), [ledger](ledger.json),
 [shared Actor policy](authorization.md), [design](design.md), [persistence](persistence.md),
 [contracts](../contracts/notification/README.md) and [decisions](decisions.md).
@@ -12,16 +12,16 @@ F01–F09 now own module/quick/full/CI registration, native generation tooling/a
 harness, deterministic doubles and executable slice probes. These are no longer first introduced by T12.
 See [measurable F-READY](program.md#foundation-ready); actual ready_commit is null until genuine lifecycle proof.
 A/B/C use the same shared actor/visibility policy and partition infrastructure, not independent copies.
-The approved limited DEV-READY permits only its documented subset after child Gate1/Apply, without claiming F-READY. Private wire gates block only B04/D01/E01 or corresponding activation; unavailable digest servers do not block
+Private wire gates block only B04/D01/E01 or corresponding activation; unavailable digest servers do not block
 Foundation or Inbox/Realtime/moderation-fact development against frozen ports.
 
 ## Member ownership
 
 | Role | Actual child/tasks | Allowed vertical slice | Excluded hotspots | Estimate/risk |
 |---|---|---|---|---|
-| A: Member 2 accountable, Member 4 UI | add-notification-inbox A01–A06 | inbox handlers/usecases/repositories and new inbox UI/page/tests | shared Actor/migration/codegen/router, Header/AppShell/AuthProvider | 3–4 expert days; auth/count races |
-| B: Member 3 | add-moderation-notifications B01–B07 | accepted-event moderation, digest scheduler/repositories, reviewed count/directory clients | shared offset/policy/ports/SQL; Auth/Problem server | 3–4 days plus contract gates; snapshot/lock risk |
-| C: Member 1 | add-notification-realtime C01–C06 | ticket/stream/revision adapters/tests | Submission SSE, gateway/shell, shared Actor | 2–3 days; bounded streaming/session risk |
+| A | add-notification-inbox A01–A06 | inbox handlers/usecases/repositories and new inbox UI/page/tests | shared Actor/migration/codegen/router, Header/AppShell/AuthProvider | 3–4 expert days; auth/count races |
+| B | add-moderation-notifications B01–B07 | accepted-event moderation, digest scheduler/repositories, reviewed count/directory clients | shared offset/policy/ports/SQL; Auth/Problem server | 3–4 days plus contract gates; snapshot/lock risk |
+| C | add-notification-realtime C01–C06 | ticket/stream/revision adapters/tests | Submission SSE, gateway/shell, shared Actor | 2–3 days; bounded streaming/session risk |
 | Central Foundation | add-notifications-core F01–F09 | common types/policy/fixtures/tooling/CI and migration sequence | no business handlers or active workers | 3–4 days plus approved fixture/lifecycle windows |
 | Central Auth transport | extract-shared-smtp-transport S01–S05 | generic mechanics and preserved Auth adapter policy | no Notification business delivery | ~2 days plus Auth review |
 | Central delivery | add-notification-email-delivery D01–D06 | durable email/controller/current resolver | shared contracts and Auth directory/server | ~4 days plus physical proof |

@@ -154,11 +154,12 @@ It does not alter F-READY, task accounting or Gate1. The validator permits only 
 implementation after each child Gate1/Apply and rejects provisional merge/staging/archive. Feature merge/staging/archive/activation stay blocked
 until actual Foundation dependencies. R10 implementation continues independently.
 
-## Assigned 19-task contributor handoff
+## Assignment and implementation references
 
-The Orchestrator assigns Member1 Realtime C01–C06; Member2 Inbox backend A01–A03/A05–A06 and sole child
-accountability; Member3 Moderation/Digest B01–B07; Member4 UI A04 within the same Inbox child. The
-[complete handoff](handoff/README.md) contains four self-contained prompts and three child Gate1 packets,
-per-task file/test/DoD sequences, selective gates and blocker routing. All19 tasks are assigned now and remain
-unchecked. Numbered roles do not fabricate GitHub identities, review or child Apply. No topology, requirement,
-API/event/schema or lifecycle approval changes. DEV-READY remains ba3a36e; M0-14 host exclusivity remains in force.
+Member assignments are tracked in GitHub Issues [96 — Inbox/UI](https://github.com/nvawntien/astracode/issues/96),
+[97 — Moderation/Digest](https://github.com/nvawntien/astracode/issues/97), and
+[98 — Realtime](https://github.com/nvawntien/astracode/issues/98), under tracking Issue94. This architecture
+index does not assign members or approve work. Each existing child design.md owns technical guidance,
+tasks.md owns task definitions/verification, and progress.md owns current blockers/evidence. Gate1 is the
+actual child draft PR under the repository workflow, not a copied review packet. Personal agent prompts are
+supplied in conversation. Existing approved DEV-READY scope and normal later lifecycle gates are unchanged.

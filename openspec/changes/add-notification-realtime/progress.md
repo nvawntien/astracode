@@ -1,25 +1,28 @@
 # progress.md — add-notification-realtime
 
 ## Verified state
-- Discovery/Propose only; 0/6 implementation tasks complete. No child Apply authorized.
-- DEV-READY branch base ba3a36e152b8cfcfe0026142f94ea280f544c0fb; implementation ancestor b058120.
-- Assigned accountable owner: Member 1; all child task IDs assigned; no GitHub identity supplied.
+- Propose only; 0/6 tasks complete, no child Apply/Gate1 approval. Assignment: GitHub Issue98.
+- Approved DEV-READY base ba3a36e152b8cfcfe0026142f94ea280f544c0fb; implementation ancestor b058120.
+- Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
 
 ## Last session
-- Orchestrator assigned all19 A/B/C tasks; complete contributor prompt and child Gate1 packet prepared.
-- Assignment-only proposal/design metadata updated; no feature code, delta, API/schema change or task completion.
-- Handoff: docs/architecture/notification/handoff/gate1-realtime.md and its linked member prompt(s).
+- Corrected post8d3af645 documentation organization; technical guidance moved into design.md.
+- Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
+- Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 
 ## Broken or unverified
-- Child exact-head independent Gate1/explicit Apply and central ledger binding remain pending.
-- F-READY unpublished; full acceptance, selective external-owner and fresh resource gates remain pending.
-- No new local verification: M0-14 exclusive window in force; no test/build/fixture or lock reservation.
+- Actual exact-head child Gate1 draft PR/explicit Apply and genuine central receipts remain pending.
+- DEV-READY ancestry includes unmerged Foundation runtime in a develop diff; proposal-only Gate1 compliance unresolved.
+- C05/C06: feature SQL selectors, fresh SQL/replica resource approval and actual p95/cleanup proof pending.
+- Real public listener/certificate/gateway or managed replicas remain separately gated.
+- M0-14 host exclusivity: no new local build/test/fixture/benchmark or measurement-lock reservation.
+- No feature, real remote/resource/staging/managed acceptance is supplied by documentation or baseline probes.
 
 ## Next action
-- Assigned owner creates proposal-only binding commit/draft develop PR from exact ba3a36e baseline.
-- Complete child review once, then continue permitted tasks without per-task approval; record blockers honestly.
-- Keep all boxes unchecked until actual full acceptance; no merge/staging/archive/deployment/activation.
+- Resolve actual draft-PR review/branch boundary under Team Workflow; no replacement review procedure.
+- After genuine child authorization, continue permitted tasks; blocked task stays unchecked, take independent work.
+- No merge, staging, archive, deployment or activation authorized.
 
 ## Notes for reviewer
-- Baseline Foundation proofs are historical, not completed feature tests. Hosted handoff CI recorded in PR95.
-- Scope, dependency routing, owned files and test commands are in the self-contained handoff package.
+- No local tests/resources executed; corrective exact-head hosted checks recorded in PR95.
+- User assignments preserved in Issue; accepted contracts, schema2, Foundation/R10 evidence and DEV scope untouched.

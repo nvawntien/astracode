@@ -14,7 +14,7 @@ Implement the moderation vertical slice against the reviewed Foundation and perm
 - Verify moderation/digest privacy and owning SQL races.
 - Publish evidence and source-readiness gates.
 
-Owner role: Member 3 — accountable Moderation/Digest owner. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Member B — Moderation/Digest. Assignments are tracked in the linked GitHub Issue, not architecture documentation. All tasks remain unchecked; Gate 1/Apply unapproved.
 
 ## Capabilities
 
@@ -30,9 +30,9 @@ None.
 
 NON-BREAKING new Notification contracts; existing Auth public behavior, accepted events/ADRs and Submission SSE remain unchanged. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). No runtime files or migrations are implemented by this proposal.
 
-## Assigned contributor handoff
+## Assignment and review tracking
 
-B01–B07 assigned to Member 3. Numbered roles are assigned by the Orchestrator; no GitHub identity is invented.
-Read the [complete handoff](../../../docs/architecture/notification/handoff/README.md) and
-[this child Gate 1 packet](../../../docs/architecture/notification/handoff/gate1-moderation.md).
-Use DEV-READY ba3a36e with only the previously approved limited local scope after this child's independent Gate 1/explicit Apply. Assignment does not supply those approvals. All task boxes remain unchecked.
+[Issue97](https://github.com/nvawntien/astracode/issues/97) records the actual member/task allocation.
+[design.md](design.md), [tasks.md](tasks.md), and [progress.md](progress.md) are the implementation sources.
+Gate1 is an actual child draft PR under Team Workflow; no committed review packet or status string supplies approval.
+The approved limited DEV-READY exception is described in design.md; it changes neither this child's approval status nor its behavioral requirements.

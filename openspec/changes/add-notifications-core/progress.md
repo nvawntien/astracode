@@ -9,7 +9,7 @@
 - F-READY unpublished; Gate2/merge/staging/archive/publication remain mandatory.
 
 ## Last session
-- Prioritized assigned19-task handoff: four member prompts/three childGate1 packets; no feature Apply or local tests.
+- Corrected post8d3af645 handoff organization: child design/tasks/progress, assignment Issues96/97/98; no Apply/tests.
 - R10 v1/v2 inventories preserve historical six/three receipts; v2 seven/four, S2-only inactive guarded workload.
 - Managed schema2 grants/TLS/role verification, migration/catalog and no-effects/shutdown/rollback source wiring implemented.
 - Corrected managed SQL at4492385: valid+11 negative cases PASS;11.395983s, observed caps and cleanup verified.
