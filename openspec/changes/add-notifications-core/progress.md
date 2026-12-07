@@ -18,14 +18,14 @@
 - Honored M0-14 exclusive window13:12:12–13:22:12 UTC; READY with no conflicting local task, read/edit only.
 
 ## Broken or unverified
-- New managed-role SQL mode prepared; one bounded run authorized, pending committed source/capacity coordination/execution.
+- Managed-role run1 at a9a5ab7 FAILED positive case;25.124661s, caps observed, cleanup verified, no retry.
 - Application exact-source OCI verification and final quick/full/CI pending this source checkpoint.
 - Managed migration-image prefix build needs its own SQL resource window; no such build or managed migration executed.
 - Protected-main executor/package transition, registry publication, certificate/secret provisioning and actual staging unapproved.
 - No live API-server/CEL, managed TLS/fencing or physical shutdown proof from offline simulations.
 
 ## Next action
-- Execute only the newly authorized managed-role case; preserve result/cleanup and exact source hashes; no retry.
+- NULL column-ACL query corrected after PG15 source diagnosis; request separate bounded rerun, not yet authorized.
 - Finish F08/F09 verification; independent Foundation Gate2 review. Keep draftPR95; no merge/archive/activation.
 
 ## Notes for reviewer

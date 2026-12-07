@@ -35,6 +35,11 @@ func OpenRuntime(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 }
 func VerifySchema(ctx context.Context, pool *pgxpool.Pool) error { return verifySchema(ctx, pool) }
 
+type schemaEvidenceUnavailable struct{ cause error }
+
+func (e schemaEvidenceUnavailable) Error() string { return "Notification runtime evidence unavailable" }
+func (e schemaEvidenceUnavailable) Unwrap() error { return e.cause }
+
 type schemaReader interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
@@ -75,7 +80,10 @@ func verifySchema(ctx context.Context, pool schemaReader) error {
  AND NOT has_table_privilege(current_user,'public.goose_db_version','UPDATE')
  AND NOT has_table_privilege(current_user,'public.goose_db_version','DELETE')
  FROM pg_roles r CROSS JOIN pg_database d WHERE r.rolname=current_user AND d.datname=current_database()`).Scan(&safe)
-	if err != nil || !safe {
+	if err != nil {
+		return schemaEvidenceUnavailable{err}
+	}
+	if !safe {
 		return errors.New("Notification runtime role exceeds owning least privilege")
 	}
 	if role == "notification_service" {
@@ -92,13 +100,16 @@ func verifySchema(ctx context.Context, pool schemaReader) error {
  AND (a.is_grantable OR NOT(a.privilege_type='SELECT'
  OR (a.privilege_type='INSERT' AND c.relname IN('event_receipts','effect_receipts','recipient_state','inbox_items','channel_deliveries','reminder_fact_aliases','delivery_attempts','attempt_evidence','digest_batches','digest_recipients','transport_dispositions'))
  OR (a.privilege_type='UPDATE' AND c.relname IN('channel_deliveries','delivery_attempts','digest_batches','digest_recipients')))))
- AND NOT EXISTS(SELECT FROM pg_attribute col JOIN pg_class c ON c.oid=col.attrelid CROSS JOIN LATERAL aclexplode(coalesce(col.attacl,'{}'::aclitem[])) a
+ AND NOT EXISTS(SELECT FROM pg_attribute col JOIN pg_class c ON c.oid=col.attrelid CROSS JOIN LATERAL aclexplode(col.attacl) a
  WHERE c.relnamespace='public'::regnamespace AND a.grantee IN(0,r.oid,(SELECT oid FROM pg_roles WHERE rolname='notification_runtime'))
  AND (a.is_grantable OR NOT(a.privilege_type='UPDATE' AND (c.relname,col.attname) IN(('recipient_state','version'),('inbox_items','read_at'),('transport_dispositions','category')))))
- AND NOT EXISTS(SELECT FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('S',c.relowner))) a
+ AND NOT EXISTS(SELECT FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('s',c.relowner))) a
  WHERE c.relnamespace='public'::regnamespace AND c.relkind='S' AND a.grantee IN(0,r.oid,(SELECT oid FROM pg_roles WHERE rolname='notification_runtime')))
  FROM pg_roles r WHERE r.rolname=current_user`).Scan(&safe)
-		if err != nil || !safe {
+		if err != nil {
+			return schemaEvidenceUnavailable{err}
+		}
+		if !safe {
 			return errors.New("managed Notification role membership exceeds scope")
 		}
 	}

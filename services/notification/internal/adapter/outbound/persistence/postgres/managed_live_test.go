@@ -1,6 +1,10 @@
 package postgres
 
-import "testing"
+import (
+	"errors"
+	"github.com/jackc/pgx/v5/pgconn"
+	"testing"
+)
 
 // Separately authorized owning fixture only; this test does not connect to a managed environment.
 func TestManagedRuntimeRoleSQL(t *testing.T) {
@@ -48,6 +52,14 @@ func TestManagedRuntimeRoleSQL(t *testing.T) {
 				t.Fatal(err)
 			}
 			err = verifySchema(ctx, tx)
+			var unavailable schemaEvidenceUnavailable
+			if errors.As(err, &unavailable) {
+				var pg *pgconn.PgError
+				if errors.As(err, &pg) {
+					t.Fatalf("role SQL evidence unavailable, SQLSTATE=%s", pg.Code)
+				}
+				t.Fatal("role SQL evidence unavailable; cannot accept a negative case")
+			}
 			if (err == nil) != test.valid {
 				t.Fatalf("unexpected managed privilege acceptance: %v", err)
 			}

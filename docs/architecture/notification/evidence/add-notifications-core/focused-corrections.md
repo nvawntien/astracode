@@ -121,3 +121,22 @@ record source/hashes before execution; verify host capacity and coordinate other
 Run only the new managed-role/grant/privilege-isolation cases; do not rerun R09 suites. Preserve diagnostics
 and request separate authorization if it fails. The earlier two SQL receipts remain historical and unchanged.
 Execution and result are not inferred from this authorization. DEV-READY handoff proceeds independently.
+
+## R10 managed run1 — failed, cleaned, no retry
+
+Actual source a9a5ab7351f4deed1c694c699c80d81974655ed9 failed the valid-grants case in25.124661s.
+Observed1CPU/512MiB/tmpfs; removal and independent absence verification passed. Full preflight, artifact hashes,
+measurements and exact sanitized diagnostics are preserved in managed-sql-run-1.json. Negative cases are not
+counted as acceptance because the positive case failed. No retry was started; this authorization is consumed.
+
+Offline PostgreSQL15 source inspection found that aclexplode calls check_acl, which rejects non-one-dimensional
+ACL arrays. The new query incorrectly replaced absent column ACLs with '{}'::aclitem[], a zero-dimensional
+array. The correction leaves NULL column ACLs to the strict set-returning function and uses the documented
+lowercase 's' sequence ACL-default code. The first run's wrapper suppressed the underlying SQLSTATE, so no
+missing engine diagnostic is reconstructed. The corrected live test now distinguishes unavailable SQL
+evidence from a genuine denial and refuses to count such errors as negative acceptance. New actual SQL
+verification remains pending a separately authorized run. No existing role privilege check is weakened.
+
+References: https://github.com/postgres/postgres/blob/REL_15_STABLE/src/backend/utils/adt/acl.c
+and https://www.postgresql.org/docs/15/functions-info.html . pglast8.9 parser validation passed but does
+not establish PostgreSQL15 execution or role correctness. DEV-READY remains unaffected at ba3a36e.
