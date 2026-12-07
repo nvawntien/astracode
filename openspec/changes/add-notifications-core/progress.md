@@ -20,12 +20,12 @@
 
 ## Broken or unverified
 - New SQL at df327d26828dee69b9206d44ab3bd3ea1ae5343c PASS;14.813992s, resources observed, cleanup verified.
-- Shared release/managed-role/migration/staging wiring needs bounded Platform/release scope approval/implementation.
+- R10 scope independently PASS; Orchestrator now authorizes source wiring only, no protected executor activation.
 - OCI image build and real staging/no-effects acceptance not executed; normal Foundation lifecycle remains required.
 - ADR0015, external native/security/producer/SMTP/physical fencing/strict deadline/managed owner gates unchanged.
 
 ## Next action
-- Focused independent Gate2 re-review; shared delivery scope awaits review; no additional SQL window remains.
+- Implement authorized R10 F08/F09; DEV-READY candidate b058120 proposed separately, not authorized/published.
 - Preserve draftPR95; no merge/archive/deployment/resources/activation/non-Foundation Apply.
 
 ## Notes for reviewer

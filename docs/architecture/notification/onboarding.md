@@ -93,3 +93,50 @@ Gate 2/merge does not waive staging/archive/activation. No task is complete mere
 Contract gap: attach the smallest failing case and compatibility impact, contact the central/Foundation owner
 and relevant service owner, stop only the affected adapter and continue unrelated authorized tests. Do not
 modify accepted events/ADRs, invent fields, self-approve a gate or patch another member's files.
+
+## Proposed DEV-READY fallback — approval required
+
+[Immutable candidate and pins](dev-ready.json): `b058120a8845833122b91b5f9778e4873cd7ba8a`.
+This is a separately reviewable **proposal**, not an existing lifecycle state or published baseline.
+The Orchestrator must explicitly approve its limited use, assign owners, and approve each child's exact-head
+Gate1/Apply before implementation. Current lifecycle validator and member-baseline.py continue to require
+F-READY; no dependency rule is bypassed by this document. No provisional feature merge, staging, archive or
+activation is permitted before the normal Foundation dependencies are satisfied.
+
+Candidate evidence: actual A/B/C probes, immutable schema2/ports/Actor/ticket and REST r1 hashes, real SQL at
+df327d2 with measured14.813992s/cleanup, and exact-head21-success/3-skip CI are pinned in the manifest.
+R10 touches managed delivery/roles/guards, not these frozen member contracts. Exclude managed role/TLS,
+shared migrations/wiring, external wire adapters, deployment and activation from provisional member scope.
+A may begin A01–A04; B may begin B01/B02 and B03/B05 logic against deterministic internal ports only;
+C may begin C01–C04 against shared policy and doubles. Resource-sensitive parts remain separately gated.
+
+Proposed commands, **only after those explicit approvals**:
+
+```sh
+git fetch origin
+git worktree list
+TASK_NOTIFICATION_DEV_BASE=b058120a8845833122b91b5f9778e4873cd7ba8a
+git cat-file -e "$TASK_NOTIFICATION_DEV_BASE^{commit}"
+# Inspect existing branches/paths first; do not replace an existing member worktree.
+git worktree add -b feature/add-notification-inbox ../astracode-notification-inbox "$TASK_NOTIFICATION_DEV_BASE"
+# B: feature/add-moderation-notifications ../astracode-moderation-notifications
+# C: feature/add-notification-realtime ../astracode-notification-realtime
+```
+
+Each member records the approved DEV-READY authority, candidate SHA, pins and child Gate1 in their own
+proposal-binding commit. Use the A/B/C owned-file/positive/negative/concurrency checklists above and the
+child's proposal/design/tasks. No member edits central ledger, shared migrations, ports, generated artifacts,
+router/gateway/composition or another child. Deterministic testkit supplies memory transactions/effects,
+revocation/session state, clocks, records and native-port doubles; ordinary probes require no remote service.
+
+Child Gate1 packet: exact reviewed child head; assigned accountable owner; approved baseline and hashes;
+exclusive file list; mapped requirement/ADR/scenario tests; external gates; disabled integration; independent
+review and explicit Apply authorization. PR evidence includes commands/results/skips and atomic updates
+to only that child's tasks.md/progress.md and namespaced task record.
+
+When F-READY is genuinely published, central owner verifies every candidate pin against that baseline and
+compares R10-managed-only changes. Member fetches develop, obtains the publication-containing base using
+member-baseline.py, and merges that verified base into their own branch (or rebases only an unshared branch
+with explicit owner coordination). Resolve only owned-file conflicts, rerun probes/own tests, record new
+baseline and obtain renewed review for any contract change. No force-push or silent pin update.
+Escalate the smallest failing case to the Foundation and affected contract owner; stop only affected work.

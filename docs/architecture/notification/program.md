@@ -1,6 +1,6 @@
 # M1-10 Notification program ledger
 
-**Phase: Discovery/Propose. Gate 1 and Apply remain unapproved.** This is the permanent milestone index;
+**Phase: Foundation-only Apply; Gate 1 approved. Other children remain Propose.** This is the permanent milestone index;
 the machine-readable [ledger](ledger.json) records child IDs, owner roles, requirements, tasks and real receipt
 slots. No actual member is assigned. Historical supported packet: PR #95
 `edc70e54f0e6c4cb2a7bacbae87f5c7de6bc331a`; develop baseline remains
@@ -90,7 +90,7 @@ delivery/authorization/controller work remains central. [Onboarding](onboarding.
 The JSON ledger maps every leaf to stable T01–T14 cards. T12's initial module/CI/migration/generation work moved
 to F01/F05/F07/F08; integration retains only assembly, public route/shell registration, reviewed Auth servers
 and joint acceptance. T01/T02/T03 are now F01–F09. No previously completed implementation is lost: old packet
-had 0/14, current children have 0/52. Only the accountable child owner updates its tasks/progress; program owner
+had 0/14; current Foundation acceptance is7/9 and all43 feature tasks remain unchecked. Only the accountable child owner updates its tasks/progress; program owner
 updates this ledger after exact evidence. Feature contributors do not edit other children's accounting.
 
 ## Lifecycle and governance
@@ -124,7 +124,7 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 
 Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent Foundation Gate 2 remains pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
-No Apply, business handlers, migration execution, deployment, resources or managed email occur in this phase.
+Only authorized Foundation Apply and previously authorized local SQL occurred; no member feature Apply, deployment or managed email.
 
 
 ## Foundation Apply checkpoint
@@ -145,3 +145,11 @@ were reaccepted against the new measured SQL receipt; F08/F09 await bounded deli
 See [current correction evidence](evidence/add-notifications-core/focused-corrections.md). F-READY remains null;
 the one new SQL window passed and is consumed; platform/release extension remains an explicit dependency. No child ownership, REST
 revision, native-owner gate or activation rule changes.
+
+## DEV-READY proposal
+
+The [provisional manifest](dev-ready.json) and [onboarding](onboarding.md#proposed-dev-ready-fallback--approval-required)
+pin an independently reviewable local candidate at b058120. This has **no approval or publication yet**.
+It does not alter F-READY, task accounting, Gate1 or dependency validation. Separate Orchestrator approval
+and child-specific review are required before any use. Feature merge/staging/archive/activation stay blocked
+until actual Foundation dependencies. R10 implementation continues independently.
