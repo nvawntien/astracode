@@ -1,12 +1,12 @@
 ## 1. Scoped implementation tasks
 
 Assignment is tracked in GitHub; [design.md](design.md) owns technical implementation guidance and file boundaries.
-All tasks remain unchecked. All verification commands below are future execution requirements: **no local
-build/test/fixture is authorized on the shared host during the current M0-14 exclusive window**; ordinary unit tests may run on independent contributor machines. Child Gate1/explicit Apply must
+**No local build/test/fixture is authorized on the shared host during the current M0-14 exclusive window.**
+Ordinary unit tests may run on independent contributor machines. Child Gate1/explicit Apply must
 precede feature code. DEV-READY is the approved limited exception described in design.md, not F-READY or a
 review/merge/activation waiver. Partial work/evidence never completes a whole task.
 
-- [ ] 1.1 B01 Implement author outcome mapping from accepted facts. Verify: Problem/Quiz approval/changes/rejection/failed-precheck only; safe controlled references; passed/system_error has no failure notice. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.1 B01 Implement author outcome mapping from accepted facts. Verify: Problem/Quiz approval/changes/rejection/failed-precheck only; safe controlled references; passed/system_error has no failure notice. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
   **Requirements / prerequisites:** NC-03 author/precheck scenarios. Accepted two Problem-owned event schemas and Foundation decoder; no live server needed. DEV-READY eligible after child Gate1/Apply.
 
