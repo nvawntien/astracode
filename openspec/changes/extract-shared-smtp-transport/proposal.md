@@ -26,4 +26,8 @@ None. Structural foundation/refactor only; `skip_specs: true` is explicit. No ne
 
 ## Impact
 
-NON-BREAKING new Notification contracts; existing Auth public behavior, accepted events/ADRs and Submission SSE remain unchanged. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). No runtime files or migrations are implemented by this proposal.
+NON-BREAKING internal Go extraction: existing Auth MailProvider, public behavior, accepted events/ADRs and Submission SSE remain unchanged. No Notification wire contract changes. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). No runtime files or migrations are implemented by this proposal.
+
+## Proposal branch and review boundary
+
+The Orchestrator authorized this proposal-only branch from immutable DEV-READY `ba3a36e152b8cfcfe0026142f94ea280f544c0fb` because develop lacks the Notification program and validators. Review this change's delta against that base; the develop-targeting draft PR inherits unmerged Foundation and is not a proposal-only develop diff. This is neither Shared SMTP Apply authorization nor approval of inherited Foundation work or a waiver of normal dependencies and lifecycle.

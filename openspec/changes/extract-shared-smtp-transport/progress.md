@@ -1,22 +1,24 @@
 # progress.md — extract-shared-smtp-transport
 
 ## Verified state
-- Discovery/Propose only; 0/5 tasks complete. No Apply.
-- Base develop 0855e6bb8cf66af1484294952048c0170c427dc7; PR #95 proposal checkpoint.
-- Owner role: Central Auth/shared-transport owner; no named assignment.
+- Propose only, 0/5 tasks complete. Independent Gate1 and explicit Apply remain pending.
+- Branch base ba3a36e152b8cfcfe0026142f94ea280f544c0fb under the Orchestrator's proposal-only exception.
+- Develop lacks Notification program/validator baseline; draft PR discloses inherited Foundation source.
 
 ## Last session
-- Repartition M110-R01–R06 into executable owner/task/dependency scope.
-- Reuse permanent contracts/program ledger; no duplicated behavioral delta.
+- Inspected Auth adapter/MailProvider, existing Auth usecases/admission and Accepted ADR0009.
+- Refined existing proposal/design/tasks; no implementation, specs, runtime generation or resources.
+- Shared transport separates generic DATA/cleanup evidence; Auth preserves existing QUIT error behavior.
 
 ## Broken or unverified
-- Gate 1, actual Foundation readiness and private-owner gates remain pending.
-- No runtime/SQL/remote/staging/managed acceptance supplied.
+- Auth owner and independent Gate1 review, then explicit Apply required; no actual SMTP transcript acceptance.
+- Shared-host exclusive hold active until explicit release; no local test/build/fixture was run.
+- Full CI and approved staging/Auth review are future evidence; no managed delivery activation.
 
 ## Next action
-- Independent focused Gate 1 review; separately authorize Apply only after prerequisites.
-- No accepted ADR/event/canonical changes, resources, deployments, merge or archive now.
+- Review proposal-only branch delta against ba3a36e; request independent Gate1 and Auth owner review.
+- Preserve own Gate2, controlled staging and official archive obligations. Do not start S01–S05.
 
 ## Notes for reviewer
-- Local proposal checks/strict validation/exact-head CI recorded in PR #95.
-- Lifecycle/activation criteria and external gates are in the permanent program ledger.
+- S01–S05 remain unchecked; skip_specs true, no user behavior change or new wire contract.
+- Hosted CI results are recorded in the draft PR, not inferred here.
