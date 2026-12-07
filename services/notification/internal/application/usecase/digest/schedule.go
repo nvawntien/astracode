@@ -56,19 +56,24 @@ func NewScheduler(clock entity.Clock, lock RunLock) (*Scheduler, error) {
 	return &Scheduler{clock: clock, lock: lock, location: location}, nil
 }
 
+func (s *Scheduler) windowFor(instant time.Time) Window {
+	local := instant.In(s.location)
+	year, month, day := local.Date()
+	return Window{
+		Date:     local.Format(time.DateOnly),
+		DueAt:    time.Date(year, month, day, 9, 0, 0, 0, s.location),
+		CutoffAt: time.Date(year, month, day, 9, 15, 0, 0, s.location),
+	}
+}
+
 // RunDue attempts today's window once and reports whether work started.
 // Work must finish using the lease before returning.
 func (s *Scheduler) RunDue(ctx context.Context, work func(Run) error) (started bool, err error) {
 	if cause := context.Cause(ctx); cause != nil {
 		return false, cause
 	}
-	now := s.clock.Now().In(s.location)
-	year, month, day := now.Date()
-	window := Window{
-		Date:     now.Format(time.DateOnly),
-		DueAt:    time.Date(year, month, day, 9, 0, 0, 0, s.location),
-		CutoffAt: time.Date(year, month, day, 9, 15, 0, 0, s.location),
-	}
+	now := s.clock.Now()
+	window := s.windowFor(now)
 	if !window.contains(now) {
 		return false, nil
 	}
