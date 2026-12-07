@@ -230,7 +230,7 @@ Telemetry SHALL have explicit CPU, memory, retention and enforced storage bounds
 #### Scenario: Placement and resource verification
 
 - **WHEN** the baseline is rendered and exercised under representative staging activity
-- **THEN** one instance per component remains on App within reviewed limits, active series and actual CPU/memory/disk/query behavior meet the reviewed acceptance criteria, and measured consumption is recorded separately from configuration budgets
+- **THEN** one instance per component remains on App within reviewed limits, active series and normal-operation CPU/memory/disk and query observations are recorded alongside configured limits, with no observed OOM or restart loop and without claiming sustained capacity
 
 #### Scenario: Telemetry mount is unavailable
 

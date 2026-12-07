@@ -16,13 +16,16 @@
 - Production application/readers, pins, dashboards, policy and resource/storage budgets unchanged. Sealed reader source `8967a88503a02024f7542b260008d4e4d37ca8d3`, package SHA256 `796f1f6267799f88d7cc1cb09f89431a0f2253800a8fd72f00e270ebc767da24` retained. No artifact was relabeled or installed.
 
 ## Broken or unverified
-- Corrected clock proof has offline evidence only. Actual authoritative revocation, retained restart and continuous 1800-second resources still require native execution; 14 historical receipts cannot substitute for all 16 prerequisites from a replacement live fixture.
+- Corrected clock proof has offline evidence only. Actual authoritative revocation and retained restart still require evidence; continuous 1800-second resource characterization is deferred and not verified. The 14 historical receipts do not establish those missing observations.
 - Task 6.1 drafts (43-row matrix, focused docs/runbooks and Gate 2 handoff) are prepared outside the worktree; they remain pending successful Task 5.1 and consolidated final checks. Gate 2 independent approval is not claimed.
 - No new S2 evidence. M0-13/S2-FU-01–09 failed/deferred obligations remain unchanged. M1-13 Task 2.6 remains withheld pending its corrected exact committed handoff; no provisional dashboard semantics adopted.
 
 ## Next action
-- Obtain one consolidated decision for the necessary additional native runtime budget and exclusive window, as required by the approved simplified strategy after a failed full campaign. Proposed bounds: 11700-second total window, unchanged 10800-second command ceiling, cleanup reserve and continuous 1800-second measurement. No further privileged operation, build or Phase C rerun is required by this correction.
+- Prepare a focused actual revocation and retained-restart verification, then obtain one coordinated owner-approved resource window for any new resource-sensitive execution. The prior full-campaign budget is not automatically reused.
 - After actual native acceptance passes, finish Task 6.1 and present the consolidated Gate 2 checkpoint. Task 6.2, Azure, protected merge, canonical publication, host installation, live ingress/deployment, pipeline flags and archive remain separately gated.
 
 ## Notes for the reviewer
 - `docs/evidence/m0-14-native-completion.md` separates actual passing subsets, actual failure, offline correction and unperformed acceptance. Earlier evidence/reviews and the approved proposal/spec remain preserved. PR #84 stays draft.
+
+## Rebaseline in progress
+- Owner directed practical essential acceptance and a separately tracked hardening follow-up. Thirty-minute offline quantitative characterization is deferred, not passed. The two-second operator revocation guarantee, actual available-route denial, retained restart, release/lifecycle security, and actual S2 acceptance remain mandatory. See `rebaseline.md`. Task accounting remains 5/8; new runtime requires coordinated authorization.
