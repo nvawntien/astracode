@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -152,5 +154,16 @@ func TestRejectsUnknownSecurityMode(t *testing.T) {
 	result := Send(context.Background(), Config{Host: "127.0.0.1", Port: 1, Security: "invalid", Timeout: time.Second}, Envelope{}, nil)
 	if result.Err == nil || result.Outcome != Indeterminate {
 		t.Fatalf("invalid mode accepted: %#v", result)
+	}
+}
+
+// A TLS endpoint with a test CA must not be trusted by the default transport.
+func TestTLSRejectsUntrustedCertificate(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	address := srv.Listener.Addr().(*net.TCPAddr)
+	result := Send(context.Background(), Config{Host: "127.0.0.1", Port: address.Port, Security: "tls", Timeout: time.Second}, Envelope{}, nil)
+	if result.Err == nil || result.Outcome != Indeterminate {
+		t.Fatalf("untrusted server accepted: %#v", result)
 	}
 }
