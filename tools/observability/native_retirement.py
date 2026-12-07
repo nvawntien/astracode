@@ -3,15 +3,56 @@
 This fixture sequencing tests the production Journal transition with the real
 lease/ingress still available. A 404/502 never substitutes for forward-auth 403.
 """
-import json, time, uuid
+import json, re, time, uuid
 from pathlib import Path
 from native_deadline import request_with_deadline
 
 
-def clock_identity():
-    return dict(boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
-                time_namespace=Path('/proc/self/ns/time').readlink().as_posix(),
-                source='CLOCK_MONOTONIC')
+def clock_identity(proc=Path('/proc')):
+    """Bind the active namespace to its immutable, kernel-reported offset.
+
+    timens_offsets describes time_for_children, so reading it alone cannot
+    prove the calling process's clock. Require both namespace links to agree
+    before and after the read. No missing-procfs or assumed-zero fallback.
+    """
+    def namespaces():
+        return tuple((proc/'self/ns'/name).readlink().as_posix()
+                     for name in ('time', 'time_for_children'))
+    before = namespaces()
+    assert before[0] == before[1], 'Active and child time namespaces differ'
+    offsets = {}
+    for line in (proc/'self/timens_offsets').read_text().splitlines():
+        fields = line.split()
+        assert (len(fields) == 3 and fields[0] in ('monotonic', 'boottime')
+                and fields[0] not in offsets
+                and re.fullmatch(r'[+-]?\d+', fields[1])
+                and re.fullmatch(r'\d+', fields[2])), 'Malformed kernel time offset'
+        seconds, nanoseconds = map(int, fields[1:])
+        assert 0 <= nanoseconds < 1_000_000_000, 'Invalid kernel time nanoseconds'
+        offsets[fields[0]] = dict(seconds=seconds, nanoseconds=nanoseconds)
+    assert set(offsets) == {'monotonic', 'boottime'}, 'Missing kernel time offset'
+    assert namespaces() == before, 'Time namespace changed while reading offset'
+    value = dict(boot_id=(proc/'sys/kernel/random/boot_id').read_text().strip(),
+                 time_namespace=before[0], time_namespace_for_children=before[1],
+                 source='CLOCK_MONOTONIC', offset_source='/proc/self/timens_offsets',
+                 monotonic_offset=offsets['monotonic'])
+    comparable_clocks(value, value)
+    return value
+
+
+def comparable_clocks(left, right):
+    """Compare raw monotonic timestamps only with equal proven kernel offsets."""
+    for value in (left, right):
+        assert value['source'] == 'CLOCK_MONOTONIC', 'Unproven monotonic source'
+        assert str(uuid.UUID(value['boot_id'])) == value['boot_id'], 'Invalid clock boot identity'
+        assert re.fullmatch(r'time:\[\d+\]', value['time_namespace']), 'Invalid time namespace'
+        assert value['time_namespace'] == value['time_namespace_for_children'], 'Unbound time offset'
+        assert value['offset_source'] == '/proc/self/timens_offsets', 'Unproven kernel time offset'
+        offset = value['monotonic_offset']
+        assert (type(offset['seconds']) is int and type(offset['nanoseconds']) is int
+                and 0 <= offset['nanoseconds'] < 1_000_000_000), 'Invalid monotonic offset'
+    assert (left['boot_id'] == right['boot_id']
+            and left['monotonic_offset'] == right['monotonic_offset']), 'Unproven monotonic clock domain'
 
 
 def classify(status, *, lifecycle=None, routing=None):
@@ -36,12 +77,13 @@ def verify_closure(probe, retire, available, audit, *, clock=time.monotonic,
     The security deadline starts BEFORE the authoritative call, conservatively
     including RPC latency. Keep observing until the three-second window ends.
     """
-    clock_id = clock_identity() if clock_id is None else clock_id
+    actual_clock = clock_id is None
+    clock_id = clock_identity() if actual_clock else clock_id
     positive = probe(deadline=clock()+3)
     assert positive['exit'] == 0 and positive['status'] == '200', 'HTTP 200 positive control required'
     assert available(), 'Protected route and backend must be available'
     started = clock(); transition = retire(); acknowledged = clock()
-    assert transition['clock'] == clock_id, 'Unproven monotonic clock domain'
+    comparable_clocks(transition['clock'], clock_id)
     assert started <= transition['started_monotonic'] <= transition['committed_monotonic'] <= acknowledged
     assert transition['before']['monitoring'] == 'ready'
     assert transition['before']['operator_present'] is True, 'Current authoritative operator grant required'
@@ -70,6 +112,10 @@ def verify_closure(probe, retire, available, audit, *, clock=time.monotonic,
         if clock() < observation: sleep(min(.025, observation-clock()))
     assert first_denial is not None and available(), 'Denial through available protected route required'
     decisions = audit()
+    for decision in decisions:
+        comparable_clocks(decision['clock'], clock_id)
+    if actual_clock:
+        assert clock_identity() == clock_id, 'Observer time namespace changed'
     assert any(r.get('accepted') is False and first_denial-.25 <= r['monotonic'] <= observation
                for r in decisions), 'Correlated forward-auth denial evidence required'
     assert not any(r.get('accepted') is True and r['monotonic'] > security for r in decisions), 'Late authorization success'

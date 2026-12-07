@@ -231,7 +231,7 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
           PYTHONPATH: tools/observability:infra/azure/lifecycle
-        run: python3 -B -m unittest test_native_collector test_native_preflight test_native_archive test_native_phase_c test_native_baseline test_native_references test_native_pair test_native_cleanup test_native_reuse test_native_retained test_native_runner -v
+        run: python3 -B -m unittest test_native_collector test_native_preflight test_native_archive test_native_phase_c test_native_baseline test_native_references test_native_pair test_native_cleanup test_native_reuse test_native_retained test_native_runner test_native_retirement -v
 
       - name: Validate deployment and Kafka initialization scripts
         run: |

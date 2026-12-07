@@ -16,6 +16,7 @@ from edge_lease import serve
 from configuration import MONITORING,mounted_config
 from host_services import observe_nodes
 import local_rpc,observer_proxy,telemetry_storage as storage
+from native_retirement import clock_identity
 STATE='/run/astracode/native-operator-state.sock';CONTROL='/run/astracode/native-operator-control.sock'
 def event(kind,**value):
  print(json.dumps(dict(kind=kind,utc=datetime.now(timezone.utc).isoformat(),monotonic=time.monotonic(),**value)),flush=True)
@@ -52,7 +53,7 @@ if mode=='edge':
  operator_access.permitted=audit
  original=operator_access.OperatorLease.permits
  def decision(self,headers,peer):
-  admitted=original(self,headers,peer);event('lease-decision',accepted=admitted,uri=headers.get('X-Forwarded-Uri'));return admitted
+  admitted=original(self,headers,peer);event('lease-decision',clock=clock_identity(),accepted=admitted,uri=headers.get('X-Forwarded-Uri'));return admitted
  operator_access.OperatorLease.permits=decision
  serve(Path('/etc/astracode/bootstrap-network').read_text().split()[1],lambda:ActivationClient(STATE,timeout=1),lambda:ActivationClient(STATE,timeout=1))
  raise SystemExit()
@@ -128,15 +129,16 @@ def fixture_operation_locked():
  event('new-synthetic-core-precondition',operation=ticket);return dict(operation=ticket,scope='new synthetic prior verified core precondition')
 def retire():
  # Observe the actual durable transition, not an RPC receipt-time surrogate.
- from native_retirement import clock_identity
+ clock=clock_identity()
  started=time.monotonic()
  with journal.lock:
   before=journal.read();op=before['operation']['request']['id']
   previous=dict(operation=op,monitoring=before['operation']['monitoring'],operator_present='operator' in before)
   journal.act('monitoring',operation=op,status='retired')
   after=journal.read()
-  result=dict(clock=clock_identity(),started_monotonic=started,committed_monotonic=time.monotonic(),before=previous,
+  result=dict(clock=clock,started_monotonic=started,committed_monotonic=time.monotonic(),before=previous,
               after=dict(operation=op,monitoring=after['operation']['monitoring'],operator_present='operator' in after))
+ assert clock_identity()==clock,'Authority time namespace changed'
  event('authoritative-retirement',**result)
  return result
 ordinary=dict(tester=True,smoke=False)
