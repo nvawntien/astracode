@@ -8,12 +8,13 @@
 ## Last session
 - Inspected Auth adapter/MailProvider, existing Auth usecases/admission and Accepted ADR0009.
 - Refined existing proposal/design/tasks; no implementation, specs, runtime generation or resources.
-- Shared transport separates generic DATA/cleanup evidence; Auth preserves existing QUIT error behavior.
+- Shared transport source and synthetic transcript tests at ea97c84; Auth adapter returns QUIT errors after accepted DATA.
+- Hosted ea97c84 pkg/Auth go test, vet and race passed; full hosted CI21 success/3 skips, OpenSpec passed.
 
 ## Broken or unverified
-- Auth-owner approval supplied by Orchestrator acting as accountable Auth owner; S01–S04 source changes underway, no actual SMTP transcript acceptance.
+- Auth-owner approval supplied by Orchestrator acting as accountable Auth owner. Hosted synthetic transcript cases ran; complete protocol/Auth regression acceptance remains unproven.
 - Shared-host exclusive hold active until explicit release; no local test/build/fixture was run.
-- Full CI and approved staging/Auth review are future evidence; no managed delivery activation.
+- Local Go1.25.8 quick/full and remaining protocol cases await host release; independent implementation review, controlled staging and archive remain future obligations.
 
 ## Next action
 - Continue S01–S04 source/review; run tests only after shared-host release, never tick without evidence.
