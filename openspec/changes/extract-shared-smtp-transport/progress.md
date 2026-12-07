@@ -1,7 +1,7 @@
 # progress.md — extract-shared-smtp-transport
 
 ## Verified state
-- Technical Gate1 PASS recorded at f69ffeadf02363830749ea4c82b7e50f00ae4fd4; 0/5 tasks complete.
+- Technical Gate1 PASS and Auth-owner approval recorded at f69ffeadf02363830749ea4c82b7e50f00ae4fd4; bounded S01–S04 Apply authorized, 0/5 complete.
 - Branch base ba3a36e152b8cfcfe0026142f94ea280f544c0fb under the Orchestrator's proposal-only exception.
 - Develop lacks Notification program/validator baseline; draft PR discloses inherited Foundation source.
 
@@ -11,12 +11,12 @@
 - Shared transport separates generic DATA/cleanup evidence; Auth preserves existing QUIT error behavior.
 
 ## Broken or unverified
-- Auth-owner approval remains pending; S01–S04 Apply authorization is conditional on it. No actual SMTP transcript acceptance.
+- Auth-owner approval supplied by Orchestrator acting as accountable Auth owner; no actual SMTP transcript acceptance.
 - Shared-host exclusive hold active until explicit release; no local test/build/fixture was run.
 - Full CI and approved staging/Auth review are future evidence; no managed delivery activation.
 
 ## Next action
-- Obtain actual Auth-owner approval; only then record effective bounded Apply and start S01–S04.
+- Implement S01–S04 within approved scope; run tests only after shared-host release, never tick without evidence.
 - Preserve own Gate2, controlled staging and official archive obligations. Do not start S01–S05.
 
 ## Notes for reviewer
