@@ -13,7 +13,7 @@
 - R10 v1/v2 inventories preserve historical six/three receipts; v2 seven/four, S2-only inactive guarded workload.
 - Managed schema2 grants/TLS/role verification, migration/catalog and no-effects/shutdown/rollback source wiring implemented.
 - Corrected managed SQL at4492385: valid+11 negative cases PASS;11.395983s, observed caps and cleanup verified.
-- First failed run preserved; all resource authorizations consumed. R09 historical SQL acceptance unchanged.
+- First failed run preserved. New one-run managed SQL and migration-image authorizations are conditional on explicit host release; R09 evidence unchanged.
 - At4492385 quick/full, Go race, A/B/C,206 events+archive,76 validators, strict OpenSpec21/21 PASS.
 - Release38/host76/platform-host11 and strict renders PASS; actual OCI exports identical, builder removed.
 - Normal HTTPS push succeeded after CLI scope refresh;4492385 hosted CI22-success/3-skip, including Notification image.
@@ -21,7 +21,7 @@
 
 ## Broken or unverified
 - ADMIN OPTION guard/negative SQL case needs fresh source-pinned managed SQL acceptance. Orchestrator authorized exactly one run after M0-14 releases the host and coordinated lock is available; no retry. Prior receipts remain unchanged.
-- Migration-image prefix/catalog build starts embedded PostgreSQL and needs a separate resource authorization; not executed.
+- Migration-image prefix/catalog build starts embedded PostgreSQL. One bounded build is authorized after explicit host release; cap/cleanup enforceability remains unverified and it has not run.
 - Protected-main executor/package promotion, registry publication, certificates/secrets and actual staging not authorized.
 - No live API-server/CEL, managed TLS/fencing or physical shutdown acceptance from offline simulations.
 
@@ -31,5 +31,5 @@
 - Independent focused Foundation Gate2 re-review after F08/F09 acceptance; keep draftPR95, no merge/archive/activation.
 
 ## Notes for reviewer
-- DEV-READY handoff is available now; named assignments/child Gate1/Apply are the smallest remaining member-enablement action.
+- DEV-READY member child Gate1/Apply was recorded; downstream tasks and resource gates remain independently owned.
 - Shared files coordinated through PR84/89/92 committed refs/comments; no other worktree or reviewed checkpoint changed.
