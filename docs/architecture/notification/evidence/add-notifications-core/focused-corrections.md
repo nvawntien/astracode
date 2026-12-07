@@ -140,3 +140,59 @@ verification remains pending a separately authorized run. No existing role privi
 References: https://github.com/postgres/postgres/blob/REL_15_STABLE/src/backend/utils/adt/acl.c
 and https://www.postgresql.org/docs/15/functions-info.html . pglast8.9 parser validation passed but does
 not establish PostgreSQL15 execution or role correctness. DEV-READY remains unaffected at ba3a36e.
+
+## R10 corrected managed run2 and application image — actual results
+
+After the separately supplied **“Authorize one corrected managed-role run”** instruction, the new run used
+committed source `44923851af385232a2c67440828286413dcae732`. It passed the valid grants case and eleven
+negative cases. Start2026-12-07T14:04:15.897172Z; finish14:04:27.293084Z; total11.395983s including cleanup.
+[Run2 receipt](managed-sql-run-2.json) preserves preflight host capacity, exact source/artifact hashes, raw
+sanitized diagnostics, observed one1CPU/512MiB/tmpfs/no-binds configuration and independently verified removal.
+The first failure is preserved; neither run was automatically retried. No unused SQL authorization remains.
+This establishes local role/grant SQL behavior at that source, not managed TLS/login, secrets, writer fencing,
+or complete migration-image operation. Historical R09/R11 evidence is unchanged and their suites were not rerun.
+
+[Application OCI evidence](notification-image.json) records two exact-source exports at4492385 with manifest
+`sha256:11486fe6b77d80bf854bc6964aed9bbcf34aecdc05097b4e142a4cd21f12da88`, matching config/layers, nonroot
+amd64 executables, pinned build inputs and trust store. Build2 disabled layer cache while retaining compiler/
+dependency cache mounts. Builder cleanup was independently checked. No image execution/publication; no
+PostgreSQL-backed migration-image build, managed provisioning or staging acceptance.
+
+At4492385, final Go1.25.8 `make test-quick` and `make test` passed (module/vet/race,627 website tests/build,
+Compose and21/21 strict OpenSpec). All three contributor probes passed. Locked contract checks passed:
+40 API examples/14 cases, native syntax/approved temporary generation,206 event tests+archive1/1 and76
+lifecycle/repository/fixture tests. Release38, host/lifecycle76, platform-host11 and strict S2/S3 renders passed.
+Logs were retained under `/tmp/m110-r10-{quick,full,go,release-tests,host,platform-host,render}.log`.
+These are executed source-checkpoint results, not a claim that later untested edits passed locally.
+
+Normal authenticated HTTPS push succeeded after actual CLI OAuth refresh. Exact4492385 hosted checks:
+**22 successful, three intentional skips**, including Notification module/contracts/image and strict OpenSpec.
+[CI](https://github.com/nvawntien/astracode/actions/runs/47838668920),
+[OpenSpec](https://github.com/nvawntien/astracode/actions/runs/47838668954).
+No workflow protection or branch protection was changed.
+
+## Subsequent least-privilege guard and current hold
+
+Source inspection identified an additional managed-only role risk: exact membership with WITH ADMIN OPTION
+could let the runtime login delegate notification_runtime. Startup verification and Notification-only role
+adoption now reject that flag; a matching negative SQL case is added. Existing three-owner adoption behavior,
+local fixture behavior and frozen member-facing schema2/REST r1/interfaces remain unchanged. **The new case
+and changed SQL query are pending actual SQL acceptance**;4492385's receipt and application-image equality
+are not reused as proof of these changed bytes. No new run is authorized or started.
+
+The Orchestrator subsequently reserved an exclusive local host window of up to3h15 for M0-14, ending only
+on release. READY: no conflicting M1-10 build/test/fixture remains; no measurement lock is held. Only source,
+documentation, ordinary Git and hosted CI work continues. No local test/build/fixture starts during this hold.
+F08/F09 remain unchecked; Foundation remains7/9, independent Gate2 pending, F-READY unpublished.
+
+Fresh committed-ref coordination: develop0855e6b; PR84 at7f3bcd45725e997172dafa9befbe74338f9e4ad6,
+PR89 at3ce3892b413344bd6d76ca0122c281afe1d70165, PR92 at9f0fc34a9916c05b273f90f3a3abc5869049550e.
+Shared-scope comments were posted; no owner acknowledgement is fabricated. PR92's overlapping check-fence.py
+was left unchanged. No other worktree/checkpoint is modified. Existing protected-main executor pins remain
+unchanged; old v1 receipts preserve exact six-application/three-owner encoding, v2 requires seven/four and
+S2-only Notification. Actual protected package/executor promotion and managed/staged execution remain gated.
+
+DEV-READY branch base `ba3a36e152b8cfcfe0026142f94ea280f544c0fb` has21-success/3-skip hosted CI and the
+committed approval/validator. The [onboarding](../../onboarding.md#approved-limited-dev-ready-fallback) helper
+was executed and returned that base. Smallest contributor-enablement action: Orchestrator assigns owners
+and obtains each selected child's independent Gate1/explicit Apply. No member feature was implemented.

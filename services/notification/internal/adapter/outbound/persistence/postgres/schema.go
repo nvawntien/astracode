@@ -92,6 +92,7 @@ func verifySchema(ctx context.Context, pool schemaReader) error {
  AND NOT pg_has_role(current_user,'notification_owner','MEMBER')
  AND NOT EXISTS(SELECT FROM pg_class WHERE relnamespace='public'::regnamespace AND relowner IN(r.oid,(SELECT oid FROM pg_roles WHERE rolname='notification_runtime')))
  AND NOT EXISTS(SELECT FROM pg_auth_members WHERE member=(SELECT oid FROM pg_roles WHERE rolname='notification_runtime'))
+ AND NOT EXISTS(SELECT FROM pg_auth_members WHERE member=r.oid AND admin_option)
  AND NOT EXISTS(SELECT FROM pg_roles WHERE rolname='notification_runtime' AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls))
  AND has_database_privilege(current_user,current_database(),'CONNECT')
  AND NOT has_database_privilege(current_user,current_database(),'TEMP')

@@ -9,7 +9,7 @@ the existing protected staging render. It remains inactive and must never be app
 
 ## Exact approval scope
 
-Request a bounded Platform/release-owner contract extension within F08/F09, coordinated with M0-13 and M0-14.
+The bounded Platform/release-owner contract extension is authorized within F08/F09, coordinated with M0-13 and M0-14.
 It changes no business behavior, topology, delivery plan, feature-child ownership or managed activation policy.
 The Orchestrator independently accepted the bounded scope at b058120 and now authorizes source implementation:
 
@@ -126,7 +126,7 @@ prove migration/release compatibility. Current committed file-list comparison fi
 `infra/postgres/managed/tests/check-fence.py` overlap with PR92, and `.github/workflows/ci.yml` overlap with PR84.
 Re-fetch and compare exact committed file lists at approval/implementation.
 
-Review acceptance: approve the bounded file/inventory and receipt-compatibility changes, identify one accountable
+Scope review has passed. Source acceptance requires review of the bounded file/inventory and receipt-compatibility changes, one accountable
 platform integrator, validate offline exact-source image build/catalog/role/render/guard/smoke/rollback tests,
 then independently review those changes and exact-head CI. Only a later explicitly authorized staging window
 can produce the health/schema/no-effects/shutdown and existing-service evidence above. Source evidence is recorded separately from those future runtime results.
@@ -163,3 +163,22 @@ Revoking before SIGTERM would prove only forced fencing and is therefore not use
 Positive CRI exit0, bounded shutdown, restart and unchanged state are required; any failure closes admission.
 The ordinary existing Auth/Problem/Submission/Judge smoke still runs first. Offline fixtures prove none of this
 against a real API server, certificate, managed database or physical process; actual staged receipts remain mandatory.
+
+## Actual application-package and managed-role evidence
+
+At source `44923851af385232a2c67440828286413dcae732`, the application image passed two exact-source
+OCI exports with identical manifest/config/layers, nonroot amd64 executables and trust store. See the
+[application image receipt](../evidence/add-notifications-core/notification-image.json). No image ran or was
+published. The migration image/catalog-prefix build was not executed: it starts PostgreSQL and needs a
+separate resource window.
+
+The separately authorized corrected managed-role run passed the valid grant case and eleven negative cases
+in11.395983s including independently verified cleanup; observed one1CPU/512MiB/tmpfs-only container. See
+[the receipt](../evidence/add-notifications-core/managed-sql-run-2.json). It used local SET ROLE and does not
+prove managed login/TLS, secret provisioning or migration-coordinator operation. The subsequent ADMIN OPTION
+membership denial in startup/provisioning and its SQL case are **not covered** by that source receipt; new
+SQL acceptance is pending. Frozen member schema2/interfaces/REST r1 remain unchanged.
+
+M0-14 currently owns the exclusive local host window. No new local builds, tests, fixtures or measurement
+lock reservation may start before Orchestrator release. Protected executor/package promotion, migration-image
+resource authorization and actual staging/managed acceptance remain separate; DEV-READY continues independently.

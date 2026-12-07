@@ -31,6 +31,7 @@ func TestManagedRuntimeRoleSQL(t *testing.T) {
 		{"extra_column_update", "GRANT UPDATE(effect_key) ON inbox_items TO notification_runtime", false},
 		{"grant_option", "GRANT UPDATE(read_at) ON inbox_items TO notification_service WITH GRANT OPTION", false},
 		{"extra_membership", "GRANT pg_read_all_data TO notification_service", false},
+		{"runtime_role_admin_option", "GRANT notification_runtime TO notification_service WITH ADMIN OPTION", false},
 		{"group_inherits_extra_role", "GRANT pg_read_all_data TO notification_runtime", false},
 		{"database_temp_ddl", "GRANT TEMP ON DATABASE notification_db TO notification_service", false},
 		{"owner_membership", "GRANT notification_owner TO notification_service", false},

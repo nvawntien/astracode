@@ -1,33 +1,34 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Foundation7/9; F01–F07 accepted, F08/F09 source delivery extension underway. All43 other tasks unchecked.
-- Clean recovered source b058120; origin/develop0855e6b unchanged. Scope R10 independently PASS; source Apply authorized.
-- R09/R11 remain accepted. Original schema2/RESTr1/shared interface bytes and SQL receipts preserved.
-- Approved DEV-READY candidate b058120; policy-containing branch base ba3a36e has actual21-success/3-skip CI.
-- member-baseline.py --dev-ready returns ba3a36e; all three A/B/C probes PASS. Own child Gate1/Apply required.
-- F-READY unpublished; normal Gate2/merge/staging/archive/publication remain mandatory.
+- Foundation7/9; F01–F07 accepted, F08/F09 pending remaining R10 verification. All43 other tasks unchecked.
+- origin/develop0855e6b unchanged; original approval a354bac. R09/R11 PASS and R10 scope/source authorization retained.
+- Frozen schema2, RESTr1, shared interfaces,14 events/six cohorts and Accepted ADRs unchanged.
+- DEV-READY approved: b058120 implementation, ba3a36e approval-containing branch base with21-success/3-skip CI.
+- All A/B/C probes passed; helper returned ba3a36e. Each child still needs its own Gate1/Apply and named owner.
+- F-READY unpublished; Gate2/merge/staging/archive/publication remain mandatory.
 
 ## Last session
-- Explicit v1/v2 release/CI/image inventories; preserve historical encoder bytes and old executor pins.
-- Prepare fourth owning DB, strict managed grants/TLS/role verification, serialized migration path and function-aware catalog.
-- Register S2-only inactive guarded workload; no public route/Service/Ingress, consumer/scheduler/SSE/SMTP/reminder.
-- Fixed read-only native probe, no-effects/shutdown/restart evidence and durable acceptance gating prepared.
-- Targeted release38/host76/Go race PASS; strict renders S3=13/S2=14 pinned containers PASS.
-- Lifecycle75 tests, docs/anchors, strict OpenSpec21/21 and platform-host11 regressions PASS before final source checkpoint.
-- Honored M0-14 exclusive window13:12:12–13:22:12 UTC; READY with no conflicting local task, read/edit only.
+- R10 v1/v2 inventories preserve historical six/three receipts; v2 seven/four, S2-only inactive guarded workload.
+- Managed schema2 grants/TLS/role verification, migration/catalog and no-effects/shutdown/rollback source wiring implemented.
+- Corrected managed SQL at4492385: valid+11 negative cases PASS;11.395983s, observed caps and cleanup verified.
+- First failed run preserved; all resource authorizations consumed. R09 historical SQL acceptance unchanged.
+- At4492385 quick/full, Go race, A/B/C,206 events+archive,76 validators, strict OpenSpec21/21 PASS.
+- Release38/host76/platform-host11 and strict renders PASS; actual OCI exports identical, builder removed.
+- Normal HTTPS push succeeded after CLI scope refresh;4492385 hosted CI22-success/3-skip, including Notification image.
+- Receipts and exact source coverage: docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md.
 
 ## Broken or unverified
-- Managed-role run1 at a9a5ab7 FAILED positive case;25.124661s, caps observed, cleanup verified, no retry.
-- Application exact-source OCI verification and final quick/full/CI pending this source checkpoint.
-- Managed migration-image prefix build needs its own SQL resource window; no such build or managed migration executed.
-- Protected-main executor/package transition, registry publication, certificate/secret provisioning and actual staging unapproved.
-- No live API-server/CEL, managed TLS/fencing or physical shutdown proof from offline simulations.
+- Subsequent managed membership ADMIN OPTION guard/negative SQL case added; new SQL acceptance pending, no rerun authorized.
+- Migration-image prefix/catalog build needs a separate SQL resource window; not executed.
+- Protected-main executor/package promotion, registry publication, certificates/secrets and actual staging not authorized.
+- No live API-server/CEL, managed TLS/fencing or physical shutdown acceptance from offline simulations.
 
 ## Next action
-- NULL column-ACL query corrected after PG15 source diagnosis; request separate bounded rerun, not yet authorized.
-- Finish F08/F09 verification; independent Foundation Gate2 review. Keep draftPR95; no merge/archive/activation.
+- Honor M0-14 exclusive host window: no new local build/test/fixture/measurement lock until explicit release.
+- Obtain source-specific pending acceptance only after resource authorization; continue remote CI/docs independently.
+- Independent focused Foundation Gate2 re-review after F08/F09 acceptance; keep draftPR95, no merge/archive/activation.
 
 ## Notes for reviewer
-- DEV-READY enables approved local scope only; named assignments and each child Gate1/Apply are still required.
-- Coordinate PR84/89/92 through committed refs/comments; no other worktree or reviewed checkpoint modified.
+- DEV-READY handoff is available now; named assignments/child Gate1/Apply are the smallest remaining member-enablement action.
+- Shared files coordinated through PR84/89/92 committed refs/comments; no other worktree or reviewed checkpoint changed.
