@@ -4,6 +4,7 @@ package mailtransport
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
@@ -52,8 +53,21 @@ func rejected(err error) Outcome {
 
 // Send executes exactly one attempt and synchronously joins its cancellation watcher.
 // A positive final DATA reply always wins over any later QUIT failure.
-func Send(ctx context.Context, cfg Config, env Envelope, message []byte) (result Result) {
+func Send(ctx context.Context, cfg Config, env Envelope, message []byte) Result {
+	return send(ctx, cfg, env, message, nil)
+}
+
+// roots is injected only by package tests; production uses the system trust store.
+func send(ctx context.Context, cfg Config, env Envelope, message []byte, roots *x509.CertPool) (result Result) {
 	result.Outcome = Indeterminate
+	if (cfg.Username == "") != (cfg.Password == "") {
+		result.Err = errors.New("SMTP username and password must be configured together")
+		return
+	}
+	if cfg.Security == "none" && cfg.Username != "" {
+		result.Err = errors.New("SMTP authentication requires TLS")
+		return
+	}
 	if cfg.Security != "none" && cfg.Security != "starttls" && cfg.Security != "tls" {
 		result.Err = errors.New("invalid SMTP security mode")
 		return
@@ -66,8 +80,10 @@ func Send(ctx context.Context, cfg Config, env Envelope, message []byte) (result
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
 		deadline = d
 	}
+	attemptCtx, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
 	dialer := net.Dialer{Timeout: cfg.Timeout}
-	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)))
+	conn, err := dialer.DialContext(attemptCtx, "tcp", net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)))
 	if err != nil {
 		result.Err = fmt.Errorf("failed to connect to SMTP server: %w", err)
 		return
@@ -77,7 +93,7 @@ func Send(ctx context.Context, cfg Config, env Envelope, message []byte) (result
 	go func() {
 		defer close(joined)
 		select {
-		case <-ctx.Done():
+		case <-attemptCtx.Done():
 			_ = conn.Close()
 		case <-stop:
 		}
@@ -89,7 +105,7 @@ func Send(ctx context.Context, cfg Config, env Envelope, message []byte) (result
 	}
 	var wire net.Conn = conn
 	if cfg.Security == "tls" {
-		wire = tls.Client(conn, &tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12})
+		wire = tls.Client(conn, &tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12, RootCAs: roots})
 	}
 	client, err := smtp.NewClient(wire, cfg.Host)
 	if err != nil {
@@ -106,7 +122,7 @@ func Send(ctx context.Context, cfg Config, env Envelope, message []byte) (result
 			result.Err = errors.New("SMTP server does not support STARTTLS")
 			return
 		}
-		if err = client.StartTLS(&tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12}); err != nil {
+		if err = client.StartTLS(&tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12, RootCAs: roots}); err != nil {
 			fail("STARTTLS failed", err)
 			return
 		}

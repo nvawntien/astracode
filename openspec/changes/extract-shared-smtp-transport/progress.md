@@ -13,12 +13,13 @@
 
 ## Broken or unverified
 - Auth-owner approval supplied by Orchestrator acting as accountable Auth owner. Hosted synthetic transcript cases ran; complete protocol/Auth regression acceptance remains unproven.
+- Focused independent review at 5c5e266 requested deadline, configuration and protocol-evidence corrections.
 - Shared-host exclusive hold active until explicit release; no local test/build/fixture was run.
 - Local Go1.25.8 quick/full and remaining protocol cases await host release; independent implementation review, controlled staging and archive remain future obligations.
 
 ## Next action
 - Continue S01–S04 source/review; run tests only after shared-host release, never tick without evidence.
-- Preserve own Gate2, controlled staging and official archive obligations. Do not start S01–S05.
+- Preserve own Gate2, controlled staging and official archive obligations. S05 remains uncompleted.
 
 ## Notes for reviewer
 - S01–S05 remain unchecked; skip_specs true, no user behavior change or new wire contract.

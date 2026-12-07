@@ -167,3 +167,103 @@ func TestTLSRejectsUntrustedCertificate(t *testing.T) {
 		t.Fatalf("untrusted server accepted: %#v", result)
 	}
 }
+
+// Refuse invalid authentication before even attempting a network connection.
+func TestAuthenticationConfigurationFailsBeforeDial(t *testing.T) {
+	for _, cfg := range []Config{
+		{Host: "127.0.0.1", Port: 1, Security: "tls", Username: "u", Timeout: time.Second},
+		{Host: "127.0.0.1", Port: 1, Security: "starttls", Password: "p", Timeout: time.Second},
+		{Host: "127.0.0.1", Port: 1, Security: "none", Username: "u", Password: "p", Timeout: time.Second},
+	} {
+		r := Send(context.Background(), cfg, Envelope{}, nil)
+		if r.Err == nil || strings.Contains(r.Err.Error(), "connect") {
+			t.Fatalf("configuration reached network: %#v", r)
+		}
+	}
+}
+
+func TestCancelDuringDATAOrQUIT(t *testing.T) {
+	for _, phase := range []string{"DATA", "QUIT"} {
+		t.Run(phase, func(t *testing.T) {
+			ln, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ln.Close()
+			reached := make(chan struct{})
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				c, e := ln.Accept()
+				if e != nil {
+					return
+				}
+				defer c.Close()
+				_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+				r := bufio.NewReader(c)
+				_, _ = fmt.Fprint(c, "220 relay\r\n")
+				for {
+					line, e := r.ReadString('\n')
+					if e != nil {
+						return
+					}
+					switch {
+					case strings.HasPrefix(line, "EHLO"):
+						_, _ = fmt.Fprint(c, "250 relay\r\n")
+					case strings.HasPrefix(line, "MAIL"), strings.HasPrefix(line, "RCPT"):
+						_, _ = fmt.Fprint(c, "250 ok\r\n")
+					case strings.HasPrefix(line, "DATA"):
+						_, _ = fmt.Fprint(c, "354 send\r\n")
+						for {
+							v, e := r.ReadString('\n')
+							if e != nil {
+								return
+							}
+							if v == ".\r\n" {
+								break
+							}
+						}
+						if phase == "DATA" {
+							close(reached)
+							_, _ = r.ReadByte()
+							return
+						}
+						_, _ = fmt.Fprint(c, "250 accepted\r\n")
+					case strings.HasPrefix(line, "QUIT"):
+						close(reached)
+						_, _ = r.ReadByte()
+						return
+					}
+				}
+			}()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			out := make(chan Result, 1)
+			go func() {
+				out <- Send(ctx, Config{Host: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port, Security: "none", Timeout: 2 * time.Second}, Envelope{From: "a@example.test", To: "b@example.test"}, []byte("body"))
+			}()
+			select {
+			case <-reached:
+			case <-time.After(time.Second):
+				t.Fatal("phase not reached")
+			}
+			cancel()
+			select {
+			case result := <-out:
+				if phase == "DATA" && (result.Outcome != Indeterminate || result.Err == nil) {
+					t.Fatalf("DATA result %#v", result)
+				}
+				if phase == "QUIT" && (result.Outcome != Accepted || result.QuitErr == nil) {
+					t.Fatalf("QUIT result %#v", result)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("cancellation did not join")
+			}
+			select {
+			case <-done:
+			case <-time.After(time.Second):
+				t.Fatal("connection not closed")
+			}
+		})
+	}
+}
