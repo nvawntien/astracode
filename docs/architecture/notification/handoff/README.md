@@ -43,8 +43,9 @@ with measured caps/cleanup. Actual A/B/C probes passed. These are Foundation pro
 
 Use a separate documentation-reading path: fetch the exact handoff checkpoint given by the Orchestrator/PR95,
 then `git show <handoff-sha>:docs/architecture/notification/handoff/member-2-inbox.md` (substitute your file).
-Do not guess a moving branch as the reviewed handoff revision. If copying documents into your child proposal
-packet, copy only your packet/prompt and maintain source attribution/relative links; do not copy implementation.
+Do not guess a moving branch as the reviewed handoff revision. Import the complete read-only handoff directory
+so its relative links resolve, plus only your own child planning files and baseline binding. Never import
+R10 runtime files or the current central ledger wholesale. The exact procedure follows.
 
 ## One-time child start, then unattended progress
 
@@ -73,6 +74,50 @@ Foundation remains7/9, F-READY unpublished. Child PRs are independent develop-ta
 multi-contributor integration branch. Before eventual feature merge, central owner must reconcile Foundation
 ancestry/F-READY into each child and verify its resulting diff; do not prematurely rebase away required evidence.
 No force-push. This handoff authorizes no merge at all.
+
+## Materialize a child review packet without importing R10
+
+The accountable owner runs this **once in their newly created clean ba3a36e child worktree**, before Apply.
+Member4 does not create another child PR or edit child accounting. Obtain the immutable handoff SHA from the
+final PR95 handoff comment/report; use the full SHA, not a moving ref. These are documentation-only Git actions,
+not a test/build/resource run. Stop on existing local edits instead of overwriting them.
+
+```sh
+# Set these two values to your actual reviewed documentation source and assigned child.
+TASK_NOTIFICATION_HANDOFF_SHA=<full-handoff-commit-from-PR95>
+TASK_NOTIFICATION_CHILD=add-notification-inbox
+# Member1: add-notification-realtime; Member3: add-moderation-notifications.
+git status --short
+# Proceed only in the fresh clean child worktree created from ba3a36e.
+git cat-file -e "$TASK_NOTIFICATION_HANDOFF_SHA^{commit}"
+git restore --source="$TASK_NOTIFICATION_HANDOFF_SHA" -- docs/architecture/notification/handoff \
+  "openspec/changes/$TASK_NOTIFICATION_CHILD/proposal.md" \
+  "openspec/changes/$TASK_NOTIFICATION_CHILD/design.md" \
+  "openspec/changes/$TASK_NOTIFICATION_CHILD/progress.md"
+python3 - "$TASK_NOTIFICATION_CHILD" <<'BIND'
+import json,sys
+from pathlib import Path
+p=Path('docs/architecture/notification/children')/(sys.argv[1]+'.json')
+r=json.loads(p.read_text())
+r['implementation_base']='b058120a8845833122b91b5f9778e4873cd7ba8a'
+p.write_text(json.dumps(r,indent=2)+'\n')
+BIND
+git add docs/architecture/notification/handoff "openspec/changes/$TASK_NOTIFICATION_CHILD" \
+  "docs/architecture/notification/children/$TASK_NOTIFICATION_CHILD.json"
+git commit -m "docs($TASK_NOTIFICATION_CHILD): bind assigned DEV-READY review packet"
+git push -u origin "feature/$TASK_NOTIFICATION_CHILD"
+# Use gate1-inbox.md, gate1-realtime.md or gate1-moderation.md as appropriate.
+gh pr create --draft --base develop --head "feature/$TASK_NOTIFICATION_CHILD" \
+  --title "$TASK_NOTIFICATION_CHILD: contributor Gate 1" \
+  --body-file docs/architecture/notification/handoff/gate1-inbox.md
+git rev-parse HEAD
+```
+
+Record the actual resulting child SHA/PR URL and handoff SHA in the review request. Review all19 designs as
+three separate scoped child decisions; request the bounded Apply stated in each packet. No approval exists
+merely because the PR was created. Central owner then provides the minimal genuine ledger/contract-receipt
+binding on that child ancestry. The shared imported handoff is read-only documentation; each member edits only
+their own proposal/progress/task receipt and implementation files. Central controls later shared revisions.
 
 ## Dependency waves and safe stopping points
 
