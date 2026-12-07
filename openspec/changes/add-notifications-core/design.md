@@ -24,7 +24,7 @@ Accountable role: Central Foundation owner. Prerequisites: none beyond its own G
 
 **F07 — Register migration/owning-DB harness and slice test commands.** Own `scripts/test-notification-postgres.sh; Makefile notification unit/db targets; scripts/test-postgres-integration.sh registration`. Acceptance: Reviewed make test-notification-db SLICE=... entrypoints exist and reject missing resource opt-in/incorrect marker; approved foundation SQL run records source/limits/cleanup; skipped tests are not PASS evidence.
 
-**F08 — Wire disabled service composition and core contract/CI checks.** Own `internal/container; cmd/server; config; generation/contract CI checks; private listener test setup`. Acceptance: TestNoWorkersUnderDefaultFlags, ingress/schema health and cleanup tests pass; no public feature route or SMTP starts; API/proto/206 checks and approved generated-diff check run in CI from Foundation.
+**F08 — Wire disabled service composition and core contract/CI checks.** Own `internal/container; cmd/server; config; generation/contract CI checks; private listener test setup; explicitly approved R10 release/managed/staging source extension`. Acceptance: TestNoWorkersUnderDefaultFlags, ingress/schema health and cleanup tests pass; no public feature route or SMTP starts; API/proto/206 checks and approved generated-diff check run in CI from Foundation.
 
 **F09 — Publish F-READY candidate evidence and lifecycle publication recipe.** Own `Foundation README; permanent ledger candidate receipt; gate checklist`. Acceptance: All three slice probes, quick/full, locked contracts, SQL harness and exact-head CI pass; candidate commit recorded, actual ready_commit remains null until genuine merge/staging/archive/postmerge receipts.
 
@@ -50,3 +50,12 @@ R09–R11 reopen F02/F04/F07/F08/F09. [NULL/identity SQL cases](../../../docs/ar
 and a hardened single-supervisor fixture require new separately authorized SQL acceptance. The self-owned package
 and [bounded staging extension proposal](../../../docs/architecture/notification/delivery/README.md) establish the exact additional Platform/release
 approval dependency. Shared delivery wiring is not implemented without it. No staging exemption or feature scope expansion.
+
+## Authorized R10 source execution
+
+Independent R09/R11 PASS and R10 scope PASS at b058120 were supplied by the Orchestrator; source implementation
+is now authorized within F08/F09. Historical records remain untouched. Explicit release v1/v2 profiles preserve
+old receipts; only v2 S2 has the inactive Notification workload. Protected-main executor promotion, OCI publication,
+managed bootstrap/migrations, actual certificates/role/fencing/admission/shutdown/staging and normal lifecycle
+remain separately gated. DEV-READY is separately approved for local A/B/C after each own Gate1/Apply, with
+no feature merge/staging/archive/activation before required Foundation dependencies. See permanent onboarding.

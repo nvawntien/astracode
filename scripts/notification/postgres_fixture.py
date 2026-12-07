@@ -68,7 +68,7 @@ class Supervisor:
     def run(self):
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
-        if (self.env.get('SLICE') or 'foundation') not in ('foundation','inbox','moderation','realtime'):raise FixtureFailure('Unknown fixture slice')
+        if (self.env.get('SLICE') or 'foundation') not in ('foundation','inbox','moderation','realtime','managed'):raise FixtureFailure('Unknown fixture slice')
         if self.env.get('DOCKER_HOST') or self.env.get('DOCKER_TLS_VERIFY'):raise FixtureFailure('Only the local default Docker engine is allowed')
         self.env['GOTOOLCHAIN']='go1.25.8'
         self.started=self.clock();self.deadline=self.started+TOTAL_SECONDS
@@ -82,7 +82,7 @@ class Supervisor:
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
-            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification'],limit=5)
+            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed'],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
@@ -115,19 +115,28 @@ class Supervisor:
             roles=(self.root/'scripts/notification/fixture-roles.sql').read_text()
             self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','pw='+runtime_password,'-v','marker=AstraCode disposable Notification fixture:'+source,input=roles,limit=10)
             test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
+            managed=self.env.get('SLICE')=='managed'
+            if managed:
+                roles="CREATE ROLE notification_owner NOLOGIN; CREATE ROLE notification_runtime NOLOGIN; CREATE ROLE notification_service LOGIN INHERIT; CREATE ROLE astra_fencer NOLOGIN; GRANT notification_runtime TO notification_service; GRANT CONNECT ON DATABASE notification_db TO notification_runtime,notification_owner;"
+                self.docker('managed_identities','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',roles,limit=5)
+                definition=(self.root/'infra/postgres/managed/owner.sql').read_text()
+                self.docker('managed_control','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','owner=notification_owner','-v','runtime=notification_runtime',input=definition,limit=10)
+                self.docker('managed_grants','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','SELECT astra_control.allow_runtime()',limit=5)
             self.receipt['fixture_result']='running'
-            for name in ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']:
+            tests=['TestManagedRuntimeRoleSQL'] if managed else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']
+            for name in tests:
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning SQL test skipped or did not pass')
-            for version in (3,2):
+            for version in (() if managed else (3,2)):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
                 if version==3:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
-            self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
-            self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
+            if not managed:
+                self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
+                self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
             self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)=11)::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'

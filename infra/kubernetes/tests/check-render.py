@@ -78,7 +78,12 @@ def verify(path, validators, slot):
             expected = "testing" if slot == "s3" else "staging"
             prefix = "smoke." if obj["metadata"]["name"] == "smoke" else ""
             assert obj["spec"]["routes"][0]["match"] == f"Host(`{prefix}{expected}.invalid`)"
-    assert len(images) == 13
+    assert len(images) == (14 if slot=="s2" else 13)
+    assert ("notification-service" in images)==(slot=="s2")
+    if slot=="s2":
+        notification=next(o for o in resources if o["kind"]=="Deployment" and o["metadata"]["name"]=="notification-service")
+        assert notification["spec"]["replicas"]==0
+        assert not any(o["kind"] in ("Service","Ingress","IngressRoute") and o["metadata"]["name"]=="notification-service" for o in resources)
     smtp = []
     for obj in resources:
         if obj["kind"] != "NetworkPolicy":
@@ -102,4 +107,4 @@ def verify(path, validators, slot):
 if __name__ == "__main__":
     k8s, crds, testing, staging = map(Path, sys.argv[1:])
     validators = {key: Draft4Validator(schema) for key, schema in schemas(k8s, crds).items()}
-    assert verify(testing, validators, "s3") == verify(staging, validators, "s2")
+    prior=verify(testing,validators,"s3");current=verify(staging,validators,"s2");current.pop("notification-service");assert prior==current

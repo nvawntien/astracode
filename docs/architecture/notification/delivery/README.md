@@ -1,16 +1,17 @@
-# R10 — Disabled Foundation staging extension (approval dependency)
+# R10 — Disabled Foundation delivery implementation
 
-The current M0-13 release packages **six applications and three owning databases**. It cannot provide
-Notification health/schema/no-effects acceptance. No deployment or release configuration is changed here.
+Historical M0-13 v1 releases package **six applications and three owning databases**.
+The authorized source extension adds explicit v2 with seven images/four owners; historical v1 validation stays exact. It cannot provide
+Notification health/schema/no-effects acceptance. No live deployment or managed resource is changed. Source wiring is authorized; execution is separately gated.
 The Notification-owned [Dockerfile](../../../../services/notification/Dockerfile) and exec probe are prepared;
-[disabled-staging.yaml](disabled-staging.yaml) is a deliberately incomplete, unregistered **review candidate**,
-not a second deployment path. It must never be applied directly. Normal Foundation staging remains mandatory.
+[staging-only workload](../../../../infra/kubernetes/overlays/staging/notification.yaml) is registered only in
+the existing protected staging render. It remains inactive and must never be applied through a separate path. Normal Foundation staging remains mandatory.
 
 ## Exact approval scope
 
 Request a bounded Platform/release-owner contract extension within F08/F09, coordinated with M0-13 and M0-14.
 It changes no business behavior, topology, delivery plan, feature-child ownership or managed activation policy.
-The necessary shared contract has not been approved by the current correction instruction:
+The Orchestrator independently accepted the bounded scope at b058120 and now authorizes source implementation:
 
 | Owning surface | Required reviewed change and acceptance |
 |---|---|
@@ -22,8 +23,7 @@ The necessary shared contract has not been approved by the current correction in
 | Platform secrets/identity | Secret references only, approved runtime-role credential injection and verified PostgreSQL TLS/CA/hostname. No credentials or fixture passwords in image, YAML, argv, logs or evidence. Distinct migration/runtime identity. No new SMTP/Kafka/Auth/Contest/Problem credentials or permissions needed for this disabled stage. |
 | Protected staging/lifecycle, rollout/smoke/rollback tests | Extend existing immutable release/render/bundle inventories and guards. Run the Notification assertions below with an explicitly authorized environment/window; record actual result, source, release digest, migration prefix/catalog, pod imageID and scope. Retain all existing service smoke assertions. |
 
-This is an **additional approval dependency**, not authorization to edit shared release/infra contracts now.
-After approval, implement through the existing protected release pipeline. No standalone kubectl/Compose
+This is the explicitly authorized bounded source extension through the existing protected release pipeline. No standalone kubectl/Compose
 Notification staging route or additional unmanaged publisher is proposed. M0-13 tests must reject stale exact
 inventories and validate Notification-aware release/rollback behavior. Other agents' worktrees are untouched.
 
@@ -33,7 +33,7 @@ inventories and validate Notification-aware release/rollback behavior. Other age
 CGO-disabled executable builds with byte equality, including the schema+health exec probe. It does not start a
 container, access a database, publish an image or validate managed readiness. The Go base index is pinned to
 `sha256:8e02eb337d9e0ea459e041f1ee5eece41cbb61f1d83e7d883a3e2fb4862063fa`; registry metadata was read with
-`docker buildx imagetools inspect golang:1.25.8-alpine --format '{{json .Manifest}}'`. No image was run.
+`docker buildx imagetools inspect golang:1.25.8-alpine --format '{{json .Manifest}}'`. No image was run in the original correction window.
 
 Prepared image check, to run in approved hosted build verification after release-owner review:
 
@@ -48,7 +48,7 @@ docker buildx build --platform linux/amd64 --push=false \
 Verify the OCI config entrypoint/nonroot user/labels, amd64 executable and trust-store presence, source tree
 hash, migration bundle identity and reproducible config/layer identity for fixed source/time/toolchain. Hosted
 publisher adds its existing provenance and verifies pushed immutable digest; a local binary match is not that
-proof. **Image build not executed in this correction window.** No migration or image registration is inferred.
+proof. Actual current source build evidence is recorded in the Foundation progress/verification checkpoint. No migration or image registration is inferred.
 
 ## Authorized future staged smoke
 
@@ -77,11 +77,11 @@ retain sanitized lifecycle evidence. No Azure resource startup, provisioning, de
 
 ## Focused dependency review packet
 
-The Orchestrator selected **Review this dependency first**: direction supported in principle, but shared wiring
-implementation is NOT authorized until focused scope review passes. Commit/push this packet to draftPR95;
-continue R09/R11 independently. No platform acceptance or implementation approval is implied.
+Historical decision: **Review this dependency first**. The subsequent independent scope PASS and Orchestrator
+resume instruction authorize implementation within F08/F09. R09/R11 remain accepted; no local SQL window is renewed.
+Architecture/source review does not constitute actual staging, certificate, managed-role or readiness acceptance.
 
-Concrete files with hard-coded inventories/bindings that need coordinated modification after that approval:
+Concrete files with hard-coded inventories/bindings that need coordinated modification under that approval:
 
 - Image/release: `.github/workflows/ci.yml`, `.github/workflows/release-candidate.yml`,
   `scripts/release/build.py`, `scripts/release/policy.py`, `scripts/release/test_package.py`,
@@ -129,5 +129,37 @@ Re-fetch and compare exact committed file lists at approval/implementation.
 Review acceptance: approve the bounded file/inventory and receipt-compatibility changes, identify one accountable
 platform integrator, validate offline exact-source image build/catalog/role/render/guard/smoke/rollback tests,
 then independently review those changes and exact-head CI. Only a later explicitly authorized staging window
-can produce the health/schema/no-effects/shutdown and existing-service evidence above. Until then F08/F09,
-Foundation staging/archive and F-READY remain pending; no shared delivery implementation is performed here.
+can produce the health/schema/no-effects/shutdown and existing-service evidence above. Source evidence is recorded separately from those future runtime results.
+Foundation staging/archive and F-READY remain pending. DEV-READY has separate limited local approval.
+
+## Version transition and execution gates
+
+v1 has no contract_version field and keeps its original OCI media type, six images/three owners, nine CI
+aggregates and both original environment inventories. v2 explicitly declares contract_version2 in CI and
+release, uses application/vnd.astracode.release.v2+json, requires the Notification contract aggregate, image,
+schema2 files/catalogs and a staging-only runtime inventory. Mixed profiles, extra/missing images/owners,
+unknown versions and Notification in S3 workload inventory fail closed. Old immutable receipts are unchanged.
+
+The existing protected-main reusable CI/OpenSpec pins remain unchanged: this instruction does NOT activate
+a new executor. An old pinned CI cannot emit v2 evidence and the new publisher refuses Notification source
+with v1 CI. Promotion of the reviewed platform package/main executor and its immutable workflow pins is a
+separate Orchestrator action; no mutable ref or alternative publisher is introduced.
+
+Managed preparation uses bootstrap-host --contract-version2, the existing serialized coordinator/one-use Job,
+exact runtime grants and verified TLS. Staging references postgres-server-tls and postgres-public-ca; certificate
+issuance/secret delivery and libpq service bindings are not provisioned here. Notification login must inherit
+only notification_runtime, own no tables and have no owner/DDL/Goose mutation privilege. No external SQL/FK.
+Migration image builds generate catalog prefixes using PostgreSQL; that additional resource-sensitive build
+requires its own authorized window and is NOT implied by the Notification application OCI build.
+
+First v2 staging requires an explicitly reviewed schema-compatible v2 fallback. A historical three-owner v1
+release is not a valid rollback after four-owner migration. Existing fallback/schema/writer-fence protection
+remains in force; no automatic Goose Down or database destruction.
+
+The staged smoke uses only the fixed read-only exec command, protected by CONNECT admission, exact Pod/
+source identity and restricted poller authority. It compares counts/fingerprints for all11 owning tables, then
+exercises Kubernetes SIGTERM while retaining the existing launch guard's stricter one-second child grace.
+Revoking before SIGTERM would prove only forced fencing and is therefore not used as clean shutdown evidence.
+Positive CRI exit0, bounded shutdown, restart and unchanged state are required; any failure closes admission.
+The ordinary existing Auth/Problem/Submission/Judge smoke still runs first. Offline fixtures prove none of this
+against a real API server, certificate, managed database or physical process; actual staged receipts remain mandatory.

@@ -11,6 +11,7 @@ import yaml
 
 from build import DOCKERFILES, ROOT, assemble, source_tree
 from policy import CHECKS, Refused, envelope, verify_record
+import release_profile as profiles
 
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
 sys.path.insert(0, str(ROOT / "infra/postgres/managed"))
@@ -60,12 +61,18 @@ def main(package):
         for c in obj["spec"]["template"]["spec"]["containers"]
         if c["name"] in DOCKERFILES
     }
+    profile=int((package/'release.version').read_text()) if (package/'release.version').exists() else 1
+    if profile==2:
+        stage=list(yaml.safe_load_all(subprocess.check_output(['kustomize','build','infra/kubernetes/overlays/staging'],cwd=ROOT)))
+        notify=next(o for o in stage if o['kind']=='Deployment' and o['metadata']['name']=='notification-service')
+        images['notification-service']=notify['spec']['template']['spec']['containers'][0]['image']
     sha = "a" * 40
     ci = dict(
+        **({"contract_version":2} if profile==2 else {}),
         source=sha,
         run="0",
         attempt="1",
-        checks=dict.fromkeys(CHECKS, "success"),
+        checks=dict.fromkeys(profiles.checks(profile), "success"),
         repository="fixture/repo",
         run_url="https://github.com/fixture/repo/actions/runs/0/attempts/1",
     )
@@ -102,7 +109,7 @@ def main(package):
     assert next_release["migration_package"] == release["migration_package"]
     with tempfile.TemporaryDirectory() as tmp:
         unpack_migrations(release, tmp)
-        prefixes = inspect_package(Path(tmp), release["migration_files"])
+        prefixes = inspect_package(Path(tmp), release["migration_files"],profile)
         assert {o: len(p) - 1 for o, p in prefixes.items()} == release["versions"]
     try:
         catalog.verified_bundle(record["bundle"], "s2")

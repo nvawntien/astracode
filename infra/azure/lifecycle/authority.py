@@ -2,6 +2,7 @@
 
 import threading
 
+import release_profile as profiles
 from kube_rollout import APP, EXECUTION, Cluster, Issuer
 from node_state import RecoveryRequired
 from permits import qualified_image
@@ -92,7 +93,7 @@ class Authority:
         return bindings
 
     def admit(self, request, workload):
-        if workload not in (*APP, "judge-worker", "migrate"):
+        if workload not in (*APP,"notification-service", "judge-worker", "migrate"):
             raise RecoveryRequired("unknown workload")
         release = self.release(request["release"])
         if workload != "migrate" and self._verified_schemas != (
@@ -102,6 +103,7 @@ class Authority:
             raise RecoveryRequired(
                 "host has no verified all-owner schema result for this operation"
             )
+        if workload=="notification-service" and workload not in profiles.app_workloads(release,self.slot):raise RecoveryRequired("Notification is staging-v2 only")
         approval = self.control.authorization(request)
         names = EXECUTION if workload == "judge-worker" else (workload,)
         if not set(names) <= set(approval["allowed_workloads"]):
@@ -166,7 +168,7 @@ class Authority:
             view = client.observation()
             if view["epoch"] != self._operation[role + "_epoch"]:
                 raise RecoveryRequired("node restarted before recording evidence")
-            expected = set(APP if role == "app" else EXECUTION)
+            expected = profiles.app_workloads(release,self.slot) if role=="app" else set(EXECUTION)
             rows = {c["workload"]: c for c in view["containers"]}
             if len(rows) != len(view["containers"]) or set(rows) != expected:
                 raise RecoveryRequired("runtime inventory differs from release")

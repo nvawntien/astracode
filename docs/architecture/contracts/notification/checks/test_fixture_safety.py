@@ -37,9 +37,9 @@ class Fake:
             name=args[args.index('-test.run')+1].strip('^$');return '--- PASS: '+name+' (0.01s)\n'
         return ''
 class Safety(unittest.TestCase):
-    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False):
+    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,plan="foundation"):
         temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain
-        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':'foundation'},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
+        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':plan},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
         code=supervisor.run();return code,supervisor,fake
     def test_success_observes_resources_and_records_elapsed(self):
         code,s,f=self.execute();self.assertEqual(code,0);self.assertEqual(s.receipt['fixture_result'],'passed');self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists);self.assertGreater(s.receipt['elapsed_seconds'],0);self.assertEqual(s.receipt['resource_observation']['Memory'],536870912)
@@ -80,3 +80,8 @@ class Safety(unittest.TestCase):
     def test_generic_wrapper_rejects_mixed_notification_window(self):
         result=subprocess.run(['bash','scripts/test-postgres-integration.sh','TestFoundationSchemaInvariants','OtherSuite'],cwd=ROOT,capture_output=True,text=True,timeout=5)
         self.assertEqual(result.returncode,2);self.assertIn('exclusive bounded invocation',result.stderr)
+
+    def test_managed_plan_executes_only_new_role_sql(self):
+        code,s,f=self.execute(plan='managed');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
+        self.assertEqual(names,['^TestManagedRuntimeRoleSQL$'])

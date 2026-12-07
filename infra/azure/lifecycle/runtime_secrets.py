@@ -7,7 +7,9 @@ from pathlib import Path
 import re
 import subprocess
 
+import release_profile as profiles
 from redis_acl import render
+NOTIFICATION_KEYS={"NOTIFICATION_DATABASE_URL"}
 
 KEYS = {
     "auth-service-runtime": {
@@ -43,19 +45,29 @@ KEYS = {
 }
 
 
-def generate(values):
+def generate(values,contract_version=1):
+    selected=dict(KEYS)
+    if profiles.version(contract_version)==2:selected["notification-service-runtime"]=NOTIFICATION_KEYS
     def require_distinct(items):
         if any(len(s) < 16 for s in items) or len(set(items)) != len(items):
             raise ValueError("expected distinct managed credentials")
 
     result = {}
-    for name, keys in KEYS.items():
+    for name, keys in selected.items():
         item = values[name]
         if set(item) != keys or any(
             not isinstance(v, str) or not v or "\0" in v for v in item.values()
         ):
             raise ValueError("unexpected fields in " + name)
         result[name] = dict(item)
+    if contract_version==2:
+        # Full DSN stays in the private loader; never log it. Go also verifies TLS/config/role after connect.
+        dsn=result["notification-service-runtime"]["NOTIFICATION_DATABASE_URL"]
+        tokens=dsn.split();pairs=[part.split('=',1) for part in tokens]
+        if any(len(pair)!=2 for pair in pairs) or len({pair[0] for pair in pairs})!=len(pairs):raise ValueError("duplicate/invalid Notification DSN field")
+        values=dict(pairs);expected={"host":"postgres.astracode-app.svc","port":"5432","dbname":"notification_db","user":"notification_service","sslmode":"verify-full","sslrootcert":"/run/astra/pg-ca/ca.crt"}
+        if set(values)!=set(expected)|{"password"} or any(values.get(k)!=v for k,v in expected.items()) or not re.fullmatch('[a-f0-9]{64}',values.get('password','')):raise ValueError("Notification requires fixed owning target and verified managed TLS")
+        if values['password'] in [result[o+'-service-runtime']['DATABASE_PASSWORD'] for o in ('auth','problem','submission')]:raise ValueError("Notification database credential must be distinct")
     owners = ("auth", "problem", "submission")
     require_distinct(
         [result[o + "-service-runtime"]["DATABASE_PASSWORD"] for o in owners]
@@ -97,7 +109,7 @@ def generate(values):
 def read_vault(host, name, access):
     if (
         not re.fullmatch(r"[a-z][a-z0-9-]{1,22}[a-z0-9]\.vault\.azure\.net", host)
-        or name not in KEYS
+        or name not in {*KEYS,"notification-service-runtime"}
     ):
         raise ValueError("unexpected vault or object")
     conn = http.client.HTTPSConnection(host, timeout=5)
@@ -119,9 +131,9 @@ def read_vault(host, name, access):
 
 
 def deliver_runtime(settings, access):
-    data = generate(
-        {name: read_vault(settings["vault_host"], name, access) for name in KEYS}
-    )
+    profile=profiles.version(settings)
+    names=set(KEYS)|({"notification-service-runtime"} if profile==2 else set())
+    data = generate({name: read_vault(settings["vault_host"], name, access) for name in names},profile)
     for name, fields in data.items():
         argv = [
             "/usr/local/bin/k3s",

@@ -2,7 +2,7 @@ SET lock_timeout='5s';
 SET statement_timeout='60s';
 -- Protected secret loader supplies one verified SCRAM verifier over stdin via
 -- psql variables. Run on the intended owner database as the bootstrap operator.
-SELECT :'owner' IN ('auth','problem','submission')
+SELECT :'owner' IN ('auth','problem','submission','notification')
     AND current_database()=:'owner' || '_db'
     AND astra_control.target_id()=:'expected_system_id'
     AND :'verifier' ~ '^SCRAM-SHA-256[$]4096:[A-Za-z0-9+/]{22}==[$][A-Za-z0-9+/]{43}=:[A-Za-z0-9+/]{43}=$'
@@ -27,3 +27,8 @@ SELECT count(*)=1 AS valid FROM pg_roles r WHERE rolname=:'login'
   SELECT 1 / 0;
 \endif
 COMMIT;
+
+\if :{?is_notification}
+ALTER ROLE notification_service SET statement_timeout='2s';
+ALTER ROLE notification_service SET lock_timeout='500ms';
+\endif

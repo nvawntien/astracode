@@ -24,6 +24,7 @@ from policy import (
     reusable_executor,
 )
 from transport import Registry, verify_archive
+import release_profile as profiles
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
@@ -32,6 +33,7 @@ from configuration import FILES, content_digest
 DOCKERFILES = {
     "website": ("website", "website/Dockerfile"),
     "auth-service": (".", "services/auth/Dockerfile"),
+    "notification-service": (".", "services/notification/Dockerfile"),
     "problem-service": (".", "services/problem/Dockerfile"),
     "submission-service": (".", "services/submission/Dockerfile"),
     "judge-worker": (".", "workers/judge/Dockerfile"),
@@ -70,6 +72,7 @@ def source_tree(root, sha, destination):
 
 def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, executor_source=None, executor_digest=None, archive=None):
     sha = output("git", "rev-parse", "HEAD", cwd=root)
+    profile=profiles.version(ci)
     evidence(ci, sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
     if output("git", "status", "--porcelain", "--untracked-files=no", cwd=root):
         raise Refused("source tree differs from checked revision")
@@ -107,8 +110,10 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
             os.environ["GITHUB_ACTOR"], os.environ["GH_TOKEN"],
         ).verify(executor_record, archive=archive)
     root = source_tree(root, sha, temporary)
+    if profile==1 and (root/"services/notification/go.mod").exists():raise Refused("Notification source requires v2 exact-source CI; protected executor transition pending")
     images = {}
     for name, (context, dockerfile) in DOCKERFILES.items():
+        if name=="notification-service" and profile==1:continue
         if name == "go-judge" and executor is not None:
             images[name] = executor
             continue
@@ -121,7 +126,7 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
                 "build",
                 "--platform",
                 "linux/amd64",
-                "--push",
+                *(["--output=type=image,push=true,rewrite-timestamp=true"] if profile==2 else ["--push"]),
                 "--provenance=false",
                 "--metadata-file",
                 str(path),
@@ -170,6 +175,7 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
 
 
 def assemble(root, kind, ci, merge, sha, images, package):
+    profile=profiles.version(ci)
     environments = {}
     for overlay, slot in (("testing", "s3"), ("staging", "s2")):
         rendered = output(
@@ -191,7 +197,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
                     if name in images and images[name] != reference:
                         raise Refused("dependency pins differ between environments")
                     images[name] = reference
-                if name not in APPLICATIONS | {"envoy", "migrate"}:
+                if name not in profiles.workloads(profile,slot):
                     continue
                 workloads[name] = content_digest({})
                 if name in FILES:
@@ -220,7 +226,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
         )
     versions = {
         o: int((package / (o + ".version")).read_text())
-        for o in ("auth", "problem", "submission")
+        for o in profiles.owners(profile)
     }
     migration_files = {
         str(p.relative_to(package)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -239,6 +245,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
         names.update(f"{owner}.{i}.catalog" for i in range(version + 1))
     return envelope(
         dict(
+            **({"contract_version":2} if profile==2 else {}),
             kind=kind,
             source=sha,
             images=images,

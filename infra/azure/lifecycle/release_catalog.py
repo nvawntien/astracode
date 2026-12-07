@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 
+import release_profile as profiles
 from configuration import content_digest
 from kube_rollout import APP, EXECUTION
 from node_state import RecoveryRequired
@@ -47,16 +48,20 @@ class Catalog:
         document = base64.b64decode(record["payload"], validate=True)
         if digest(manifest) != requested:
             raise RecoveryRequired("release manifest digest differs")
+        payload = json.loads(document)
+        try:profile=profiles.version(payload)
+        except ValueError as err:raise RecoveryRequired(str(err)) from err
+        media=profiles.artifact(profile)
         oci = json.loads(manifest)
         if (
             oci["schemaVersion"] != 2
-            or oci.get("artifactType") != ARTIFACT
+            or oci.get("artifactType") != media
             or len(oci["layers"]) != 1
             or oci["layers"][0]
             != {
                 "digest": digest(document),
                 "size": len(document),
-                "mediaType": ARTIFACT,
+                "mediaType": media,
             }
         ):
             raise RecoveryRequired("invalid OCI release descriptor")
@@ -65,11 +70,12 @@ class Catalog:
         if (
             payload["kind"] != expected
             or record["origin"] != expected
-            or set(payload["images"]) != WORKLOADS
+            or set(payload["images"]) != profiles.images(profile)
             or payload["images"]["go-judge"].partition("@")[2] != self.approved_executor
             or not re.fullmatch("[a-f0-9]{40}", payload["source"])
-            or set(payload["versions"]) != set(OWNERS)
+            or set(payload["versions"]) != set(profiles.owners(profile))
             or any(type(v) is not int or v < 1 for v in payload["versions"].values())
+            or (profile==2 and payload["versions"].get("notification")!=2)
             or not all(
                 re.fullmatch(r"[a-z0-9.-]+/[a-z0-9./_-]+@sha256:[a-f0-9]{64}", p)
                 for p in payload["images"].values()
@@ -78,7 +84,7 @@ class Catalog:
             raise RecoveryRequired("incomplete or ineligible release")
         config = payload["environments"][slot]
         if (
-            set(config["workloads"]) != set(APP) | set(EXECUTION) | {"migrate"}
+            set(config["workloads"]) != profiles.workloads(profile,slot)
             or not all(DIGEST.fullmatch(v) for v in config["workloads"].values())
             or content_digest(config["workloads"]) != config["digest"]
         ):
@@ -102,7 +108,7 @@ def unpack_migrations(release, root):
         raise RecoveryRequired("migration package inventory differs")
     for name, value in files.items():
         if not re.fullmatch(
-            r"(auth|submission|problem)(/[0-9]{5}_[a-z0-9_]+\.sql|\.version|\.[0-9]+\.catalog)",
+            r"(auth|submission|problem|notification)(/[0-9]{5}_[a-z0-9_]+\.sql|\.version|\.[0-9]+\.catalog)",
             name,
         ):
             raise RecoveryRequired("unrecognized migration package path")

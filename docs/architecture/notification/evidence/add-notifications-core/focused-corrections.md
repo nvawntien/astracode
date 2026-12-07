@@ -96,3 +96,28 @@ The old historical logs/receipt remain unchanged; the new result is not proof of
 
 The Orchestrator explicitly selected R10 **Review this dependency first**. Shared delivery wiring remains
 unauthorized pending focused independent scope review; the detailed delivery packet is part of draftPR95.
+
+## Resume authority and source extension
+
+The Orchestrator subsequently supplied independent R09/R11 PASS and R10 bounded scope PASS at b058120,
+and explicitly authorized R10 source implementation under F08/F09. This supersedes the earlier pending-scope
+disposition without rewriting its historical review. The old two PostgreSQL windows remain consumed; no
+new SQL fixture is authorized. Unchanged schema2 constraint bytes retain their actual receipt; new managed
+role/TLS and framework behavior require their own runtime proof, not inference from that historical run.
+
+The Orchestrator approved limited DEV-READY; the committed approval-containing baseline ba3a36e has actual
+21-success/3-skip CI and the helper verifies ancestry/pins/CI. Member Gate1/Apply and no premature lifecycle
+progress remain enforced. R10 does not change frozen schema2/REST r1/shared interfaces.
+
+At the Orchestrator's request, no local build/test/fixture was started from READY13:12:12 UTC through
+13:22:12 UTC on2026-12-07, reserving that window for M0-14. Read/edit only; no conflicting task remained.
+
+## R10 new resource authorization
+
+The Orchestrator explicitly authorized exactly one new local run with SLICE=managed, using the existing
+resource supervisor: one container,1vCPU,512MiB,five minutes including cleanup,tmpfs-only temporary owning
+data/roles,no persistent host DB volume,remote DB,Azure or deployment,no retry/limit increase. Commit and
+record source/hashes before execution; verify host capacity and coordinate other workstreams first.
+Run only the new managed-role/grant/privilege-isolation cases; do not rerun R09 suites. Preserve diagnostics
+and request separate authorization if it fails. The earlier two SQL receipts remain historical and unchanged.
+Execution and result are not inferred from this authorization. DEV-READY handoff proceeds independently.

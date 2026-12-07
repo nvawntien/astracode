@@ -1,34 +1,33 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Foundation acceptance 7/9; all 43 non-Foundation tasks unchecked. F-READY unpublished/null.
-- Gate1/Apply at a354bac37ce7df7d97c6add5e12407d38d73b90a; develop0855e6bb8cf66af1484294952048c0170c427dc7.
-- Focused Gate2 REQUEST_CHANGES at83bea89e4ce665e4c3da39a97599ce6cb419320d; no self-approval.
-- F01/F03/F05/F06 historical evidence preserved. F02/F04/F07 reaccepted by new SQL; F08/F09 await delivery-path review/implementation.
-- Go1.25.8 quick/full, module race and A/B/C probes PASS; website627 tests/build PASS.
-- Locked API/native/lifecycle/event checks PASS: 71 validator tests,206 event tests,archive1/1; strict OpenSpec21/21.
-- Detailed actual commands, limitations and scope: docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md.
+- Foundation7/9; F01–F07 accepted, F08/F09 source delivery extension underway. All43 other tasks unchecked.
+- Clean recovered source b058120; origin/develop0855e6b unchanged. Scope R10 independently PASS; source Apply authorized.
+- R09/R11 remain accepted. Original schema2/RESTr1/shared interface bytes and SQL receipts preserved.
+- Approved DEV-READY candidate b058120; policy-containing branch base ba3a36e has actual21-success/3-skip CI.
+- member-baseline.py --dev-ready returns ba3a36e; all three A/B/C probes PASS. Own child Gate1/Apply required.
+- F-READY unpublished; normal Gate2/merge/staging/archive/publication remain mandatory.
 
 ## Last session
-- R09: add corrective Goose00002; preserve00001/history; NULL-safe grant/launch and exact outcome/effect bindings.
-- Schema2 positive/negative SQL cases, version mismatch and Goose down/reapply PASS in the real new fixture.
-- R10: pinned nonroot packaging, health/schema exec probe and offline binary reproducibility PASS.
-- Exact bounded Platform/release extension proposed; no shared delivery configuration modified or staging claimed.
-- R11: one bounded supervisor, no enrollment bypass, pre-start durable identity and independent cleanup evidence.
-- Twelve fake fixture safety tests PASS; all public entrypoints use exclusive supervisor dispatch before engine work.
-- Preserve old SQL logs; missing whole-window duration/resource observations explicitly disclosed, never reconstructed.
+- Explicit v1/v2 release/CI/image inventories; preserve historical encoder bytes and old executor pins.
+- Prepare fourth owning DB, strict managed grants/TLS/role verification, serialized migration path and function-aware catalog.
+- Register S2-only inactive guarded workload; no public route/Service/Ingress, consumer/scheduler/SSE/SMTP/reminder.
+- Fixed read-only native probe, no-effects/shutdown/restart evidence and durable acceptance gating prepared.
+- Targeted release38/host76/Go race PASS; strict renders S3=13/S2=14 pinned containers PASS.
+- Lifecycle75 tests, docs/anchors, strict OpenSpec21/21 and platform-host11 regressions PASS before final source checkpoint.
+- Honored M0-14 exclusive window13:12:12–13:22:12 UTC; READY with no conflicting local task, read/edit only.
 
 ## Broken or unverified
-- New SQL at df327d26828dee69b9206d44ab3bd3ea1ae5343c PASS;14.813992s, resources observed, cleanup verified.
-- R10 scope independently PASS; Orchestrator now authorizes source wiring only, no protected executor activation.
-- OCI image build and real staging/no-effects acceptance not executed; normal Foundation lifecycle remains required.
-- ADR0015, external native/security/producer/SMTP/physical fencing/strict deadline/managed owner gates unchanged.
+- New managed-role SQL mode prepared; one bounded run authorized, pending committed source/capacity coordination/execution.
+- Application exact-source OCI verification and final quick/full/CI pending this source checkpoint.
+- Managed migration-image prefix build needs its own SQL resource window; no such build or managed migration executed.
+- Protected-main executor/package transition, registry publication, certificate/secret provisioning and actual staging unapproved.
+- No live API-server/CEL, managed TLS/fencing or physical shutdown proof from offline simulations.
 
 ## Next action
-- Implement authorized R10 F08/F09; DEV-READY b058120 approved for local A/B/C after own Gate1/Apply; branch from approval-containing receipt commit.
-- Preserve draftPR95; no merge/archive/deployment/resources/activation/non-Foundation Apply.
+- Execute only the newly authorized managed-role case; preserve result/cleanup and exact source hashes; no retry.
+- Finish F08/F09 verification; independent Foundation Gate2 review. Keep draftPR95; no merge/archive/activation.
 
 ## Notes for reviewer
-- Historical source b67b4c1/SQL1d3f883 preserved; old receipts do not accept modified bytes.
-- Accepted ADRs/events/frozen REST r1/canonical specs/proto/gateway boundary unchanged.
-- Exactly one newly authorized fixture ran and was removed; both windows consumed. Fake tests are not resource proof.
+- DEV-READY enables approved local scope only; named assignments and each child Gate1/Apply are still required.
+- Coordinate PR84/89/92 through committed refs/comments; no other worktree or reviewed checkpoint modified.
