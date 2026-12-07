@@ -6,7 +6,7 @@ Reviewed packet edc70e5 is the historical program proposal; this child is now co
 
 ## Goals / Non-Goals
 
-Accountable role: Member B — Moderation/Digest. Prerequisites: foundation. One owner updates this child tasks/progress; shared hotspots require Foundation/central coordination. No named members, new event schemas, owner database access, Contest server, deployment or email activation.
+Accountable role: Member 3 — accountable Moderation/Digest owner. Prerequisites: foundation. One owner updates this child tasks/progress; shared hotspots require Foundation/central coordination. No GitHub identities are fabricated; no new event schemas, other-owner database access, Contest server, deployment or email activation.
 
 ## Decisions
 
@@ -37,3 +37,11 @@ Future only: additive owning Goose versions centrally allocated, flags off and n
 ## Lifecycle and gates
 
 Own independent Gate 1 before Apply, independent cross-tool/human Gate 2 and exact-head checks before merge to develop. Merge alone is not completion. Normal approved staging validation, explicit official archive authorization and postmerge CI remain required; managed activation has separate owner gates. GOV-01 explicitly approves M1-10 joint staged-evidence/dependency timing; it waives no staging, review, CI, external evidence, archive or activation requirement. See [per-child lifecycle](../../../docs/architecture/notification/program.md#lifecycle-and-governance). No merge/staging/archive is authorized in this checkpoint.
+
+## Execution assignment and DEV-READY boundaries
+
+B01–B07 assigned to Member 3. The [handoff index](../../../docs/architecture/notification/handoff/README.md)
+and [child review packet](../../../docs/architecture/notification/handoff/gate1-moderation.md) define disjoint files, task sequences, tests and blocked-to-next-task routing.
+F-READY remains preferred; approved limited DEV-READY is a conditional local exception only after own Gate 1/Apply.
+The current M0-14 exclusive host window prevents new local tests/builds/fixtures until release. No feature merge,
+staging, archive or activation is authorized; no shared contract or behavioral delta changed.

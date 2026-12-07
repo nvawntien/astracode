@@ -3,7 +3,7 @@
 Read [shared REST authority/revision policy](../contracts/notification/contract-management.md), [program/F-READY](program.md), [ledger](ledger.json), [shared Actor policy](authorization.md),
 [supported design](design.md), [persistence/ports](persistence.md), [contracts](../contracts/notification/README.md)
 and canonical Notification/Realtime plus Accepted ADR-0005/0007/0009/0011/0014. The permanent index resolves the sole Integration-owned REST draft and eventual canonical publication; Foundation archive does not remove it.
-No named assignment is made here. No implementation or resource use is authorized by this guide alone.
+The Orchestrator has assigned Member 1 Realtime, Member 2 Inbox backend/accountability, Member 3 Moderation/Digest and Member 4 A04 UI. No GitHub identities are supplied. Read the [complete assigned handoff](handoff/README.md) and its four prompts/three Gate1 packets. Assignment alone authorizes no implementation or resource use.
 
 ## Select a real Foundation baseline
 
@@ -98,7 +98,7 @@ modify accepted events/ADRs, invent fields, self-approve a gate or patch another
 
 [Immutable candidate and pins](dev-ready.json): `b058120a8845833122b91b5f9778e4873cd7ba8a`.
 The Orchestrator explicitly approved this limited local baseline. It is not F-READY or normal lifecycle completion.
-Actual named assignments and each child's exact-head Gate1/Apply remain required before implementation. The validator checks the exact provisional baseline/approval for A/B/C; it still rejects merge/staging/archive
+Numbered-member assignments are now recorded in the handoff. Actual GitHub identities must be supplied by the members; each child's exact-head Gate1/Apply remains required before implementation. The validator checks the exact provisional baseline/approval for A/B/C; it still rejects merge/staging/archive
 before F-READY. No child Gate1/Apply approval is inferred. No provisional feature merge, staging, archive or
 activation is permitted before the normal Foundation dependencies are satisfied.
 

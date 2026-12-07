@@ -189,7 +189,7 @@
     {
       "key": "inbox",
       "change_id": "add-notification-inbox",
-      "owner_role": "Member A \u2014 Inbox/UI",
+      "owner_role": "Member 2 \u2014 accountable Inbox backend owner; Member 4 implements A04 UI",
       "pr_base": "develop",
       "prerequisites": [
         "foundation"
@@ -212,7 +212,8 @@
           "acceptance": "TestInboxSnapshotConsistency races insert/read/list; one shared owner/digest predicate before totals/pagination; empty page and exact decimal version",
           "parent_cards": [
             "T04"
-          ]
+          ],
+          "assignee_role": "Member 2"
         },
         {
           "id": "A02",
@@ -221,7 +222,8 @@
           "acceptance": "API-01..05/10/11; malformed/foreign/staff/anonymous cases; no current-role RPC or custom authorization copy",
           "parent_cards": [
             "T04"
-          ]
+          ],
+          "assignee_role": "Member 2"
         },
         {
           "id": "A03",
@@ -230,7 +232,8 @@
           "acceptance": "TestReadRetryAfterMutation retains first read_at, no second version bump; returns current coherent version/unread_count after insert/read races",
           "parent_cards": [
             "T04"
-          ]
+          ],
+          "assignee_role": "Member 2"
         },
         {
           "id": "A04",
@@ -239,7 +242,8 @@
           "acceptance": "API-12/14; ignore lower version and previous credential-scope responses; clear state/close stream on logout/role/user switch; no blind count decrements",
           "parent_cards": [
             "T11"
-          ]
+          ],
+          "assignee_role": "Member 4"
         },
         {
           "id": "A05",
@@ -249,7 +253,8 @@
           "parent_cards": [
             "T04",
             "T11"
-          ]
+          ],
+          "assignee_role": "Member 2"
         },
         {
           "id": "A06",
@@ -258,7 +263,8 @@
           "acceptance": "make test-quick/full, exact-head CI, scenario references and disabled/public integration gate ledger; no staging/archive/activation claim before actual receipts",
           "parent_cards": [
             "T11"
-          ]
+          ],
+          "assignee_role": "Member 2"
         }
       ],
       "adapter_gates": [],
@@ -285,12 +291,13 @@
       },
       "contract_refs": {},
       "readiness_evidence": [],
-      "task_evidence_path": "docs/architecture/notification/children/add-notification-inbox.json"
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-inbox.json",
+      "assignment_reference": "docs/architecture/notification/handoff/README.md"
     },
     {
       "key": "moderation",
       "change_id": "add-moderation-notifications",
-      "owner_role": "Member B \u2014 Moderation/Digest",
+      "owner_role": "Member 3 \u2014 accountable Moderation/Digest owner",
       "pr_base": "develop",
       "prerequisites": [
         "foundation"
@@ -314,7 +321,8 @@
           "acceptance": "Problem/Quiz approval/changes/rejection/failed-precheck only; safe controlled references; passed/system_error has no failure notice",
           "parent_cards": [
             "T05"
-          ]
+          ],
+          "assignee_role": "Member 3"
         },
         {
           "id": "B02",
@@ -323,7 +331,8 @@
           "acceptance": "Concurrent duplicate/version replay/commit-offset gap; known-field conflict quarantine; no direct MarkMessage on a later unresolved partition record",
           "parent_cards": [
             "T05"
-          ]
+          ],
+          "assignee_role": "Member 3"
         },
         {
           "id": "B03",
@@ -332,7 +341,8 @@
           "acceptance": "TestDigestAdvisoryLock requires dedicated session while running; loss cancels/fences writes; 09:00 due, [09:00,09:15), Pending+claimed-undecided, zero closes daily batch",
           "parent_cards": [
             "T06"
-          ]
+          ],
+          "assignee_role": "Member 3"
         },
         {
           "id": "B04",
@@ -341,7 +351,8 @@
           "acceptance": "Blocked only for wire adapters until ADR0015/native owners approve exact contracts; pinned generation/diff check plus deterministic lost/expired/incomplete snapshot doubles; do not invent wire or wait for real servers to write B01/B02",
           "parent_cards": [
             "T06"
-          ]
+          ],
+          "assignee_role": "Member 3"
         },
         {
           "id": "B05",
@@ -350,7 +361,8 @@
           "acceptance": "No partial directory complete; immutable successful snapshots; daily recipient uniqueness; concurrent controller/restart/cutoff and uncertain commit recovery; no historical batch catch-up",
           "parent_cards": [
             "T06"
-          ]
+          ],
+          "assignee_role": "Member 3"
         },
         {
           "id": "B06",
@@ -360,7 +372,8 @@
           "parent_cards": [
             "T05",
             "T06"
-          ]
+          ],
+          "assignee_role": "Member 3"
         },
         {
           "id": "B07",
@@ -369,7 +382,8 @@
           "acceptance": "CI and scenario coverage pass; real Problem counts/details/quiz producer/Auth directory remain explicit activation gates, not fabricated from doubles; normal lifecycle receipts required",
           "parent_cards": [
             "T06"
-          ]
+          ],
+          "assignee_role": "Member 3"
         }
       ],
       "adapter_gates": [
@@ -405,12 +419,13 @@
       },
       "contract_refs": {},
       "readiness_evidence": [],
-      "task_evidence_path": "docs/architecture/notification/children/add-moderation-notifications.json"
+      "task_evidence_path": "docs/architecture/notification/children/add-moderation-notifications.json",
+      "assignment_reference": "docs/architecture/notification/handoff/README.md"
     },
     {
       "key": "realtime",
       "change_id": "add-notification-realtime",
-      "owner_role": "Member C \u2014 Realtime",
+      "owner_role": "Member 1 \u2014 accountable Realtime owner",
       "pr_base": "develop",
       "prerequisites": [
         "foundation"
@@ -435,7 +450,8 @@
           "acceptance": "Original session_iat/session_exp and role; exp=min(now+60,session_exp), wrong purpose/owner/cutoff/unavailable negatives; never renew authority",
           "parent_cards": [
             "T07"
-          ]
+          ],
+          "assignee_role": "Member 1"
         },
         {
           "id": "C02",
@@ -444,7 +460,8 @@
           "acceptance": "Same predicate as REST; snapshot unread/version; committed changes only; bounded one poll per active owner per replica",
           "parent_cards": [
             "T07"
-          ]
+          ],
+          "assignee_role": "Member 1"
         },
         {
           "id": "C03",
@@ -453,7 +470,8 @@
           "acceptance": "Fresh session/expiry/revocation checks before private output and heartbeat; session-expiry close, 5min cap, Origin/slot/slow-client/write-failure cleanup",
           "parent_cards": [
             "T07"
-          ]
+          ],
+          "assignee_role": "Member 1"
         },
         {
           "id": "C04",
@@ -462,7 +480,8 @@
           "acceptance": "Snapshot repairs missed state, Last-Event-ID not replay, old-scope responses ignored; local two-replica test does not enable managed replicas contrary to ADR0007 \u00a75.5",
           "parent_cards": [
             "T07"
-          ]
+          ],
+          "assignee_role": "Member 1"
         },
         {
           "id": "C05",
@@ -471,7 +490,8 @@
           "acceptance": "make test-notification-unit SLICE=realtime; authorized make test-notification-db SLICE=realtime; role/session/cutoff/pause/owner mismatch and coalescing/race cases",
           "parent_cards": [
             "T07"
-          ]
+          ],
+          "assignee_role": "Member 1"
         },
         {
           "id": "C06",
@@ -480,7 +500,8 @@
           "acceptance": "Measured authorized replica p95/cleanup evidence and exact-head CI; no rewrite of Submission SSE, no managed multi-replica or route activation without owners",
           "parent_cards": [
             "T07"
-          ]
+          ],
+          "assignee_role": "Member 1"
         }
       ],
       "adapter_gates": [],
@@ -507,7 +528,8 @@
       },
       "contract_refs": {},
       "readiness_evidence": [],
-      "task_evidence_path": "docs/architecture/notification/children/add-notification-realtime.json"
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-realtime.json",
+      "assignment_reference": "docs/architecture/notification/handoff/README.md"
     },
     {
       "key": "email",

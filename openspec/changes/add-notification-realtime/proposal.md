@@ -13,7 +13,7 @@ Implement the realtime vertical slice against the reviewed Foundation and perman
 - Verify authorization transition/concurrency acceptance.
 - Publish visibility/resource evidence and Gate 2 packet.
 
-Owner role: Member C — Realtime. No named assignment. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Member 1 — accountable Realtime owner. All tasks remain unchecked; Gate 1/Apply unapproved.
 
 ## Capabilities
 
@@ -28,3 +28,10 @@ None.
 ## Impact
 
 NON-BREAKING new Notification contracts; existing Auth public behavior, accepted events/ADRs and Submission SSE remain unchanged. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). No runtime files or migrations are implemented by this proposal.
+
+## Assigned contributor handoff
+
+C01–C06 assigned to Member 1. Numbered roles are assigned by the Orchestrator; no GitHub identity is invented.
+Read the [complete handoff](../../../docs/architecture/notification/handoff/README.md) and
+[this child Gate 1 packet](../../../docs/architecture/notification/handoff/gate1-realtime.md).
+Use DEV-READY ba3a36e with only the previously approved limited local scope after this child's independent Gate 1/explicit Apply. Assignment does not supply those approvals. All task boxes remain unchecked.
