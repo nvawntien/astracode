@@ -134,10 +134,10 @@ framework, copy personal prompts into architecture docs or maintain a second chi
 Normal branching is feature/<change-id> from develop with one accountable owner. The Orchestrator-approved
 **DEV-READY exception** allows only limited isolated local work from
 ba3a36e152b8cfcfe0026142f94ea280f544c0fb (implementation ancestor b058120a8845833122b91b5f9778e4873cd7ba8a),
-before Foundation merge/archive/F-READY. It still needs this child's independent exact-head Gate1 and explicit
-bounded Apply. It does NOT approve a different Gate1 diff standard: a branch inheriting unmerged Foundation
-runtime has a non-proposal develop diff. The Orchestrator approved a narrow exception for this child: review its proposal-only delta against the immutable
-DEV-READY base while disclosing inherited Foundation changes in the develop-targeting draft PR. Do not copy a
+before Foundation merge/archive/F-READY. The Orchestrator accepted independent technical Gate1 review of the
+proposal at `82fbd5d6cfe145b08bda97242300cbc3e636bbd0` and authorized bounded DEV-READY Apply. The approved review-boundary exception
+reviews the child proposal delta against the immutable DEV-READY base while disclosing inherited Foundation
+changes in the develop-targeting draft PR. Do not copy a
 current whole ledger or R10 runtime into a child to manufacture readiness. F-READY remains unpublished.
 
 No per-task approval is needed for ordinary continuation inside an actually approved scope. At a blocked

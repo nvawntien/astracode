@@ -11,8 +11,7 @@
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 
 ## Broken or unverified
-- Gate1 PASS and bounded Apply recorded against reviewed proposal head 82fbd5d6cfe145b08bda97242300cbc3e636bbd0.
-- Orchestrator approved child proposal review against DEV-READY base; disclose inherited Foundation in develop diff.
+- External, resource and lifecycle gates below remain open; the approved PR review boundary retains the Foundation disclosure.
 - B04: ADR0015/Auth/Problem native, eligibility/queue/security approval and approved generation pending.
 - B03/B05: reviewed persistent run/request/expiry mapping and strict commit-cutoff/fencing proof pending.
 - B02: known-field conflict disposition mapping unresolved; no new enum or success ack may be invented.
@@ -21,7 +20,6 @@
 - No feature, real remote/resource/staging/managed acceptance is supplied by documentation or baseline probes.
 
 ## Next action
-- Obtain independent review of this child proposal delta and explicit bounded Apply authorization.
 - Begin only the authorized bounded scope; blocked task stays unchecked, take independent authorized work.
 - No merge, staging, archive, deployment or activation authorized.
 
