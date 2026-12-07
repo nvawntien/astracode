@@ -82,7 +82,9 @@ state is memory-scoped; no persistent comment/ticket cache.
 **Implementation sequence (one A04 task):**
 
 1. Create feature-local response types matching r1 exactly, including safe discriminated reference types.
-   Wrap existing apiRequest for the three operations, passing AbortSignal and exact body/query. Do not edit
+   Wrap existing apiRequest for the three operations, passing AbortSignal and exact body/query. Supply
+   canRetry bound to the captured credential scope so an automatic refresh/replay cannot cross a scope
+   change; response-discard logic alone is insufficient. Do not edit
    shared api.ts or regenerate OpenAPI. Add fixture validation examples owned by the feature, not a second
    authoritative OpenAPI document. Handle malformed/non-JSON rejection safely; no silent empty success.
 2. Build a state/reducer boundary accepting an **opaque credential-scope generation** plus owner/role identity
@@ -155,7 +157,8 @@ and remaining gates in your handoff to Member2. Do not fabricate a pass while te
 alone commits A04 checkbox and child evidence JSON atomically after verified acceptance. Provide reviewed UI
 commit IDs and remain available for ordinary file-scoped reconciliation, not approvals after each substep.
 
-If blocked, send the minimal failing fixture/contract line to Member2 and central owner; Member2 records the
-child blocker in progress.md. Your UI branch records details in an owned feature integration note, not a
-competing progress authority. Continue another permitted A04 substep (types/state/mocks/render/error tests),
+If blocked, send the minimal failing fixture/contract line to Member2 and central owner; Member2 summarizes the
+child blocker in its progress.md. Record your own exact blocker/next permitted substep in
+`docs/architecture/notification/evidence/add-notification-inbox/a04/progress.md` (under40lines); this is a
+subtask note, not a second child lifecycle/task authority. Continue another permitted A04 substep (types/state/mocks/render/error tests),
 never invent a backend contract. No feature merge/staging/archive/deployment/activation/protection bypass.

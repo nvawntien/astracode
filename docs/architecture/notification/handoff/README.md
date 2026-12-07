@@ -106,10 +106,15 @@ git add docs/architecture/notification/handoff "openspec/changes/$TASK_NOTIFICAT
   "docs/architecture/notification/children/$TASK_NOTIFICATION_CHILD.json"
 git commit -m "docs($TASK_NOTIFICATION_CHILD): bind assigned DEV-READY review packet"
 git push -u origin "feature/$TASK_NOTIFICATION_CHILD"
-# Use gate1-inbox.md, gate1-realtime.md or gate1-moderation.md as appropriate.
+case "$TASK_NOTIFICATION_CHILD" in
+  add-notification-inbox) TASK_NOTIFICATION_PACKET=gate1-inbox.md ;;
+  add-moderation-notifications) TASK_NOTIFICATION_PACKET=gate1-moderation.md ;;
+  add-notification-realtime) TASK_NOTIFICATION_PACKET=gate1-realtime.md ;;
+  *) echo 'Unknown assigned child; stop' >&2; exit 1 ;;
+esac
 gh pr create --draft --base develop --head "feature/$TASK_NOTIFICATION_CHILD" \
   --title "$TASK_NOTIFICATION_CHILD: contributor Gate 1" \
-  --body-file docs/architecture/notification/handoff/gate1-inbox.md
+  --body-file "docs/architecture/notification/handoff/$TASK_NOTIFICATION_PACKET"
 git rev-parse HEAD
 ```
 
@@ -169,7 +174,9 @@ Other partitions/local tasks can progress. These concrete gaps do not reopen acc
 ## Task evidence and final gates
 
 Only the accountable child owner updates its `tasks.md`, `progress.md` and exclusive
-`docs/architecture/notification/children/<change-id>.json`. Member 4 submits A04 evidence to Member 2.
+`docs/architecture/notification/children/<change-id>.json`. Member 4 submits A04 evidence to Member 2 and records its own blocker/progress in the disjoint subtask file
+`docs/architecture/notification/evidence/add-notification-inbox/a04/progress.md`; it is not a second child
+lifecycle/task authority. Member 2 summarizes it in the child progress.md.
 For each task: commit covered implementation, execute required authorized tests, then record actual source SHA,
 commands/results/test names/limits and exclusions in a committed child evidence file. Use the existing
 `checks/record-task.py --change <child> --task <ID> --receipt <actual-json>` helper only when **all** task criteria

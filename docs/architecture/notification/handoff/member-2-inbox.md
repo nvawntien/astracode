@@ -42,10 +42,11 @@ Create feature files (currently absent) only in:
 `internal/adapter/outbound/persistence/postgres/inbox*.go` and `recipient_state*.go` including owned tests.
 Paths after the first are relative to services/notification. Feature-private inbound interfaces may live beside
 your use cases; do not modify frozen shared port signatures. Own your child's proposal/design/tasks/progress,
-its exclusive task JSON and evidence under `docs/architecture/notification/evidence/add-notification-inbox/`.
+its exclusive task JSON and evidence under `docs/architecture/notification/evidence/add-notification-inbox/`
+except the Member4-owned `a04/` subtask evidence/progress subtree.
 
-Member 4 exclusively owns A04 files in `website/src/features/notifications/` and
-`website/tests/notifications-*.test.*`. Do not edit those without coordination. No Member 4 edits to Go or child
+Member 4 exclusively owns A04 files in `website/src/features/notifications/`,
+`website/tests/notifications-*.test.*` and the `a04/` evidence/progress subtree above. Do not edit those without coordination. No Member 4 edits to Go or child
 checkbox/ledger files. Member 4 works on `task/add-notification-inbox-a04-ui` from the same baseline and sends
 reviewed commit IDs/evidence. You inspect and cherry-pick only those owned UI commits into the Inbox branch;
 there is **one** develop-targeting Inbox draft PR, owned by you. This is source integration in an unmerged child,
