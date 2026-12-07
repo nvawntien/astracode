@@ -148,8 +148,8 @@ revision, native-owner gate or activation rule changes.
 
 ## DEV-READY proposal
 
-The [provisional manifest](dev-ready.json) and [onboarding](onboarding.md#proposed-dev-ready-fallback--approval-required)
-pin an independently reviewable local candidate at b058120. This has **no approval or publication yet**.
-It does not alter F-READY, task accounting, Gate1 or dependency validation. Separate Orchestrator approval
-and child-specific review are required before any use. Feature merge/staging/archive/activation stay blocked
+The [provisional manifest](dev-ready.json) and [onboarding](onboarding.md#approved-limited-dev-ready-fallback)
+pin an independently reviewable local candidate at b058120. The Orchestrator approved limited local use; it is **not F-READY or lifecycle completion**.
+It does not alter F-READY, task accounting or Gate1. The validator permits only explicitly bound A/B/C local
+implementation after each child Gate1/Apply and rejects provisional merge/staging/archive. Feature merge/staging/archive/activation stay blocked
 until actual Foundation dependencies. R10 implementation continues independently.

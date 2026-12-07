@@ -25,7 +25,7 @@
 - ADR0015, external native/security/producer/SMTP/physical fencing/strict deadline/managed owner gates unchanged.
 
 ## Next action
-- Implement authorized R10 F08/F09; DEV-READY candidate b058120 proposed separately, not authorized/published.
+- Implement authorized R10 F08/F09; DEV-READY b058120 approved for local A/B/C after own Gate1/Apply; branch from approval-containing receipt commit.
 - Preserve draftPR95; no merge/archive/deployment/resources/activation/non-Foundation Apply.
 
 ## Notes for reviewer

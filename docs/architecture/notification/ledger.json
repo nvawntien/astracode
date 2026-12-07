@@ -1142,6 +1142,21 @@
       "scope": "Foundation M110-R09/R10/R11 only; no resource execution or shared release extension approved",
       "synthetic": false,
       "change_id": "add-notifications-core"
+    },
+    "dev-ready-orchestrator": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "b058120a8845833122b91b5f9778e4873cd7ba8a",
+      "reference": "docs/architecture/notification/dev-ready.json",
+      "verified_by": "Orchestrator explicit session approval; recorded by Codex4",
+      "verified_at": "2026-12-07T13:14:00.327283Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "DEV-READY limited isolated local development for inbox/moderation/realtime after own Gate1/Apply; no merge/staging/archive/managed activation before Foundation dependencies",
+      "allowed_children": [
+        "inbox",
+        "moderation",
+        "realtime"
+      ]
     }
   },
   "adrs": {

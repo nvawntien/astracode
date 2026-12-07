@@ -1,8 +1,28 @@
 #!/usr/bin/env python3
 """Print a verified develop base CONTAINING the publication record; never branch from pre-publication source."""
 import argparse,hashlib,json,subprocess
-p=argparse.ArgumentParser();p.add_argument('--ref',default='origin/develop');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--ref',default='origin/develop');p.add_argument('--dev-ready',action='store_true');a=p.parse_args()
 def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+if a.dev_ready:
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[2]
+    dev=json.loads((root/'docs/architecture/notification/dev-ready.json').read_text())
+    ledger=json.loads((root/'docs/architecture/notification/ledger.json').read_text())
+    approval=ledger['evidence'].get(dev.get('approval'),{})
+    assert approval.get('kind')=='orchestrator_policy' and approval.get('result')=='approved' and approval.get('verification_method')=='orchestrator_instruction' and approval.get('subject_sha')==dev['candidate_sha'] and 'DEV-READY' in approval.get('scope',''),'DEV-READY not explicitly approved'
+    receipts=git('log','--reverse','--format=%H','--diff-filter=A',dev['candidate_sha']+'..HEAD','--','docs/architecture/notification/dev-ready-approval.json').splitlines()
+    assert len(receipts)==1,'DEV-READY approval publication missing/ambiguous'
+    base=receipts[0]
+    subprocess.run(['git','merge-base','--is-ancestor',dev['candidate_sha'],base],check=True,capture_output=True)
+    receipt=json.loads(git('show',base+':docs/architecture/notification/dev-ready-approval.json'))
+    assert receipt['candidate_sha']==dev['candidate_sha'] and receipt['decision']=='Approve limited DEV-READY policy','DEV-READY publication differs'
+    for path,pin in dev['sha256'].items():
+        assert hashlib.sha256(subprocess.check_output(['git','show',base+':'+path])).hexdigest()==pin,'DEV-READY immutable pin mismatch'
+    from baseline_checks import verify_check_runs
+    pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp','repos/nvawntien/astracode/commits/'+base+'/check-runs?per_page=100'],text=True))
+    verify_check_runs(base,[row for page in pages for row in page['check_runs']])
+    print('Limited DEV-READY only; own child Gate1/Apply still required; no merge/staging/archive/activation',file=__import__('sys').stderr)
+    print(base);raise SystemExit(0)
 base=git('rev-parse',a.ref+'^{commit}')
 def document(path):return json.loads(git('show',base+':'+path))
 m=document('docs/architecture/notification/ledger.json');f=m['foundation']

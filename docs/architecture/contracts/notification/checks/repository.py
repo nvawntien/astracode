@@ -37,11 +37,13 @@ def load_repository(root=ROOT):
             need(ref.startswith(child['key']+'.') and ref not in ledger['evidence'],'task evidence namespace collision')
             need(e.get('change_id')==child['change_id'],'foreign child evidence')
             ledger['evidence'][ref]=e
+        if "implementation_base" in record:child["implementation_base"]=record["implementation_base"]
         for task in child['tasks']:
             need('status' not in task and 'evidence' not in task,'duplicate central task status authority')
             task.update(record['tasks'][task['id']])
     paths={k:rest_path(root,v) for k,v in rest['contracts'].items()}
     model={'root':root,'ledger':ledger,'rest':rest,'native':native,'task_states':{},'locations':{},'contract_paths':{k:str(p.relative_to(root)) for k,p in paths.items()},'contract_hashes':{k:digest(p.read_bytes()) for k,p in paths.items()},'native_hashes':{},'generated_sets':{}}
+    if (program/"dev-ready.json").exists():model["dev_ready"]=read_json(program/"dev-ready.json")
     candidates=list((root/'openspec/changes').rglob('notification.openapi.yaml'))
     candidates += [p for p in [contracts/'notification.openapi.yaml',root/'docs/architecture/contracts/openapi/notification.yaml'] if p.exists()]
     model['notification_authorities']=[str(p.relative_to(root)) for p in candidates]

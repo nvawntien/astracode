@@ -166,7 +166,12 @@ def validate_program(model):
         if state=='ArchiveDeferred':need(key not in ('foundation','smtp'),'GOV-01 cannot waive independent Foundation/SMTP lifecycle')
         if phase>=2:
             for dep in c['prerequisites']:
-                if dep=='foundation':need(ledger['foundation']['published'],'member Apply before F-READY')
+                if dep=='foundation' and not ledger['foundation']['published']:
+                    dev=model.get('dev_ready',{});approval=evidence(model,dev.get('approval'),'orchestrator_policy',dev.get('candidate_sha'))
+                    need('DEV-READY' in approval.get('scope','') and key in approval.get('allowed_children',[]) and key in ('inbox','moderation','realtime'),'member Apply before F-READY / approved DEV-READY')
+                    need(phase<5,'DEV-READY cannot authorize feature merge/staging/archive')
+                    need(c.get('implementation_base')==dev.get('candidate_sha') and SHA.fullmatch(dev.get('candidate_sha','')),'DEV-READY exact child baseline missing')
+                    need(dev.get('contract_revision')==model['rest']['contracts']['notification-rest']['revision'] and dev.get('rest_sha256')==model['rest']['contracts']['notification-rest']['sha256'],'DEV-READY contract pin mismatch')
                 elif dep=='smtp':need(by[dep]['status']=='Archived','SMTP lifecycle incomplete')
                 elif key=='integration':need(PHASE[by[dep]['status']]>=5,'integration before reviewed feature merge')
                 else:need(by[dep]['status']=='Archived','dependency lifecycle incomplete')

@@ -94,14 +94,19 @@ Contract gap: attach the smallest failing case and compatibility impact, contact
 and relevant service owner, stop only the affected adapter and continue unrelated authorized tests. Do not
 modify accepted events/ADRs, invent fields, self-approve a gate or patch another member's files.
 
-## Proposed DEV-READY fallback — approval required
+## Approved limited DEV-READY fallback
 
 [Immutable candidate and pins](dev-ready.json): `b058120a8845833122b91b5f9778e4873cd7ba8a`.
-This is a separately reviewable **proposal**, not an existing lifecycle state or published baseline.
-The Orchestrator must explicitly approve its limited use, assign owners, and approve each child's exact-head
-Gate1/Apply before implementation. Current lifecycle validator and member-baseline.py continue to require
-F-READY; no dependency rule is bypassed by this document. No provisional feature merge, staging, archive or
+The Orchestrator explicitly approved this limited local baseline. It is not F-READY or normal lifecycle completion.
+Actual named assignments and each child's exact-head Gate1/Apply remain required before implementation. The validator checks the exact provisional baseline/approval for A/B/C; it still rejects merge/staging/archive
+before F-READY. No child Gate1/Apply approval is inferred. No provisional feature merge, staging, archive or
 activation is permitted before the normal Foundation dependencies are satisfied.
+
+Members branch from the unique commit introducing [the committed approval receipt](dev-ready-approval.json),
+which contains both the b058120 implementation ancestor and approved policy/validator. The helper resolves
+that ancestor publication commit and verifies its actual hosted CI; it does not select a pre-policy source or
+demand a self-referential receipt SHA. Record b058120 as implementation_base and the printed branch-base SHA
+in your child PR. No uncommitted R10 code enters that baseline.
 
 Candidate evidence: actual A/B/C probes, immutable schema2/ports/Actor/ticket and REST r1 hashes, real SQL at
 df327d2 with measured14.813992s/cleanup, and exact-head21-success/3-skip CI are pinned in the manifest.
@@ -115,7 +120,7 @@ Proposed commands, **only after those explicit approvals**:
 ```sh
 git fetch origin
 git worktree list
-TASK_NOTIFICATION_DEV_BASE=b058120a8845833122b91b5f9778e4873cd7ba8a
+TASK_NOTIFICATION_DEV_BASE=$(python3 scripts/notification/member-baseline.py --dev-ready)
 git cat-file -e "$TASK_NOTIFICATION_DEV_BASE^{commit}"
 # Inspect existing branches/paths first; do not replace an existing member worktree.
 git worktree add -b feature/add-notification-inbox ../astracode-notification-inbox "$TASK_NOTIFICATION_DEV_BASE"
@@ -123,7 +128,8 @@ git worktree add -b feature/add-notification-inbox ../astracode-notification-inb
 # C: feature/add-notification-realtime ../astracode-notification-realtime
 ```
 
-Each member records the approved DEV-READY authority, candidate SHA, pins and child Gate1 in their own
+Each child owner records `implementation_base` in their exclusive children/<change-id>.json record and
+the approved DEV-READY authority, candidate SHA, pins and child Gate1 in their own
 proposal-binding commit. Use the A/B/C owned-file/positive/negative/concurrency checklists above and the
 child's proposal/design/tasks. No member edits central ledger, shared migrations, ports, generated artifacts,
 router/gateway/composition or another child. Deterministic testkit supplies memory transactions/effects,
