@@ -5,11 +5,11 @@
 - origin/develop0855e6b unchanged; original approval a354bac. R09/R11 PASS and R10 scope/source authorization retained.
 - Frozen schema2, RESTr1, shared interfaces,14 events/six cohorts and Accepted ADRs unchanged.
 - DEV-READY approved: b058120 implementation, ba3a36e approval-containing branch base with21-success/3-skip CI.
-- All A/B/C probes passed; helper returned ba3a36e. Each child still needs its own Gate1/Apply and named owner.
+- All A/B/C probes passed; member child Gate1 and bounded Apply recorded in PR99–101; F-READY remains unpublished.
 - F-READY unpublished; Gate2/merge/staging/archive/publication remain mandatory.
 
 ## Last session
-- Corrected post8d3af645 handoff organization: child design/tasks/progress, assignment Issues96/97/98; no Apply/tests.
+- Member work remains independent; central scope F08/F09. Shared SMTP proposal PR102 is separate, no Apply.
 - R10 v1/v2 inventories preserve historical six/three receipts; v2 seven/four, S2-only inactive guarded workload.
 - Managed schema2 grants/TLS/role verification, migration/catalog and no-effects/shutdown/rollback source wiring implemented.
 - Corrected managed SQL at4492385: valid+11 negative cases PASS;11.395983s, observed caps and cleanup verified.
@@ -20,14 +20,14 @@
 - Receipts and exact source coverage: docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md.
 
 ## Broken or unverified
-- Subsequent managed membership ADMIN OPTION guard/negative SQL case added; new SQL acceptance pending, no rerun authorized.
-- Migration-image prefix/catalog build needs a separate SQL resource window; not executed.
+- ADMIN OPTION guard/negative SQL case needs fresh source-pinned managed SQL acceptance. Orchestrator authorized exactly one run after M0-14 releases the host and coordinated lock is available; no retry. Prior receipts remain unchanged.
+- Migration-image prefix/catalog build starts embedded PostgreSQL and needs a separate resource authorization; not executed.
 - Protected-main executor/package promotion, registry publication, certificates/secrets and actual staging not authorized.
 - No live API-server/CEL, managed TLS/fencing or physical shutdown acceptance from offline simulations.
 
 ## Next action
 - Honor M0-14 exclusive host window: no new local build/test/fixture/measurement lock until explicit release.
-- Obtain source-specific pending acceptance only after resource authorization; continue remote CI/docs independently.
+- After explicit host release/lock availability: commit clean source, hash artifacts and coordinate; `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=<actual-approval-reference> GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=managed` once. Limits: one container,1 CPU,512MiB,300s including independently verified cleanup,tmpfs only; no remote/Azure/retry. The reference must identify the actual Orchestrator instruction/PR evidence.
 - Independent focused Foundation Gate2 re-review after F08/F09 acceptance; keep draftPR95, no merge/archive/activation.
 
 ## Notes for reviewer
