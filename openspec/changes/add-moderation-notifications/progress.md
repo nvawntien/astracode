@@ -1,7 +1,7 @@
 # progress.md — add-moderation-notifications
 
 ## Verified state
-- Propose only; 0/7 tasks complete, no child Apply/Gate1 approval. Assignment: GitHub Issue97.
+- Bounded DEV-READY Apply authorized; 0/7 tasks complete, independent technical Gate1 PASS and bounded Apply recorded. Assignment: GitHub Issue97.
 - Approved DEV-READY base ba3a36e152b8cfcfe0026142f94ea280f544c0fb; implementation ancestor b058120.
 - Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
 
@@ -11,7 +11,7 @@
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 
 ## Broken or unverified
-- Actual exact-head child Gate1 draft PR/explicit Apply and genuine central receipts remain pending.
+- Gate1 PASS and bounded Apply recorded against reviewed proposal head 82fbd5d6cfe145b08bda97242300cbc3e636bbd0.
 - Orchestrator approved child proposal review against DEV-READY base; disclose inherited Foundation in develop diff.
 - B04: ADR0015/Auth/Problem native, eligibility/queue/security approval and approved generation pending.
 - B03/B05: reviewed persistent run/request/expiry mapping and strict commit-cutoff/fencing proof pending.
@@ -22,7 +22,7 @@
 
 ## Next action
 - Obtain independent review of this child proposal delta and explicit bounded Apply authorization.
-- After genuine child authorization, continue permitted tasks; blocked task stays unchecked, take independent work.
+- Begin only the authorized bounded scope; blocked task stays unchecked, take independent authorized work.
 - No merge, staging, archive, deployment or activation authorized.
 
 ## Notes for reviewer

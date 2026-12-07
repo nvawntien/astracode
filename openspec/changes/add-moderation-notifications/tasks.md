@@ -2,7 +2,7 @@
 
 Assignment is tracked in GitHub; [design.md](design.md) owns technical implementation guidance and file boundaries.
 All tasks remain unchecked. All verification commands below are future execution requirements: **no local
-build/test/fixture is authorized during the current M0-14 exclusive window**. Child Gate1/explicit Apply must
+build/test/fixture is authorized on the shared host during the current M0-14 exclusive window**; ordinary unit tests may run on independent contributor machines. Child Gate1/explicit Apply must
 precede feature code. DEV-READY is the approved limited exception described in design.md, not F-READY or a
 review/merge/activation waiver. Partial work/evidence never completes a whole task.
 
