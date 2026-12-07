@@ -12,7 +12,7 @@ Behavior-preserving shared SMTP refactor prerequisite with independent Auth poli
 - Prove Auth adapter regression compatibility.
 - Publish refactor evidence and normal lifecycle gates.
 
-Owner role: Central Auth/shared-transport owner. No named assignment. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Central Auth/shared-transport owner. No named assignment. All tasks remain unchecked; independent technical Gate 1 PASS recorded. Bounded Apply is conditional on Auth-owner approval.
 
 ## Capabilities
 
@@ -30,4 +30,4 @@ NON-BREAKING internal Go extraction: existing Auth MailProvider, public behavior
 
 ## Proposal branch and review boundary
 
-The Orchestrator authorized this proposal-only branch from immutable DEV-READY `ba3a36e152b8cfcfe0026142f94ea280f544c0fb` because develop lacks the Notification program and validators. Review this change's delta against that base; the develop-targeting draft PR inherits unmerged Foundation and is not a proposal-only develop diff. This is neither Shared SMTP Apply authorization nor approval of inherited Foundation work or a waiver of normal dependencies and lifecycle.
+The Orchestrator authorized this proposal-only branch from immutable DEV-READY `ba3a36e152b8cfcfe0026142f94ea280f544c0fb` because develop lacks the Notification program and validators. Review this change's delta against that base; the develop-targeting draft PR inherits unmerged Foundation and is not a proposal-only develop diff. The Orchestrator subsequently extended this exception to isolated S01–S04 source Apply subject to Auth-owner approval. It does not approve inherited Foundation work or waive normal dependencies and lifecycle.

@@ -857,8 +857,8 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Proposed",
-      "gate1": "pending",
+      "status": "Gate1Approved",
+      "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
       "archive_commit": null,
@@ -920,10 +920,17 @@
         "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
       },
       "head_sha": null,
-      "gate1_sha": null,
-      "history": [],
+      "gate1_sha": "f69ffeadf02363830749ea4c82b7e50f00ae4fd4",
+      "history": [
+        {
+          "from": "Proposed",
+          "to": "Gate1Approved",
+          "evidence": "smtp-gate1-technical",
+          "at": "2026-12-07T17:03:46.452648Z"
+        }
+      ],
       "receipts": {
-        "gate1": null,
+        "gate1": "smtp-gate1-technical",
         "gate2": null,
         "ci": null,
         "merge": null,
@@ -1157,6 +1164,20 @@
         "moderation",
         "realtime"
       ]
+    },
+    "smtp-gate1-technical": {
+      "kind": "gate1_review",
+      "subject_sha": "f69ffeadf02363830749ea4c82b7e50f00ae4fd4",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7489686568",
+      "verified_by": "Codex recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-07T17:03:46.452648Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Independent technical Gate 1 PASS as reported by Orchestrator; Auth-owner approval and effective Apply remain pending",
+      "synthetic": false,
+      "change_id": "extract-shared-smtp-transport",
+      "author": "Codex 4 proposal author",
+      "reviewer": "Orchestrator reporting independent technical review PASS; reviewer identity not supplied"
     }
   },
   "adrs": {
