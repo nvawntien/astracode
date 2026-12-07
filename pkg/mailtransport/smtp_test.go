@@ -267,3 +267,53 @@ func TestCancelDuringDATAOrQUIT(t *testing.T) {
 		})
 	}
 }
+
+func TestSingleAttemptDoesNotRetry(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	tcp := listener.(*net.TCPListener)
+	done := make(chan int, 1)
+	go func() {
+		count := 0
+		_ = tcp.SetDeadline(time.Now().Add(time.Second))
+		for {
+			c, e := tcp.Accept()
+			if e != nil {
+				done <- count
+				return
+			}
+			count++
+			_ = c.SetDeadline(time.Now().Add(time.Second))
+			r := bufio.NewReader(c)
+			_, _ = fmt.Fprint(c, "220 relay\r\n")
+			for {
+				line, e := r.ReadString('\n')
+				if e != nil {
+					break
+				}
+				switch {
+				case strings.HasPrefix(line, "EHLO"):
+					_, _ = fmt.Fprint(c, "250 relay\r\n")
+				case strings.HasPrefix(line, "MAIL"):
+					_, _ = fmt.Fprint(c, "451 later\r\n")
+				}
+			}
+			_ = c.Close()
+		}
+	}()
+	r := Send(context.Background(), Config{Host: "127.0.0.1", Port: tcp.Addr().(*net.TCPAddr).Port, Security: "none", Timeout: time.Second}, Envelope{From: "a@example.test", To: "b@example.test"}, nil)
+	if r.Outcome != TransientNotAccepted {
+		t.Fatalf("unexpected outcome %#v", r)
+	}
+	select {
+	case count := <-done:
+		if count != 1 {
+			t.Fatalf("got %d attempts, want one", count)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("relay did not exit")
+	}
+}
