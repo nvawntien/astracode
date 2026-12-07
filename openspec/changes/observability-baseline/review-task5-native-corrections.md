@@ -268,3 +268,39 @@ See docs/evidence/m0-14-focused-phase-c.md and original actual receipts. The old
 Phase C FAILED/INCOMPLETE_TAG_NOT_RESTORED record is unchanged; this successful
 reconciliation is separate. Progress 5/8, native resources 0/0, Task 5.1 OPEN,
 6.1 PENDING, 6.2 gated, M1-13 Task 2.6 withheld. No Phase D or live/protected action.
+
+## Revised coordination and actual maintained pair-only verification
+
+The owner accepted the reconciliation and approved evidence-only head
+0117fddb05f1fde2bb357d7fc60fc9146899cf45 with unchanged driver SHA256
+880997e0c6fc165061f68314d2fcb1a6b0ccf0d5afc86f3fdee6a54ce0dd7678.
+The first renewed coordination period expired after 53 passing host checks,
+without the required other-agent ACKs or any invocation. The Orchestrator then
+explicitly withdrew that ACK condition for focused functional verification only.
+ACKs remain UNVERIFIED; no guaranteed exclusivity/resource measurements claimed.
+
+All current source/receipt/plan/artifact/host/lock conditions passed. The unchanged
+maintained execute-pair CLI ran exactly once, owner b6e82575bd3e / PID 33470,
+2026-12-07 13:25:08.286225–13:28:07.654800 UTC, exit 0, 179.368588928s including
+1.061864423s cleanup. It used the retained immutable image, one private Auth/
+Prometheus pair, unchanged limits/config/security and original 600/560/30s bounds.
+No source/guard modification, image mutation, rebuild, five-mode rerun or retry.
+
+Actual baseline / rejection / recovery scrapes were 13:26:06.130558824Z /
+13:27:06.130558824Z / 13:28:06.130558824Z: fresh up=1 / up=0 / up=1, exactly
+sample limit exceeded only at rejection, no accepted synthetic samples. Source
+control/probes verified valid 0→3100→0 exposition, HTTP 200 and 3100 unique slots.
+Original container/image identities remained, observed restart/OOM zero.
+
+Separate unchanged inspect-cleanup returned VERIFIED at 13:28:17.211413 UTC;
+owner/resources absent, both restored/preserved references intact and lock
+independently reacquired/released. Protection reference retained inactive.
+Original 758 output files plus console/preconditions/independent cleanup retained;
+see docs/evidence/m0-14-phase-c-pair-attempt.md and actual receipts.
+
+Disposition: Phase C functional verification COMPLETE FOR INDEPENDENT ACCEPTANCE
+using A accepted actual five-mode evidence + B new actual Prometheus pair + C
+accepted reconciliation/current independent cleanup. No historical failure is
+rewritten PASS. Progress stays 5/8, native resources 0/0, Task 5.1 OPEN / 6.1
+PENDING / 6.2 gated; Phase D/native resource coordination remains separately
+authorized. M0-13 obligations and M1-13 Task 2.6 withheld disposition preserved.
