@@ -11,12 +11,12 @@
 - Shared transport separates generic DATA/cleanup evidence; Auth preserves existing QUIT error behavior.
 
 ## Broken or unverified
-- Auth-owner approval supplied by Orchestrator acting as accountable Auth owner; no actual SMTP transcript acceptance.
+- Auth-owner approval supplied by Orchestrator acting as accountable Auth owner; S01–S04 source changes underway, no actual SMTP transcript acceptance.
 - Shared-host exclusive hold active until explicit release; no local test/build/fixture was run.
 - Full CI and approved staging/Auth review are future evidence; no managed delivery activation.
 
 ## Next action
-- Implement S01–S04 within approved scope; run tests only after shared-host release, never tick without evidence.
+- Continue S01–S04 source/review; run tests only after shared-host release, never tick without evidence.
 - Preserve own Gate2, controlled staging and official archive obligations. Do not start S01–S05.
 
 ## Notes for reviewer

@@ -228,3 +228,59 @@ func newTestSMTPProvider(frontendURL string) *smtpProvider {
 		zap.NewNop(),
 	).(*smtpProvider)
 }
+
+// A positive DATA reply must not hide an Auth-visible QUIT failure.
+func TestSMTPProviderReturnsQuitFailureAfterAcceptedData(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Skipf("local TCP listener unavailable: %v", err)
+	}
+	defer listener.Close()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		conn, e := listener.Accept()
+		if e != nil {
+			return
+		}
+		defer conn.Close()
+		_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
+		reader := bufio.NewReader(conn)
+		_, _ = conn.Write([]byte("220 local test SMTP\r\n"))
+		for {
+			line, e := reader.ReadString('\n')
+			if e != nil {
+				return
+			}
+			switch {
+			case strings.HasPrefix(line, "EHLO "):
+				_, _ = conn.Write([]byte("250-localhost\r\n250 OK\r\n"))
+			case strings.HasPrefix(line, "MAIL FROM:"), strings.HasPrefix(line, "RCPT TO:"):
+				_, _ = conn.Write([]byte("250 OK\r\n"))
+			case strings.HasPrefix(line, "DATA"):
+				_, _ = conn.Write([]byte("354 send data\r\n"))
+				for {
+					part, e := reader.ReadString('\n')
+					if e != nil {
+						return
+					}
+					if part == ".\r\n" {
+						break
+					}
+				}
+				_, _ = conn.Write([]byte("250 queued\r\n"))
+			case strings.HasPrefix(line, "QUIT"):
+				return
+			}
+		}
+	}()
+	provider := NewSMTPProvider(config.SMTPConfig{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port, Security: "none", Timeout: time.Second, FromName: "AstraCode", From: "noreply@example.test"}, config.AppConfig{FrontendURL: "http://localhost:3000"}, zap.NewNop()).(*smtpProvider)
+	if err := provider.sendMail(context.Background(), "user@example.test", "subject", []byte("body")); err == nil {
+		t.Fatal("QUIT failure was suppressed")
+	}
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("SMTP fixture did not finish")
+	}
+}

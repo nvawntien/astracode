@@ -1,0 +1,156 @@
+package mailtransport
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"net"
+	"strings"
+	"testing"
+	"time"
+)
+
+// A local scripted relay; it never contacts an external provider.
+func scriptedRelay(t *testing.T, final, quit string) (int, <-chan struct{}) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer ln.Close()
+		c, e := ln.Accept()
+		if e != nil {
+			return
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+		r := bufio.NewReader(c)
+		_, _ = fmt.Fprint(c, "220 test relay\r\n")
+		for {
+			line, e := r.ReadString('\n')
+			if e != nil {
+				return
+			}
+			switch {
+			case strings.HasPrefix(line, "EHLO"), strings.HasPrefix(line, "HELO"):
+				_, _ = fmt.Fprint(c, "250 test\r\n")
+			case strings.HasPrefix(line, "MAIL"), strings.HasPrefix(line, "RCPT"):
+				_, _ = fmt.Fprint(c, "250 ok\r\n")
+			case strings.HasPrefix(line, "DATA"):
+				_, _ = fmt.Fprint(c, "354 send\r\n")
+				for {
+					v, e := r.ReadString('\n')
+					if e != nil {
+						return
+					}
+					if v == ".\r\n" {
+						break
+					}
+				}
+				if final == "drop" {
+					return
+				}
+				_, _ = fmt.Fprint(c, final+"\r\n")
+			case strings.HasPrefix(line, "QUIT"):
+				if quit == "drop" {
+					return
+				}
+				_, _ = fmt.Fprint(c, quit+"\r\n")
+				return
+			default:
+				_, _ = fmt.Fprint(c, "500 unexpected\r\n")
+			}
+		}
+	}()
+	return ln.Addr().(*net.TCPAddr).Port, done
+}
+func TestOutcomeAndQuit(t *testing.T) {
+	for _, tc := range []struct {
+		name, final, quit string
+		outcome           Outcome
+		hasErr, hasQuit   bool
+	}{
+		{"accepted", "250 accepted", "221 bye", Accepted, false, false},
+		{"accepted_quit_failure", "250 accepted", "drop", Accepted, false, true},
+		{"transient", "451 unavailable", "221 bye", TransientNotAccepted, true, false},
+		{"permanent", "550 rejected", "221 bye", PermanentNotAccepted, true, false},
+		{"lost_final", "drop", "221 bye", Indeterminate, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			port, done := scriptedRelay(t, tc.final, tc.quit)
+			r := Send(context.Background(), Config{Host: "127.0.0.1", Port: port, Security: "none", Timeout: 2 * time.Second}, Envelope{From: "a@example.test", To: "b@example.test"}, []byte("Subject: test\r\n\r\nbody"))
+			if r.Outcome != tc.outcome || (r.Err != nil) != tc.hasErr || (r.QuitErr != nil) != tc.hasQuit {
+				t.Fatalf("unexpected result: %#v", r)
+			}
+			select {
+			case <-done:
+			case <-time.After(3 * time.Second):
+				t.Fatal("relay not cleaned up")
+			}
+		})
+	}
+}
+func TestCancellationAndDeadline(t *testing.T) {
+	for _, cancelEarly := range []bool{false, true} {
+		t.Run(fmt.Sprint(cancelEarly), func(t *testing.T) {
+			ln, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ln.Close()
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				c, e := ln.Accept()
+				if e == nil {
+					defer c.Close()
+					_, _ = bufio.NewReader(c).ReadByte()
+				}
+			}()
+			ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+			defer cancel()
+			if cancelEarly {
+				cancel()
+			}
+			start := time.Now()
+			r := Send(ctx, Config{Host: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port, Security: "none", Timeout: time.Second}, Envelope{}, nil)
+			if r.Err == nil || r.Outcome != Indeterminate || time.Since(start) > 2*time.Second {
+				t.Fatalf("unexpected result %#v", r)
+			}
+			if !cancelEarly {
+				select {
+				case <-done:
+				case <-time.After(time.Second):
+					t.Fatal("connection remains open")
+				}
+			}
+		})
+	}
+}
+func TestRejectedClassification(t *testing.T) {
+	if rejected(fmt.Errorf("not a reply")) != Indeterminate {
+		t.Fatal("unknown failure must remain indeterminate")
+	}
+}
+
+func TestRequiresSTARTTLS(t *testing.T) {
+	port, done := scriptedRelay(t, "250 accepted", "221 bye")
+	result := Send(context.Background(), Config{Host: "127.0.0.1", Port: port, Security: "starttls", Timeout: time.Second}, Envelope{}, nil)
+	if result.Err == nil || result.Outcome != Indeterminate {
+		t.Fatalf("STARTTLS downgrade accepted: %#v", result)
+	}
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("relay not closed")
+	}
+}
+func TestRejectsUnknownSecurityMode(t *testing.T) {
+	result := Send(context.Background(), Config{Host: "127.0.0.1", Port: 1, Security: "invalid", Timeout: time.Second}, Envelope{}, nil)
+	if result.Err == nil || result.Outcome != Indeterminate {
+		t.Fatalf("invalid mode accepted: %#v", result)
+	}
+}
