@@ -65,34 +65,6 @@ jobs:
           go vet ../tools/observability/load-fixture/main.go ../tools/observability/load-fixture/main_test.go
           python3 -B ../tools/observability/check-wire-mutation.py
 
-  notification-contracts:
-    name: Notification foundation contracts
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ inputs.git_ref || github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
-        with:
-          node-version: '22'
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version: '1.25.8'
-          cache-dependency-path: pkg/go.sum
-      - name: Pinned generation tools for synthetic-only conformance
-        run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
-          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-      - name: Pinned OpenSpec CLI for isolated repository archive fixtures
-        run: npm install -g @fission-ai/openspec@1.13.0
-      - name: Permanent contracts, lifecycle and isolated archive verification
-        run: bash scripts/notification/check-contracts.sh
-
   postgres-integration:
     name: PostgreSQL integration suites
     runs-on: ubuntu-latest
@@ -122,6 +94,34 @@ jobs:
             ${{ runner.temp }}/astracode-postgres.*/*/migration.log
             ${{ runner.temp }}/astracode-postgres.*/*/test.log
           if-no-files-found: ignore
+
+  notification-contracts:
+    name: Notification foundation contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.git_ref || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.25.8'
+          cache-dependency-path: pkg/go.sum
+      - name: Pinned generation tools for synthetic-only conformance
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+      - name: Pinned OpenSpec CLI for isolated repository archive fixtures
+        run: npm install -g @fission-ai/openspec@1.13.0
+      - name: Permanent contracts, lifecycle and isolated archive verification
+        run: bash scripts/notification/check-contracts.sh
 
   frontend:
     name: Frontend checks
