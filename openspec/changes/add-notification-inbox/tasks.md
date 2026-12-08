@@ -68,7 +68,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
 ## Verification commands and final definition of done
 
-After actual child authorization and host release:
+Ordinary verification on independent machines under the already approved child/standing scope; shared-host resource-sensitive work still awaits explicit release:
 
 ```sh
 GOTOOLCHAIN=go1.25.8 make test-notification-unit SLICE=inbox
@@ -96,8 +96,8 @@ receipts; commit child checkbox and namespaced task record together. One child o
 lines and handles actual participant evidence. Central owns the existing gate ledger; issues and draft PRs,
 not copied review packets/status strings, establish assignments and review. No self-referential SHA requirement.
 Independent cross-tool and human review plus current exact-head CI are required at Gate2. Task completion is
-not whole-child merge/staging/archive/activation permission. No such lifecycle/resource action is authorized here.
+not whole-child merge/staging/archive/activation permission. Task completion grants no lifecycle authority; registered own-machine fixtures use the standing policy, while shared-host resources remain separately gated.
 
-Frontend focused verification after host release and relevant approval: `(cd website && npm run typecheck && npm test -- notifications)`.
+Frontend focused verification on independent machines within standing scope (the shared-host hold remains): `(cd website && npm run typecheck && npm test -- notifications)`.
 Backend focused commands after owned packages exist: `(cd services/notification && GOTOOLCHAIN=go1.25.8 go test -race ./internal/application/usecase/inbox/... ./internal/adapter/inbound/http/handler/inbox/...)`;
 repository cases use the actual TestInbox/TestRead names in postgres. Backend owner records UI evidence; no separate UI progress/approval framework.

@@ -107,9 +107,10 @@ digest jobs, no network in this transaction. Preserve schema2 digest target FK a
 Dedup/uniqueness remain necessary despite advisory locking.
 
 Lost COMMIT reply stays recovering until primary/in-flight transaction outcome is resolved/fenced. After cutoff,
-recover already committed rows only, never create missing effects or retry history. Known late commit is a
-policy violation for owner review, not a deletion/reissue opportunity. Strict durable commit-before-cutoff and
-physical lock-loss fencing require actual central/owning evidence before acceptance or activation.
+recover real committed rows only, including an admitted late commit, never create missing effects or retry
+history. Never fabricate commit timestamps or delete/reissue a real effect. Actual generation/advisory ownership,
+no-new-attempt cutoff and cancellation/primary-recovery evidence remain required; physical commit-before-cutoff
+is not the approved digest policy. Contest/email/ADR0014 deadline obligations remain unchanged.
 
 ## Risks / Trade-offs
 

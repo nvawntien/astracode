@@ -32,7 +32,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Deliverables / ownership:** Own digest schedule/lock policy files as design.md; dedicated session advisory lock for real run, cancellation/fencing on lock loss. No worker activation, borrowed pooled session lock or invented migration.
 
-  **Acceptance / tests:** 08:59:59,09:00,09:14:59,exact09:15, UTC/local day boundary; two contenders one owner; lock/session loss during RPC/effect; restart/reacquisition; zero vs unavailable; no historical backlog. Persistent run binding and durable commit-before-cutoff proof require actual reviewed mapping/helper and owning SQL; transaction BEGIN before cutoff is insufficient.
+  **Acceptance / tests:** 08:59:59,09:00,09:14:59,exact09:15, UTC/local day boundary; two contenders one owner; lock/session loss during RPC/effect; restart/reacquisition; zero vs unavailable; no historical backlog. Persistent run binding, generation fencing, admission cutoff and actual-commit recovery require reviewed mapping/helper and owning SQL. Retain an actual pre-cutoff-admitted late commit; never infer a physical commit deadline from BEGIN/cancellation or create a post-cutoff replacement.
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
@@ -52,7 +52,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Deliverables / ownership:** Own digest private storage/fanout logic and later SQL in design.md. Freeze successful counts and COMPLETE recipient evidence, zero closes date; unique daily recipient+matching inbox+version commit atomically without a Kafka fact.
 
-  **Acceptance / tests:** Frozen nonzero/zero and complete-empty set; unavailable not zero, partial/expired/mixed snapshots no effect; changed evidence/overflow rejected. Concurrent controllers/duplicate recipients, stable target IDs, partial restart, lock loss, cutoff and uncertain commit response/primary recovery. After cutoff only recover existing commits, never create/retry backlog. Real unique/FK/locking/rollback and strict durable cutoff acceptance required; do not manufacture absent columns.
+  **Acceptance / tests:** Frozen nonzero/zero and complete-empty set; unavailable not zero, partial/expired/mixed snapshots no effect; changed evidence/overflow rejected. Concurrent controllers/duplicate recipients, stable target IDs, partial restart, lock loss, cutoff and uncertain commit response/primary recovery. After cutoff only recover existing commits, never create/retry backlog. Real unique/FK/locking/generation/rollback/primary-recovery and no-new-attempt cutoff acceptance required; admitted late commits remain actual effects; do not manufacture absent columns.
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
@@ -78,7 +78,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
 ## Verification commands and final definition of done
 
-After actual child authorization and host release:
+Ordinary verification on independent machines under the already approved child/standing scope; shared-host resource-sensitive work still awaits explicit release:
 
 ```sh
 GOTOOLCHAIN=go1.25.8 make test-notification-unit SLICE=moderation
@@ -106,7 +106,7 @@ receipts; commit child checkbox and namespaced task record together. One child o
 lines and handles actual participant evidence. Central owns the existing gate ledger; issues and draft PRs,
 not copied review packets/status strings, establish assignments and review. No self-referential SHA requirement.
 Independent cross-tool and human review plus current exact-head CI are required at Gate2. Task completion is
-not whole-child merge/staging/archive/activation permission. No such lifecycle/resource action is authorized here.
+not whole-child merge/staging/archive/activation permission. Task completion grants no lifecycle authority; registered own-machine fixtures use the standing policy, while shared-host resources remain separately gated.
 
 Focused code verification after owned packages exist: `(cd services/notification && GOTOOLCHAIN=go1.25.8 go test -race ./internal/application/usecase/moderation/... ./internal/application/usecase/digest/... ./internal/adapter/inbound/kafka/...)`.
 Native generation commands are permitted only for owner-approved sets in B04; descriptor syntax or a mock port is not approval.
