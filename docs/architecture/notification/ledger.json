@@ -904,7 +904,7 @@
           "id": "S05",
           "title": "Publish refactor evidence and normal lifecycle gates",
           "owned_files": "own docs/progress/PR",
-          "acceptance": "pkg/Auth tests/race/vet/full/CI and owner review; controlled staging Auth mail verification before archive; no managed email/resources authorized now",
+          "acceptance": "Pre-merge: S01–S04 acceptance, focused corrections independently re-reviewed, pkg/Auth regressions/race/vet/quick/full/exact-head CI, genuine technical PASS and Auth-owner implementation acceptance. Gate2, protected merge, authorized staging/archive and postmerge remain separately mandatory lifecycle receipts",
           "parent_cards": [
             "T08"
           ]

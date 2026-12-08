@@ -3,29 +3,29 @@
 ## Verified state
 - Gate1 PASS and accountable Auth-owner Apply approval at f69ffeadf02363830749ea4c82b7e50f00ae4fd4 remain valid; no repeat approval requested.
 - Immutable base ba3a36e152b8cfcfe0026142f94ea280f544c0fb; exception covers isolated SMTP only, no inherited Foundation merge or R10 import.
-- S01–S04 complete4/5 at9f7949bc8fd82912cf1c864f305d1cd5f8243f5d; four namespaced receipts/checkboxes agree. S05 stays pending.
-- Receipt-only dd652e6907fb9364e6d9ed4db9cce2decacab2bf has identical mail source/tests; hosted CI21-success/3 intentional skips and OpenSpec PASS.
+- Historical9f7949bc8fd82912cf1c864f305d1cd5f8243f5d had S01–S04 acceptance and pkg/Auth race/vet/quick/full/CI PASS; original four receipts preserved.
+- Actual independent ChatGPT and Auth-owner implementation reviews REQUEST CHANGES at9f/dd652e69. S01/S02 retained; S03/S04 reopened, S05 pending: current2/5.
 
 ## Last session
-- Recovered clean existing branch/PR; inspected accepted implementation, evidence, ADR0009, Team Workflow, protection rules and current develop.
-- Preserved actual Go1.25.8 pkg/Auth race/vet, quick/full and controlled TLS/deadline/message/QUIT verification at9f; see PR102 comment7511256672 and unchanged child receipts.
-- Earlier tests ran under the then-released host window. A renewed M0-14 hold remains unreleased; no new local protocol/build/fixture execution in this session.
-- Attempted independent read-only Claude Code review in an isolated exact-source snapshot; OAuth expired before review. No verdict or owner acceptance fabricated.
-- Corrected stale task/proposal status and prepared bounded staging/rollback, integration and Email Delivery handoff in existing design; no runtime source changed.
-- Current permanent contracts/API/examples/Markdown and lifecycle validators PASS; strict child/all-change OpenSpec validation and whitespace checked before commit (results recorded in PR).
+- SMTP-R01: Auth mail adapter returns fixed transport/QUIT failure errors without raw cause/Unwrap; public failure response and observable QUIT failure preserved.
+- Added synthetic greeting/DATA/QUIT sensitive-marker tests for both mail methods through AppError/HandleError/UnifiedLogger, including positive logging and accepted-DATA assertions.
+- SMTP-R02: NewClient greeting failure uses existing classifier; tests cover421/554, unexpected/malformed/lost greeting and connection cleanup without SMTP commands.
+- Actual technical/Auth reviews and approved S05 interpretation recorded in PR102 comment7521629813; not formal GitHub approvals or a technical PASS.
+- S05 is pre-merge evidence completion only after all criteria/reviews/checks pass. Existing Gate2/merge/staging/archive/postmerge receipts unchanged; SMTP Archived still required before Email Delivery Apply.
+- Renewed M0-14 host hold remains unreleased. No new local protocol/build/fixture tests; use ordinary hosted CI. Go source formatted only.
+- Read-only Claude Code review failed OAuth before inspection; no cross-tool verdict claimed. Historical tests ran under the earlier valid host release.
+- Prepared existing-design integration, bounded staging/rollback and transport handoff; no new framework or member changes.
 
 ## Broken or unverified
-- Genuine cross-tool implementation verdict and accountable Auth-owner implementation acceptance remain missing; prior Apply approval is not acceptance.
-- Develop55d867396df0a3d3a1d5d6f961d7ed1f860d9214: Foundation PR95 unmerged; PR102 inherits Foundation. Read-only merge-tree finds .github/workflows/ci.yml conflict.
-- Formal human Gate2/last-push approval, protected merge, controlled staging, archive and postmerge receipts absent. S05 stays unchecked; pre-Gate2 all-tasks rule versus S05 post-merge criteria needs explicit interpretation.
-- Local transcripts are not managed/provider/mailbox evidence. No release, live relay, resource or deployment authorization supplied.
+- Corrected-source regressions/race/vet, quick/full and exact-head CI pending actual results; historical9f evidence is not proof of changed source.
+- Focused independent re-review and final Auth-owner implementation acceptance remain mandatory; S03/S04/S05 unchecked.
+- Develop55d867396df0a3d3a1d5d6f961d7ed1f860d9214: Foundation PR95 unmerged; PR102 inherits Foundation and conflicts in .github/workflows/ci.yml.
+- No human Gate2/last-push approval, protected merge, controlled staging, archive or postmerge receipts. Local transcripts are not managed/mailbox evidence.
 
 ## Next action
-- Restore Claude Code authentication or supply genuine exact-source independent review; obtain Auth implementation acceptance against9f.
-- Foundation must integrate normally before resolving this branch against develop; no force-push or premature inherited merge.
-- After integration, exact-head checks/review and explicit merge authority, bind the existing design's single bounded staging request to actual immutable release/rollback identities.
-- Only actual staging and authorized official archive can complete remaining lifecycle receipts; do not start Email Delivery Apply or populate readiness claims.
+- Verify corrected exact head through hosted CI; record actual check results and request focused independent/Auth re-review against that source.
+- Obtain host release before any local quick/full rerun; no expired window reuse. Preserve existing namespaced receipts until actual new acceptance.
+- Integrate only after Foundation's normal reviewed merge; no force-push or premature inherited merge. Bind staging request to actual immutable release/rollback identities after merge authority.
 
 ## Notes for reviewer
-- NON-BREAKING internal refactor; MailProvider/templates/token links/config/admission/observable QUIT errors preserved. No retries or Notification policy.
-- All other child tasks/branches, frozen contracts, Accepted ADRs and historical evidence unchanged. No formal GitHub approval claimed.
+- Only SMTP-owned package/adapter tests and existing SMTP documentation/accounting change. All other tasks, frozen contracts, Accepted ADRs and historical evidence intact.

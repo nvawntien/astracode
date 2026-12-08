@@ -189,10 +189,15 @@ func (s *smtpProvider) sendMail(ctx context.Context, toEmail, subject string, ht
 	msg.Write(htmlBody)
 
 	result := mailtransport.Send(ctx, mailtransport.Config{Host: s.smtpCfg.Host, Port: s.smtpCfg.Port, Security: s.smtpCfg.Security, Username: s.smtpCfg.Username, Password: s.smtpCfg.Password, Timeout: s.smtpCfg.Timeout}, mailtransport.Envelope{From: s.smtpCfg.From, To: toEmail}, msg.Bytes())
+	// Auth's application errors are logged by HTTP middleware. Do not wrap the
+	// transport cause: SMTP replies (including QUIT) may echo private message data.
 	if result.Err != nil {
-		return result.Err
+		return errors.New("SMTP delivery failed")
 	}
-	return result.QuitErr
+	if result.QuitErr != nil {
+		return errors.New("SMTP QUIT failed after DATA acceptance")
+	}
+	return nil
 }
 
 // ValidateConfig rejects unsafe or incomplete email settings before Auth starts.

@@ -12,7 +12,7 @@ Behavior-preserving shared SMTP refactor prerequisite with independent Auth poli
 - Prove Auth adapter regression compatibility.
 - Publish refactor evidence and normal lifecycle gates.
 
-Owner role: Central Auth/shared-transport owner. No named assignment. S01–S04 have source acceptance and matching task receipts; S05 remains unchecked. Independent technical Gate 1 PASS and accountable Auth-owner Apply approval are recorded. Implementation review and lifecycle acceptance remain separate gates.
+Owner role: Central Auth/shared-transport owner. No named assignment. S01–S02 retain acceptance; S03/S04 are reopened for focused SMTP-R01/R02 corrections and S05 remains unchecked. Original source-specific receipts remain historical evidence. Independent technical Gate 1 PASS and accountable Auth-owner Apply approval are recorded. Implementation review and lifecycle acceptance remain separate gates.
 
 ## Capabilities
 

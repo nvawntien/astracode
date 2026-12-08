@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -135,6 +136,63 @@ func TestCancellationAndDeadline(t *testing.T) {
 func TestRejectedClassification(t *testing.T) {
 	if rejected(fmt.Errorf("not a reply")) != Indeterminate {
 		t.Fatal("unknown failure must remain indeterminate")
+	}
+}
+
+func TestGreetingRejection(t *testing.T) {
+	for _, tc := range []struct {
+		name, reply string
+		want        Outcome
+	}{
+		{"transient", "421 service unavailable\r\n", TransientNotAccepted},
+		{"permanent", "554 service rejected\r\n", PermanentNotAccepted},
+		{"unexpected", "200 unexpected greeting\r\n", Indeterminate},
+		{"malformed", "not an SMTP reply\r\n", Indeterminate},
+		{"lost", "", Indeterminate},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ln, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ln.Close()
+			done := make(chan error, 1)
+			go func() {
+				c, err := ln.Accept()
+				if err != nil {
+					done <- err
+					return
+				}
+				defer c.Close()
+				_ = c.SetDeadline(time.Now().Add(2 * time.Second))
+				if tc.reply == "" {
+					done <- nil
+					return
+				}
+				if _, err := io.WriteString(c, tc.reply); err != nil {
+					done <- err
+					return
+				}
+				var b [1]byte
+				if n, err := c.Read(b[:]); n != 0 || err != io.EOF {
+					done <- fmt.Errorf("rejected greeting must close without commands: bytes=%d err=%v", n, err)
+					return
+				}
+				done <- nil
+			}()
+			r := Send(context.Background(), Config{Host: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port, Security: "none", Timeout: time.Second}, Envelope{}, nil)
+			if r.Outcome != tc.want || r.Err == nil || r.QuitErr != nil {
+				t.Fatalf("unexpected greeting result: %#v", r)
+			}
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Fatal(err)
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("greeting relay not cleaned up")
+			}
+		})
 	}
 }
 

@@ -11,12 +11,12 @@
       "evidence": "smtp.S02.9f7949bc8fd8"
     },
     "S03": {
-      "status": "complete",
-      "evidence": "smtp.S03.9f7949bc8fd8"
+      "status": "pending",
+      "evidence": null
     },
     "S04": {
-      "status": "complete",
-      "evidence": "smtp.S04.9f7949bc8fd8"
+      "status": "pending",
+      "evidence": null
     },
     "S05": {
       "status": "pending",

@@ -109,6 +109,7 @@ func send(ctx context.Context, cfg Config, env Envelope, message []byte, roots *
 	}
 	client, err := smtp.NewClient(wire, cfg.Host)
 	if err != nil {
+		result.Outcome = rejected(err)
 		result.Err = fmt.Errorf("failed to create SMTP client: %w", err)
 		return
 	}

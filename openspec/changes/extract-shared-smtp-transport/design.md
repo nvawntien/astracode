@@ -86,11 +86,15 @@ The verified implementation is `9f7949bc8fd82912cf1c864f305d1cd5f8243f5d`; recei
 Go 1.25.8 pkg/Auth race and vet, repository quick/full, controlled transcripts and rendered-message results
 remain applicable. [Actual commands/log hashes](https://github.com/nvawntien/astracode/pull/102#issuecomment-7511256672)
 and [receipt-head checks](https://github.com/nvawntien/astracode/actions/runs/48022779170) distinguish
-executed verification from pending acceptance. S01–S04 receipts remain unchanged; S05 is not complete.
+executed verification from pending acceptance. Original S01–S04 receipts remain historical evidence. The actual independent ChatGPT and accountable
+Auth-owner reviews returned REQUEST CHANGES for SMTP-R01/R02; S03/S04 current acceptance pointers and
+checkboxes are pending corrected-source verification/re-review. S01/S02 remain accepted; S05 is not complete.
 
 A new read-only Claude Code cross-tool review was attempted against an isolated exact-source snapshot.
 The CLI failed authentication before reviewing (`OAuth session expired and could not be refreshed`);
-no independent verdict, Auth implementation acceptance or formal GitHub review is inferred from that attempt.
+no cross-tool verdict or approval is inferred from that attempt. The separately supplied ChatGPT review is
+independent source inspection, not Claude Code or a formal GitHub review; Auth implementation acceptance
+remains REQUEST CHANGES pending focused correction review.
 Prior Gate 1 and Auth-owner Apply approval remain valid and are not requests to repeat proposal review.
 
 At develop `55d867396df0a3d3a1d5d6f961d7ed1f860d9214`, Foundation PR #95 is still unmerged.
@@ -147,15 +151,16 @@ rollout, new relay/service, policy change or production credentials are part of 
   cleanup. Record actual elapsed time/resource observations and omissions; rollback/cleanup failure blocks
   acceptance and requires owner intervention, not an unbounded retry.
 
-The existing task/lifecycle ordering also needs an explicit bounded interpretation: reusable validation requires
-all tasks complete before `Implemented`/Gate 2, while S05 currently includes post-merge staging/archive.
-No checkbox or validator is changed to conceal this conflict. A requested separation of pre-merge S05 evidence
-from still-mandatory post-merge lifecycle receipts is pending Orchestrator decision.
+The Orchestrator explicitly resolved task/lifecycle ordering: S05 is pre-merge implementation/evidence
+completion after all S01–S04 criteria, SMTP-R01/R02 independent re-review, required regression/race/vet/quick/full
+and exact-head checks, genuine independent technical PASS and Auth-owner implementation acceptance.
+Gate2/protected merge/staging/archive/postmerge remain separate mandatory lifecycle receipts, unchanged.
+[Actual reviews and bounded accounting decision](https://github.com/nvawntien/astracode/pull/102#issuecomment-7521629813).
 
 After actual successful staging, request official archive authorization. This change keeps `skip_specs: true`:
 archive through the official OpenSpec mechanism without inventing a behavioral delta; repair moved relative
-links and verify permanent validators resolve the archive. Update S05 checkbox and its namespaced receipt
-atomically only once its review/check/staging/archive acceptance is actually satisfied. Preserve genuine
+links and verify permanent validators resolve the archive. Update the S05 checkbox and namespaced receipt
+atomically only once its actual pre-merge acceptance above passes; never infer lifecycle completion from it. Preserve genuine
 postmerge/archive CI, issue closure and Email Delivery dependency evidence in the existing lifecycle records.
 
 ## Email Delivery transport handoff
@@ -165,10 +170,35 @@ one attempt. `Accepted` means positive final DATA; inspect `QuitErr` separately 
 `TransientNotAccepted`/`PermanentNotAccepted` require explicit protocol rejection; missing reliable outcome,
 including a lost final DATA response, is `Indeterminate`. Configuration errors are returned before dial;
 callers must prevalidate configuration and must not reinterpret a conservative outcome as retry evidence.
-`Err`/`QuitErr` can contain raw server data and must not be logged or persisted unsanitized.
+`Err`/`QuitErr` can contain raw server data and must not be logged or persisted unsanitized. Auth now
+returns fixed delivery/QUIT failure errors without wrapping the private transport cause; public business
+code/message and the non-nil QUIT-failure behavior remain unchanged. Notification must keep its own
+sanitization boundary when integrating the generic result.
 
 Notification owns recipient/template policy, durable eligibility/claim fencing, attempt history, bounded retry
 budgets and independent inbox effects. It must not automatically resend accepted or indeterminate delivery;
 relay acceptance is not mailbox delivery. Those are D01–D06 obligations, not package behavior or completed
 SMTP runtime acceptance. The package interface can be reviewed now; Email Delivery Apply remains gated by
 its own Gate 1/authorization, applicable Foundation/SMTP lifecycle and external security/capacity readiness.
+
+
+## Focused implementation corrections SMTP-R01/R02
+
+The independent ChatGPT review of source `9f7949bc8fd82912cf1c864f305d1cd5f8243f5d` and the
+accountable Auth owner's implementation review both returned REQUEST CHANGES. All other demonstrated
+compatibility/deadline/ownership areas remain supported; previous Gate1/Apply approval is preserved.
+
+R01: generic results retain private protocol evidence, but Auth's mail adapter returns fixed safe errors for
+transport and QUIT failure, with no raw cause field or Unwrap path. No global logger, response mapper,
+Auth use case, template, link, admission policy or public error response is redesigned. Synthetic greeting,
+DATA and post-acceptance QUIT replies contain token/credential/address/body markers. Tests run both mail
+methods and the existing AppError/HandleError/UnifiedLogger path, require actual error logs and unchanged
+500/business code/message, reject marker leakage and require the QUIT case to prove accepted DATA.
+
+R02: `smtp.NewClient` errors now use the existing protocol-rejection classifier. Controlled 421/554 greeting
+transcripts prove transient/permanent non-acceptance respectively; unexpected, malformed or lost greeting
+stays indeterminate. The fixture checks connection closure without subsequent commands; no retry is added.
+
+Corrected-source tests/race/vet and independent/Auth-owner re-review must pass before S03/S04 acceptance
+is restored. Hosted CI runs the actual package/Auth tests while the shared host remains held. Historical9f
+quick/full and protocol results are retained, not relabeled as verification of modified source.
