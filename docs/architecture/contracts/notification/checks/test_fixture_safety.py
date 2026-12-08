@@ -82,6 +82,12 @@ class Safety(unittest.TestCase):
         self.assertEqual(result.returncode,2);self.assertIn('exclusive bounded invocation',result.stderr)
 
     def test_managed_plan_executes_only_new_role_sql(self):
+        if not (ROOT/module.POSTGRES_PACKAGE/'managed_live_test.go').is_file():
+            # DEV-READY member branches intentionally do not import R10's managed
+            # implementation. Test its absence as refusal, not SKIP or success.
+            calls=[];s=module.Supervisor({'SLICE':'managed','NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},runner=lambda *a,**k:calls.append(a))
+            with self.assertRaisesRegex(module.FixtureFailure,'Missing actual managed'):s.run()
+            self.assertEqual(calls,[]);return
         code,s,f=self.execute(plan='managed');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
         names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
         self.assertEqual(names,['^TestManagedRuntimeRoleSQL$'])
@@ -130,3 +136,7 @@ class Safety(unittest.TestCase):
     def test_realtime_missing_member_helper_rejected_before_resources(self):
         root=self.feature_root('realtime');(root/module.REALTIME_PACKAGE/'replica_live_fixture_test.go').unlink()
         with self.assertRaisesRegex(module.FixtureFailure,'Missing actual member C04'):module.resolve_plan(root,'realtime')
+
+    def test_legacy_member_baseline_does_not_require_managed_implementation(self):
+        root=self.feature_root('inbox');code,_,_=self.execute(plan='inbox',root=root);self.assertEqual(code,0)
+        with self.assertRaisesRegex(module.FixtureFailure,'Missing actual managed'):module.resolve_plan(root,'managed')
