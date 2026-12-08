@@ -24,7 +24,7 @@ design, tasks and progress, and exclusive behavioral delta or explicit structura
 | integration / integrate-notifications-core | Central integration | Reviewed feature merges; approved GOV-01 timing if archives pending | NC-01/06/09 | I01–I07 |
 | smtp / extract-shared-smtp-transport | Central Auth/shared transport | Own Gate 1; Auth regression boundary | Structural refactor, skip_specs | S01–S05 |
 
-**Foundation acceptance is 7/9 after focused Gate 2 R09–R11; F08/F09 await remaining R10 verification; all 43 non-Foundation tasks remain unchecked.** Twelve requirement identifiers and T01–T14 program-card identifiers remain
+**Foundation F01–F09 source acceptance is9/9; independent technical Gate2 accepted at f437e1b6. Formal protected review/merge and staging/archive/F-READY remain pending. Member progress remains authoritative in child PRs.** Twelve requirement identifiers and T01–T14 program-card identifiers remain
 stable. Proposals are under `openspec/changes/<change-id>`; after official archive their dated locations are
 resolved by change ID, not hardcoded active-directory links. The planning checker supports either location.
 There is no copied behavioral requirement in two child deltas. Canonical specs/Accepted ADRs/events are untouched.
@@ -90,7 +90,7 @@ delivery/authorization/controller work remains central. [Onboarding](onboarding.
 The JSON ledger maps every leaf to stable T01–T14 cards. T12's initial module/CI/migration/generation work moved
 to F01/F05/F07/F08; integration retains only assembly, public route/shell registration, reviewed Auth servers
 and joint acceptance. T01/T02/T03 are now F01–F09. No previously completed implementation is lost: old packet
-had 0/14; current Foundation acceptance is7/9 and all43 feature tasks remain unchecked. Only the accountable child owner updates its tasks/progress; program owner
+had 0/14; current Foundation source acceptance is9/9. This Foundation branch leaves all43 non-Foundation checkboxes unchanged; actual member progress is recorded in each member PR. Only the accountable child owner updates its tasks/progress; program owner
 updates this ledger after exact evidence. Feature contributors do not edit other children's accounting.
 
 ## Lifecycle and governance
@@ -122,9 +122,9 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 
 ## Evidence and status
 
-Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent Foundation Gate 2 remains pending. Current actual
+Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent technical Foundation Gate2 is accepted atf437e1b6; formal GitHub review/last-push approval and normal lifecycle remain pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
-Only authorized Foundation Apply and previously authorized local SQL occurred; no member feature Apply, deployment or managed email.
+This Foundation PR records only authorized Foundation Apply/local verification; actual bounded member Apply remains separately recorded on child PRs. No deployment or managed email.
 
 
 ## Foundation Apply checkpoint
@@ -135,16 +135,17 @@ its task checkbox and its exclusive `children/<change-id>.json` record. The cent
 scope and gate/lifecycle receipts; child owners submit task evidence without a shared-ledger edit. Commit the
 two child-owned paths together; permanent CI rejects partial or foreign updates. See the validation README.
 
-The Foundation implementation/SQL candidate is executable, but F-READY remains unpublished and normal Gate 2,
+Foundation source acceptance is complete, but F-READY remains unpublished and formal protected Gate2,
 merge, staging, archive and post-merge verification are still pending. See [Foundation implementation](../../../services/notification/README.md).
 
 ## Focused Gate 2 corrections
 
 Review83bea89 requests focused corrections; historical implementation/SQL receipts are preserved. F02/F04/F07
-were reaccepted against the new measured SQL receipt. The bounded R10 extension is now authorized and implemented; F08/F09 await the remaining source-specific verification.
-See [current correction evidence](evidence/add-notifications-core/focused-corrections.md). F-READY remains null;
-historical owning SQL acceptance is unchanged. The two separately authorized managed-role windows are consumed; run2 passed at4492385 with cleanup. A subsequent role ADMIN OPTION guard has no new SQL receipt. Protected executor transition, managed migration-image verification and actual staging remain separate gates. No child ownership, REST
-revision, native-owner gate or activation rule changes.
+were reaccepted against the new measured SQL receipt. The bounded R10 extension is source-accepted, including F08/F09 and ADMIN OPTION SQL checks.
+See [current correction evidence](evidence/add-notifications-core/focused-corrections.md). Managed run3 passed13/13 in25.676989s;
+the migration-image four-owner prefix build/inspection passed in95s, each with independent cleanup. Actual
+protected executor transition and managed staging remain separate gates. Frozen schema2, REST revision,
+native-owner gates and member ownership remain unchanged.
 
 ## Approved limited DEV-READY
 

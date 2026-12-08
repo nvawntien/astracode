@@ -169,16 +169,39 @@ against a real API server, certificate, managed database or physical process; ac
 At source `44923851af385232a2c67440828286413dcae732`, the application image passed two exact-source
 OCI exports with identical manifest/config/layers, nonroot amd64 executables and trust store. See the
 [application image receipt](../evidence/add-notifications-core/notification-image.json). No image ran or was
-published. The migration image/catalog-prefix build was not executed: it starts PostgreSQL and needs a
-separate resource window.
+published. The later source8467baca migration-image/catalog-prefix build passed in95s under its separate authorized
+window; see [actual image receipt](../evidence/add-notifications-core/migration-image-verification.json). Historical application-image evidence is unchanged.
 
 The separately authorized corrected managed-role run passed the valid grant case and eleven negative cases
 in11.395983s including independently verified cleanup; observed one1CPU/512MiB/tmpfs-only container. See
 [the receipt](../evidence/add-notifications-core/managed-sql-run-2.json). It used local SET ROLE and does not
-prove managed login/TLS, secret provisioning or migration-coordinator operation. The subsequent ADMIN OPTION
-membership denial in startup/provisioning and its SQL case are **not covered** by that source receipt; new
-SQL acceptance is pending. Frozen member schema2/interfaces/REST r1 remain unchanged.
+prove managed login/TLS, secret provisioning or migration-coordinator operation. The subsequent ADMIN OPTION guard is covered separately by source8467baca
+[managed run3](../evidence/add-notifications-core/managed-sql-run-3.json):13/13 cases PASS in25.676989s
+including independently verified cleanup. Earlier source receipts are not reused for changed source. Frozen member schema2/interfaces/REST r1 remain unchanged.
 
-M0-14 currently owns the exclusive local host window. No new local builds, tests, fixtures or measurement
-lock reservation may start before Orchestrator release. Protected executor/package promotion, migration-image
-resource authorization and actual staging/managed acceptance remain separate; DEV-READY continues independently.
+The Orchestrator released M0-14 for the completed bounded Notification window. All successful Foundation
+resource authorizations are consumed; cleanup and lock release were independently verified. Do not rerun
+them. Formal protected review/merge, executor/package promotion and actual staging/managed acceptance remain
+separate; DEV-READY continues under its existing limited approval.
+
+## Prepared bounded staging session — not execution authorization
+
+The accepted technical Foundation checkpoint is f437e1b6; receipt-only metadata updates require exact-head CI.
+The protected develop ruleset still requires an eligible independent approval including last-push approval,
+resolved review threads and required technical checks. Cross-tool review provenance must be recorded honestly.
+No merge authorization or formal GitHub approval is implied by the accepted technical closeout.
+
+After protected merge/postmerge CI, request release-owner approval for the reviewed immutable v2 main
+executor/package transition and a schema-compatible v2 fallback. Require actual image digest/source,
+migration catalog2, runtime/migration identities, TLS and secret availability before staging admission.
+Use only the existing main-bound staging-deploy workflow and environment protection. Proposed bounded
+execution is15 minutes with at most one Notification replica,50m/64Mi requests,1CPU/512Mi limits,60s
+read-only no-effects observation and admitted shutdown proof. Approval must identify the immutable release,
+fallback, environment/window, resource owner and cleanup scope; no Azure startup is implied.
+
+Run existing-service smoke first, then the five Notification assertions above. Stop on failed admission,
+wrong image/schema/role/TLS, changed owning business state, forced shutdown or failed existing-service smoke.
+Rollback through the existing protected writer-fenced path to compatible v2 state; scale Notification to zero,
+revoke permits after shutdown proof, preserve data and never automatically Goose Down. Record actual staged
+receipts before separately authorized official archive and postmerge/F-READY publication. This plan does not
+authorize deployment, provisioning, publication, merge, archive or managed activation.
