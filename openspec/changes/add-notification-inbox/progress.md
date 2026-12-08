@@ -1,31 +1,30 @@
 # progress.md — add-notification-inbox
 
 ## Verified state
-- Branch/worktree: feature/add-notification-inbox / astracode-add-notification-inbox; Member2 HEAD5e830784 and DEV-READY baseba3a36e preserved. Latest executable source:c176d5591967aa07251095506c12d282228a9342.
-- Standing assigned A01–A06 local scope: PR95 comment7519537848. A02 complete (1/6), acceptance receipt inbox.A02.c176d5591967 and matching checkbox; all other tasks incomplete.
-- Round2 independent focused PASS at979cfd14 retained: INBOX-01–03 source/test design accepted subject to PostgreSQL; INBOX-04 resolved. No full Gate2 approval.
-- Actual focused Go1.25.8/GOMAXPROCS=2/go test -p=1 -count=1 -timeout=60s: application/usecase/inbox PASS0.006s; HTTP handler/inbox PASS0.009s; relevant Inbox repository/worker-cleanup functions PASS0.003s. No SQL selector invoked.
-- python3 -m unittest -q test_fixture_safety →19/19 PASS0.141s; synthetic runner/clock only, no Docker/SQL. Scoped baseline12/12 also passed before adoption. git diff --check PASS.
+- Branch/worktree: feature/add-notification-inbox / astracode-add-notification-inbox. Member2 HEAD5e830784 and approved DEV-READY baseba3a36e preserved; tested immutable source:d4c5c012e63f9db9aaed6d3b8885d6035270ba1c.
+- A01/A02/A03 complete (3/6), matching child checkboxes and namespaced task receipts. A04/A05/A06 remain incomplete; no full Gate2 claim.
+- Independent scoped PASS atd4c5c012 accepted INBOX-05 exact two-file adoption and A02 evidence; earlier INBOX-01–03 source/test-design PASS retained. Backend code/assertions unchanged after accepted source.
+- Actual owning SQL: TestInboxSnapshotConsistency and TestReadRetryAfterMutation PASS, all16 subtests/no skips. Supervisor11.798272s including cleanup; preflight through independently verified cleanup69.863904s (<300).
+- Original receipt/logs/pins/window/cleanup evidence: evidence/postgres-d4c5c012/README.md. Observed PG15.6/1CPU/512MiB/tmpfs/loopback, frozen schema2; no other SQL groups or migration down/reapply.
 
 ## Last session
-- Adopted exactly scripts/notification/postgres_fixture.py and existing test_fixture_safety.py from authorized central5ec244fce0ca00526204c8eb19a9a33a2aa7a99f; no whole Foundation/R10/ledger/runtime import.
-- INBOX-05 registration resolved: resolve_plan(inbox) returns exactly TestInboxSnapshotConsistency and TestReadRetryAfterMutation with actual source files. TCP readiness/no-SKIP/caps/source guard/cleanup retained; no Foundation fallback/down/version probes in Inbox, Foundation/managed behavior preserved.
-- A02 three isolated REST operations reuse Actor policy and frozen r1, strict request/error/visibility/no-store/exact decimal behavior; all specified handler/usecase acceptance cases pass. Evidence: PR99 comment7521026365. Production wiring is outside A02 and remains central.
-- Existing INBOX-01–04 source/assertions unchanged: atomic locked writer fixtures, list/count snapshots, genuine pg_blocking_pids contention, original read_at/current version/count retries, deterministic cancellation/uncertain commit and bounded cleanup.
+- One explicit shared-host exception consumed, PR99 comment7521352537; exact d4c5c012 source/hashes/clean tree/capacity/no workloads/locks checked before execution. Actual make test-notification-db SLICE=inbox with Go1.25.8/GOMAXPROCS=2/GOFLAGS=-p=1; no retry.
+- Independent post-run Docker inventory proves exact container absence/no running containers; PostgreSQL/M0-14 locks reacquired/released. Resource window closed; Codex1 notified via PR84 comment7521446680. No broader host release inferred.
+- Real SQL proves snapshot/page/count/version during insert/read, owner/digest/int64/pagination; first/concurrent/read retries, genuine lock contention/latest committed state, cancellation/rollback and durable uncertain-commit recovery. Existing500ms role lock timeout unchanged.
+- Prior focused Go usecase/handler/repository checks PASS;19/19 central safety regressions PASS. Recorded standing policy replaces stale per-run/F-READY operation gates in tasks.md without changing acceptance/dependency/lifecycle prerequisites.
+- Shared CI file remains untouched. Minimal verbatim pkg-only observability-step proposal with Notification module/contracts preservation sent to Central, PR95 comment7521445823; git apply --check PASS, no branch update chosen without owner direction.
 
 ## Broken or unverified
-- Actual Inbox PostgreSQL acceptance NOT RUN; A01/A03 SQL and A05/A06 remain open. Synthetic/Foundation/skipped tests are not feature SQL evidence; no invocation/resource measurement/cleanup receipt exists.
-- Machine eligibility is the active resource dependency: standing permission covers independent contributor machines, not a held shared host. Codex1 current confirmation requested in PR84 comment7520968046; latest committed M0-14 progress reports14:14:38UTC cleanup/window release, but no current response/eligible alternate machine is supplied.
-- A04 remains exclusive Member4; fetched UI ref stille2631dc4, no implementation/evidence handoff. Issue96 comment7519583363 requests exact source/results. Live Auth/browser/Problem detail/public integration gates remain; no UI takeover.
-- Reviewed979cfd14 CI/OpenSpec passed. New exact-head checks are ABSENT: PR99 is CONFLICTING/DIRTY after develop55d86739; read-only merge-tree finds only shared .github/workflows/ci.yml. Central reconciliation requested in PR95 comment7521126833; no CI edit/merge performed. Local broad/race/resource checks remain held; F-READY/Gate2 open.
+- Current exact-head hosted checks ABSENT: PR99 CONFLICTING/DIRTY against develop55d86739; read-only merge-tree finds only .github/workflows/ci.yml. Central source-only reconciliation/branch-update direction still awaited. Historical979cfd14 CI/OpenSpec PASS is not current-head CI.
+- A04 remains exclusive Member4; remote UI ref stille2631dc4, no contribution/evidence handoff. Issue96 updated with actual backend SQL readiness; live Auth/browser/Problem-detail/public integration and joint A05 criteria remain real gates.
+- A05 backend SQL/HTTP evidence prepared, but UI/full API/least-privilege/remaining joint verification is not blanket-complete. A06 full quick/full/race/contracts/OpenSpec/current CI and independent complete Gate2 remain pending; current broad shared-host hold resumes after consumed one-shot exception.
 
 ## Next action
-- On established machine eligibility, run registered SLICE=inbox under policy7519537848: committed exact source/pins,1CPU/512MiB/tmpfs/loopback,300s including independent cleanup, capacity/lock/opt-in; diagnose corrections and covered manual reruns without redundant ordinary approval.
-- Preserve actual failed/successful output, source/image/resource/elapsed and independently verified container/lock cleanup; tick A01/A03 only on full real SQL acceptance. Finish backend A05/A06 evidence and coordinate Member4 before complete Gate2 review.
-- M1-03/PR92 suspended and untouched; no merge/force-push/staging/deployment/activation/archive/Azure work.
+- Adopt only Central-authorized CI reconciliation and follow its branch-update direction, preserving all member commits and all three CI surfaces. Then inspect actual exact-head hosted checks.
+- Coordinate Member4 actual source/tests/limits and complete remaining joint A05/A06 criteria before full Gate2. Standing permission covers eligible contributor-machine operations; any new shared-host fixture needs applicable authority, not reuse of the consumed exception.
+- M1-03/PR92 suspended and untouched; no merge to protected branches/force-push/staging/deployment/activation/archive/Azure/self-approval.
 
 ## Notes for reviewer
 - SHA256 stores: inbox.go7dd01e8a0bef9f8fcb27288832368f1a3770399613e6345cd0e0e6f089f24192; inbox_read.go b3fc7840577ae228491ab13f4ee153fd04de9922b4a28233ecb92be951336f83.
-- SHA256 SQL test files: inbox_live_test.go cff2ca108ede50d6dc790462b4eabeb0b9de33b2f17ed94f485a367b692d806e; inbox_read_live_test.go658031192cb4ab3d282304e2c5ed28b4bea3aab6831056e9a85ddda484cb5030.
-- Adopted supervisor SHA256 d7dbb009ab0a5ddd4b388ffaacd1503355f8c8ef2d2ed0c31cd8d2d4727ee06d; safety tests61b51530ef8edb4bd5498ea14daae79b73f865cb90f064134e9169634e6e9609. Exact c176 pins published in PR99 comment7521026365.
-- Frozen Goose00001:e8129b378aadc48d6f7e960ad646d4e5526033ea14884967b167941337d0ea4a;00002:c724c3e7ef0a3df34e23d6f3a5c6ce37cc4b23ba3c7dbf8f062eedbac49d534e; fixture roles056b22b66c834e9a50f0fcbf612ab099750c862d316c3acd2b3f0835b7071304. InboxStore/Actor/schema2/REST exact decimal contracts unchanged.
+- SHA256 live tests: inbox_live_test.go cff2ca108ede50d6dc790462b4eabeb0b9de33b2f17ed94f485a367b692d806e; inbox_read_live_test.go658031192cb4ab3d282304e2c5ed28b4bea3aab6831056e9a85ddda484cb5030.
+- Adopted supervisor d7dbb009ab0a5ddd4b388ffaacd1503355f8c8ef2d2ed0c31cd8d2d4727ee06d; safety61b51530ef8edb4bd5498ea14daae79b73f865cb90f064134e9169634e6e9609 match authorized5ec244fc. Frozen migration/grant hashes and exact image identity are in the preserved original receipt/preflight; no contracts or schema changed.
