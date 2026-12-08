@@ -92,4 +92,4 @@ class Safety(unittest.TestCase):
         names=[args[args.index('-test.run')+1].strip('^$') for args,_ in f.calls if '-test.run' in args]
         self.assertEqual(names,['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL'])
         self.assertEqual(len(s.receipt['candidate_sql_sha256']),64)
-        self.assertFalse(any('migrate_down'==c['label'] for c in s.receipt['commands']))
+        self.assertFalse(any('migrate_down'==c['stage'] for c in s.receipt['commands']))
