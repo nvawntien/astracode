@@ -21,6 +21,39 @@ from configuration import mounted_config, content_digest
 def cri(*args):
  return json.loads(subprocess.check_output(['/bin/crictl',*args],stderr=subprocess.PIPE,timeout=6))
 
+def renew_monitoring(rows):
+ # A disappearing CRI container must not prevent independent peer renewal.
+ for row in rows:
+  name=row.get('metadata',{}).get('name');name='grafana' if name=='grafana-plugin' else name
+  if name not in ['alloy','victorialogs','prometheus','grafana']:continue
+  if row.get('labels',{}).get('io.kubernetes.pod.namespace')!='astracode-app':continue
+  try:
+   state=cri('inspect','-o','json',row['id']);pid=state['info']['pid'];status=state['status']
+   uid=row['labels']['io.kubernetes.pod.uid']
+   if (type(pid) is not int or pid<=0 or status['id']!=row['id']
+       or status['state']!='CONTAINER_RUNNING'
+       or status['labels'].get('io.kubernetes.pod.uid')!=uid
+       or status['labels'].get('io.kubernetes.pod.namespace')!='astracode-app'):
+    raise ValueError('Invalid current CRI identity')
+   namespace=os.readlink('/proc/'+str(pid)+'/ns/pid')
+   expected=json.loads(Path('/fixture/expected-monitoring.json').read_text())
+   actual=mounted_config(name,uid,status['mounts'])
+   if actual!=expected['workloads'][name] or row['image']['userSpecifiedImage']!=expected['images'][name]:
+    raise ValueError('Mounted configuration or image mismatch')
+   # Reinspect after reading mounts; never sign a replaced process namespace.
+   current=cri('inspect','-o','json',row['id'])
+   if (current['status']['id']!=row['id'] or current['status']['state']!='CONTAINER_RUNNING'
+       or current['info']['pid']!=pid or os.readlink('/proc/'+str(pid)+'/ns/pid')!=namespace):
+    raise ValueError('Container changed during inspection')
+   with storage.locked():attest=storage.attest()
+   storage.current_attestation()
+   binding=dict(environment='s3',workload=name,pod_uid=uid,session='synthetic-session',operation='synthetic-operation',image=row['image']['userSpecifiedImage'].partition('@')[2],config=expected['config_digest'],app_epoch='synthetic-app-epoch',judge_epoch='synthetic-judge-epoch',pid_namespace=namespace)
+   grant=sign(binding,datetime.fromtimestamp(attest['expires'],timezone.utc)-timedelta(milliseconds=1),Path('/run/astracode/fixture.key'))
+   install('app','s3',grant,Path('/run/astracode/fixture.pub'),inspect=cri,expected_workload=name)
+   print(json.dumps(dict(kind='permit-renewed',utc=time.time(),workload=name,container=row['id'],pod_uid=uid,pid=pid,pid_namespace=namespace,attestation_expires=attest['expires'])),flush=True)
+  except Exception as error:
+   print(json.dumps(dict(kind='permit-renewal-failed',utc=time.time(),workload=name,container=row.get('id'),error_type=type(error).__name__)),flush=True)
+
 if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('disposable native fixture only')
 def run(*args):
  native_loop.prepare(args)
@@ -53,21 +86,7 @@ elif sys.argv[1]=='permits':
   try:
    if Path('/run/astracode/native-telemetry.closed').exists():
     time.sleep(.5);continue
-   with storage.locked():attest=storage.attest()
-   rows=cri('ps','-o','json')['containers']
-   for row in rows:
-    name=row['metadata']['name'];name='grafana' if name=='grafana-plugin' else name
-    if name not in ['alloy','victorialogs','prometheus','grafana']:continue
-    if row.get('labels',{}).get('io.kubernetes.pod.namespace')!='astracode-app':continue
-    state=cri('inspect','-o','json',row['id']);pid=state['info']['pid']
-    expected=json.loads(Path('/fixture/expected-monitoring.json').read_text())
-    actual=mounted_config(name,row['labels']['io.kubernetes.pod.uid'],state['status']['mounts'])
-    if actual!=expected['workloads'][name] or row['image']['userSpecifiedImage']!=expected['images'][name]:
-     # Skip only this stale container; keep independently verified peers renewed.
-     continue
-    binding=dict(environment='s3',workload=name,pod_uid=row['labels']['io.kubernetes.pod.uid'],session='synthetic-session',operation='synthetic-operation',image=row['image']['userSpecifiedImage'].partition('@')[2],config=expected['config_digest'],app_epoch='synthetic-app-epoch',judge_epoch='synthetic-judge-epoch',pid_namespace=os.readlink('/proc/'+str(pid)+'/ns/pid'))
-    grant=sign(binding,datetime.fromtimestamp(attest['expires'],timezone.utc)-timedelta(milliseconds=1),Path('/run/astracode/fixture.key'))
-    install('app','s3',grant,Path('/run/astracode/fixture.pub'),inspect=cri,expected_workload=name)
+   renew_monitoring(cri('ps','-o','json')['containers'])
   except Exception as error:
    print(type(error).__name__+': '+str(error),flush=True)
   time.sleep(.5)

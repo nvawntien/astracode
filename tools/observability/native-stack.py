@@ -43,7 +43,10 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
  (c.work/'expected-monitoring.json').write_text(json.dumps(expected))
  print(c.exec('app','env','M014_NATIVE_STACK=1','python3','/src/tools/observability/native-stack-node.py','setup',timeout=120),flush=True)
  permit=subprocess.Popen(['docker','exec','-e','M014_NATIVE_STACK=1',c.nodes['app'],'python3','/src/tools/observability/native-stack-node.py','permits'],stdout=(a.output/'fixture-permits.txt').open('w'),stderr=subprocess.STDOUT)
+ logs=None
  try:
+  # Separate observer process: log collection must never delay permit renewal.
+  logs=subprocess.Popen(['docker','exec','-e','M014_NATIVE_STACK=1',c.nodes['app'],'python3','-B','/src/tools/observability/native_runtime_logs.py','/fixture/native-runtime-logs'],stdout=(a.output/'runtime-logs-observer.txt').open('w'),stderr=subprocess.STDOUT)
   c.exec('app','/bin/ctr','-n','k8s.io','images','import','--digests','--platform','linux/amd64','/fixture/monitoring.oci.tar',timeout=180)
   cached=c.exec('app','/bin/ctr','-n','k8s.io','images','ls').splitlines()
   for name in NAMES[:3]:
@@ -151,6 +154,24 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   capture(c,a.output)
   raise
  finally:
+  # Preserve private, bounded original CRI snapshots before Cluster removes
+  # the disposable node and its /fixture mount. They require secret review
+  # before any publication, just like other raw failure diagnostics.
+  observation=dict(status='UNAVAILABLE')
+  try:
+   (c.work/'native-runtime-logs.stop').touch()
+   if logs is not None:
+    try:observation['observer_exit']=logs.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+     logs.terminate();observation['observer_exit']=logs.wait(timeout=5)
+     observation['timeout']=True
+   source=c.work/'native-runtime-logs'
+   if source.is_dir():
+    shutil.copytree(source,a.output/'runtime-logs')
+    observation['observer_exit']=logs.returncode if logs is not None else None
+    observation['status']='PRESERVED_PRIVATE' if observation['observer_exit']==0 and (source/'index.json').exists() else 'INCOMPLETE'
+  except Exception as error:observation['error_type']=type(error).__name__
+  (a.output/'runtime-logs-preservation.json').write_text(json.dumps(observation,indent=2)+'\n')
   permit.terminate()
   try:permit.wait(timeout=5)
   except subprocess.TimeoutExpired:permit.kill();permit.wait()
