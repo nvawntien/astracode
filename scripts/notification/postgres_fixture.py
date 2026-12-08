@@ -23,6 +23,11 @@ PLANS={
  'inbox':(POSTGRES_PACKAGE,[],{
   'TestInboxSnapshotConsistency':'inbox_live_test.go',
   'TestReadRetryAfterMutation':'inbox_read_live_test.go'}),
+ 'realtime-revision':(POSTGRES_PACKAGE,[],{
+  'TestRevisionLiveSnapshotIsolation':'revision_acceptance_live_test.go',
+  'TestRevisionLiveCommittedPolling':'revision_acceptance_live_test.go',
+  'TestRevisionLiveVisibilityAndAuthorization':'revision_acceptance_live_test.go',
+  'TestRevisionLiveCanceledSnapshotReleasesConnection':'revision_acceptance_live_test.go'}),
  'realtime':(REALTIME_PACKAGE,['-tags=notification_fixture'],{
   'TestRealtimeReplicaAcceptance':'central_live_fixture_test.go'}),
 }
@@ -124,6 +129,9 @@ class Supervisor:
             # No inherited libpq target/options can redirect this fixture or its tests.
             self.env={k:v for k,v in self.env.items() if not k.startswith('PG') and not k.startswith('NOTIFICATION_TEST_')}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)
+            # The separate C05 selector runs the owning PostgreSQL tests without repeating C04.
+            # Their existing enrollment contract calls this the realtime family.
+            if selected=='realtime-revision':self.env['SLICE']='realtime'
             owner_password=uuid.uuid4().hex+uuid.uuid4().hex;runtime_password=uuid.uuid4().hex
             self.env['POSTGRES_PASSWORD']=owner_password
             intent=self.state/'intent.json'
