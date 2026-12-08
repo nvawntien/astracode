@@ -1,5 +1,5 @@
 """Supervisor tests use fake commands/clock only: no Docker/container/database is started."""
-import importlib.util,json,subprocess,tempfile,unittest
+import hashlib,importlib.util,json,shutil,subprocess,tempfile,unittest
 from pathlib import Path
 from repository import ROOT
 spec=importlib.util.spec_from_file_location('fixture_supervisor',ROOT/'scripts/notification/postgres_fixture.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -37,9 +37,9 @@ class Fake:
             name=args[args.index('-test.run')+1].strip('^$');return '--- PASS: '+name+' (0.01s)\n'
         return ''
 class Safety(unittest.TestCase):
-    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,plan="foundation"):
+    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,plan="foundation",root=ROOT):
         temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain
-        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':plan},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
+        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':plan},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock',root=root);fake.supervisor=supervisor
         code=supervisor.run();return code,supervisor,fake
     def test_success_observes_resources_and_records_elapsed(self):
         code,s,f=self.execute();self.assertEqual(code,0);self.assertEqual(s.receipt['fixture_result'],'passed');self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists);self.assertGreater(s.receipt['elapsed_seconds'],0);self.assertEqual(s.receipt['resource_observation']['Memory'],536870912)
@@ -85,3 +85,48 @@ class Safety(unittest.TestCase):
         code,s,f=self.execute(plan='managed');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
         names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
         self.assertEqual(names,['^TestManagedRuntimeRoleSQL$'])
+
+    def feature_root(self,plan):
+        temp=tempfile.TemporaryDirectory(prefix='m110-selector-synthetic-');self.addCleanup(temp.cleanup);root=Path(temp.name)
+        package,flags,groups=module.PLANS[plan]
+        for name,file in groups.items():
+            path=root/package/file;path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text('package fixture\nfunc '+name+'(t *testing.T) {}\n')
+        if plan=='realtime':
+            (root/package/'replica_live_fixture_test.go').write_text('package fixture\nfunc runC04OwningReplicaFixture(t *testing.T) {}\n')
+            (root/package/'replica_live_transport_test.go').write_text('package fixture\n')
+        for path in ['scripts/notification/postgres_fixture.py','scripts/notification/fixture-roles.sql',*[str(p.relative_to(ROOT)) for p in (ROOT/'services/notification/migrations').glob('*.sql')]]:
+            target=root/path;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/path,target)
+        return root
+
+    def test_inbox_runs_actual_feature_groups_never_foundation_or_version_probes(self):
+        root=self.feature_root('inbox');code,s,f=self.execute(plan='inbox',root=root)
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        names=[a[a.index('-test.run')+1] for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(names,['^TestInboxSnapshotConsistency$','^TestReadRetryAfterMutation$'])
+        self.assertFalse(any('down' in a for a,_ in f.calls))
+        self.assertEqual(s.receipt['artifact_sha256']['scripts/notification/postgres_fixture.py'],hashlib.sha256((ROOT/'scripts/notification/postgres_fixture.py').read_bytes()).hexdigest())
+
+    def test_realtime_registers_owning_member_helper_with_explicit_tag(self):
+        code,s,f=self.execute(plan='realtime',root=self.feature_root('realtime'))
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test'])
+        self.assertIn('-tags=notification_fixture',compile);self.assertEqual(compile[-1],module.REALTIME_PACKAGE)
+        names=[a[a.index('-test.run')+1] for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(names,['^TestRealtimeReplicaAcceptance$'])
+
+    def test_missing_feature_source_rejected_before_engine_or_lock(self):
+        for plan in ['inbox','realtime']:
+            root=self.feature_root(plan);package,_,groups=module.PLANS[plan];(root/package/next(iter(groups.values()))).unlink()
+            calls=[];s=module.Supervisor({'SLICE':plan,'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},root=root,runner=lambda *a,**k:calls.append(a))
+            with self.assertRaisesRegex(module.FixtureFailure,'Missing actual'):s.run()
+            self.assertEqual(calls,[])
+
+    def test_unregistered_moderation_never_claims_foundation_coverage(self):
+        calls=[];s=module.Supervisor({'SLICE':'moderation','NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},runner=lambda *a,**k:calls.append(a))
+        with self.assertRaisesRegex(module.FixtureFailure,'No registered moderation'):s.run()
+        self.assertEqual(calls,[])
+
+    def test_realtime_missing_member_helper_rejected_before_resources(self):
+        root=self.feature_root('realtime');(root/module.REALTIME_PACKAGE/'replica_live_fixture_test.go').unlink()
+        with self.assertRaisesRegex(module.FixtureFailure,'Missing actual member C04'):module.resolve_plan(root,'realtime')
