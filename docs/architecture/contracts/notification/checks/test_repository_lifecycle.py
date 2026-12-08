@@ -26,7 +26,7 @@ class RepositoryShape(unittest.TestCase):
     def test_approved_digest_recovery_scenarios_cannot_be_silently_dropped(self):
         with tempfile.TemporaryDirectory(prefix='m110-repository-') as folder:
             root=Path(folder);self.snapshot(root)
-            path=root/'openspec/changes/add-moderation-notifications/specs/notification/spec.md'
+            path=location(root/'openspec/changes','add-moderation-notifications')/'specs/notification/spec.md'
             text=path.read_text();self.assertIn('#### Scenario: Commit races with cutoff cancellation',text)
             path.write_text(text.split('#### Scenario: Commit races with cutoff cancellation')[0])
             model,_=load_repository(root)
