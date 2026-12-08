@@ -114,10 +114,12 @@ def validate_accounting(model):
                 need(rid not in owned,'duplicate requirement ownership');owned[rid]=child['key'];ids.append(rid)
                 need('SHALL' in body and '#### Scenario:' in body and '- **WHEN**' in body and '- **THEN**' in body,'invalid scenario')
                 scenarios+=body.count('#### Scenario:')
+                if rid=='NC-04':
+                    need('#### Scenario: Lost initial snapshot response and controller restart' in body and '#### Scenario: Commit races with cutoff cancellation' in body,'missing reviewed digest recovery scenarios')
         need(set(ids)==set(child['requirement_ids']),'delta/ledger ownership mismatch')
         need(not ids if child['skip_specs'] else bool(ids),'delta disposition mismatch')
         need(len((p/'progress.md').read_text().splitlines())<=40,'progress exceeds harness bound')
-    need(len(owned)==12 and scenarios==46,'unexpected program behavioral accounting')
+    need(len(owned)==12 and scenarios==48,'unexpected program behavioral accounting')
     cards=set(model['ledger']['card_ids'])
     need(cards=={f'T{n:02}' for n in range(1,15)},'stable program card inventory changed')
     need(set(re.findall(r'^### (T\d\d)$',(root/'docs/architecture/notification/contributors.md').read_text(),re.M))==cards,'contributor card inventory differs')
