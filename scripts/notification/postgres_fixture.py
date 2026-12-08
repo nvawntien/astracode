@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One invocation, one lock/deadline/container. No enrollment env or recursive worker entry point."""
-import contextlib,datetime,fcntl,json,os,signal,subprocess,sys,tempfile,time,uuid
+import contextlib,datetime,fcntl,hashlib,json,os,signal,subprocess,sys,tempfile,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 TOTAL_SECONDS=300
@@ -68,7 +68,7 @@ class Supervisor:
     def run(self):
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
-        if (self.env.get('SLICE') or 'foundation') not in ('foundation','inbox','moderation','realtime','managed'):raise FixtureFailure('Unknown fixture slice')
+        if (self.env.get('SLICE') or 'foundation') not in ('foundation','inbox','moderation','realtime','managed','coordination-candidate'):raise FixtureFailure('Unknown fixture slice')
         if self.env.get('DOCKER_HOST') or self.env.get('DOCKER_TLS_VERIFY'):raise FixtureFailure('Only the local default Docker engine is allowed')
         self.env['GOTOOLCHAIN']='go1.25.8'
         self.started=self.clock();self.deadline=self.started+TOTAL_SECONDS
@@ -82,6 +82,11 @@ class Supervisor:
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
+            candidate=self.env.get('SLICE')=='coordination-candidate'
+            if candidate:
+                artifact='openspec/changes/add-moderation-notifications/contracts/00003_digest_coordination.sql'
+                self.receipt['candidate_sql_sha256']=hashlib.sha256((self.root/artifact).read_bytes()).hexdigest()
+                if self.command('candidate_source_clean',['git','status','--porcelain','--',artifact],limit=5).strip():raise FixtureFailure('Commit candidate SQL before execution')
             dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed'],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
@@ -116,6 +121,8 @@ class Supervisor:
             self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','pw='+runtime_password,'-v','marker=AstraCode disposable Notification fixture:'+source,input=roles,limit=10)
             test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
             managed=self.env.get('SLICE')=='managed'
+            test_env.pop('NOTIFICATION_CANDIDATE_SQL',None)
+            if candidate:test_env['NOTIFICATION_CANDIDATE_SQL']='1'
             if managed:
                 roles="CREATE ROLE notification_owner NOLOGIN; CREATE ROLE notification_runtime NOLOGIN; CREATE ROLE notification_service LOGIN INHERIT; CREATE ROLE astra_fencer NOLOGIN; GRANT notification_runtime TO notification_service; GRANT CONNECT ON DATABASE notification_db TO notification_runtime,notification_owner;"
                 self.docker('managed_identities','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',roles,limit=5)
@@ -124,17 +131,18 @@ class Supervisor:
                 self.docker('managed_grants','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','SELECT astra_control.allow_runtime()',limit=5)
             self.receipt['fixture_result']='running'
             tests=['TestManagedRuntimeRoleSQL'] if managed else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']
+            if candidate:tests=['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL']
             for name in tests:
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning SQL test skipped or did not pass')
-            for version in (() if managed else (3,2)):
+            for version in (() if managed or candidate else (3,2)):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
                 if version==3:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
-            if not managed:
+            if not managed and not candidate:
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
             self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)=11)::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)

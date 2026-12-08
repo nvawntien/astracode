@@ -181,3 +181,9 @@ cleanup, source-pinned after focused review, no retries/remote/Azure. This is a 
 Foundation run. Kafka request is separately gated: propose one broker/1CPU/1GiB/tmpfs, 300s including cleanup,
 one source-pinned offset/rebalance run with no retry; confirm compatibility with the existing broker fixture
 before authorization/execution. No broker deployment or resource window is implied by this proposal.
+
+After focused approval AND a fresh explicit resource window (not now), the existing guarded command is:
+`NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=<new-real-reference> GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=coordination-candidate`.
+The test applies candidate SQL only inside its rollback transaction on a disposable schema2 database; no
+Goose promotion/version change. Exactly three existing central candidate SQL functions run, not Member3
+feature acceptance or the already accepted R09/managed suites. Independent cleanup remains mandatory.

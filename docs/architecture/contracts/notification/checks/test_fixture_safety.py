@@ -85,3 +85,11 @@ class Safety(unittest.TestCase):
         code,s,f=self.execute(plan='managed');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
         names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
         self.assertEqual(names,['^TestManagedRuntimeRoleSQL$'])
+
+    def test_candidate_plan_runs_only_real_central_sql_tests(self):
+        code,s,f=self.execute(plan='coordination-candidate')
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        names=[args[args.index('-test.run')+1].strip('^$') for args,_ in f.calls if '-test.run' in args]
+        self.assertEqual(names,['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL'])
+        self.assertEqual(len(s.receipt['candidate_sql_sha256']),64)
+        self.assertFalse(any('migrate_down'==c['label'] for c in s.receipt['commands']))
