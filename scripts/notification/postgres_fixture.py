@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One invocation, one lock/deadline/container. No enrollment env or recursive worker entry point."""
-import contextlib,datetime,fcntl,json,os,signal,subprocess,sys,tempfile,time,uuid
+import contextlib,datetime,fcntl,hashlib,json,os,re,signal,subprocess,sys,tempfile,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 TOTAL_SECONDS=300
@@ -9,6 +9,37 @@ class FixtureFailure(Exception):pass
 class CommandFailure(FixtureFailure):
     def __init__(self,code,out,err):super().__init__('command exited '+str(code));self.code=code;self.out=out;self.err=err
 class FixtureTimeout(FixtureFailure):pass
+
+# Actual feature tests, never a fallback to Foundation coverage. Missing source
+# is rejected before any engine/container access; owners supply their own tests.
+POSTGRES_PACKAGE='./services/notification/internal/adapter/outbound/persistence/postgres'
+REALTIME_PACKAGE='./services/notification/internal/adapter/inbound/http/handler/realtime'
+PLANS={
+ 'foundation':(POSTGRES_PACKAGE,[],{
+  'TestFoundationSchemaInvariants':'schema_test.go',
+  'TestFoundationInvariantBindings':'invariants_test.go',
+  'TestFoundationEffectOrigins':'invariants_test.go'}),
+ 'managed':(POSTGRES_PACKAGE,[],{'TestManagedRuntimeRoleSQL':'managed_live_test.go'}),
+ 'inbox':(POSTGRES_PACKAGE,[],{
+  'TestInboxSnapshotConsistency':'inbox_live_test.go',
+  'TestReadRetryAfterMutation':'inbox_read_live_test.go'}),
+ 'realtime':(REALTIME_PACKAGE,['-tags=notification_fixture'],{
+  'TestRealtimeReplicaAcceptance':'central_live_fixture_test.go'}),
+}
+def resolve_plan(root, name):
+    if name not in PLANS:raise FixtureFailure('No registered '+name+' SQL test source; ask central to register actual owner tests, never substitute Foundation probes')
+    package,flags,groups=PLANS[name]
+    files=[]
+    for test,file in groups.items():
+        path=root/package/file
+        if not path.is_file() or not re.search(r'^func '+test+r'\(',path.read_text(),re.M):raise FixtureFailure('Missing actual '+name+' test source: '+test)
+        files.append(path)
+    if name=='realtime':
+        helper=root/package/'replica_live_fixture_test.go'
+        if not helper.is_file() or 'func runC04OwningReplicaFixture(' not in helper.read_text():raise FixtureFailure('Missing actual member C04 helper; adopt registration on the owning Realtime branch')
+        files.extend([helper,root/package/'replica_live_transport_test.go'])
+        if not all(p.is_file() for p in files):raise FixtureFailure('Incomplete Realtime fixture sources')
+    return package,flags,list(groups),files
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
 class Runner:
@@ -68,12 +99,15 @@ class Supervisor:
     def run(self):
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
-        if (self.env.get('SLICE') or 'foundation') not in ('foundation','inbox','moderation','realtime'):raise FixtureFailure('Unknown fixture slice')
+        selected=self.env.get('SLICE') or 'foundation'
+        package,flags,tests,files=resolve_plan(self.root,selected)
         if self.env.get('DOCKER_HOST') or self.env.get('DOCKER_TLS_VERIFY'):raise FixtureFailure('Only the local default Docker engine is allowed')
         self.env['GOTOOLCHAIN']='go1.25.8'
         self.started=self.clock();self.deadline=self.started+TOTAL_SECONDS
         self.state=self.state or Path(tempfile.mkdtemp(prefix='astracode-notification-pg.'));self.state.mkdir(parents=True,exist_ok=True)
         self.receipt.update(started_at=utc(),resource_authorization=self.env['NOTIFICATION_RESOURCE_AUTH_REF'],authorized_seconds=TOTAL_SECONDS,cleanup_reserve_seconds=CLEANUP_SECONDS,requested_resources={'containers':1,'cpus':1,'memory_bytes':536870912,'data':'tmpfs_only'})
+        artifacts=files+[self.root/'scripts/notification/postgres_fixture.py',self.root/'scripts/notification/fixture-roles.sql',*sorted((self.root/'services/notification/migrations').glob('*.sql'))]
+        self.receipt.update(slice=selected,test_groups=tests,artifact_sha256={str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
         lock=None;result=1
         try:
             lock=open(self.lock_path,'w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -82,11 +116,11 @@ class Supervisor:
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
-            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification'],limit=5)
+            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed'],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
-            self.command('compile',['go','test','-race','-c','-o',str(self.state/'tests'),'./services/notification/internal/adapter/outbound/persistence/postgres'],limit=120)
+            self.command('compile',['go','test',*flags,'-race','-c','-o',str(self.state/'tests'),package],limit=120)
             # No inherited libpq target/options can redirect this fixture or its tests.
             self.env={k:v for k,v in self.env.items() if not k.startswith('PG') and not k.startswith('NOTIFICATION_TEST_')}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)
@@ -103,7 +137,7 @@ class Supervisor:
             if labels.get('astracode.notification.owner')!=self.token or h.get('NanoCpus')!=1000000000 or h.get('Memory')!=536870912 or h.get('MemorySwap')!=536870912 or h.get('PidsLimit')!=128 or h.get('ShmSize')!=67108864 or h.get('Binds') or any(m['Type'] in ('bind','volume') for m in found.get('Mounts',[])) or h.get('Tmpfs',{}).get('/var/lib/postgresql/data')!='rw,nosuid,nodev,size=268435456':raise FixtureFailure('Observed container resources/identity differ from authorization')
             self.docker('start','start',self.name,limit=10)
             # One bounded readiness command; no fixture restart or automatic retry.
-            self.docker('readiness','exec',self.name,'sh','-ec','for n in $(seq 1 60); do pg_isready -U postgres >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1',limit=20)
+            self.docker('readiness','exec',self.name,'sh','-ec','for n in $(seq 1 60); do pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1',limit=20)
             address=self.docker('port','port',self.name,'5432/tcp',limit=5).strip()
             if not address.startswith('127.0.0.1:') or not address.split(':')[-1].isdigit():raise FixtureFailure('Nonloopback fixture port')
             port=address.split(':')[-1]
@@ -115,19 +149,27 @@ class Supervisor:
             roles=(self.root/'scripts/notification/fixture-roles.sql').read_text()
             self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','pw='+runtime_password,'-v','marker=AstraCode disposable Notification fixture:'+source,input=roles,limit=10)
             test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
+            managed=self.env.get('SLICE')=='managed'
+            if managed:
+                roles="CREATE ROLE notification_owner NOLOGIN; CREATE ROLE notification_runtime NOLOGIN; CREATE ROLE notification_service LOGIN INHERIT; CREATE ROLE astra_fencer NOLOGIN; GRANT notification_runtime TO notification_service; GRANT CONNECT ON DATABASE notification_db TO notification_runtime,notification_owner;"
+                self.docker('managed_identities','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',roles,limit=5)
+                definition=(self.root/'infra/postgres/managed/owner.sql').read_text()
+                self.docker('managed_control','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','owner=notification_owner','-v','runtime=notification_runtime',input=definition,limit=10)
+                self.docker('managed_grants','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','SELECT astra_control.allow_runtime()',limit=5)
             self.receipt['fixture_result']='running'
-            for name in ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']:
+            for name in tests:
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning SQL test skipped or did not pass')
-            for version in (3,2):
+            for version in ((3,2) if selected=='foundation' else ()):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
                 if version==3:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
-            self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
-            self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
+            if selected=='foundation':
+                self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
+                self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
             self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)=11)::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
