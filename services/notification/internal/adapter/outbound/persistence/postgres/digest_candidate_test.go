@@ -7,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"go-judge-system/services/notification/internal/domain"
 	"go-judge-system/services/notification/internal/domain/entity"
-	"reflect"
 	"testing"
 	"time"
 )
@@ -73,14 +72,28 @@ func TestConflictCandidateUnavailableNeverCompletes(t *testing.T) {
 	}
 }
 
-func TestDigestCandidateNoFabricatedCommitTime(t *testing.T) {
-	// The new boundary intentionally provides actual existence/observation, never a guessed commit time.
-	typ := reflect.TypeOf(DigestRecipientResult{})
-	if _, exists := typ.FieldByName("CommittedAt"); exists {
-		t.Fatal("candidate resurrected a synthetic commit timestamp")
+func TestDigestCandidateRecoversActualLateEffect(t *testing.T) {
+	date := "2026-12-08"
+	recipient := uuid.New()
+	target := DigestTargetID(date, recipient)
+	status := "committed"
+	_, cutoff, _, _ := digestWindow(date)
+	observed := cutoff.Add(time.Minute)
+	actual, err := digestRecoveredRecipient(date, recipient, &target, &status, observed)
+	if err != nil || !actual.Exists || actual.TargetID != target || !actual.ObservedAt.Equal(observed) {
+		t.Fatal("actual late effect was discarded or observation invented", err)
 	}
-	if _, exists := typ.FieldByName("ObservedAt"); !exists {
-		t.Fatal("primary observation evidence missing")
+	absent, err := digestRecoveredRecipient(date, recipient, nil, nil, observed)
+	if err != nil || absent.Exists {
+		t.Fatal("primary absence fabricated an effect", err)
+	}
+	wrong := uuid.New()
+	if _, err = digestRecoveredRecipient(date, recipient, &wrong, &status, observed); !errors.Is(err, domain.ErrConflict) {
+		t.Fatal("unrelated target accepted")
+	}
+	pending := "pending"
+	if _, err = digestRecoveredRecipient(date, recipient, &target, &pending, observed); !errors.Is(err, domain.ErrConflict) {
+		t.Fatal("unresolved target treated as absence/commit")
 	}
 }
 func TestDigestCandidateSanitizedErrors(t *testing.T) {

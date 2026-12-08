@@ -507,12 +507,9 @@ func ResolveDigestRecipient(ctx context.Context, pool *pgxpool.Pool, date string
 	if err != nil {
 		return result, domain.ErrUnavailable
 	}
-	if id != nil {
-		if status == nil || *status != "committed" || *id != DigestTargetID(date, recipient) {
-			return result, domain.ErrConflict
-		}
-		result.Exists = true
-		result.TargetID = *id
+	result, err = digestRecoveredRecipient(date, recipient, id, status, result.ObservedAt)
+	if err != nil {
+		return DigestRecipientResult{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return DigestRecipientResult{}, domain.ErrUnavailable
@@ -536,14 +533,9 @@ func (s *DigestSession) ResolveRecipient(ctx context.Context, recipient uuid.UUI
  (SELECT status FROM digest_recipients WHERE batch_date=$1 AND recipient_id=$2),clock_timestamp()`, s.date, recipient).Scan(&id, &status, &result.ObservedAt); err != nil {
 			return err
 		}
-		if id != nil {
-			if status == nil || *status != "committed" || *id != DigestTargetID(s.date, recipient) {
-				return domain.ErrConflict
-			}
-			result.Exists = true
-			result.TargetID = *id
-		}
-		return nil
+		var err error
+		result, err = digestRecoveredRecipient(s.date, recipient, id, status, result.ObservedAt)
+		return err
 	})
 	return result, err
 }
@@ -620,4 +612,25 @@ func digestCandidateError(err error) error {
 		return domain.ErrConflict
 	}
 	return domain.ErrUnavailable
+}
+
+// The caller has already serialized on the owning advisory/batch locks. Observation after cutoff is legal:
+// this classifies the actual primary result, never substitutes observation time for physical commit time.
+func digestRecoveredRecipient(date string, recipient uuid.UUID, id *uuid.UUID, status *string, observed time.Time) (DigestRecipientResult, error) {
+	result := DigestRecipientResult{ObservedAt: observed}
+	if observed.IsZero() || recipient == uuid.Nil {
+		return result, domain.ErrConflict
+	}
+	if id == nil {
+		if status != nil {
+			return result, domain.ErrConflict
+		}
+		return result, nil
+	}
+	if status == nil || *status != "committed" || *id != DigestTargetID(date, recipient) {
+		return result, domain.ErrConflict
+	}
+	result.TargetID = *id
+	result.Exists = true
+	return result, nil
 }
