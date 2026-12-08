@@ -3,24 +3,26 @@
 ## Verified state
 
 - Branch `feature/add-notification-realtime` in `D:/Cloud/astracode-realtime`. Issue #98 and draft PR #101 authorize bounded C01–C04 Apply on DEV-READY `ba3a36e`, ancestor `b058120`. F-READY remains unpublished.
-- C01 remains complete (`0377656`, evidence `509ed21`). C02 (`fb82c8a`) implements the revision reader, coherent snapshot use case and bounded polling. Its PostgreSQL evidence is outstanding.
-- C03 (`e363af2`) implements bounded SSE with deterministic admission, expiry, revocation and cleanup tests. Its acceptance still depends on C02.
-- C04 deterministic fixtures are verified locally. C02, C03 and C04 remain unchecked with pending receipts.
+- C01 is complete (`0377656`, evidence `509ed21`). C02 (`fb82c8a`) implements the revision reader, coherent snapshot and bounded polling. PostgreSQL evidence is outstanding.
+- C03 (`e363af2`) implements bounded SSE and still depends on C02 acceptance. C04 (`6cc65eb`) has deterministic two-hub/reconnect fixtures. C02, C03 and C04 remain unchecked with pending receipts.
 
 ## Last session
 
-- Added independent in-process hubs/handlers over a committed-state fixture. Each replica polls separately. The durable model publishes no wakeup.
-- `TestReplicaFixtureCommitRollbackAndCleanup` verifies a commit from the other instance, old state during an uncommitted write, rollback, foreign-owner isolation, removal from poll batches and reuse of global/per-owner slots.
-- `TestReplicaFixtureReconnectUsesCurrentScope/{old,future,missing}` verifies missed-version repair through the current role-filtered snapshot, metadata-only changes, and no replay or new effects. `TestReplicaFixtureCanceledScopeDropsDelayedSnapshot` verifies a canceled older scope emits no late snapshot.
-- Go 1.25.8 on isolated Ubuntu WSL: baseline handler/hub race checks passed. Focused `go test -v -count=1 -run '^TestReplicaFixture'`, `go test -race -count=10 -run '^TestReplicaFixture'` and `go vet` for the Realtime handler passed; no named C04 scenario skipped.
-- Notification contract/lifecycle checks passed (75 Python, 206 event checks, 1 archive test). OpenSpec strict for this change and `git diff --check` passed.
+- `Hub.Subscribe` gives the shared revocation check 5 seconds or the earlier parent deadline. It rejects late results before reserving a slot. Successful subscriptions retain the original session/lifetime context.
+- `TestSubscribeRejectsTimedOutAuthorization`, `TestSubscribeAuthorizationDoesNotShortenSession` and `TestSubscribeRejectsCanceledAuthorization` cover deadline, late success, earlier parent deadline, lifetime independence and cancellation. `TestStreamSubscribeAuthorizationTimeoutReturns503` checks successful ticket verification followed by HTTP 503/50300 before SSE or snapshot, with slot reuse.
+- Go 1.25.8 in isolated Ubuntu WSL: the new deadline assertions reproduced on the reviewed parent. Focused `go test -count=1`, `go test -race -count=1`, repeat `go test -race -count=20 -run '^Test(Subscribe|StreamSubscribeAuthorization)'` and `go vet` passed for the Realtime HTTP handler and stream hub. No focused regression case skipped.
+- Notification contracts and lifecycle passed (75 Python, 206 event checks, 1 archive test). OpenSpec strict for this change and `git diff --check` passed.
+
+## Prior C04 verification
+
+- `TestReplicaFixtureCommitRollbackAndCleanup`, `TestReplicaFixtureReconnectUsesCurrentScope/{old,future,missing}` and `TestReplicaFixtureCanceledScopeDropsDelayedSnapshot` cover cross-instance committed reads with no wakeup, reconnect without replay or added effects, scope and slot cleanup. These in-process cases also passed in the HTTP package run above.
 
 ## Broken or unverified
 
-- C02 PostgreSQL: pin A's read-only REPEATABLE READ snapshot with its first read; commit B's inbox/read transition and version atomically. Verify coherent old A and fresh current reads, committed-only polling, no rollback version/frame, missing-owner 0/0, and same-UUID User/Moderator visibility plus foreign-owner exclusion.
-- C04 proposed opt-in fixture for central review: two independent loopback listeners, pools and hubs with one owning PostgreSQL fixture; repeat cross-instance commit/rollback, reconnect/scope, no added effects, and verify listener, subscriber and pool cleanup after cancellation. Record non-skipped case names, exact source, approval, bounds and verified resource absence. Real p95 measurement is C06.
-- The central `SLICE=realtime` supervisor currently selects only Foundation SQL cases. Feature-selector registration and explicit resource authorization for the source/environment/limits are required. PostgreSQL, two-instance resource, physical cleanup and latency runs were skipped.
+- C02 needs actual owning PostgreSQL read-only REPEATABLE READ isolation, atomic inbox/version commit and rollback visibility, missing-owner 0/0, and User/Moderator and foreign-owner visibility evidence.
+- C04 needs separately authorized two-instance loopback evidence on the owning PostgreSQL fixture: independent listeners/pools/hubs, commit/rollback, reconnect/scope, no additional effects, and verified listener, pool and subscriber cleanup. Real p95 measurement is C06.
+- The central `SLICE=realtime` supervisor currently selects Foundation SQL cases only. Feature-selector registration and source/environment/resource-window approval are outstanding. PostgreSQL, real replica, performance and Docker Compose fixtures were skipped.
 
 ## Next action
 
-- Keep C02/C03/C04 pending until applicable real evidence and prerequisites are recorded. Coordinate enrollment with the central owner. C05 remains untouched.
+- Keep C02/C03/C04 pending until the applicable evidence and prerequisites are recorded.

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -704,4 +705,38 @@ func TestStreamPollingOutageCancelsBlockedSnapshot(t *testing.T) {
 	receive(t, done)
 	requireStreamError(t, w, 503, 50300, "temporarily unavailable")
 	f.assertReleased(t, life)
+}
+
+func TestStreamSubscribeAuthorizationTimeoutReturns503(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := newStreamFixture(t, nil)
+		r := f.request(t, testkit.Actor())
+		start := time.Now()
+		lookups := 0
+		f.lookup = func(ctx context.Context, _ uuid.UUID) (int64, error) {
+			lookups++
+			if deadline, ok := ctx.Deadline(); !ok || deadline != start.Add(5*time.Second) {
+				t.Fatalf("lookup %d deadline = %v, want 5s from admission", lookups, deadline)
+			}
+			switch lookups {
+			case 1:
+				return 0, nil // Ticket verification succeeds.
+			case 2:
+				<-ctx.Done() // Subscribe's own authorization check times out.
+				return 0, ctx.Err()
+			default:
+				t.Fatal("failed Subscribe started snapshot or output checks")
+				return 0, domain.ErrUnavailable
+			}
+		}
+
+		w := newStreamRecorder()
+		f.handler().ServeHTTP(w, r)
+		requireStreamError(t, w, 503, 50300, "temporarily unavailable")
+		if lookups != 2 || f.reads.Load() != 0 || len(w.flushed) != 0 || w.Header().Get("X-Accel-Buffering") != "" {
+			t.Fatal("failed Subscribe opened an SSE stream or read a snapshot")
+		}
+		f.lookup = f.cutoff.Cutoff
+		f.assertReleased(t, f.wait(t, 5*time.Minute))
+	})
 }

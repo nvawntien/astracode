@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/google/uuid"
@@ -399,4 +400,89 @@ func TestPollingRetainsPendingVersionWhenWaitIsCanceled(t *testing.T) {
 		t.Fatalf("cancelable wait error = %v", err)
 	}
 	next(t, sub, 3, nil)
+}
+
+func TestSubscribeRejectsTimedOutAuthorization(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		lookupErr error
+	}{
+		{"lookup_timeout", context.DeadlineExceeded},
+		{"late_success", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				parent, cancel := context.WithTimeout(t.Context(), time.Minute)
+				defer cancel()
+				start := time.Now()
+				hub := testHub(t, nil, revocationsFunc(func(ctx context.Context, _ uuid.UUID) (int64, error) {
+					if deadline, ok := ctx.Deadline(); !ok || deadline != start.Add(5*time.Second) {
+						t.Fatalf("authorization deadline = %v, want 5s from start", deadline)
+					}
+					<-ctx.Done()
+					return 0, tc.lookupErr
+				}), DefaultLimits())
+
+				sub, err := hub.Subscribe(parent, testkit.Actor(), 0)
+				if sub != nil || !errors.Is(err, context.DeadlineExceeded) {
+					t.Fatalf("Subscribe = %v, %v, want no subscription and deadline exceeded", sub, err)
+				}
+				if parent.Err() != nil || hub.count != 0 || len(hub.groups) != 0 {
+					t.Fatal("authorization timeout canceled the session or consumed capacity")
+				}
+			})
+		})
+	}
+}
+
+func TestSubscribeAuthorizationDoesNotShortenSession(t *testing.T) {
+	for _, lifetime := range []time.Duration{2 * time.Second, 4 * time.Minute} {
+		t.Run(lifetime.String(), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				parent, cancel := context.WithTimeout(t.Context(), lifetime)
+				defer cancel()
+				start := time.Now()
+				var authorization context.Context
+				hub := testHub(t, nil, revocationsFunc(func(ctx context.Context, _ uuid.UUID) (int64, error) {
+					authorization = ctx
+					return 0, nil
+				}), DefaultLimits())
+				sub := subscribe(t, hub, parent, testkit.Actor(), 0)
+
+				if deadline, ok := authorization.Deadline(); !ok || deadline != start.Add(min(lifetime, 5*time.Second)) {
+					t.Fatalf("authorization deadline = %v, want min(session deadline, now + 5s)", deadline)
+				}
+				if authorization.Err() != context.Canceled || sub.Context().Err() != nil {
+					t.Fatal("authorization context leaked or its cancellation closed the subscription")
+				}
+				if deadline, ok := sub.Context().Deadline(); !ok || deadline != start.Add(lifetime) {
+					t.Fatalf("subscription deadline = %v, want parent lifetime %v", deadline, lifetime)
+				}
+				if lifetime > 5*time.Second {
+					<-time.After(5 * time.Second) // Advances only the synctest clock.
+					if sub.Context().Err() != nil {
+						t.Fatal("subscription did not outlive its authorization deadline")
+					}
+				}
+				cancel()
+				synctest.Wait()
+				if sub.Context().Err() != context.Canceled || hub.count != 0 || len(hub.groups) != 0 {
+					t.Fatal("session cancellation did not release the subscription and slot")
+				}
+			})
+		})
+	}
+}
+
+func TestSubscribeRejectsCanceledAuthorization(t *testing.T) {
+	parent, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	hub := testHub(t, nil, revocationsFunc(func(context.Context, uuid.UUID) (int64, error) {
+		cancel()
+		return 0, nil
+	}), DefaultLimits())
+	sub, err := hub.Subscribe(parent, testkit.Actor(), 0)
+	if sub != nil || !errors.Is(err, context.Canceled) || hub.count != 0 {
+		t.Fatalf("canceled admission = %v, %v, occupied slots = %d", sub, err, hub.count)
+	}
 }

@@ -13,6 +13,8 @@ import (
 	"go-judge-system/services/notification/internal/domain/auth"
 )
 
+const subscribeAuthorizationTimeout = 5 * time.Second
+
 var ErrCapacity = errors.New("notification stream capacity reached")
 
 type VersionReader interface {
@@ -94,8 +96,16 @@ func (h *Hub) Subscribe(ctx context.Context, actor auth.Actor, after int64) (*Su
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := actor.Check(ctx, h.clock.Now(), h.revocations); err != nil {
-		return nil, err
+	// Bound the lookup without shortening the subscription's lifetime.
+	checkCtx, stopCheck := context.WithTimeout(ctx, subscribeAuthorizationTimeout)
+	checkErr := actor.Check(checkCtx, h.clock.Now(), h.revocations)
+	ctxErr := checkCtx.Err()
+	stopCheck()
+	if ctxErr != nil {
+		return nil, ctxErr
+	}
+	if checkErr != nil {
+		return nil, checkErr
 	}
 
 	h.mu.Lock()
