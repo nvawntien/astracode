@@ -27,6 +27,29 @@ PHASES = ['pre-execution-prerequisites', 'fresh-static-image-archive',
           'valid-reset-source', 'fresh-scrape-recovery']
 
 
+@contextlib.contextmanager
+def synthetic_plan(plan_path, *, source_root=None):
+    """Seal current unit-test inputs once, without rewriting historical approval.
+
+    Only the test harness uses this temporary plan. The native CLI still requires
+    its committed reviewed plan and historical source bindings.
+    """
+    plan_path = Path(plan_path)
+    plan = json.loads(plan_path.read_text())
+    historical = json.loads(plan_path.with_name(plan['source_bindings']).read_text())
+    root = driver.ROOT if source_root is None else Path(source_root)
+    sealed = dict(scope='SYNTHETIC UNIT TEST ONLY; no runtime execution approval',
+                  files={name: driver.sha(root/name) for name in historical['files']},
+                  focused_config_sha256=driver.sha(root/'docs/evidence/m0-14-phase-b/phase-c-prometheus.yml'))
+    with tempfile.TemporaryDirectory() as directory:
+        directory = Path(directory)
+        plan['source_bindings'] = 'synthetic-bindings.json'
+        (directory/plan['source_bindings']).write_text(json.dumps(sealed))
+        temporary_plan = directory/plan_path.name
+        temporary_plan.write_text(json.dumps(plan))
+        yield temporary_plan
+
+
 class Clock:
     def __init__(self): self.value = 0.; self.armed = []
     def monotonic(self): return self.value
@@ -209,8 +232,8 @@ class Boundaries:
 
 class Composition(unittest.TestCase):
     def run_owner(self, fault=None, cleanup_fault=False):
-        with tempfile.TemporaryDirectory() as directory:
-            b=Boundaries(fault);b.cleanup_fault=cleanup_fault;owner=driver.Owner(APPROVED,PLAN,Path(directory)/'owner',process=b.process,http_open=b.http,clock=b.clock,host=lambda _:dict(memory=dict(MemAvailable=4*1024**3),free_bytes=4*1024**3,cpus=4,load=[0,0,0],conflicts=[],reservations=[]),lock_factory=lambda _:b.lock,owner_id='a'*12);b.owner=owner
+        with tempfile.TemporaryDirectory() as directory, synthetic_plan(PLAN) as plan:
+            b=Boundaries(fault);b.cleanup_fault=cleanup_fault;owner=driver.Owner(APPROVED,plan,Path(directory)/'owner',process=b.process,http_open=b.http,clock=b.clock,host=lambda _:dict(memory=dict(MemAvailable=4*1024**3),free_bytes=4*1024**3,cpus=4,load=[0,0,0],conflicts=[],reservations=[]),lock_factory=lambda _:b.lock,owner_id='a'*12);b.owner=owner
             with contextlib.redirect_stdout(io.StringIO()):code=owner.execute(authorization=APPROVED,driver_sha256=driver.sha(driver.__file__))
             self.assertTrue(b.lock.released);self.assertFalse(b.lock.held)
             # Real owner receipts enforce every nested process ceiling.
@@ -291,6 +314,89 @@ class Composition(unittest.TestCase):
             with patch('subprocess.run',side_effect=AssertionError('process forbidden')),patch('urllib.request.urlopen',side_effect=AssertionError('HTTP forbidden')),patch('pathlib.Path.mkdir',side_effect=AssertionError('mkdir forbidden')),contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(driver.main(['verify-archive','--archive',str(path),'--expected-binary-sha256',BINARY_SHA]),0)
             self.assertEqual(before,set(Path(directory).iterdir()))
+
+
+class SyntheticBindings(unittest.TestCase):
+    @contextlib.contextmanager
+    def source_fixture(self):
+        historical = json.loads(PLAN.with_name('phase-c-bindings.json').read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in [*historical['files'], 'docs/evidence/m0-14-phase-b/phase-c-prometheus.yml']:
+                target = root/name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((driver.ROOT/name).read_bytes())
+            yield root
+
+    def test_notification_workspace_uses_current_seal_and_preserves_historical_rejection(self):
+        paths = [PLAN, PLAN.with_name('phase-c-pair-plan.json'), PLAN.with_name('phase-c-bindings.json')]
+        original = {path: path.read_bytes() for path in paths}
+        historical = json.loads(original[paths[-1]])
+        with self.source_fixture() as root:
+            workspace = root/'go.work'
+            if './services/notification' not in workspace.read_text():
+                workspace.write_text(workspace.read_text().replace('\t./services/submission\n',
+                                    '\t./services/submission\n\t./services/notification\n', 1))
+            self.assertIn('./services/notification', workspace.read_text())
+            self.assertNotEqual(driver.sha(workspace), historical['files']['go.work'])
+            for source_plan in paths[:2]:
+                with self.subTest(plan=source_plan.name), synthetic_plan(source_plan, source_root=root) as plan:
+                    value = json.loads(plan.read_text())
+                    manifest = plan.with_name(value['source_bindings'])
+                    sealed_bytes = manifest.read_bytes()
+                    sealed = json.loads(sealed_bytes)
+                    self.assertEqual(set(sealed['files']), set(historical['files']))
+                    self.assertEqual(len(sealed['files']), 46)
+                    self.assertEqual(set(sealed), {'scope', 'files', 'focused_config_sha256'})
+                    self.assertIn('SYNTHETIC UNIT TEST ONLY', sealed['scope'])
+                    expected_plan = json.loads(original[source_plan])
+                    expected_plan['source_bindings'] = value['source_bindings']
+                    self.assertEqual(value, expected_plan)
+                    driver.validate_plan(value, pair_only=source_plan != PLAN)
+                    with patch.object(driver, 'ROOT', root):
+                        self.assertEqual(driver.bindings(manifest), sealed)
+                        with self.assertRaisesRegex(AssertionError, 'Approved source binding differs'):
+                            driver.bindings(paths[-1])
+                    self.assertEqual(manifest.read_bytes(), sealed_bytes)
+                self.assertFalse(plan.exists())
+        self.assertEqual({path: path.read_bytes() for path in paths}, original)
+
+    def test_post_seal_mutation_deletion_and_focused_config_mutation_fail_closed(self):
+        for name, remove in [('go.work', False), ('pkg/go.mod', False), ('pkg/go.mod', True),
+                             ('docs/evidence/m0-14-phase-b/phase-c-prometheus.yml', False)]:
+            with self.subTest(path=name, deletion=remove), self.source_fixture() as root:
+                with synthetic_plan(PLAN, source_root=root) as plan:
+                    manifest = plan.with_name(json.loads(plan.read_text())['source_bindings'])
+                    sealed_bytes = manifest.read_bytes()
+                    with patch.object(driver, 'ROOT', root):
+                        driver.bindings(manifest)
+                        target = root/name
+                        if remove:
+                            target.unlink()
+                        else:
+                            target.write_bytes(target.read_bytes()+b'\nchanged after seal\n')
+                        with self.assertRaises((AssertionError, FileNotFoundError)):
+                            driver.bindings(manifest)
+                    self.assertEqual(manifest.read_bytes(), sealed_bytes)
+
+    def test_native_cli_rejects_synthetic_full_and_pair_plans_before_side_effects(self):
+        for operation, source_plan in [('execute', PLAN), ('execute-pair', PLAN.with_name('phase-c-pair-plan.json'))]:
+            with self.subTest(operation=operation), synthetic_plan(source_plan) as plan:
+                output = plan.parent/'must-not-exist'
+                args = [operation, '--approved-commit', APPROVED, '--plan', str(plan),
+                        '--output', str(output), '--authorize-execution-for', APPROVED,
+                        '--driver-sha256', driver.sha(driver.__file__)]
+                if operation == 'execute-pair':
+                    args += ['--reconciliation-receipt', str(plan.parent/'unused.json'),
+                             '--reconciliation-receipt-sha256', '0'*64]
+                with patch.object(driver, 'Owner', side_effect=AssertionError('Owner forbidden')) as owner, \
+                     patch('subprocess.run', side_effect=AssertionError('Process forbidden')), \
+                     patch('urllib.request.urlopen', side_effect=AssertionError('HTTP forbidden')), \
+                     patch('pathlib.Path.mkdir', side_effect=AssertionError('Output forbidden')):
+                    with self.assertRaisesRegex(AssertionError, 'Committed reviewed plan required'):
+                        driver.main(args)
+                    owner.assert_not_called()
+                self.assertFalse(output.exists())
 
 
 class InspectionTests(unittest.TestCase):
