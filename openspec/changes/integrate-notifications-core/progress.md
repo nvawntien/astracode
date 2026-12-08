@@ -1,22 +1,26 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Discovery/Propose only; 0/7 tasks complete. No Apply.
-- Base develop 0855e6bb8cf66af1484294952048c0170c427dc7; PR #95 proposal checkpoint.
-- Owner role: Central integration owner; no named assignment.
+- Propose only;0/7 I tasks complete; exclusive requirements own existing delta only. Own Gate1/Apply pending.
+- Orchestrator approves proposal-only DEV-READY ancestry ba3a36e152b8cfcfe0026142f94ea280f544c0fb; no Apply extension.
+- Maintenance base 06cd615e8dee0a5a31d4b7be674aff8e7f4a1c5d: reviewed develop55d86739 plus shared CI3e16d2f0/689c46e1; no R10/member feature import.
+- Own planning/contracts imported from ac3026d7517d551c493c491a499d15dba9a226d6; other child tasks/evidence preserved.
 
 ## Last session
-- Repartition M110-R01–R06 into executable owner/task/dependency scope.
-- Reuse permanent contracts/program ledger; no duplicated behavioral delta.
+- Refined exact implementation sequence, frozen interface handoffs, owner/dependency gates and positive/negative/concurrency evidence in existing design.
+- Prepared separate single-owner develop-targeting draft PR scope; no duplicate contract or documentation framework.
+- Historical shared source references describe available handoffs, not implementation present on this proposal branch.
 
 ## Broken or unverified
-- Gate 1, actual Foundation readiness and private-owner gates remain pending.
-- No runtime/SQL/remote/staging/managed acceptance supplied.
+- Foundation actual F-READY/lifecycle remains pending. SMTP must actually be Archived before Email Delivery Apply.
+- Applicable native/security/physical-fence/deadline/live server and managed readiness gates remain selective and explicit.
+- No child implementation, runtime fixture, staging, merge/archive or activation evidence supplied.
 
 ## Next action
-- Independent focused Gate 1 review; separately authorize Apply only after prerequisites.
-- No accepted ADR/event/canonical changes, resources, deployments, merge or archive now.
+- Verify proposal validators/strict specs/scope and exact-head hosted CI; record actual results in PR.
+- Request own independent Gate1; do not start Apply or generate unapproved external clients.
+- Preserve shared-host restrictions. Ordinary owner preparation is authorized; resource-sensitive execution is separate.
 
 ## Notes for reviewer
-- Local proposal checks/strict validation/exact-head CI recorded in PR #95.
-- Lifecycle/activation criteria and external gates are in the permanent program ledger.
+- Existing8 changes/52 stable IDs, accepted events/ADRs/schema2/RESTr1 and all member records unchanged.
+- Inherited Foundation/merged upstream maintenance are disclosed; scope review to this child's proposal directory.

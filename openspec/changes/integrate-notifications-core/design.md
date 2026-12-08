@@ -41,3 +41,202 @@ Own independent Gate 1 before Apply, independent cross-tool/human Gate 2 and exa
 ## Shared REST contract ownership
 
 This change owns the sole evolving Notification REST draft in contracts/notification.openapi.yaml and the explicitly cross-owner Problem candidate in contracts/problem-moderation.openapi.yaml. A/C propose owned-operation edits through the central contract owner with reason, compatibility, affected operation IDs/contributors, examples/tests and reviewed revision/hash. Before archive, verify actual integrated behavior and promote the finalized Notification draft by move to docs/architecture/contracts/openapi/notification.yaml, update registry/index/manifests/references and record acceptance; retain no competing editable draft. Problem canonical publication needs M1-07/M1-08 owner approval. See the permanent contract-management policy.
+
+
+## Member-facing shared integration boundaries
+
+These are central I03/I04 boundaries. The Orchestrator separately authorized early source Apply only for
+the shared Auth credential prerequisite of I03, including its bounded browser mechanism
+([actual authorization](https://github.com/nvawntien/astracode/pull/95#issuecomment-7513291278)).
+The rest of Integration Apply remains gated. RESTr1, schema2, migrations, shared Go ports and task IDs remain frozen.
+
+### A04 credential scope and canRetry
+
+Inspected source: AuthProvider owns operation identity/retirement and HttpOnly session reconciliation;
+lib/api.ts owns cookie-write serialization, sessionVersion and the existing canRetry callback. The early
+I03 implementation adds useAuth().notificationCredentials, backed by that same lifecycle. A mounted flag,
+user UUID or AbortController alone is insufficient. Central I03 owns this adapter and its Auth regression tests;
+Member4 owns only feature-local UI against this injected, synchronous interface:
+
+```ts
+interface NotificationCredentialSource {
+  capture(): object | null;
+  isCurrent(scope: object): boolean;
+  subscribe(onChange: () => void): () => void;
+}
+```
+
+The object is an opaque reference-equality key, not a JWT, credential, authority grant, timestamp or
+serialized version. It contains no publicly readable claims and must not be persisted or logged. Capture
+returns one stable object only while the existing AuthProvider owner/user/role is reconciled and its
+credential generation is current; otherwise null. isCurrent reads live ownership/generation synchronously,
+not a captured React render, and also rejects null/foreign/retired objects and unmounted providers.
+
+Retire the old object and notify subscribers before dispatching any app-controlled login/logout or token
+refresh that may change cookies, and on owner/role invalidation/unmount. Keep capture null during uncertainty;
+publish a new object only after existing Auth reconciliation establishes the current identity. A failed or
+uncertain cookie operation never revives an old object; recovery creates a fresh one. Ordinary profile edits
+that do not alter identity/role/credential authority need not rotate it. No JWT decoding, per-Notification
+role RPC, session extension or change to Accepted ADR0007 refresh-role policy is introduced.
+
+The approved bounded browser mechanism uses one lib-api-owned non-secret random epoch/phase marker in
+same-origin storage and a Web Lock shared by cooperating app cookie writers. Initialization/recovery also
+acquires that lock; a crashed writer's hint never causes replay of its lost action. capture/isCurrent reread
+the marker synchronously, before delayed storage events. Storage changes, blur/pagehide, visibility loss,
+and focus/pageshow revalidation retire the old scope; a successful current /me response and committed Auth
+render are required to publish a fresh one. Old render facades cannot capture a later session's scope.
+Logout-all/password revocation paths participate in the same boundary; ordinary Auth retry remains outside
+the writer lock, preventing nested refresh deadlock. Locally detected missing Web Locks,
+inaccessible/malformed storage, pending writes, unsupported roles or unavailable identity evidence fail
+closed for that tab's Notification source. This is not a global health assertion about other tabs.
+Auth availability is preserved. No personal identifier, credential or token is stored in the marker.
+
+The supported boundary requires every writer to acquire the same lock AND successfully publish markers.
+An asymmetric failure is now explicitly reproduced: one cooperating Auth writer cannot write shared
+storage, but another tab can still read the previous settled marker. The writer's coordinationFault is
+local. After its cookie change finishes, the reader can still accept the old scope, even after acquiring
+COOKIE_LOCK. The lock prevents overlap, not detection of an unannounced completed change. Preserving Auth
+fallback availability therefore cannot also guarantee global fail-closed scope safety in this case with
+the approved marker-only mechanism. Do not classify this tested app-writer failure as covered, or as
+merely an unrelated external cookie replacement. The regression intentionally demonstrates the limitation;
+it is not a successful safety-acceptance case. Live acceptance remains blocked on an explicit policy:
+fail closed for Auth writes when coordination fails (a separately reviewed Auth behavior change), or review
+a stronger authority/coordination mechanism. Neither policy change is silently implemented here.
+
+This is a conditional same-origin app-tab boundary, not proof of universal cookie-change detection.
+Truly unannounced HttpOnly replacement outside this coordination boundary is unobservable to frontend code;
+fresh lifecycle /me reconciliation covers observed return-to-page events, not an unnoticed replacement in
+an already active page. A stronger server-attested binding would need separate review. Deterministic tests
+exercise two API realms and simulated browser events; actual browser/staged acceptance remains separate.
+
+Member4 captures immediately before each feature request and opts in with
+credentialScope: () => source.isCurrent(captured), plus signal. A plain canRetry callback or an external
+isCurrent check followed by ordinary fetch does NOT protect dispatch, particularly mutations. The shared
+API acquires the existing exclusive COOKIE_LOCK, revalidates the originating scope AND API epoch inside
+the lock immediately before fetch, and retains it until response headers (or awaited fetch cancellation).
+Cooperating credential writers therefore cannot change cookies between admission and credential attachment.
+Response-body reading happens after releasing the lock; check isCurrent before applying success OR error.
+An admitted server mutation is not rolled back by discarding its response or aborting the client.
+
+Scoped requests have one 10-second bound over lock wait, fetch, refresh and body read; an earlier caller
+cancellation wins. The AbortSignal cancels queued admission and native fetch, and listeners/timers are
+cleaned up on return. Holding a lock ends only when the admitted fetch resolves at headers or rejects,
+not by abandoning an active fetch promise. This bound is an implementation review baseline, not server-side
+rollback or a physical server-transaction deadline. Scoped Auth operations are rejected to avoid nesting
+cookie-write locks; unrelated non-opt-in APIs retain their existing behavior.
+
+After a scoped401 the dispatch lock has already been released. Refresh must acquire the same lock anew,
+revalidate the originating scope/epoch and existing operation/retry predicate at admission, THEN intentionally
+retire it and perform its own bounded cookie write without recursively acquiring the lock. A queued foreign
+transition invalidates that admission even when tab-local sessionVersion is unchanged. No obsolete request
+may refresh a replacement session. Refresh retirement makes the originating Notification guard false;
+a new-scope UI load after Auth reconciliation replaces it rather than replaying under changed credentials.
+No feature-local retry loop is needed. canRetry remains available as an additional operation-ownership guard.
+Subscribe clears rows/count/page/version watermarks, closes streams/tickets and aborts pending work; cleanup
+unsubscribes. Scope/version watermarks use reference identity plus owner/role, never object stringification.
+
+Required deterministic cases: same-scope success/retry; invalidation before dispatch, during401 refresh,
+after refresh before replay, and between response/body read and state commit; same-user new credential;
+logout/login to another user; role change; failed login/reconciliation; stale React closure; unmount;
+foreign object; repeated cleanup. Invalid scope cannot display an old result or trigger refresh/replay.
+Member4 owns feature-local consumption and mocks, not AuthProvider/lib-api. Use the immutable central
+source-only handoff after its focused independent implementation review; do not import the whole Foundation
+branch. Shared deterministic evidence does not satisfy the member's own UI/integration acceptance.
+
+Concrete adapter usage inside the existing AuthProvider tree (illustrative consumer logic, not new UI):
+
+```ts
+const { notificationCredentials: source } = useAuth();
+// In the feature effect, subscribe first; on change clear scoped state and abort pending work.
+const unsubscribe = source.subscribe(invalidateAndAbort);
+const captured = source.capture();
+if (captured && source.isCurrent(captured)) {
+  apiRequest(path, { signal, credentialScope: () => source.isCurrent(captured) }).then(
+    (value) => { if (source.isCurrent(captured)) commitValue(value); },
+    (error) => { if (source.isCurrent(captured)) commitError(error); },
+  );
+}
+// Effect cleanup: unsubscribe(), abort(); depend on source so new Auth renders rebind.
+```
+
+The source token is ephemeral and compared by reference; never serialize it or synthesize a generation in
+Notification. Existing feature-local NotificationScope can wrap it without changing frozen REST contracts.
+Use the corrected source handoff for focused review and deterministic feature integration. This example
+does not waive the asymmetric-failure policy decision or actual browser/live acceptance gate above.
+
+### A04 historical moderation detail
+
+The sole candidate remains contracts/problem-moderation.openapi.yaml, operation
+getAuthorizedModerationDecision, owned by M1-07/M1-08. Central must obtain Problem owner acceptance of the
+exact candidate/route, immutable review+decision+content binding, author/staff/visibility/track checks,
+no-store and safe error mappings before wiring a live adapter. No owner approval or server implementation
+is claimed. Member4 uses an injected detail loader and mocked historical responses; never guesses a route,
+adds a Notification-to-Problem RPC or persists reason/comment. A notice remains visible when details are
+unavailable;403/404/503 disclose no protected text. This gate blocks live detail integration only.
+
+### I04 feature SQL selector registration
+
+Central owns scripts/notification/postgres_fixture.py selection and its fake-runner regression tests;
+members own real feature SQL tests and corrections. At inspected PR99 source5e830784, the actual groups are
+TestInboxSnapshotConsistency and TestReadRetryAfterMutation. Register SLICE=inbox only after the member's
+focused corrected source is identified; pin tests/store/supervisor/migration/grant bytes in a separate
+bounded request. The inherited Foundation fallback is not Inbox SQL acceptance.
+
+At inspected PR101 source1815ccfe, no feature SQL test function exists. Member1 supplies the actual
+revision/snapshot/session SQL source and function names first; central then registers precisely those names
+for SLICE=realtime with no-SKIP/actual-PASS enforcement. Do not create placeholder functions or invent
+a suite name. Real SQL must cover committed version visibility, identical owner/digest filtering, absent
+recipient zero/read-only behavior and committed update/rollback ordering. Local two-replica SSE/reconnect/
+cleanup/p95 tests are a distinct C05/C06 resource request, not covered by one PostgreSQL fixture or unit probes.
+No SQL selector registration grants resource execution, child Apply expansion or live integration acceptance.
+
+
+## Central-only assembly order and owner handoff gates
+
+This branch contains planning/contracts only. Historical early-I03 Auth source is available in the separately
+reviewed Foundation handoff; it is not imported or reimplemented here. Full I01–I07 Gate1/Apply is pending.
+The member-owned Inbox, Realtime, Moderation and A04 UI are read-only until their exact source/task/evidence
+handoff and the Orchestrator's applicable integration authority. Inactivity or a failing test transfers no ownership.
+
+| Task / dependency | Central-owned deliverable | Mandatory review / acceptance |
+|---|---|---|
+| I01 / Foundation plus reviewed feature merges | Composition, config and shared wiring only; preserve source/contract compatibility for each admitted feature | Actual immutable member handoffs; no unfinished branch import, competing feature or deferred Foundation module/codegen infrastructure |
+| I02 / approved native sets and Auth owner | Separate method-authorized private Auth servers for approved recipient/directory contracts, within actual Auth ownership authorization | Auth/private-security review, quotas/snapshot consistency/UUID-only directory, isolated capacity and original public RPC unchanged; no wire generation without approval |
+| I03 / accepted backend/frontend sources | Central gateway/router parity, trusted expiry/identity propagation, existing shared Auth credential adapter and shell wiring | Feature-owner handoff; original iat/exp/revocation/role semantics and corrected credentialScope/canRetry; no member UI implementation or Submission SSE change |
+| I04 / I01–I03 and actual registered tests | Owning-stack SQL/Kafka/SMTP/Auth/frontend and local two-replica/session verification | Applicable resource authority and committed test selectors; no managed replica or real-browser readiness inferred from mocks |
+| I05 / relevant external owners | Joint producer/server/security/deadline/capacity evidence by capability | No cross-service DB, live grant or readiness fiction; unproven capabilities stay disabled; M2-01 may build against reviewed client/doubles |
+| I06 / integrated behavior and reviews | Finalize the single Notification OpenAPI, runbooks/indexes and scenario/evidence mapping | Reconcile actual router/gateway/handler/UI responses; controlled move to canonical openapi/notification.yaml before this change archive; owner-approved Problem details remain separate |
+| I07 / I01–I06 | Independent/human Gate2 and real merge/staging/archive/postmerge receipts | GOV-01 allows bounded joint-staging timing only; no technical/remote/staging/archive/activation waiver or self-approval |
+
+The exact shared Auth source handoff preserves the accepted three corrections at6ca46d06, e4da164f and
+8bec20c6 (reviewed atf1a58698); immutable source links and usage live in the existing design below. Adopt
+only the reviewed shared files when the lifecycle/ownership permits. Use opaque credentialScope at the
+existing lib-api request boundary, not user-ID/time/storage-derived UI counters. Preserve COOKIE_LOCK
+through dispatch/headers, refresh admission revalidation and independent ordinary/scoped refresh ownership.
+The acknowledged asymmetric writer-only coordination failure is outside the bounded browser guarantee;
+real-browser acceptance and live integration remain gated, not silently claimed globally fail-closed.
+
+The full Auth/directory server implementation is not implied by a generated client. Digest r2 clients/ADR0015
+were approved in the central source-only handoff a6f50dc24622d594d88d6e888241de7d50aa265f; their actual
+runtime/server/security readiness is separate. The auth-email and Contest candidate sets still need their
+own owner decisions. Never implement Contest or Problem-owned servers through I02.
+
+### Foundation and release lifecycle separation
+
+Normal F-READY requires actual Foundation merge, authorized stage/archive/postmerge receipts and a committed
+publication record. DEV-READY is limited development authority and is not F-READY. Branches at publication
+must contain the receipt and verify ready_commit ancestry; do not branch from a pre-publication source SHA.
+The proposed V3 release/reader correction remains central Platform-reviewed work, not a member prerequisite
+for ordinary local mock/unit development. It neither changes schema2 nor promotes the candidate schema3.
+
+GOV-01 permits assembling reviewed feature merges before their individual archives, then one immutable
+approved staging release with separately mapped evidence and dependency-ordered archives. Foundation and
+SMTP retain their independent lifecycle. No Azure startup, publication, merge, stage or archive is authorized
+by this proposal. The canonical delivery plan and accepted ADRs remain unchanged.
+
+### Proposal checks versus future runtime acceptance
+
+Run strict OpenSpec, contract/lifecycle/API/examples/descriptor/immutable-boundary/link checks and confirm
+all seven checkboxes stay unchecked. Full runtime stack, browser, managed and owner tests await actual
+handoffs/Apply and resource authority. A Foundation probe is never evidence of a member feature's SQL,
+Kafka, SMTP or replica behavior. Report owner defects once on the existing PR and let that owner correct them.

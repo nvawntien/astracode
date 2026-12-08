@@ -13,3 +13,15 @@
 - [ ] 1.6 I06 Publish runbooks/contracts and per-child evidence mapping. Verify: Retain accepted event/ADR bytes, classify owner gates, validate links/strict specs, map every scenario to evidence; no canonical plan edit. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
 - [ ] 1.7 I07 Prepare Gate 2 and actual lifecycle receipts. Verify: Independent cross-tool/human review, exact-head CI, approved staging/session, official archive separately authorized and postmerge CI; no general staging exemption or self-approval. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+
+## Evidence and execution boundary
+
+Task IDs/checkboxes above are unchanged. Each task uses the existing central owner, file scope and
+prerequisite/test table in design.md and permanent ledger. Complete a task only after its real tests and
+source evidence pass, using the existing namespaced record-task helper and one checkbox/receipt changeset.
+Do not edit another child's record. No implementation task is completed during Propose.
+
+Current proposal verification: `openspec validate integrate-notifications-core --strict --no-interactive`, permanent
+`validate-contracts.py` and `validate-lifecycle.py`, documentation links/anchors and `git diff --check`.
+Go/runtime/SQL/SMTP/browser and remote acceptance commands in design are future Apply obligations;
+source must exist, actual selectors must be registered and resource authority must apply before execution.
