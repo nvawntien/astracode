@@ -75,17 +75,25 @@ func TestSMTPDiagnosticsDoNotReachAuthTelemetry(t *testing.T) {
 					t.Fatal("Auth public error response changed")
 				}
 				entries := logs.All()
-				if len(entries) != 1 || entries[0].Level != zap.ErrorLevel || !strings.Contains(entries[0].Message, wantError) {
+				if len(entries) != 1 || entries[0].Level != zap.ErrorLevel {
 					t.Fatal("actual error logging path was not exercised")
 				}
 				telemetry := err.Error() + writer.Body.String()
+				var logged strings.Builder
 				for _, entry := range entries {
 					fields, e := json.Marshal(entry.ContextMap())
 					if e != nil {
 						t.Fatal(e)
 					}
-					telemetry += entry.Message + string(fields)
+					logged.WriteString(entry.Message + string(fields))
 				}
+				// M0-14 emits structured completion categories without error values;
+				// the previous logger rendered the safe cause in its message. Require
+				// an actual routed error log for either form, never cause disclosure.
+				if !strings.Contains(logged.String(), "/api/v1/auth/password/forgot") {
+					t.Fatal("Auth request was not observed by the real logger")
+				}
+				telemetry += logged.String()
 				for _, sensitive := range []string{marker, "PRIVATE-SMTP-MARKER", "synthetic-token", "synthetic-password", "private@example.test", "synthetic-body"} {
 					if strings.Contains(telemetry, sensitive) {
 						t.Fatal("private SMTP data escaped the adapter")

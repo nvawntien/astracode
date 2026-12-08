@@ -17,9 +17,9 @@
 - Prepared existing-design integration, bounded staging/rollback and transport handoff; no new framework or member changes.
 
 ## Broken or unverified
-- Corrected-source regressions/race/vet, quick/full and exact-head CI pending actual results; historical9f evidence is not proof of changed source.
+- First hosted corrected-source Auth run failed a logger-format assertion: merged M0-14 intentionally omits error values. Fixed the test to require an actual routed error record while retaining fixed-error/unwrap/privacy/public-response assertions; rerun pending. Historical9f is not proof of changed source.
 - Focused independent re-review and final Auth-owner implementation acceptance remain mandatory; S03/S04/S05 unchecked.
-- Develop55d867396df0a3d3a1d5d6f961d7ed1f860d9214: Foundation PR95 unmerged; PR102 inherits Foundation and conflicts in .github/workflows/ci.yml.
+- Shared CI reconciled via3e16d2f0; PR102 now mergeable and hosted checks resume, preserving both M0-14 steps. Deployment job exposes23 upstream native-fixture failures from the historical go.work binding; owner notified. Foundation merge remains prerequisite.
 - No human Gate2/last-push approval, protected merge, controlled staging, archive or postmerge receipts. Local transcripts are not managed/mailbox evidence.
 
 ## Next action
