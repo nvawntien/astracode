@@ -25,9 +25,8 @@ No duplicate authorization or offset implementation; reuse Foundation ports/poli
 ## Generic transport and service-owned adapter boundary
 
 The `pkg/mailtransport` package implements one synchronous SMTP attempt with caller-supplied context,
-validated relay configuration and an in-memory envelope/message. A minimal internal Go port is conceptually
-`Send(ctx, envelope, message) -> (Outcome, cleanupCategory, error)`; concrete names remain implementation
-choices. Outcome represents accepted final DATA, known transient non-acceptance, known permanent non-acceptance,
+validated relay configuration and an in-memory envelope/message. The implemented API is
+`Send(context.Context, Config, Envelope, []byte) Result`, with `Result{Outcome, Err, QuitErr}`. Outcome represents accepted final DATA, known transient non-acceptance, known permanent non-acceptance,
 or indeterminate execution; cleanup/QUIT status is separately represented. It must never return raw recipient,
 message, credentials or server response text in telemetry. The package has no templates, token links, Auth or
 Notification policy, persistence, scheduler, retry controller or shared worker pool. Credentials/config remain
@@ -57,10 +56,11 @@ Auth adapters retain their legacy observable error path without discarding the g
 
 ## Source and regression boundaries
 
-Current `smtp_provider.go` renders the templates and links, validates config, dials with DialContext, installs a
-socket deadline, handles TLS/STARTTLS with ServerName and TLS 1.2 minimum, writes DATA, waits for Close's final
-reply then returns Quit error. Existing code does not separately close on context cancellation after dial nor
-bound the socket by the earlier caller deadline; those mechanics need measured tests, not assumed behavior.
+Before extraction, `smtp_provider.go` combined rendering/validation and protocol execution, including a socket
+deadline and final DATA/QUIT handling. Source `9f7949bc8fd82912cf1c864f305d1cd5f8243f5d` now delegates
+protocol execution to `pkg/mailtransport`; its earlier caller/configured deadline supervises the raw connection
+through TLS cleanup, and cancellation supervision is joined. Recorded established-connection deadline and
+TLS/DATA/QUIT tests cover these improvements; they are not assumptions about the previous adapter.
 `outbound/mail.go` defines the two Auth-facing methods. Registration, resend, forgot/reset and `auth_abuse.go`
 own admission, token and enumeration behavior; keep those boundaries intact. See existing provider/config/usecase
 tests and controlled loopback SMTP transcripts; no production mailbox or managed credentials are needed.
@@ -71,8 +71,104 @@ Remote/security approval and resource windows may delay affected adapters/activa
 
 ## Migration Plan
 
-Future only: additive owning Goose versions centrally allocated, flags off and no runtime DDL. Reuse the merged Foundation harness and contract manifest; do not renumber its initial migration or edit another slice files.
+This refactor requires no database migration, new runtime configuration or public route. Foundation migration
+bytes, interfaces and other child files remain untouched. Release the Auth image through the existing immutable
+release mechanism after the integration and protected review gates below; no separate SMTP deployment exists.
 
 ## Lifecycle and gates
 
 Own independent Gate 1 before Apply, independent cross-tool/human Gate 2 and exact-head checks before merge to develop. Merge alone is not completion. Normal approved staging validation, explicit official archive authorization and postmerge CI remain required; managed activation has separate owner gates. Shared SMTP retains its own Auth owner review, controlled staging and archive; GOV-01 does not waive these obligations. See [per-child lifecycle](../../../docs/architecture/notification/program.md#lifecycle-and-governance). No merge/staging/archive is authorized in this checkpoint.
+
+## S05 evidence and integration boundary
+
+The verified implementation is `9f7949bc8fd82912cf1c864f305d1cd5f8243f5d`; receipt checkpoint
+`dd652e6907fb9364e6d9ed4db9cce2decacab2bf` changes no transport/Auth source or tests. Its recorded
+Go 1.25.8 pkg/Auth race and vet, repository quick/full, controlled transcripts and rendered-message results
+remain applicable. [Actual commands/log hashes](https://github.com/nvawntien/astracode/pull/102#issuecomment-7511256672)
+and [receipt-head checks](https://github.com/nvawntien/astracode/actions/runs/48022779170) distinguish
+executed verification from pending acceptance. S01–S04 receipts remain unchanged; S05 is not complete.
+
+A new read-only Claude Code cross-tool review was attempted against an isolated exact-source snapshot.
+The CLI failed authentication before reviewing (`OAuth session expired and could not be refreshed`);
+no independent verdict, Auth implementation acceptance or formal GitHub review is inferred from that attempt.
+Prior Gate 1 and Auth-owner Apply approval remain valid and are not requests to repeat proposal review.
+
+At develop `55d867396df0a3d3a1d5d6f961d7ed1f860d9214`, Foundation PR #95 is still unmerged.
+The PR #102 develop comparison inherits Foundation; read-only merge-tree inspection finds a conflict in
+`.github/workflows/ci.yml`. Do not fix this by importing unmerged Foundation, stripping shared program files,
+rewriting history or merging inherited work through this PR. The integration prerequisite is the normal
+reviewed Foundation merge. Then update this existing branch from verified develop without force-push,
+resolve only reviewed integration conflicts with the Foundation/Platform owner, inspect the resulting scoped
+SMTP diff, compare mail source/test hashes and rerun checks affected by changed build/runtime inputs.
+An integration source change needs independent re-review; metadata-only follow-ups may cite the covered
+ancestor under the existing lifecycle schema but still require exact-head CI and last-push approval.
+
+The current develop rules require one eligible approval, last-push approval, resolved review threads and
+required technical checks. No formal approval exists at this checkpoint. Obtain genuine cross-tool PASS,
+Auth-owner implementation acceptance and human Gate 2; keep this PR draft while those/integration gates
+remain open. A separate explicit protected-merge authorization is required. Following merge, verify develop
+CI and the published immutable release before requesting the bounded staging operation below.
+
+## Consolidated controlled staging acceptance request
+
+This is a proposed execution envelope, not an execution grant or new delivery pipeline. After the preceding
+gates, submit one request binding the merged source SHA, admitted Auth OCI digest, version-aware full release
+manifest/bundle digest, predecessor rollback digest, protected workflow revision, named executor and approved
+session. Use the existing protected staging delivery workflow and native permits; no direct kubectl/SSH
+rollout, new relay/service, policy change or production credentials are part of this change.
+
+- Bound the requested session to 30 minutes including cleanup, with existing delivery jobs capped at their
+  15-minute workflow limit; no automatic rerun. The owner must approve actual compute/spending/off-time and
+  the target environment before any startup. Stop rather than extend a failed/expired window.
+- Use the existing Auth workload, at most one admitted replica (existing requests 50m CPU/64Mi memory,
+  limits 1 CPU/512Mi), unchanged least-privilege credentials and migration/launch guards. Pin the actual
+  integrated manifest; do not override its topology, limits, release inventory or other service images.
+- Before admission, deployment/security owners confirm certificate-verified TLS/STARTTLS, existing scoped
+  Auth sender/relay configuration and controlled synthetic recipient allowlist. No real users, production
+  recipients or Notification credentials. If a controlled relay/recipient facility is unavailable, record
+  staging blocked; do not provision a substitute under this request.
+- Use two synthetic accounts and at most six application-generated email attempts. Exercise registration,
+  verification, resend admission, forgot/reset, accepted and rejected token-purpose/reuse cases, then login
+  with the reset credential. Check subjects, rendered links and successful token consumption through the
+  existing API; keep tokens/messages/passwords only in the approved private ephemeral fixture, never CI logs.
+- Correlate each requested attempt with controlled relay observation: one physical send, final DATA outcome
+  and separate QUIT evidence. A positive DATA followed by failed QUIT must preserve Auth's error behavior;
+  transient/permanent rejection and lost-final-reply exercises require a separately admitted controlled
+  transcript facility in the same plan. If absent, retain the local exact-source evidence and mark those
+  staged cases unexecuted, never claim mailbox delivery or provider failure coverage from unit tests.
+- Check existing protected health/smoke paths and unchanged Auth/Problem/Submission/Judge journeys, admission
+  suppression and bounded timeout/cancellation. Notification workers/routes/SSE/SMTP/reminders remain off.
+  Collect only sanitized categories, counts, durations and immutable release/run references.
+- On any failure, close tester admission and stop new requests; do not automatically resend accepted or
+  indeterminate attempts. Preserve sanitized diagnostics. Roll back through the existing protected mechanism
+  to the frozen compatible predecessor after checking history compatibility; no Goose Down or data deletion.
+- Cleanup verifies no in-flight attempts, removes only the approved synthetic fixture state by the owning
+  procedure, closes admission, restores enable flags and the approved power state, and independently checks
+  cleanup. Record actual elapsed time/resource observations and omissions; rollback/cleanup failure blocks
+  acceptance and requires owner intervention, not an unbounded retry.
+
+The existing task/lifecycle ordering also needs an explicit bounded interpretation: reusable validation requires
+all tasks complete before `Implemented`/Gate 2, while S05 currently includes post-merge staging/archive.
+No checkbox or validator is changed to conceal this conflict. A requested separation of pre-merge S05 evidence
+from still-mandatory post-merge lifecycle receipts is pending Orchestrator decision.
+
+After actual successful staging, request official archive authorization. This change keeps `skip_specs: true`:
+archive through the official OpenSpec mechanism without inventing a behavioral delta; repair moved relative
+links and verify permanent validators resolve the archive. Update S05 checkbox and its namespaced receipt
+atomically only once its review/check/staging/archive acceptance is actually satisfied. Preserve genuine
+postmerge/archive CI, issue closure and Email Delivery dependency evidence in the existing lifecycle records.
+
+## Email Delivery transport handoff
+
+The implemented package accepts service-owned `Config`, `Envelope` and message bytes and executes exactly
+one attempt. `Accepted` means positive final DATA; inspect `QuitErr` separately without changing acceptance.
+`TransientNotAccepted`/`PermanentNotAccepted` require explicit protocol rejection; missing reliable outcome,
+including a lost final DATA response, is `Indeterminate`. Configuration errors are returned before dial;
+callers must prevalidate configuration and must not reinterpret a conservative outcome as retry evidence.
+`Err`/`QuitErr` can contain raw server data and must not be logged or persisted unsanitized.
+
+Notification owns recipient/template policy, durable eligibility/claim fencing, attempt history, bounded retry
+budgets and independent inbox effects. It must not automatically resend accepted or indeterminate delivery;
+relay acceptance is not mailbox delivery. Those are D01–D06 obligations, not package behavior or completed
+SMTP runtime acceptance. The package interface can be reviewed now; Email Delivery Apply remains gated by
+its own Gate 1/authorization, applicable Foundation/SMTP lifecycle and external security/capacity readiness.
