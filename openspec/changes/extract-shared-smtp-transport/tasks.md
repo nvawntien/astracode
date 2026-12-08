@@ -18,5 +18,6 @@
 - S04: execute existing Auth verification, registration/resend/forgot/reset, abuse/admission and SMTP/config regression tests; compare rendered templates, fragment/query token links and public/error outcomes; add synthetic TLS/deadline/cancellation transcripts. Never use real recipients.
 - S05: record exact tested source, commands/results/skips, shared package/Auth race/vet, Go1.25.8 quick/full and exact-head hosted CI; obtain independent technical and Auth-owner review, then normal Gate2, explicitly authorized controlled staging Auth verification/reset and official archive. No staging/deployment/activation is authorized by this proposal.
 
-All tasks remain unchecked. Local builds/tests and resource fixtures remain paused on the shared host until its
-exclusive window is explicitly released; separate fixture/resource authorization applies when required.
+Checkboxes are updated only with actual task acceptance in the existing child record. The host owner has
+released the exclusive hold; ordinary local protocol/unit checks may run. Resource-sensitive fixtures still
+require separate explicit authorization. Controlled staging and archive remain uncompleted.

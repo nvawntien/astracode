@@ -317,3 +317,55 @@ func TestSingleAttemptDoesNotRetry(t *testing.T) {
 		t.Fatal("relay did not exit")
 	}
 }
+
+// Hold the greeting after a real TCP connection. A later competing timeout must
+// not mask failure to enforce the earlier caller/configured deadline.
+func TestEarlierCallerOrConfiguredDeadline(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		caller, configured time.Duration
+	}{
+		{"caller_earlier", 75 * time.Millisecond, 5 * time.Second},
+		{"configured_earlier", 5 * time.Second, 75 * time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer listener.Close()
+			accepted, closed := make(chan struct{}), make(chan struct{})
+			go func() {
+				defer close(closed)
+				conn, err := listener.Accept()
+				if err != nil {
+					return
+				}
+				defer conn.Close()
+				close(accepted)
+				_ = conn.SetReadDeadline(time.Now().Add(6 * time.Second))
+				_, _ = conn.Read(make([]byte, 1))
+			}()
+			ctx, cancel := context.WithTimeout(context.Background(), tc.caller)
+			defer cancel()
+			started := time.Now()
+			result := Send(ctx, Config{Host: "127.0.0.1", Port: listener.Addr().(*net.TCPAddr).Port, Security: "none", Timeout: tc.configured}, Envelope{}, nil)
+			if result.Err == nil || result.Outcome != Indeterminate {
+				t.Fatalf("unexpected result: %#v", result)
+			}
+			if time.Since(started) >= time.Second {
+				t.Fatal("attempt used the later deadline")
+			}
+			select {
+			case <-accepted:
+			default:
+				t.Fatal("test did not establish a connection")
+			}
+			select {
+			case <-closed:
+			case <-time.After(time.Second):
+				t.Fatal("attempt left the connection open")
+			}
+		})
+	}
+}
