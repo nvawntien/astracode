@@ -17,7 +17,7 @@
 - Actual Inbox PostgreSQL acceptance NOT RUN; A01/A03 SQL and A05/A06 remain open. Synthetic/Foundation/skipped tests are not feature SQL evidence; no invocation/resource measurement/cleanup receipt exists.
 - Machine eligibility is the active resource dependency: standing permission covers independent contributor machines, not a held shared host. Codex1 current confirmation requested in PR84 comment7520968046; latest committed M0-14 progress reports14:14:38UTC cleanup/window release, but no current response/eligible alternate machine is supplied.
 - A04 remains exclusive Member4; fetched UI ref stille2631dc4, no implementation/evidence handoff. Issue96 comment7519583363 requests exact source/results. Live Auth/browser/Problem detail/public integration gates remain; no UI takeover.
-- Reviewed979cfd14 CI48077090270/OpenSpec48077090386 passed; new tooling checkpoint CI is separate. Local broad/quick/full/race/resource checks stay held pending host eligibility; F-READY/Gate2/lifecycle remain open.
+- Reviewed979cfd14 CI/OpenSpec passed. New exact-head checks are ABSENT: PR99 is CONFLICTING/DIRTY after develop55d86739; read-only merge-tree finds only shared .github/workflows/ci.yml. Central reconciliation requested in PR95 comment7521126833; no CI edit/merge performed. Local broad/race/resource checks remain held; F-READY/Gate2 open.
 
 ## Next action
 - On established machine eligibility, run registered SLICE=inbox under policy7519537848: committed exact source/pins,1CPU/512MiB/tmpfs/loopback,300s including independent cleanup, capacity/lock/opt-in; diagnose corrections and covered manual reruns without redundant ordinary approval.
