@@ -3,6 +3,7 @@ package postgres
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"os"
@@ -123,6 +124,35 @@ func TestModerationSQLAtomicity(t *testing.T) {
 			t.Fatalf("redelivery after commit rollback = %+v, %v", result, err)
 		}
 		requireModerationFixtureRows(t, ctx, pool, fact, recipient, rec.Position, moderationFixtureRows{1, 1, 1, 1, 1})
+	})
+
+	t.Run("transport_position_conflict_rolls_back_effect", func(t *testing.T) {
+		rec, recipient := moderationFixtureRecord(t, "moderation-quiz-rejected", 6104, nil)
+		fact, effects, d := moderationFixturePlan(t, decoder, rec)
+		prior := d
+		prior.Category = "unsupported"
+		prior.Digest = sha256.Sum256([]byte("different synthetic broker bytes"))
+		if err := store.RecordDisposition(ctx, prior); err != nil {
+			t.Fatalf("seed transport position: %v", err)
+		}
+		if _, err := store.ApplyFactOnce(ctx, fact, effects, d); !errors.Is(err, domain.ErrConflict) {
+			t.Fatalf("transport position conflict = %v", err)
+		}
+		requireModerationFixtureRows(t, ctx, pool, fact, recipient, d.Position, moderationFixtureRows{0, 0, 0, 0, 1})
+		var category string
+		var fingerprint []byte
+		err := pool.QueryRow(ctx, `SELECT category, value_digest FROM transport_dispositions
+			WHERE topic=$1 AND partition=$2 AND offset_value=$3`,
+			prior.Position.Topic, prior.Position.Partition, prior.Position.Offset).Scan(&category, &fingerprint)
+		if err != nil || category != prior.Category || !bytes.Equal(fingerprint, prior.Digest[:]) {
+			t.Fatal("conflict changed the earlier disposition")
+		}
+		// A valid copy at its own position can still commit the rolled-back fact.
+		d.Position.Offset++
+		if result, err := store.ApplyFactOnce(ctx, fact, effects, d); err != nil || result.Existing {
+			t.Fatalf("delivery at an unoccupied position = %+v, %v", result, err)
+		}
+		requireModerationFixtureRows(t, ctx, pool, fact, recipient, d.Position, moderationFixtureRows{1, 1, 1, 1, 2})
 	})
 }
 
