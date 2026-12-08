@@ -1,0 +1,10 @@
+{
+  "command": [
+    "make",
+    "test"
+  ],
+  "started_utc": "2026-12-08T14:15:50.073500+00:00",
+  "finished_utc": "2026-12-08T14:17:22.738619+00:00",
+  "exit_status": 0,
+  "log": "make-test.log"
+}

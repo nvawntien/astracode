@@ -84,3 +84,17 @@ stored classification and all premium admission fail closed. A strict consumer m
 missing/unknown response track to unavailable (503), supported premium to not found
 (404), before Run execution or Submission/Attempt/Outbox writes. Existing session
 cutoffs/verified role claims remain authoritative; refresh behavior is unchanged.
+
+## Diagnostic correlation and telemetry (M0-14)
+
+Gateway normalization, shared HTTP context and chained unary/stream gRPC
+interceptors carry one canonical diagnostic correlation ID. Create/rejudge puts
+optional legacy `correlation_id` in the transactionally persisted job; relay
+publishes the original bytes, Worker restores context and the result/committed
+verdict retain correlation. Canonical AttemptID is the deterministic fallback,
+with `legacy_attempt` provenance retained when equal on reconstruction. This
+does not change authorization, durable retry/offset policy or AttemptID fencing.
+Completion/SSE/probe records and private metrics are bounded observations; their
+availability does not authorize processing or decide core readiness/clean drain.
+See [baseline operations](../architecture/reliability-observability.md) for field,
+privacy, query, freshness and deployment boundaries.
