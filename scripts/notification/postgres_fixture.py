@@ -148,7 +148,7 @@ class Supervisor:
                 self.docker('managed_grants','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','SELECT astra_control.allow_runtime()',limit=5)
             self.receipt['fixture_result']='running'
             tests=['TestManagedRuntimeRoleSQL'] if managed else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']
-            if candidate:tests=['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL','TestCoordinationCandidateHelpersSQL']
+            if candidate:tests=['TestDigestCandidateNativeTimestampPrecision','TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL','TestCoordinationCandidateHelpersSQL']
             for name in tests:
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)

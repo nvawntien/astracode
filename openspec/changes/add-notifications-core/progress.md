@@ -13,7 +13,8 @@
 - Actual independent ChatGPT review ofb6c2dc96 REQUEST CHANGES/PREC-R01: LoadEvidence missed the remainder. Corrected source060fb0af uses exact reconstruction there and tests counts/directory takeover, recovered replay and1ns conflict; new tests have NOT run during the host hold.
 - Updated only candidate SQL/grants and central candidate helpers/tests/design; no active migration/schema/catalog/startup/native generation or contract pin promoted.
 - New SQL SHA25698d359bda089e61317e998cfcb727c548e391190fe61ca34299b2784bbbf6343; grants6580e03f4de14e26df15dae33eae3299f811908e11ac952ffe3fc44ea5ad1f0d.
-- gofmt, source scope/whitespace and unchanged active schema/evidence comparisons PASS. No Go build/test, SQL fixture, container or cloud execution.
+- Prepared same-supervisor enrollment of actual native timestamp codec test plus four existing candidate SQL groups in one bounded invocation. No lock/deadline/cap/cleanup or accepted060fb0af helper/test bytes changed.
+- gofmt/static syntax, scope/whitespace and unchanged active schema/evidence comparisons PASS. No Go build/test, SQL fixture, container or cloud execution.
 
 ## Broken or unverified
 - Actual independent ChatGPT focused PASS at060fb0af resolves PREC-R01; source/tests unchanged in documentation-only successor33ee0a02. Recorded in PR104 comment7524613980. Actual unit/SQL acceptance remains pending; historicalac49e47d evidence does not cover changed helpers, no consumed authorization reused.

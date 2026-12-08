@@ -90,7 +90,7 @@ class Safety(unittest.TestCase):
         code,s,f=self.execute(plan='coordination-candidate')
         self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
         names=[args[args.index('-test.run')+1].strip('^$') for args,_ in f.calls if '-test.run' in args]
-        self.assertEqual(names,['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL','TestCoordinationCandidateHelpersSQL'])
+        self.assertEqual(names,['TestDigestCandidateNativeTimestampPrecision','TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL','TestCoordinationCandidateHelpersSQL'])
         self.assertEqual(len(s.receipt['candidate_sql_sha256']),64)
         self.assertEqual(len(s.receipt['candidate_grants_sha256']),64)
         self.assertTrue(s.receipt['candidate_overlay_committed'])
