@@ -7,8 +7,8 @@
       "evidence": null
     },
     "A02": {
-      "status": "pending",
-      "evidence": null
+      "status": "complete",
+      "evidence": "inbox.A02.c176d5591967"
     },
     "A03": {
       "status": "pending",
@@ -27,6 +27,45 @@
       "evidence": null
     }
   },
-  "evidence": {},
+  "evidence": {
+    "inbox.A02.c176d5591967": {
+      "kind": "task_acceptance",
+      "task_id": "A02",
+      "change_id": "add-notification-inbox",
+      "subject_sha": "c176d5591967aa07251095506c12d282228a9342",
+      "result": "passed",
+      "verified_by": "Inbox accountable implementation owner (Codex3)",
+      "verification_method": "owner_verified_artifact",
+      "verified_at": "2026-12-08T15:01:52.429075Z",
+      "scope": "A02 three isolated REST operations and application usecases; shared Actor policy; r1 envelopes/no-store; strict parsing/visibility/error/no-mutation matrix. Production registration and A01/A03 SQL acceptance excluded.",
+      "reference": "https://github.com/nvawntien/astracode/pull/99#issuecomment-7521026365",
+      "commands": [
+        "cd services/notification && GOTOOLCHAIN=go1.25.8 GOMAXPROCS=2 go test -p=1 -count=1 -timeout=60s ./internal/application/usecase/inbox ./internal/adapter/inbound/http/handler/inbox"
+      ],
+      "results": {
+        "usecase": "PASS 0.006s",
+        "handler": "PASS 0.009s"
+      },
+      "scenario_refs": [
+        "API-01",
+        "API-02",
+        "API-03",
+        "API-04",
+        "API-05",
+        "API-10",
+        "API-11",
+        "API-14",
+        "NC-02 Anonymous foreign or invalid input",
+        "INBOX-04"
+      ],
+      "test_names": [
+        "TestHandlersPositiveEnvelopesAndAllNotificationKinds",
+        "TestHandlersAuthVisibilityAndStrictParsing",
+        "TestServiceAuthorizationAndNoPortMutationOnInvalidInput",
+        "TestServiceOperationsAndErrorPropagation",
+        "TestServiceMarkReadIdempotencyRetryAndValidation"
+      ]
+    }
+  },
   "implementation_base": "b058120a8845833122b91b5f9778e4873cd7ba8a"
 }

@@ -1,32 +1,31 @@
 # progress.md — add-notification-inbox
 
 ## Verified state
-- Branch/worktree: feature/add-notification-inbox, astracode-add-notification-inbox; preserves Member2 HEAD5e830784 and approved DEV-READY base ba3a36e152b8cfcfe0026142f94ea280f544c0fb. Latest source:f7566279b26033c7b9473d8c248d1c0eca38b422 (includes correction30aae4e7).
-- Bounded Gate1/Apply retained; standing local feature/test scope now covers assigned A01–A06 (PR95 comment7519537848);0/6 tasks complete. SQL/owner/lifecycle acceptance remains open, all checkboxes unchanged.
-- Orchestrator exception permits only sequential Go1.25.8/GOMAXPROCS=2/go test -p=1 focused Inbox unit tests,60s timeout; M0-14 hold remains for race/full/build/fixture/broad checks.
-- Round2 independent focused technical PASS at979cfd148024e977bc65a46753fd8735ee62f5e9 supplied by Orchestrator; INBOX-01–03 subject to actual SQL, INBOX-04 resolved. PR99 comment7519520475 records scope; no full Gate2 approval.
-- Re-run ordinary commands from services/notification, prefix GOTOOLCHAIN=go1.25.8 GOMAXPROCS=2: go test -p=1 -count=1 -timeout=60s ./internal/application/usecase/inbox ./internal/adapter/inbound/http/handler/inbox → PASS both packages.
-- Same prefix: go test -p=1 -count=1 -timeout=60s ./internal/adapter/outbound/persistence/postgres -run '^(TestInboxStore|TestInboxWorkerCleanup|TestMarkReadOwned|TestReadRecipientVersion)' → PASS; compiles live source but does not run SQL selectors.
+- Branch/worktree: feature/add-notification-inbox / astracode-add-notification-inbox; Member2 HEAD5e830784 and DEV-READY baseba3a36e preserved. Latest executable source:c176d5591967aa07251095506c12d282228a9342.
+- Standing assigned A01–A06 local scope: PR95 comment7519537848. A02 complete (1/6), acceptance receipt inbox.A02.c176d5591967 and matching checkbox; all other tasks incomplete.
+- Round2 independent focused PASS at979cfd14 retained: INBOX-01–03 source/test design accepted subject to PostgreSQL; INBOX-04 resolved. No full Gate2 approval.
+- Actual focused Go1.25.8/GOMAXPROCS=2/go test -p=1 -count=1 -timeout=60s: application/usecase/inbox PASS0.006s; HTTP handler/inbox PASS0.009s; relevant Inbox repository/worker-cleanup functions PASS0.003s. No SQL selector invoked.
+- python3 -m unittest -q test_fixture_safety →19/19 PASS0.141s; synthetic runner/clock only, no Docker/SQL. Scoped baseline12/12 also passed before adoption. git diff --check PASS.
 
 ## Last session
-- INBOX-01: list/count each race independent insert/read; recipient lock, item mutation and version increment commit in one writer transaction, including intervening insert fixture; tied-date pages, beyond-total empty metadata and role-filtered count assertions prepared.
-- INBOX-02: waiter actually dispatches FOR UPDATE; pg_blocking_pids proves blocker ownership before commit; latest version/count and original read_at/retry assertions retained;500ms role lock timeout unchanged.
-- INBOX-03:5s cancellable workers/buffered results,2s cleanup joins, deferred rollback; cancellation never dispatches COMMIT, distinct lost-reply case proves durable COMMIT/read_at before retry. Prepared real lock-wait cancellation case; ordinary cleanup regressions PASS.
-- INBOX-04: decode original bytes; vertical-tab/form-feed/Unicode-whitespace regression failed before fix (404 vs400), passes after; JSON whitespace accepted, duplicate/false/null/unknown/trailing rejection retained.
-- Frozen DEV-READY port/entity/Actor/ticket/trust/REST/migration pins retained; git diff --check PASS. No backend source changed after reviewed979cfd14; current session records review/CI/acceptance preparation only.
+- Adopted exactly scripts/notification/postgres_fixture.py and existing test_fixture_safety.py from authorized central5ec244fce0ca00526204c8eb19a9a33a2aa7a99f; no whole Foundation/R10/ledger/runtime import.
+- INBOX-05 registration resolved: resolve_plan(inbox) returns exactly TestInboxSnapshotConsistency and TestReadRetryAfterMutation with actual source files. TCP readiness/no-SKIP/caps/source guard/cleanup retained; no Foundation fallback/down/version probes in Inbox, Foundation/managed behavior preserved.
+- A02 three isolated REST operations reuse Actor policy and frozen r1, strict request/error/visibility/no-store/exact decimal behavior; all specified handler/usecase acceptance cases pass. Evidence: PR99 comment7521026365. Production wiring is outside A02 and remains central.
+- Existing INBOX-01–04 source/assertions unchanged: atomic locked writer fixtures, list/count snapshots, genuine pg_blocking_pids contention, original read_at/current version/count retries, deterministic cancellation/uncertain commit and bounded cleanup.
 
 ## Broken or unverified
-- INBOX-05 BLOCKED: Codex4 owns registration; no reviewed source-only Inbox supervisor handoff supplied yet. Direct coordination: PR95 comment7519521559. Standing policy7519537848 authorizes registered isolated contributor-machine fixtures, explicitly excludes held M0-14 host.
-- TestInboxSnapshotConsistency and TestReadRetryAfterMutation NOT executed. No Foundation/mock/skipped test counts as Inbox SQL acceptance; final registered supervisor/source pins, applicable resource authority and eligible machine remain required. No invocation or cleanup receipt exists.
-- A04 stays exclusively Member4 on feature/add-notification-inbox-a04-ui; UI/live Auth scope, Problem historical-detail and public integration evidence remain external-owner gates. No UI/AuthProvider/lib/api/router/gateway/migration/central-ledger changes.
-- Reviewed979cfd14 hosted CI48077090270 and OpenSpec48077090386 PASS, including Notification tests/vet/race and contracts. Local race/quick/full/broad checks remain held. Hosted general/ Foundation SQL is not Inbox acceptance; Gate2/F-READY remain open.
+- Actual Inbox PostgreSQL acceptance NOT RUN; A01/A03 SQL and A05/A06 remain open. Synthetic/Foundation/skipped tests are not feature SQL evidence; no invocation/resource measurement/cleanup receipt exists.
+- Machine eligibility is the active resource dependency: standing permission covers independent contributor machines, not a held shared host. Codex1 current confirmation requested in PR84 comment7520968046; latest committed M0-14 progress reports14:14:38UTC cleanup/window release, but no current response/eligible alternate machine is supplied.
+- A04 remains exclusive Member4; fetched UI ref stille2631dc4, no implementation/evidence handoff. Issue96 comment7519583363 requests exact source/results. Live Auth/browser/Problem detail/public integration gates remain; no UI takeover.
+- Reviewed979cfd14 CI48077090270/OpenSpec48077090386 passed; new tooling checkpoint CI is separate. Local broad/quick/full/race/resource checks stay held pending host eligibility; F-READY/Gate2/lifecycle remain open.
 
 ## Next action
-- Adopt reviewed two-selector/final-TCP central handoff only. Under policy7519537848, use1CPU/512MiB/tmpfs/loopback/300s registered fixture on eligible independent machine, source/capacity/lock/opt-in pinned; no redundant ordinary approval. Current shared host is ineligible until release/exception.
-- Member4 exact UI source/commands/results requested in Issue96 comment7519366653; UI remote remains at authorized basee2631dc4, no implementation evidence supplied. Preserve unavailable detail/live scope gates; do not take over UI.
-- M1-03/PR92 suspended, worktree/branch/evidence/gates untouched (observed clean9f0fc34a); no staging/Azure/merge/force-push/deploy/activation/archive authorized.
+- On established machine eligibility, run registered SLICE=inbox under policy7519537848: committed exact source/pins,1CPU/512MiB/tmpfs/loopback,300s including independent cleanup, capacity/lock/opt-in; diagnose corrections and covered manual reruns without redundant ordinary approval.
+- Preserve actual failed/successful output, source/image/resource/elapsed and independently verified container/lock cleanup; tick A01/A03 only on full real SQL acceptance. Finish backend A05/A06 evidence and coordinate Member4 before complete Gate2 review.
+- M1-03/PR92 suspended and untouched; no merge/force-push/staging/deployment/activation/archive/Azure work.
 
 ## Notes for reviewer
-- SHA256 inbox.go:7dd01e8a0bef9f8fcb27288832368f1a3770399613e6345cd0e0e6f089f24192; inbox_read.go:b3fc7840577ae228491ab13f4ee153fd04de9922b4a28233ecb92be951336f83 (unchanged stores).
-- SHA256 inbox_live_test.go:cff2ca108ede50d6dc790462b4eabeb0b9de33b2f17ed94f485a367b692d806e; inbox_read_live_test.go:658031192cb4ab3d282304e2c5ed28b4bea3aab6831056e9a85ddda484cb5030.
-- Inherited supervisor SHA256 a444ca058bab1cfde512d86d3b455799dd05cc06920dae7581cbb5ce563c0d08 is NOT final/registered. Goose00001:e8129b378aadc48d6f7e960ad646d4e5526033ea14884967b167941337d0ea4a;00002:c724c3e7ef0a3df34e23d6f3a5c6ce37cc4b23ba3c7dbf8f062eedbac49d534e; fixture-roles.sql:056b22b66c834e9a50f0fcbf612ab099750c862d316c3acd2b3f0835b7071304.
+- SHA256 stores: inbox.go7dd01e8a0bef9f8fcb27288832368f1a3770399613e6345cd0e0e6f089f24192; inbox_read.go b3fc7840577ae228491ab13f4ee153fd04de9922b4a28233ecb92be951336f83.
+- SHA256 SQL test files: inbox_live_test.go cff2ca108ede50d6dc790462b4eabeb0b9de33b2f17ed94f485a367b692d806e; inbox_read_live_test.go658031192cb4ab3d282304e2c5ed28b4bea3aab6831056e9a85ddda484cb5030.
+- Adopted supervisor SHA256 d7dbb009ab0a5ddd4b388ffaacd1503355f8c8ef2d2ed0c31cd8d2d4727ee06d; safety tests61b51530ef8edb4bd5498ea14daae79b73f865cb90f064134e9169634e6e9609. Exact c176 pins published in PR99 comment7521026365.
+- Frozen Goose00001:e8129b378aadc48d6f7e960ad646d4e5526033ea14884967b167941337d0ea4a;00002:c724c3e7ef0a3df34e23d6f3a5c6ce37cc4b23ba3c7dbf8f062eedbac49d534e; fixture roles056b22b66c834e9a50f0fcbf612ab099750c862d316c3acd2b3f0835b7071304. InboxStore/Actor/schema2/REST exact decimal contracts unchanged.

@@ -1,8 +1,9 @@
 ## 1. Scoped implementation tasks
 
 Assignment is tracked in GitHub; [design.md](design.md) owns technical implementation guidance and file boundaries.
-All tasks remain unchecked. All verification commands below are future execution requirements: **no local
-build/test/fixture is authorized on the shared host during the current M0-14 exclusive window**; ordinary unit tests may run on independent contributor machines. Child Gate1/explicit Apply must
+Incomplete tasks remain unchecked; completed tasks have matching namespaced acceptance receipts.
+Verification commands below remain required where applicable. The [standing development policy](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848)
+and focused-test exception recorded in progress.md govern execution; the shared M0-14 resource hold still requires current machine eligibility before fixtures or broader checks. Child Gate1/explicit Apply must
 precede feature code. DEV-READY is the approved limited exception described in design.md, not F-READY or a
 review/merge/activation waiver. Partial work/evidence never completes a whole task.
 
@@ -16,7 +17,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
-- [ ] 1.2 A02 Implement three owned REST operations using shared Actor policy. Verify: API-01..05/10/11; malformed/foreign/staff/anonymous cases; no current-role RPC or custom authorization copy. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.2 A02 Implement three owned REST operations using shared Actor policy. Verify: API-01..05/10/11; malformed/foreign/staff/anonymous cases; no current-role RPC or custom authorization copy. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
   **Requirements / prerequisites:** NC-02; API-01..05/10/11/14. Frozen Actor/InboxStore and REST r1; fake stores allow independent handlers before actual SQL.
 
