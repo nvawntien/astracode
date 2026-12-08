@@ -1,33 +1,29 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- 0/7 tasks complete; full Integration Gate1/Apply remains pending. I03 stays unchecked.
-- Early-I03 authorization PR95 comment7513291278; actual focused REQUEST_CHANGES at6ca46d06 recorded in comment7517200228, not a formal GitHub review.
-- Corrected source-only checkpoint e4da164f5a67e2170a7814f2ee3e00c1ca68711d supersedes6ca46d06 usage; review the cumulative three Auth/test files.
-- Schema2, RESTr1, shared Go ports, accepted ADRs/events and member branches/task receipts unchanged.
+- 0/7 tasks complete; full Integration Gate1/Apply pending. I03 remains unchecked.
+- Early-I03 authority PR95 comment7513291278; latest actual independent REQUEST_CHANGES at e4da164f/bbc92a7e recorded in comment7517564851, not a formal GitHub review.
+- Source-only correction: 8bec20c6a749da5a7c8d7ffd1d9631fcb10cd6b6, exactly lib-api plus one regression test file; unchanged credentialScope usage.
+- Frozen schema2/RESTr1/Go interfaces/ADRs/events, member branches and task evidence unchanged.
 
 ## Last session
-- Added opt-in credentialScope guard: COOKIE_LOCK validation immediately before fetch; hold through headers/awaited cancellation, release before refresh.
-- Scoped refresh reacquires lock and checks originating scope/API epoch/retry ownership before intentional retirement; stale foreign transitions cannot refresh replacement sessions.
-- One10s budget covers lock waits/request/refresh/body, earlier caller abort wins; timer/listener cleanup and no nested scoped Auth writer locks.
-- Deterministic two-realm mutations, delayed admission, header/body split, cancellation/timeout and delayed401 refresh cases PASS.
-- Focused website command: npm test -- --run tests/notification-credential-source.test.ts tests/auth-provider.test.ts tests/auth-login-workspace.test.ts tests/api-url.test.ts →48/48 PASS.
-- npm run typecheck and npx eslint src/lib/api.ts src/components/AuthProvider.tsx tests/notification-credential-source.test.ts PASS.
-- Permanent contracts/docs289 links, lifecycle52-task audit,76 validator tests and strict OpenSpec21/21 PASS; locked tooling env restored after missing temporary venv.
-- Initial regression caught cross-realm abort misclassification; fixed with scoped AbortSignal reason. Test-mock callable typing corrected; final checks pass.
-- Full local builds/integration/fixtures intentionally not rerun during M0-14 priority window; hosted CI is the full verification path.
-- Earlier6ca46d06 quick/full/644 frontend/206 event evidence remains historical, not evidence for corrected source.
+- Restricted shared refreshInFlight publication and cleanup to ordinary Auth/API refreshes; scoped attempts retain their request-owned admission/cancellation.
+- New regression first reproduced failure: cancelled scoped refresh suppressed the ordinary refresh (one request instead of two).
+- Corrected regression proves a pending scoped attempt cannot supply an ordinary401 result; after scoped cancellation, two ordinary callers share one independent refresh and both retry successfully.
+- Existing cookie lock continues serializing writers; no nested lock, new retry policy, source interface or Auth behavior change.
+- Focused command: npm test -- --run tests/notification-credential-source.test.ts tests/auth-provider.test.ts tests/auth-login-workspace.test.ts tests/api-url.test.ts →49/49 PASS.
+- npm run typecheck and npx eslint src/lib/api.ts tests/notification-credential-source.test.ts PASS.
+- Heavy local builds/integration/fixtures not rerun during renewed M0-14 priority window; ordinary hosted CI provides full exact-head checks.
+- Prior dispatch/refresh-admission/cancellation corrections remain intact; historical e4da164f tests/CI are not reused as proof of this new source.
 
 ## Broken or unverified
-- Asymmetric marker-write failure is reproduced: another tab retains old settled marker/scope after Auth fallback changes cookies. Local coordinationFault cannot invalidate that reader.
-- Global fail-closed guarantee cannot coexist with unchanged Auth fallback availability under marker-only coordination. No invented detection, server binding or Auth write rejection added.
-- Live acceptance requires explicit policy for this failure plus actual browser evidence. Truly external unannounced HttpOnly changes also remain uncovered.
-- Focused independent implementation review pending; Problem historical-detail owner and all public-route/runtime/lifecycle gates remain.
+- Focused independent implementation re-review pending; exact-head hosted CI recorded in PR95 after completion.
+- Asymmetric writer-only marker failure remains outside the bounded guarantee; no global fail-closed safety or real-browser acceptance inferred.
+- Problem historical-detail ownership and all public-route/live/runtime/lifecycle gates remain unchanged.
 
 ## Next action
-- Verify corrected exact-head hosted CI; hand Member4 the updated credentialScope example and source-only adoption, preserving their feature work.
-- Member4 can use deterministic/mocked integration; no unsafe live-boundary acceptance or automatic mutation retry inferred.
-- No resource execution, whole-Foundation import, feature implementation, merge, staging, archive or activation.
+- Publish exact source-only handoff and hosted evidence; members preserve their own implementation/ledger and adopt only reviewed source corrections.
+- Respect the renewed host window until Codex1 releases it. No unrelated resource gate, feature implementation, merge, staging, archive or activation.
 
 ## Notes for reviewer
-- No new framework or wire contract; existing interface remains capture/isCurrent/subscribe. Three-source-file cumulative handoff only.
+- Shared refresh slot belongs only to ordinary callers. Scoped requests still reacquire/revalidate under COOKIE_LOCK, retire before their own refresh and never replay obsolete scope.
