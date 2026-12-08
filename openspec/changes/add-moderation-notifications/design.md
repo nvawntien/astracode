@@ -184,6 +184,51 @@ before authorization/execution. No broker deployment or resource window is impli
 
 After focused approval AND a fresh explicit resource window (not now), the existing guarded command is:
 `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=<new-real-reference> GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=coordination-candidate`.
-The test applies candidate SQL only inside its rollback transaction on a disposable schema2 database; no
-Goose promotion/version change. Exactly three existing central candidate SQL functions run, not Member3
+The constraint tests apply candidate SQL in rollback transactions; the actual-helper bundle commits the overlay
+and least-privilege grants only in the supervisor-owned disposable database. Goose remains2; this is not
+schema2 startup/catalog acceptance, promotion, staging or F-READY evidence. Three constraint functions plus TestCoordinationCandidateHelpersSQL (real committed helper subtests) run, not Member3
 feature acceptance or the already accepted R09/managed suites. Independent cleanup remains mandatory.
+
+## Focused corrections after independent ab3ea272 review
+
+1. **Position serialization:** incident/disposition triggers and ConflictHoldingStore acquire the same durable
+   position row through notification_lock_position. Its write/row lock survives the rejected effect savepoint
+   rollback; incident decision and COMMIT remain inside the outer transaction. Triggers also take the gate,
+   so direct SQL races serialize. READ COMMITTED sees the winner after the lock; stale repeatable/serializable
+   snapshots fail serialization rather than deciding from an old existence check. Existing accepted facts and
+   effects never change. A disposition committed before a later reviewed replay cannot be retroactively
+   unacknowledged; that historical record is retained and the conflicting current replay returns ErrConflict.
+2. **Controlled decoder recovery:** stop/fence the affected consumer generation under separately authorized
+   maintenance. Event-owner and Notification reviewers verify the exact original raw hash/position, original
+   accepted source/event identity and the corrected canonical known digest under the exact reviewed decoder
+   artifact. A genuine different known fact cannot qualify. A separately authorized migration/operator identity
+   may append event_conflict_recoveries with those bindings and the actual review reference; runtime cannot
+   insert/update/delete it. An approved replay must pin the same decoder SHA256 in trusted composition
+   (DecoderRevision; zero defaults to no recovery), reproduce the original accepted fact and raw hash, and
+   acquire the position lock. Only that full fact path may write completed; RecordDisposition remains denied
+   for held records. Source deployment alone, a review URL alone or the attestation alone grants no skip.
+   Keep the incident and original effects immutable. No operator action or production repair is authorized by
+   this candidate; no actual recovery attestation is supplied. SQL tests use explicitly synthetic attestations.
+3. **Frozen population:** FreezeEvidence inserts members and seals the directory in one batch/evidence-locked
+   transaction. A deferred constraint rejects a committed unsealed snapshot; member INSERT locks those same
+   rows and rejects a sealed population. UPDATE/DELETE remain forbidden. The explicit candidate
+   [runtime grants](contracts/coordination-runtime-grants.sql) allow only necessary columns/DML; no direct
+   guard-table writes, recovery attestations, member mutation or runtime DDL. Load/fanout require sealed data.
+4. **Actual helpers:** TestCoordinationCandidateHelpersSQL uses committed requests/reservations and a second
+   connection, restarts owners, checks database generation fencing, rejects append/unseal, exercises real
+   recipient rollback/missing inbox/double version/concurrent duplicate effects and reconciles on the primary.
+   It also proves actual lock waiting and reviewed-decoder recovery vs genuine identity conflict. The
+   package-private timing seam controls only fixture calendar time; the exported production constructor always
+   uses database clock_timestamp and the real deadline context, with no environment/configuration bypass.
+   These tests prove owning transaction behavior when run, not physical SMTP/ADR0014 deadlines or remote servers.
+
+**One consolidated candidate SQL verification request (not authorization):** after focused source review,
+explicit M0-14 host release, capacity check and coordinated lock availability, authorize exactly one invocation
+of the existing command above at the final reviewed source/hash. One PostgreSQL15.6 container,1CPU,512MiB,
+tmpfs-only data, no host volume/remote DB/Azure; maximum300s including independently verified cleanup;
+no automatic retry or limit increase. The same supervisor compiles the owning race-test binary, runs the
+three constraint tests plus the actual-helper bundle, records SQL/grant hashes and verifies cleanup even on
+failure. Capture source SHA, observed limits, elapsed time, per-test output and cleanup separately. No Kafka,
+image build, original R09/managed rerun, migration promotion or service activation is included. Existing
+Foundation resource authorizations remain distinct and unchanged. Member B06 feature SQL groups still await
+actual member source; this request is central candidate verification only.

@@ -44,6 +44,26 @@ func digestWindow(date string) (time.Time, time.Time, int32, error) {
 	return due, due.Add(15 * time.Minute), int32(days), nil
 }
 
+// Unexported timing seam for owning SQL tests. Production always uses the database wall clock and
+// the real cutoff context; no environment/configuration switch can enable fixture timing in a service.
+type digestTiming struct {
+	now   func(context.Context, pgx.Tx) (time.Time, error)
+	bound func(context.Context, time.Time) (context.Context, context.CancelFunc)
+}
+
+func productionDigestTiming() digestTiming {
+	return digestTiming{
+		now: func(ctx context.Context, tx pgx.Tx) (time.Time, error) {
+			var now time.Time
+			err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now)
+			return now, err
+		},
+		bound: func(ctx context.Context, cutoff time.Time) (context.Context, context.CancelFunc) {
+			return context.WithDeadline(ctx, cutoff)
+		},
+	}
+}
+
 // DigestSession owns one dedicated connection and its advisory lock. All calls serialize on mu.
 // The caller must Close and join its RPCs before discarding the session. No shared pool transaction writes.
 type DigestSession struct {
@@ -60,20 +80,24 @@ type DigestSession struct {
 	closeOnce   sync.Once
 	closeErr    error
 	watchDone   chan struct{}
+	timing      digestTiming
 }
 
 func AcquireDigestSession(ctx context.Context, pool *pgxpool.Pool, date string) (*DigestSession, error) {
+	return acquireDigestSession(ctx, pool, date, productionDigestTiming())
+}
+func acquireDigestSession(ctx context.Context, pool *pgxpool.Pool, date string, timing digestTiming) (*DigestSession, error) {
 	due, cutoff, day, err := digestWindow(date)
 	if err != nil || pool == nil {
 		return nil, domain.ErrConflict
 	}
-	runCtx, cancel := context.WithDeadline(ctx, cutoff)
+	runCtx, cancel := timing.bound(ctx, cutoff)
 	conn, err := pool.Acquire(runCtx)
 	if err != nil {
 		cancel()
 		return nil, domain.ErrUnavailable
 	}
-	s := &DigestSession{conn: conn, ctx: runCtx, cancel: cancel, date: date, due: due, cutoff: cutoff, lockDay: day, runID: uuid.New()}
+	s := &DigestSession{conn: conn, ctx: runCtx, cancel: cancel, date: date, due: due, cutoff: cutoff, lockDay: day, runID: uuid.New(), timing: timing}
 	failed := true
 	defer func() {
 		if failed {
@@ -92,8 +116,8 @@ func AcquireDigestSession(ctx context.Context, pool *pgxpool.Pool, date string) 
 		return nil, domain.ErrUnavailable
 	}
 	defer rollback(tx)
-	var now time.Time
-	if err = tx.QueryRow(runCtx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+	now, err := s.timing.now(runCtx, tx)
+	if err != nil {
 		return nil, domain.ErrUnavailable
 	}
 	if now.Before(due) || !now.Before(cutoff) {
@@ -186,15 +210,18 @@ func (s *DigestSession) transaction(ctx context.Context, fn func(context.Context
 	defer rollback(tx)
 	var generation int64
 	var runID uuid.UUID
-	var now time.Time
 	var lockHeld bool
-	err = tx.QueryRow(opCtx, `SELECT r.generation,r.run_id,clock_timestamp(),EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() AND classid=$2::oid AND objid=$3::oid AND objsubid=2 AND granted)
- FROM digest_batches b JOIN digest_run_state r USING(batch_date) WHERE b.batch_date=$1 FOR UPDATE OF b`, s.date, digestLockNamespace, s.lockDay).Scan(&generation, &runID, &now, &lockHeld)
+	err = tx.QueryRow(opCtx, `SELECT r.generation,r.run_id,EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() AND classid=$2::oid AND objid=$3::oid AND objsubid=2 AND granted)
+ FROM digest_batches b JOIN digest_run_state r USING(batch_date) WHERE b.batch_date=$1 FOR UPDATE OF b`, s.date, digestLockNamespace, s.lockDay).Scan(&generation, &runID, &lockHeld)
 	if err != nil {
 		return domain.ErrUnavailable
 	}
 	if !lockHeld || generation != s.generation || runID != s.runID {
 		return domain.ErrStaleFence
+	}
+	now, clockErr := s.timing.now(opCtx, tx)
+	if clockErr != nil {
+		return domain.ErrUnavailable
 	}
 	if now.Before(s.due) || !now.Before(s.cutoff) {
 		return domain.ErrDeadline
@@ -218,12 +245,14 @@ func (s *DigestSession) PrepareRequest(ctx context.Context, kind string) (uuid.U
 	}
 	id := DigestRequestID(s.date, kind)
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx, _ time.Time) error {
-		tag, err := tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id) VALUES($1,$2,$3)
- ON CONFLICT(batch_date,source_kind) DO UPDATE SET request_id=digest_requests.request_id WHERE digest_requests.request_id=EXCLUDED.request_id`, s.date, kind, id)
-		if err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, s.date, kind, id); err != nil {
 			return err
 		}
-		if tag.RowsAffected() != 1 {
+		var stored uuid.UUID
+		if err := tx.QueryRow(ctx, `SELECT request_id FROM digest_requests WHERE batch_date=$1 AND source_kind=$2`, s.date, kind).Scan(&stored); err != nil {
+			return err
+		}
+		if stored != id {
 			return domain.ErrConflict
 		}
 		return nil
@@ -339,13 +368,17 @@ func (s *DigestSession) FreezeEvidence(ctx context.Context, kind string, e Diges
 	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx, now time.Time) error {
 		var prior *uuid.UUID
 		var rid uuid.UUID
-		if err := tx.QueryRow(ctx, `SELECT request_id,snapshot_id FROM digest_requests WHERE batch_date=$1 AND source_kind=$2 FOR UPDATE`, s.date, kind).Scan(&rid, &prior); err != nil {
+		var sealed bool
+		if err := tx.QueryRow(ctx, `SELECT request_id,snapshot_id,directory_sealed FROM digest_requests WHERE batch_date=$1 AND source_kind=$2 FOR UPDATE`, s.date, kind).Scan(&rid, &prior, &sealed); err != nil {
 			return err
 		}
 		if rid != e.RequestID {
 			return domain.ErrConflict
 		}
 		if prior != nil {
+			if kind == "directory" && !sealed {
+				return domain.ErrConflict
+			}
 			var observed, expires time.Time
 			var p, q *int64
 			if err := tx.QueryRow(ctx, `SELECT observed_at,expires_at,problem_count,quiz_count FROM digest_requests WHERE request_id=$1`, rid).Scan(&observed, &expires, &p, &q); err != nil {
@@ -404,6 +437,9 @@ func (s *DigestSession) FreezeEvidence(ctx context.Context, kind string, e Diges
 				return err
 			}
 		}
+		if _, err := tx.Exec(ctx, `UPDATE digest_requests SET directory_sealed=true WHERE request_id=$1`, rid); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `UPDATE digest_batches SET directory_snapshot=$2,status='snapshots_complete' WHERE batch_date=$1`, s.date, e.SnapshotID)
 		return err
 	})
@@ -442,7 +478,7 @@ func (s *DigestSession) CommitRecipient(ctx context.Context, recipient uuid.UUID
 		var expires time.Time
 		err = tx.QueryRow(ctx, `SELECT b.problem_count,b.quiz_count,LEAST(c.expires_at,d.expires_at) FROM digest_batches b
  JOIN digest_requests c ON c.batch_date=b.batch_date AND c.source_kind='counts' AND c.snapshot_id=b.problem_snapshot
- JOIN digest_requests d ON d.batch_date=b.batch_date AND d.source_kind='directory' AND d.snapshot_id=b.directory_snapshot
+ JOIN digest_requests d ON d.batch_date=b.batch_date AND d.source_kind='directory' AND d.snapshot_id=b.directory_snapshot AND d.directory_sealed
  JOIN digest_directory_members m ON m.batch_date=b.batch_date AND m.recipient_id=$2 WHERE b.batch_date=$1 AND b.status='snapshots_complete'`, s.date, recipient).Scan(&p, &q, &expires)
 		if err != nil {
 			return domain.ErrConflict
@@ -455,8 +491,12 @@ func (s *DigestSession) CommitRecipient(ctx context.Context, recipient uuid.UUID
 			return err
 		}
 		// This INSERT is the admission point, after all blocking row locks. It records ADMISSION, never commit time.
+		admitted, clockErr := s.timing.now(ctx, tx)
+		if clockErr != nil {
+			return domain.ErrUnavailable
+		}
 		tag, err := tx.Exec(ctx, `INSERT INTO digest_effect_attempts(attempt_id,batch_date,recipient_id,target_id,generation,run_id,admitted_at)
- SELECT $1,$2,$3,$4,$5,$6,clock_timestamp() WHERE clock_timestamp()<$7 AND clock_timestamp()<$8`, uuid.New(), s.date, recipient, result.TargetID, s.generation, s.runID, s.cutoff, expires)
+ SELECT $1,$2,$3,$4,$5,$6,$7::timestamptz WHERE $7::timestamptz<$8 AND $7::timestamptz<$9 AND $7::timestamptz>=$10`, uuid.New(), s.date, recipient, result.TargetID, s.generation, s.runID, admitted, s.cutoff, expires, s.due)
 		if err != nil {
 			return err
 		}
@@ -564,9 +604,10 @@ func (s *DigestSession) LoadEvidence(ctx context.Context, kind string) (DigestEv
 	}
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx, _ time.Time) error {
 		var snapshot *uuid.UUID
+		var sealed bool
 		var observed, expires *time.Time
 		var p, q *int64
-		err := tx.QueryRow(ctx, `SELECT request_id,snapshot_id,observed_at,expires_at,problem_count,quiz_count FROM digest_requests WHERE batch_date=$1 AND source_kind=$2`, s.date, kind).Scan(&e.RequestID, &snapshot, &observed, &expires, &p, &q)
+		err := tx.QueryRow(ctx, `SELECT request_id,snapshot_id,observed_at,expires_at,problem_count,quiz_count,directory_sealed FROM digest_requests WHERE batch_date=$1 AND source_kind=$2`, s.date, kind).Scan(&e.RequestID, &snapshot, &observed, &expires, &p, &q, &sealed)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -576,7 +617,7 @@ func (s *DigestSession) LoadEvidence(ctx context.Context, kind string) (DigestEv
 		if snapshot == nil {
 			return nil
 		}
-		if observed == nil || expires == nil {
+		if observed == nil || expires == nil || (kind == "directory" && !sealed) {
 			return domain.ErrConflict
 		}
 		e.SnapshotID = *snapshot

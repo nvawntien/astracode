@@ -65,6 +65,22 @@ func (s *Store) ApplyFactOnce(ctx context.Context, f entity.Fact, effects []enti
 		return entity.CommitResult{}, domain.ErrUnavailable
 	}
 	defer rollback(tx)
+	result, err := s.applyFactTx(ctx, tx, f, effects, d)
+	if err != nil {
+		return result, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return result, domain.ErrUnavailable
+	}
+	return result, nil
+}
+
+// applyFactTx keeps the existing schema2 mutations usable under a candidate position-lock/savepoint.
+// It neither commits nor opens another connection; the caller owns rollback and durability.
+func (s *Store) applyFactTx(ctx context.Context, tx pgx.Tx, f entity.Fact, effects []entity.Effect, d entity.Disposition) (entity.CommitResult, error) {
+	if (len(effects) > 0 && s.Writer == nil) || d.Category != "completed" {
+		return entity.CommitResult{}, domain.ErrConflict
+	}
 	tag, err := tx.Exec(ctx, `INSERT INTO event_receipts(source,event_id,event_type,subject,known_digest,occurred_at,received_at) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, f.Source, f.ID.String(), f.Type, f.Subject, f.Digest[:], f.OccurredAt, d.SeenAt)
 	if err != nil {
 		return entity.CommitResult{}, domain.ErrUnavailable
@@ -101,9 +117,6 @@ func (s *Store) ApplyFactOnce(ctx context.Context, f entity.Fact, effects []enti
 	}
 	if err = disposition(ctx, tx, d); err != nil {
 		return result, err
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return result, domain.ErrUnavailable
 	}
 	return result, nil
 }

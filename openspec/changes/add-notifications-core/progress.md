@@ -18,7 +18,7 @@
 - Release38/host76/platform-host11 and strict renders PASS; actual OCI exports identical, builder removed.
 - Normal HTTPS push succeeded after CLI scope refresh;4492385 hosted CI22-success/3-skip, including Notification image.
 - Receipts and exact source coverage: docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md.
-- Reviewed PR100 cfb49b1 via committed objects: conflict stops offset marking; digest ports/doubles lack owning persistence proof. Existing design.md now records concrete B02 hold/incident policy, B04 REQUEST CHANGES, additive persistence/helper proposal and exact SQL test registration targets; all require their stated reviews.
+- PR104 isolated corrections: serialized position decisions/savepoints, controlled operator decoder recovery, sealed population and committed actual-helper tests prepared. No SQL run. Digest-r2 directions passed reported technical review; Auth/Problem/architecture/security owner decisions remain pending.
 
 - Candidate first hosted contract run found the fixed46-scenario assertion; updated exact inventory to48 and explicitly require both new approved NC-04 recovery scenarios. No check relaxed; SQL remains unexecuted.
 

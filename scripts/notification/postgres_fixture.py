@@ -86,6 +86,9 @@ class Supervisor:
             if candidate:
                 artifact='openspec/changes/add-moderation-notifications/contracts/00003_digest_coordination.sql'
                 self.receipt['candidate_sql_sha256']=hashlib.sha256((self.root/artifact).read_bytes()).hexdigest()
+                grants='openspec/changes/add-moderation-notifications/contracts/coordination-runtime-grants.sql'
+                self.receipt['candidate_grants_sha256']=hashlib.sha256((self.root/grants).read_bytes()).hexdigest()
+                if self.command('candidate_grants_clean',['git','status','--porcelain','--',grants],limit=5).strip():raise FixtureFailure('Commit candidate grants before execution')
                 if self.command('candidate_source_clean',['git','status','--porcelain','--',artifact],limit=5).strip():raise FixtureFailure('Commit candidate SQL before execution')
             dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed'],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
@@ -131,7 +134,7 @@ class Supervisor:
                 self.docker('managed_grants','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','SELECT astra_control.allow_runtime()',limit=5)
             self.receipt['fixture_result']='running'
             tests=['TestManagedRuntimeRoleSQL'] if managed else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']
-            if candidate:tests=['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL']
+            if candidate:tests=['TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL','TestCoordinationCandidateHelpersSQL']
             for name in tests:
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)
@@ -145,7 +148,9 @@ class Supervisor:
             if not managed and not candidate:
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
-            self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)=11)::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            catalog_tables=19 if candidate else 11
+            self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)="+str(catalog_tables)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            if candidate:self.receipt['candidate_overlay_committed']=True
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)

@@ -67,7 +67,7 @@ func TestDigestCandidateEvidenceValidation(t *testing.T) {
 }
 func TestConflictCandidateUnavailableNeverCompletes(t *testing.T) {
 	var s ConflictHoldingStore
-	if err := s.held(context.Background(), entity.Position{}); !errors.Is(err, domain.ErrUnavailable) {
+	if err := s.RecordDisposition(context.Background(), entity.Disposition{}); !errors.Is(err, domain.ErrUnavailable) {
 		t.Fatal("missing incident persistence permitted progress")
 	}
 }

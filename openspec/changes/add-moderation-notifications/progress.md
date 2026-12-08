@@ -6,7 +6,7 @@
 - Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
 
 ## Last session
-- Corrected post8d3af645 documentation organization; technical guidance moved into design.md.
+- Focused ab3ea272 review corrections: shared position lock/savepoint; operator-only pinned decoder recovery; atomic directory seal and least-privilege grants; committed actual-helper SQL tests prepared.
 - Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 
@@ -26,5 +26,5 @@
 - No merge, staging, archive, deployment or activation authorized.
 
 ## Notes for reviewer
-- No local tests/resources executed; corrective exact-head hosted checks recorded in PR95.
+- No local tests/resources executed; corrected candidate verification uses PR104 hosted CI. Candidate SQL remains unexecuted pending one new bounded authorization; PR95 unchanged.
 - User assignments preserved in Issue; accepted contracts, schema2, Foundation/R10 evidence and DEV scope untouched.

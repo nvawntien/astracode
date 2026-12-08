@@ -119,6 +119,9 @@ func TestDigestCandidateGenerationBindingSQL(t *testing.T) {
 	if _, err := tx.Exec(ctx, `INSERT INTO digest_directory_members(batch_date,snapshot_id,recipient_id) VALUES($1,$2,$3)`, date, snapshot, recipient); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := tx.Exec(ctx, `UPDATE digest_requests SET directory_sealed=true WHERE request_id=$1`, directory); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := tx.Exec(ctx, `UPDATE digest_batches SET problem_snapshot=(SELECT snapshot_id FROM digest_requests WHERE request_id=$2),problem_count=1,quiz_count=0,directory_snapshot=$3,status='snapshots_complete' WHERE batch_date=$1`, date, request, snapshot); err != nil {
 		t.Fatal(err)
 	}

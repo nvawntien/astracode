@@ -1,6 +1,20 @@
 -- EXECUTABLE CANDIDATE ONLY. NOT in the active Goose catalog; no promotion/fixture authorized.
 -- Apply after reviewed 00001/00002, only in a separately authorized disposable database.
 -- +goose Up
+-- All incident/disposition decisions serialize on this durable row, before reading either table.
+CREATE TABLE notification_position_guards (
+ topic text NOT NULL CHECK(topic<>''), partition integer NOT NULL CHECK(partition>=0),
+ offset_value bigint NOT NULL CHECK(offset_value>=0), PRIMARY KEY(topic,partition,offset_value)
+);
+-- +goose StatementBegin
+CREATE FUNCTION notification_lock_position(t text,p integer,o bigint) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
+BEGIN
+ INSERT INTO public.notification_position_guards(topic,partition,offset_value) VALUES(t,p,o)
+ ON CONFLICT(topic,partition,offset_value) DO UPDATE SET offset_value=EXCLUDED.offset_value;
+END $$;
+-- +goose StatementEnd
+REVOKE ALL ON FUNCTION notification_lock_position(text,integer,bigint) FROM PUBLIC;
 CREATE TABLE event_conflict_incidents (
  topic text NOT NULL CHECK(topic<>''), partition integer NOT NULL CHECK(partition>=0),
  offset_value bigint NOT NULL CHECK(offset_value>=0),
@@ -10,6 +24,18 @@ CREATE TABLE event_conflict_incidents (
  first_seen_at timestamptz NOT NULL,
  PRIMARY KEY(topic,partition,offset_value),
  CHECK(accepted_known_digest<>incoming_known_digest)
+);
+-- Operator-only, append-only attestation. Application receives SELECT, never INSERT/UPDATE/DELETE.
+-- A review URL alone grants nothing: the worker must also pin this exact decoder digest and reproduce
+-- the original accepted fact from the exact original raw bytes under the shared position lock.
+CREATE TABLE event_conflict_recoveries (
+ topic text NOT NULL, partition integer NOT NULL, offset_value bigint NOT NULL,
+ decoder_sha256 bytea NOT NULL CHECK(octet_length(decoder_sha256)=32),
+ accepted_source text NOT NULL, accepted_event_id uuid NOT NULL,
+ review_reference text NOT NULL CHECK(review_reference ~ '^https://github[.]com/nvawntien/astracode/(pull|issues)/[0-9]+(#issuecomment-[0-9]+)?$'),
+ PRIMARY KEY(topic,partition,offset_value),
+ FOREIGN KEY(topic,partition,offset_value) REFERENCES event_conflict_incidents(topic,partition,offset_value),
+ FOREIGN KEY(accepted_source,accepted_event_id) REFERENCES event_receipts(source,event_id)
 );
 CREATE TABLE digest_run_state (
  batch_date date PRIMARY KEY REFERENCES digest_batches(batch_date),
@@ -21,7 +47,8 @@ CREATE TABLE digest_requests (
  source_kind text NOT NULL CHECK(source_kind IN ('counts','directory')),
  request_id uuid NOT NULL CHECK(request_id<>'00000000-0000-0000-0000-000000000000'),
  snapshot_id uuid, observed_at timestamptz, expires_at timestamptz, frozen_at timestamptz,
- problem_count bigint, quiz_count bigint,
+ problem_count bigint, quiz_count bigint, directory_sealed boolean NOT NULL DEFAULT false,
+ CHECK(NOT directory_sealed OR (source_kind='directory' AND snapshot_id IS NOT NULL)),
  PRIMARY KEY(batch_date,source_kind), UNIQUE(request_id), UNIQUE(batch_date,source_kind,snapshot_id),
  CHECK ((CASE WHEN snapshot_id IS NULL THEN observed_at IS NULL AND expires_at IS NULL AND frozen_at IS NULL AND problem_count IS NULL AND quiz_count IS NULL
  ELSE snapshot_id<>'00000000-0000-0000-0000-000000000000' AND observed_at IS NOT NULL AND expires_at IS NOT NULL AND frozen_at IS NOT NULL
@@ -66,22 +93,27 @@ BEGIN
  END IF;
  IF TG_TABLE_NAME='digest_requests' THEN
   IF TG_OP='UPDATE' AND (NEW.batch_date<>OLD.batch_date OR NEW.source_kind<>OLD.source_kind OR NEW.request_id<>OLD.request_id
-   OR (OLD.snapshot_id IS NOT NULL AND NEW IS DISTINCT FROM OLD)) THEN
+   OR (OLD.snapshot_id IS NOT NULL AND NEW IS DISTINCT FROM OLD AND NOT (
+   OLD.source_kind='directory' AND NOT OLD.directory_sealed AND NEW.directory_sealed AND
+   ROW(NEW.batch_date,NEW.source_kind,NEW.request_id,NEW.snapshot_id,NEW.observed_at,NEW.expires_at,NEW.frozen_at,NEW.problem_count,NEW.quiz_count) IS NOT DISTINCT FROM
+   ROW(OLD.batch_date,OLD.source_kind,OLD.request_id,OLD.snapshot_id,OLD.observed_at,OLD.expires_at,OLD.frozen_at,OLD.problem_count,OLD.quiz_count)))) THEN
    RAISE EXCEPTION 'immutable digest request/evidence' USING ERRCODE='23514';
   END IF;
  END IF;
  SELECT * INTO STRICT b FROM digest_batches WHERE batch_date=NEW.batch_date FOR UPDATE;
- IF TG_TABLE_NAME='digest_requests' AND NEW.snapshot_id IS NOT NULL THEN
+ IF TG_TABLE_NAME='digest_requests' THEN
+ IF NEW.snapshot_id IS NOT NULL THEN
   IF NEW.observed_at<b.due_at OR NEW.expires_at<>b.cutoff_at OR NEW.frozen_at<b.due_at OR NEW.frozen_at>=b.cutoff_at THEN
    RAISE EXCEPTION 'invalid digest evidence window' USING ERRCODE='23514';
   END IF;
+ END IF;
  END IF;
  IF TG_TABLE_NAME='digest_effect_attempts' THEN
   IF b.status<>'snapshots_complete' OR NOT EXISTS(
    SELECT 1 FROM digest_requests c JOIN digest_requests d ON d.batch_date=c.batch_date AND d.source_kind='directory'
    WHERE c.batch_date=NEW.batch_date AND c.source_kind='counts' AND c.snapshot_id=b.problem_snapshot
    AND c.problem_count=b.problem_count AND c.quiz_count=b.quiz_count AND (c.problem_count>0 OR c.quiz_count>0)
-   AND d.snapshot_id=b.directory_snapshot AND c.expires_at>NEW.admitted_at AND d.expires_at>NEW.admitted_at
+   AND d.snapshot_id=b.directory_snapshot AND d.directory_sealed AND c.expires_at>NEW.admitted_at AND d.expires_at>NEW.admitted_at
   ) THEN RAISE EXCEPTION 'incomplete or expired digest evidence' USING ERRCODE='23514'; END IF;
   SELECT * INTO STRICT r FROM digest_run_state WHERE batch_date=NEW.batch_date;
   IF NEW.generation<>r.generation OR NEW.run_id<>r.run_id OR NEW.admitted_at<b.due_at OR NEW.admitted_at>=b.cutoff_at THEN
@@ -95,6 +127,29 @@ END $$;
 CREATE TRIGGER notification_conflict_immutable BEFORE UPDATE OR DELETE ON event_conflict_incidents FOR EACH ROW EXECUTE FUNCTION notification_coordination_guard();
 CREATE TRIGGER notification_digest_request_binding BEFORE INSERT OR UPDATE OR DELETE ON digest_requests FOR EACH ROW EXECUTE FUNCTION notification_coordination_guard();
 CREATE TRIGGER notification_digest_attempt_binding BEFORE INSERT OR UPDATE OR DELETE ON digest_effect_attempts FOR EACH ROW EXECUTE FUNCTION notification_coordination_guard();
+-- Serialize member INSERT with evidence publication on the same batch + evidence rows.
+-- Unsealed evidence may exist only inside its publishing transaction, never across COMMIT.
+-- +goose StatementBegin
+CREATE FUNCTION notification_directory_insert_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE sealed boolean;
+BEGIN
+ PERFORM 1 FROM digest_batches WHERE batch_date=NEW.batch_date FOR UPDATE;
+ SELECT directory_sealed INTO STRICT sealed FROM digest_requests
+ WHERE batch_date=NEW.batch_date AND source_kind='directory' AND snapshot_id=NEW.snapshot_id FOR UPDATE;
+ IF sealed THEN RAISE EXCEPTION 'directory already sealed' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END $$;
+CREATE FUNCTION notification_directory_commit_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF EXISTS(SELECT 1 FROM digest_requests WHERE request_id=NEW.request_id AND source_kind='directory'
+ AND snapshot_id IS NOT NULL AND NOT directory_sealed) THEN
+  RAISE EXCEPTION 'incomplete directory cannot commit' USING ERRCODE='23514';
+ END IF;
+ RETURN NULL;
+END $$;
+-- +goose StatementEnd
+CREATE TRIGGER notification_directory_insert_guard BEFORE INSERT ON digest_directory_members FOR EACH ROW EXECUTE FUNCTION notification_directory_insert_guard();
+CREATE CONSTRAINT TRIGGER notification_directory_commit_guard AFTER INSERT OR UPDATE ON digest_requests DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION notification_directory_commit_guard();
 -- Source population is immutable after publication. Helper inserts a COMPLETE population in one transaction.
 -- +goose StatementBegin
 CREATE FUNCTION notification_directory_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -131,15 +186,41 @@ CREATE TRIGGER notification_run_generation_guard BEFORE UPDATE OR DELETE ON dige
 -- +goose StatementBegin
 CREATE FUNCTION notification_conflict_frontier_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
- IF EXISTS(SELECT 1 FROM event_conflict_incidents WHERE topic=NEW.topic AND partition=NEW.partition AND offset_value=NEW.offset_value) THEN
+ PERFORM notification_lock_position(NEW.topic,NEW.partition,NEW.offset_value);
+ IF EXISTS(SELECT 1 FROM event_conflict_incidents WHERE topic=NEW.topic AND partition=NEW.partition AND offset_value=NEW.offset_value)
+ AND NOT EXISTS(SELECT 1 FROM event_conflict_recoveries r JOIN event_conflict_incidents i USING(topic,partition,offset_value)
+ JOIN event_receipts f ON f.source=r.accepted_source AND f.event_id=r.accepted_event_id
+ WHERE r.topic=NEW.topic AND r.partition=NEW.partition AND r.offset_value=NEW.offset_value
+ AND NEW.category='completed' AND NEW.value_digest=i.value_digest AND f.known_digest=i.accepted_known_digest
+ AND encode(r.decoder_sha256,'hex')=current_setting('notification.reviewed_decoder_sha256',true)) THEN
   RAISE EXCEPTION 'unresolved conflict cannot become a disposition' USING ERRCODE='23514';
  END IF;
  RETURN NEW;
 END $$;
 -- +goose StatementEnd
 CREATE TRIGGER notification_conflict_frontier_guard BEFORE INSERT OR UPDATE ON transport_dispositions FOR EACH ROW EXECUTE FUNCTION notification_conflict_frontier_guard();
+-- +goose StatementBegin
+CREATE FUNCTION notification_incident_position_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN PERFORM notification_lock_position(NEW.topic,NEW.partition,NEW.offset_value); RETURN NEW; END $$;
+-- +goose StatementEnd
+CREATE TRIGGER notification_incident_position_guard BEFORE INSERT ON event_conflict_incidents FOR EACH ROW EXECUTE FUNCTION notification_incident_position_guard();
+-- +goose StatementBegin
+CREATE FUNCTION notification_recovery_insert_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ PERFORM notification_lock_position(NEW.topic,NEW.partition,NEW.offset_value);
+ IF NOT EXISTS(SELECT 1 FROM event_conflict_incidents i JOIN event_receipts f
+ ON f.source=NEW.accepted_source AND f.event_id=NEW.accepted_event_id
+ WHERE i.topic=NEW.topic AND i.partition=NEW.partition AND i.offset_value=NEW.offset_value
+ AND f.known_digest=i.accepted_known_digest) THEN
+ RAISE EXCEPTION 'recovery does not bind original accepted fact' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END $$;
+-- +goose StatementEnd
+CREATE TRIGGER notification_recovery_insert_guard BEFORE INSERT ON event_conflict_recoveries FOR EACH ROW EXECUTE FUNCTION notification_recovery_insert_guard();
+CREATE TRIGGER notification_recovery_immutable BEFORE UPDATE OR DELETE ON event_conflict_recoveries FOR EACH ROW EXECUTE FUNCTION notification_directory_immutable();
+REVOKE ALL ON event_conflict_recoveries FROM PUBLIC;
 -- No GRANTs here: promotion must review exact owning/runtime role and catalog additions.
 -- +goose Down
 DROP TRIGGER notification_conflict_frontier_guard ON transport_dispositions;
-DROP TABLE digest_effect_attempts,digest_directory_members,digest_rpc_operations,digest_requests,digest_run_state,event_conflict_incidents;
-DROP FUNCTION notification_coordination_guard(),notification_directory_immutable(),notification_rpc_budget_guard(),notification_run_generation_guard(),notification_conflict_frontier_guard();
+DROP TABLE digest_effect_attempts,digest_directory_members,digest_rpc_operations,digest_requests,digest_run_state,event_conflict_recoveries,event_conflict_incidents,notification_position_guards;
+DROP FUNCTION notification_coordination_guard(),notification_directory_immutable(),notification_rpc_budget_guard(),notification_run_generation_guard(),notification_conflict_frontier_guard(),notification_lock_position(text,integer,bigint),notification_incident_position_guard(),notification_directory_insert_guard(),notification_directory_commit_guard(),notification_recovery_insert_guard();
