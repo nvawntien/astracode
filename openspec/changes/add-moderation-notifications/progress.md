@@ -6,7 +6,9 @@
 - Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
 
 ## Last session
-- Authorized900f770f candidate run FAILED at baseline Goose TCP setup before any candidate DDL/test;27.427594s, caps observed, independent cleanup/lock release PASS. No retry. SQL/grant pins matched; exact receipts preserved.
+- Source900f770f run1 failed at baseline TCP setup;27.427594s, cleanup verified. Historical receipt preserved.
+- Authorizede7d9184b run2 passed baseline migration, then failed before candidate SQL loading due to package-relative test path;13.888198s,1CPU/512MiB/tmpfs, independent cleanup/lock PASS. No retry; diagnostic receipt preserved.
+- Corrected test-only loader to resolve from compiled source and share one artifact reader. Deterministic TestCandidateArtifactWorkingDirectory PASS from unrelated cwd; SQL/grants/supervisor unchanged.
 - Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 
@@ -17,15 +19,15 @@
 - Central candidate branch only: revised digest admission cutoff and executable unpromoted persistence/helper tests prepared. Member3 PR100 remains the authoritative implementation/progress source; no B03/B05 acceptance or Apply expansion is supplied here.
 - B02 hold/incident direction accepted subject to event-owner review; executable decorator remains unwired and all errors hold the frontier. No new enum/success ack.
 - B06: feature SQL selector registration and a new explicit resource window required.
-- M0-14 host exclusivity: no new local build/test/fixture/benchmark or measurement-lock reservation.
+- Host owner released M0-14 for the bounded run; window consumed and lock released. Further SQL execution requires fresh explicit authorization.
 - No feature, real remote/resource/staging/managed acceptance is supplied by documentation or baseline probes.
 
 ## Next action
-- Review minimal harness correction and actual failed receipt before any fresh candidate fixture authorization; no automatic retry or source900 reuse. Foundation9/9 Gate2 candidatef437e1b6 is independent and unchanged.
+- Review minimal artifact-loader correction and run2 failure receipt before fresh candidate fixture authorization. Foundation9/9 source acceptance is independent.
 - Review executable central candidate and exact BatchStore mapping; retain member commits and existing Gate1/Apply records. No copy/reset/rebase of the member branch.
 - After genuine child authorization, continue permitted tasks; blocked task stays unchecked, take independent work.
 - No merge, staging, archive, deployment or activation authorized.
 
 ## Notes for reviewer
-- Original900f770f authorization consumed by failed setup. Candidate SQL/helpers remain unverified. Prepared final-TCP readiness and bounded sanitized failure-log capture; optional diagnostics cannot consume cleanup reserve. New source/run needs focused approval and separate authorization.
+- Both900f770f/e7d9184b windows consumed. Candidate SQL/helpers remain unverified; tests are not acceptance merely because they compile or pass a no-DB loader regression. New source/run needs focused review and separate authorization.
 - User assignments preserved in Issue; accepted contracts, schema2, Foundation/R10 evidence and DEV scope untouched.

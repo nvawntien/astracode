@@ -4,7 +4,6 @@ package postgres
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -24,10 +23,7 @@ func candidateSQLTx(t *testing.T) (context.Context, pgx.Tx) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { rollback(tx) })
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "..", "..", "openspec", "changes", "add-moderation-notifications", "contracts", "00003_digest_coordination.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := candidateArtifact(t, "00003_digest_coordination.sql")
 	up := strings.Split(strings.Split(string(data), "-- +goose Up")[1], "-- +goose Down")[0]
 	if _, err = tx.Exec(ctx, up); err != nil {
 		t.Fatal(err)

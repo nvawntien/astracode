@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -22,7 +23,14 @@ import (
 
 func candidateArtifact(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "..", "..", "openspec", "changes", "add-moderation-notifications", "contracts", name))
+	// The supervisor executes the compiled test binary from the repository root;
+	// go test normally runs it from this package. Resolve against the compiled
+	// source location, never the caller's working directory.
+	_, source, _, ok := runtime.Caller(0)
+	if !ok || !filepath.IsAbs(source) {
+		t.Fatal("candidate fixture requires an absolute compiled source path")
+	}
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "..", "..", "..", "..", "..", "openspec", "changes", "add-moderation-notifications", "contracts", name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -420,5 +428,15 @@ func testCandidatePosition(t *testing.T, ctx context.Context, owner, runtime *pg
 	}
 	if err = owner.QueryRow(ctx, `SELECT count(*) FROM event_conflict_incidents WHERE topic=$1 AND offset_value=2`, pos.Topic).Scan(&count); err != nil || count != 1 {
 		t.Fatal("repair erased incident", err)
+	}
+}
+
+// No database or fixture enrollment: verify artifact access from an unrelated cwd.
+func TestCandidateArtifactWorkingDirectory(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, name := range []string{"00003_digest_coordination.sql", "coordination-runtime-grants.sql"} {
+		if text := candidateArtifact(t, name); strings.TrimSpace(text) == "" {
+			t.Fatalf("empty candidate artifact: %s", name)
+		}
 	}
 }

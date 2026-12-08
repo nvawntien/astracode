@@ -270,3 +270,15 @@ spends cleanup reserve on optional diagnostics, changes no resource limits, rest
 no fixture retry/runner. Synthetic regression checks TCP target, failure diagnostics and cleanup ownership.
 Foundation's completed source-specific acceptance and currentf437e1b6 Gate2 checkpoint stay unchanged.
 The failed candidate authorization is consumed; a fresh exact-source authorization is needed to run again.
+
+
+### Candidate run2 — artifact-loader correction
+
+Sourcee7d9184b passed final TCP readiness and baseline schema2 migration, but the first SQL test could not
+open its package-relative candidate SQL path when the supervisor ran the compiled binary from repository
+root. The single authorized invocation failed in13.888198s with independent cleanup and no retry; see
+[run2 receipt](../../../docs/architecture/notification/evidence/add-notifications-core/candidate-sql-run-2-failed.json).
+Candidate SQL assertions did not execute. The test-only reader now resolves both SQL and grants from the
+compiled test source location and is shared by constraint/helper tests. A no-DB regression changes cwd to an
+unrelated temporary directory and reads both artifacts. SQL/grants, supervisor limits and active schema2
+remain unchanged. A fresh source-pinned authorization is required before another SQL invocation.
