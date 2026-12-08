@@ -7,7 +7,8 @@
 
 ## Last session
 - Source900f770f run1 failed at baseline TCP setup;27.427594s, cleanup verified. Historical receipt preserved.
-- Authorizede7d9184b run2 passed baseline migration, then failed before candidate SQL loading due to package-relative test path;13.888198s,1CPU/512MiB/tmpfs, independent cleanup/lock PASS. No retry; diagnostic receipt preserved.
+- Authorizede7d9184b run2 failed before candidate SQL loading;13.888198s, independent cleanup PASS, historical diagnostics preserved.
+- Freshly authorizedac49e47d run3 PASS all4 SQL groups/5 actual-helper subgroups in23.792391s;1CPU/512MiB/tmpfs observed, independent container absence/lock release PASS. No retries.
 - Corrected test-only loader to resolve from compiled source and share one artifact reader. Deterministic TestCandidateArtifactWorkingDirectory PASS from unrelated cwd; SQL/grants/supervisor unchanged.
 - Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
@@ -23,11 +24,11 @@
 - No feature, real remote/resource/staging/managed acceptance is supplied by documentation or baseline probes.
 
 ## Next action
-- Review minimal artifact-loader correction and run2 failure receipt before fresh candidate fixture authorization. Foundation9/9 source acceptance is independent.
+- Focused acceptance/promotion decisions remain: event-owner conflict/repair review, candidate migration promotion and actual bounded member Apply expansion. Foundation9/9 source acceptance remains independent.
 - Review executable central candidate and exact BatchStore mapping; retain member commits and existing Gate1/Apply records. No copy/reset/rebase of the member branch.
 - After genuine child authorization, continue permitted tasks; blocked task stays unchecked, take independent work.
 - No merge, staging, archive, deployment or activation authorized.
 
 ## Notes for reviewer
-- Both900f770f/e7d9184b windows consumed. Candidate SQL/helpers remain unverified; tests are not acceptance merely because they compile or pass a no-DB loader regression. New source/run needs focused review and separate authorization.
+- Actual sourceac49e47d SQL evidence is now complete; no fixture repeat is needed for unchanged SQL/helper bytes. This does not authorize migration promotion, member adoption, feature SQL acceptance or activation.
 - User assignments preserved in Issue; accepted contracts, schema2, Foundation/R10 evidence and DEV scope untouched.

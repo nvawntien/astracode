@@ -282,3 +282,30 @@ Candidate SQL assertions did not execute. The test-only reader now resolves both
 compiled test source location and is shared by constraint/helper tests. A no-DB regression changes cwd to an
 unrelated temporary directory and reads both artifacts. SQL/grants, supervisor limits and active schema2
 remain unchanged. A fresh source-pinned authorization is required before another SQL invocation.
+
+
+### Verified central persistence handoff — sourceac49e47d
+
+[Actual candidate SQL receipt](../../../docs/architecture/notification/evidence/add-notifications-core/candidate-sql-run-3.json):
+one authorized run passed4 groups including5 committed-helper subgroups in23.792391s with independent cleanup.
+Frozen00001/00002 and active schema2 remain unchanged. This resolves central SQL evidence, not promotion
+or member feature acceptance. The earlier failed receipts remain historical evidence; no automatic retry.
+
+Concrete Member3 source mapping against PR100 cfb49b1: RunLock/BatchStore currently exist, but
+RecipientCommit.CommittedAt/ErrLateCommit and strict late-commit validation still implement the superseded
+digest-only policy. Member3 owns replacing that private result with TargetID/Exists/ObservedAt and retaining
+real already-admitted late commits. ObservedAt is primary observation, never a fabricated commit timestamp.
+Central DigestRequestID/DigestTargetID preserve the existing moderator_daily UUID derivation exactly.
+
+The feature-private source-evidence boundary must retain the actual native observed_at: return counts plus
+ObservedAt from a private adapter/reader and add ObservedAt to the feature-private DirectorySnapshot. The
+frozen shared CountsSnapshot/ReviewCountsReader DTOs remain unchanged; do not hide the missing value in
+DueAt, a cache keyed by arbitrary fields or local clock time. Map those private values into DigestEvidence.
+PrepareRequest and ReserveCall must complete durably before every external call; uncertain reservation
+starts no RPC, and restart reuses the same source/page identities and consumed budgets. BatchStore bridges
+only these private ports to the separately reviewed central helpers. The owning InboxWriter inserts one
+typed row only; the central transaction owns recipient uniqueness/lock/version increment.
+
+Member3 may refine authorized internal logic/doubles against this mapping now. Actual SQL adapter wiring
+requires focused mapping agreement, migration-promotion and Apply authorization; central does not implement
+member feature files. Native contract/client promotion and external server/security acceptance are separate.
