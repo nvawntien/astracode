@@ -53,3 +53,8 @@
 - Owner-approved7bec9eea source executed2026-12-08 13:29:03UTC. Actual combined revocation PASS: correlated403 within1.363s through available route and healthy stack. Same-container renewals for all4 components preceded previous attestation expiry; shared-lock path observed. Private original-log preservation and ownership handoff PASS.
 - Physical retirement command PASS, but runner failed parsing Kubernetes EndpointSlice endpoints:null before core-health/resume verification. Null-list parsing corrected with14 focused tests PASS; true/unknown endpoint rejection preserved. No actual retained restart or normal-operation snapshots reached; Task5.1 remainsOPEN,5/8.
 - Independent cleanup PASS13:35:09UTC; window released, no retry. Original proof/failure preserved in `docs/evidence/m0-14-independent-native-attempt.md`.
+
+## Retained-restart actual continuation
+- Owner-approved79f37259 source executed2026-12-08 13:51:32UTC. Actual combined revocation, physical retirement, core continuity, retained resume and identical prior telemetry retrieval PASS in durable lifecycle receipt. First normal resource snapshot failed on absent Prometheus append counter after restart; normal-operation observation remains NOT VERIFIED.
+- Baseline now waits for exact fresh post-resume Auth scrape and real positive append counter, bounded90s for configured60s scrape interval plus headroom; no zero substitution or security change. Affected runner/resource/retention suite24PASS; evidence in `docs/evidence/m0-14-retained-native-attempt.md`.
+- Independent cleanup PASS13:54:23UTC; window released, no auto retry. Task5.1 remainsOPEN;5/8 until normal-operation evidence and required handoff complete.

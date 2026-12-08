@@ -83,6 +83,25 @@ def wait_for(check,description,timeout):
 def curl_login():
     meta=json.loads(public.read_text());directory=Path(meta['cert_directory'])
     return request_with_deadline(['curl','--noproxy','*','-sS','--cacert',str(directory/'operator-ca.crt'),'--cert',str(directory/'certificate.crt'),'--key',str(directory/'certificate.key'),'--resolve',meta['host']+':443:'+meta['node_ip'],'--output','/dev/null','--write-out','%{http_code}','https://'+meta['host']+'/login'],[],subprocess.run,deadline=time.monotonic()+3)['status']
+def baseline_scrape_ready(f,since):
+    """Require the real post-resume target scrape and self-counter before sampling."""
+    from native_samples import LABELS,URL,stamp
+    from native_resource import scalar
+    value=f.http('prometheus','/api/v1/targets?state=active')
+    assert value['status']=='success' and isinstance(value['data']['activeTargets'],list),'Valid target inventory required'
+    rows=[r for r in value['data']['activeTargets'] if r['labels'].get('job')=='applications' and r['labels'].get('service')=='auth-service']
+    assert len(rows)<=1,'Duplicate Auth scrape targets'
+    if not rows:return None
+    row=rows[0];assert row['labels']==LABELS and row['scrapePool']=='applications' and row['scrapeUrl']==URL,'Exact Auth scrape target required'
+    if row['health']!='up' or row['lastError']!='':return None
+    observed=stamp(row['lastScrape']);now=time.time()
+    if not since<=observed<=now or now-observed>70:return None
+    raw=f.http('prometheus','/metrics',format='text')
+    name='prometheus_tsdb_head_samples_appended_total'
+    if not any(line.startswith(name+' ') or line.startswith(name+'{') for line in raw.splitlines()):return None
+    appended=scalar(raw,name)
+    if appended<=0:return None
+    return dict(status='PASS',resume_started_utc=since,observed_utc=now,target=row,samples_appended=appended)
 handoff=a.output/'stack/healthy-cluster.json';public=a.output/'operator/public.json';audit=a.output/'operator-audit.jsonl'
 owner=None
 try:
@@ -161,6 +180,7 @@ try:
     from native_sources import source_health,source_continuity
     core_health=source_health(f.c);source_continuity(core_health,source_proof)
     (a.output/'post-retirement-core-health.json').write_text(json.dumps(dict(status='PASS',sources=core_health)))
+    resume_started_utc=time.time()
     resume=process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-lifecycle-node.py','resume'],'lifecycle-resume.json')
     assert resume.wait(timeout=90)==0,'Retained resume failed'
     f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'retained restart of exact components',120)
@@ -171,6 +191,14 @@ try:
     phases['native-lifecycle-rollback']=record('native-lifecycle-rollback',['native-lifecycle-node.py','retire','resume'],[lifecycle_path,a.output/'physical-retirement.json',a.output/'retirement-authorization.json',a.output/'post-retirement-core-health.json',retained_before,retained_after],supporting=(retire,resume))
     result['checks']['native-lifecycle-rollback']='PASS'
     if a.baseline_only:
+        readiness=[]
+        def first_fresh_scrape():
+            value=baseline_scrape_ready(f,resume_started_utc)
+            if value is not None:readiness.append(value)
+            return bool(readiness)
+        # One configured 60-second scrape interval plus bounded startup headroom.
+        wait_for(first_fresh_scrape,'fresh post-resume Auth scrape and actual TSDB sample counter',90)
+        (a.output/'baseline-scrape-ready.json').write_text(json.dumps(readiness[0],indent=2)+'\n')
         # Two real snapshots span more than one 60-second scrape interval.
         # They are normal-operation observations, not a capacity measurement.
         samples=[]

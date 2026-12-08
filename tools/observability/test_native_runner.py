@@ -51,7 +51,17 @@ class Orchestration(unittest.TestCase):
     def ready(self,names):return True
     def wait(self,check,description,timeout):assert check(),description
     def control(self,*a,**k):return dict(monitoring='ready')
-    def http(self,*a,**k):return ''
+    def http(self,*a,**k):
+     from native_samples import LABELS,URL
+     from datetime import datetime,timezone,timedelta
+     if len(a)>1 and a[1]=='/api/v1/targets?state=active':
+      target=dict(labels=dict(LABELS,instance='wrong') if failure=='baseline-wrong-target' else LABELS,scrapePool='applications',scrapeUrl=URL,health='up',lastError='',lastScrape=(datetime.now(timezone.utc)-timedelta(seconds=120) if failure=='baseline-stale-scrape' else datetime.now(timezone.utc)).isoformat())
+      return dict(status='success',data=dict(activeTargets=[target]))
+     if len(a)>1 and a[1]=='/metrics':
+      events.append(('counter-probe',))
+      if failure=='baseline-counter-missing' or (failure=='baseline-counter-delayed' and sum(e[0]=='counter-probe' for e in events)<3):return '# counter not yet initialized'
+      return 'prometheus_tsdb_head_samples_appended_total{type="float"} 123'
+     return ''
     def source(self,*a,**k):return dict(samples=0,burst=1,failed_observations=False)
    class Child:
     def __init__(self,command,**options):
@@ -124,7 +134,7 @@ class Orchestration(unittest.TestCase):
    def kill(pid,sig):
     events.append(('kill',pid,sig))
     next(c for c in children if c.pid==pid).returncode=-sig
-   successful=failure in [None,'repair-security']
+   successful=failure in [None,'repair-security','baseline-counter-delayed']
    argv=['native-acceptance.py','--node-image',fixture['image'],'--tools',str(root),'--grafana-oci',str(root/'grafana.tar'),'--output',str(out),'--preflight',str(root/'preflight.json'),'--browser-module','browser-module','--browser-executable','browser-executable']
    if baseline:argv+=['--baseline-only']
    if workload_reference is not None:argv+=['--workload-reference',workload_reference,'--reuse-accepted-workload']
@@ -147,6 +157,8 @@ class Orchestration(unittest.TestCase):
     self.assertIn(('baseline-cleanup',),events)
     self.assertTrue((out/'clock-comparability.json').exists())
     self.assertTrue((out/'baseline-observation.json').exists())
+    self.assertTrue((out/'baseline-scrape-ready.json').exists())
+    if failure=='baseline-counter-delayed':self.assertGreaterEqual(sum(e[0]=='counter-probe' for e in events),3)
     self.assertFalse((out/'prerequisites.json').exists())
     self.assertFalse(any('native-collector.py' in ' '.join(c.args) for c in children))
     self.assertEqual(json.loads((out/'result.json').read_text())['status'],'PASS')
@@ -164,9 +176,10 @@ class Orchestration(unittest.TestCase):
     self.assertEqual(stack[stack.index('--workload-reference')+1],workload_reference or native_preflight.TAG)
  def test_complete_entrypoint_success(self):self.run_launcher()
  def test_baseline_only_finishes_without_resource_gate(self):self.run_launcher(baseline=True)
+ def test_baseline_waits_for_real_post_resume_scrape_counter(self):self.run_launcher('baseline-counter-delayed',baseline=True)
  def test_baseline_clock_mismatch_fails_before_operator(self):self.run_launcher('clock-mismatch',baseline=True)
  def test_baseline_refuses_missing_security_persistence_and_normal_evidence(self):
-  for boundary in ['retirement','retained-before','retained-after','baseline-oom','baseline-eviction','baseline-series','baseline-no-scrape']:
+  for boundary in ['retirement','retained-before','retained-after','baseline-oom','baseline-eviction','baseline-series','baseline-no-scrape','baseline-counter-missing','baseline-stale-scrape','baseline-wrong-target']:
    with self.subTest(boundary=boundary):self.run_launcher(boundary,baseline=True)
  def test_scoped_workload_reference_reaches_actual_stack_command(self):self.run_launcher(workload_reference='offline.invalid/astracode/observability-load:m014-native-'+'a'*12)
  def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
