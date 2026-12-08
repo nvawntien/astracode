@@ -40,3 +40,26 @@ class RuntimeLogs(unittest.TestCase):
    value=logs.observe([row('a'*64)],src,out,now=lambda:1)
    self.assertEqual(value['containers'],{});self.assertEqual(value['errors'][0]['kind'],'capture-unavailable')
    self.assertFalse(list(out.glob('*.log')))
+ def test_private_handoff_is_scoped_and_repeated_after_atomic_replacement(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);fixture=root/'fixture';fixture.mkdir();out=fixture/'native-runtime-logs';out.mkdir()
+   name='a'*64+'.log';(out/name).write_bytes(b'one');(out/'index.json').write_text('{}');(out/'unrelated').write_text('leave')
+   calls=[]
+   def chown(path,uid,gid,*,follow_symlinks):calls.append((Path(path),uid,gid,follow_symlinks))
+   with patch.object(logs.os,'chown',side_effect=chown):
+    logs.handoff_private(fixture,out,(1234,5678))
+    (out/'index.next').write_text('{"second":true}');(out/'index.next').replace(out/'index.json')
+    logs.handoff_private(fixture,out,(1234,5678))
+   self.assertEqual({item[0] for item in calls},{out,out/name,out/'index.json'})
+   self.assertTrue(all(item[1:]==(1234,5678,False) for item in calls))
+   self.assertEqual((out.stat().st_mode & 0o777),0o700)
+   self.assertEqual(((out/name).stat().st_mode & 0o777),0o600)
+   self.assertEqual(((out/'index.json').stat().st_mode & 0o777),0o600)
+   self.assertNotIn(out/'unrelated',[item[0] for item in calls])
+   with self.assertRaises(ValueError):logs.handoff_private(fixture,root/'wrong',(1234,5678))
+ def test_private_handoff_rejects_symlink_capture(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);fixture=root/'fixture';fixture.mkdir();out=fixture/'native-runtime-logs';out.mkdir()
+   target=root/'outside';target.write_text('safe');(out/('a'*64+'.log')).symlink_to(target)
+   with patch.object(logs.os,'chown'),self.assertRaises(ValueError):logs.handoff_private(fixture,out,(1234,5678))
+   self.assertEqual(target.read_text(),'safe')

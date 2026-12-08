@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 sys.path.insert(0,'/src/infra/azure/lifecycle')
@@ -54,6 +55,19 @@ def renew_monitoring(rows):
   except Exception as error:
    print(json.dumps(dict(kind='permit-renewal-failed',utc=time.time(),workload=name,container=row.get('id'),error_type=type(error).__name__)),flush=True)
 
+def permit_worker(name,stop):
+ # A fixed worker per component prevents a slow/stale CRI inspection from
+ # spending another component's short attestation-bound permit lifetime.
+ while not stop.is_set():
+  try:
+   if not Path('/run/astracode/native-telemetry.closed').exists():
+    rows=cri('ps','-o','json')['containers']
+    selected=[r for r in rows if ('grafana' if r.get('metadata',{}).get('name')=='grafana-plugin' else r.get('metadata',{}).get('name'))==name]
+    renew_monitoring(selected)
+  except Exception as error:
+   print(json.dumps(dict(kind='permit-worker-failed',utc=time.time(),workload=name,error_type=type(error).__name__)),flush=True)
+  stop.wait(.5)
+
 if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('disposable native fixture only')
 def run(*args):
  native_loop.prepare(args)
@@ -82,11 +96,9 @@ if sys.argv[1]=='setup':
  run('openssl','pkey','-in','/run/astracode/fixture.key','-pubout','-out','/run/astracode/fixture.pub')
  print('native storage and synthetic permit fixture ready',flush=True)
 elif sys.argv[1]=='permits':
- while True:
-  try:
-   if Path('/run/astracode/native-telemetry.closed').exists():
-    time.sleep(.5);continue
-   renew_monitoring(cri('ps','-o','json')['containers'])
-  except Exception as error:
-   print(type(error).__name__+': '+str(error),flush=True)
-  time.sleep(.5)
+ stop=threading.Event()
+ for name in ['alloy','victorialogs','prometheus','grafana']:
+  threading.Thread(target=permit_worker,args=(name,stop),name='permit-'+name,daemon=True).start()
+ try:
+  while True:time.sleep(3600)
+ finally:stop.set()

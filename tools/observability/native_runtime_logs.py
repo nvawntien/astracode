@@ -4,13 +4,27 @@ This independent observer never participates in permit renewal. It preserves
 original CRI bytes, not parsed application data, with explicit per-attempt
 identity and capture failures. Output must be reviewed before publication.
 """
-import hashlib,json,os,re,signal,subprocess,sys,time
+import hashlib,json,os,re,signal,stat,subprocess,sys,time
 from pathlib import Path
 
 COMPONENTS={'alloy','victorialogs','prometheus','grafana','grafana-plugin'}
 PER_CONTAINER=128*1024
 TOTAL=4*1024*1024
 MAX_CONTAINERS=32
+
+
+def handoff_private(fixture,output,owner):
+    """Give the fixture owner only this observer's private outputs."""
+    fixture=Path(fixture);output=Path(output)
+    if output != fixture/'native-runtime-logs' or output.is_symlink():
+        raise ValueError('fixed private fixture directory required')
+    if not output.exists():return
+    if not stat.S_ISDIR(output.lstat().st_mode):raise ValueError('private output directory required')
+    os.chown(output,*owner,follow_symlinks=False);os.chmod(output,0o700,follow_symlinks=False)
+    for path in output.iterdir():
+        if path.name not in ('index.json','index.next') and not re.fullmatch(r'[a-f0-9]{64}\.(log|next)',path.name):continue
+        if not stat.S_ISREG(path.lstat().st_mode):raise ValueError('regular private capture required')
+        os.chown(path,*owner,follow_symlinks=False);os.chmod(path,0o600,follow_symlinks=False)
 
 
 def observe(rows, log_root, output, *, now=time.time):
@@ -49,18 +63,23 @@ def observe(rows, log_root, output, *, now=time.time):
 def main():
     if not Path('/.dockerenv').exists() or os.environ.get('M014_NATIVE_STACK')!='1':raise SystemExit('Disposable native fixture only')
     if len(sys.argv)!=2 or Path(sys.argv[1])!=Path('/fixture/native-runtime-logs'):raise SystemExit('Fixed private fixture output required')
+    fixture=Path('/fixture');info=fixture.stat();owner=(info.st_uid,info.st_gid);output=Path(sys.argv[1])
     running=True
     def stop(*_):
         nonlocal running
         running=False
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
-    while running and not Path('/fixture/native-runtime-logs.stop').exists():
-        try:
-            value=json.loads(subprocess.check_output(['/bin/crictl','ps','-a','-o','json'],stderr=subprocess.DEVNULL,timeout=5))
-            observe(value['containers'],Path('/var/log/pods'),Path(sys.argv[1]))
-        except Exception as error:
-            # Do not expose source data or block the separate permit issuer.
-            print('log-observer '+type(error).__name__,flush=True)
-        time.sleep(1)
+    try:
+        while running and not Path('/fixture/native-runtime-logs.stop').exists():
+            try:
+                try:
+                    value=json.loads(subprocess.check_output(['/bin/crictl','ps','-a','-o','json'],stderr=subprocess.DEVNULL,timeout=5))
+                    observe(value['containers'],Path('/var/log/pods'),output)
+                finally:handoff_private(fixture,output,owner)
+            except Exception as error:
+                # Do not expose source data or block the separate permit issuer.
+                print('log-observer '+type(error).__name__,flush=True)
+            time.sleep(1)
+    finally:handoff_private(fixture,output,owner)
 
 if __name__=='__main__':main()
