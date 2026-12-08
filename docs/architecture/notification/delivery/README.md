@@ -69,6 +69,41 @@ V3 rules for the existing Python policy/catalog implementation, not a parallel s
 | Proposed V3 executor with verified capability | Same historical validation | Same monitoring validation | Exact 18-image/four-owner/V3 receipt and admission checks |
 | V3-to-legacy rollback | Requires Notification quiescence and retained-owner compatibility proof | Same, preserving monitoring | Existing same-format rollback/fencing plus schema compatibility |
 
+### Single approved executor and monitoring-retirement invariants
+
+The release OCI digest, privileged `go-judge` image digest, reader-package SHA256 and pinned main workflow
+revision are different identities. V3 changes no authority by equating them. `release_catalog.Catalog` keeps
+its **single** configured `approved_executor` comparison for every format; neither a reader upgrade nor
+an old verified receipt authorizes a second privileged image digest. Preserve the existing canonical
+`reusable_executor` path: verify the original source/receipt/registry identity and byte-equal sandbox
+Dockerfile, reuse that approved image rather than rebuilding/relabeling it, and require candidate AND
+rollback releases to match the currently approved digest. Historical releases with another digest retain
+their existing rejection; V3 does not make every old release eligible. A required digest transition is a
+separate Platform approval through existing protections, never a digest allowlist or catalog exception.
+
+Preserve M0-14's distinction between core readiness, logical telemetry retirement and physical detach:
+
+- Exact media dispatch identifies V2 and V3 as monitoring-bearing. Update all owning telemetry/operator
+  format consumers consistently after review; a forgotten `!= V2` branch must not retire valid V3 monitoring.
+- Core verification becomes durable before telemetry activation. Monitoring failure cannot revoke verified
+  core permits, change authoritative drain, block emergency shutdown or create a new core dependency.
+- Closing admission drops telemetry renewal/operator authority through existing bounded control; signed
+  telemetry permits expire within the existing five-second maximum. A format switch, zero replicas or
+  logical `retired` status is not physical quiescence/detachment evidence.
+- Retain the separately authorized root `telemetry_retire` maintenance protocol: durable retiring marker,
+  closed templates/operator grants, zero Pods and non-exited CRI containers (including Grafana init), permit
+  expiry, verified mount identity, ordinary unmount and independent loop-detach/absence. Uncertainty keeps
+  the marker and requires reconciliation. Retain backing image/UUID/data; no forced/lazy unmount or deletion.
+- Physical detach remains separate maintenance, never inserted into ordinary core startup/drain/emergency
+  paths. Preserve the current identity/mount/permission/operator restrictions when preparing format2 readers.
+  New monitoring readiness needs fresh current-operation image/config/container/storage evidence; old V2
+  readiness or a retirement receipt does not attest V3 activation. All actual maintenance/staging stays gated.
+
+Add focused tests for same approved executor reuse across V1/V2/V3, candidate/fallback mismatched digest,
+reader capability versus executor identity confusion, preserved non-monitoring core progress during telemetry
+failure, V3 monitoring dispatch, old operator-session invalidation and retired-versus-detached uncertainty.
+Use the existing test suites and historical fixtures; these are pending review/implementation cases, not passes.
+
 ### Exact proposed implementation and verification surfaces
 
 These are the reviewed-scope candidates, **not files changed by this proposal checkpoint**. Keep one shared
@@ -80,10 +115,11 @@ version dispatch and existing runner/pipeline; do not patch each feature branch 
 | Catalog/reconciler/delivery/promotion admission | `scripts/release/catalog.py`, `delivery.py`, `promotion.py`, `verify_receipts.py`; `.github/workflows/reconcile-releases.yml`, `release-candidate.yml`, `promotion-eligibility.yml` (update only where immutable execution/receipt dispatch requires it) |
 | CI source/format and full required check inventory | `.github/workflows/ci.yml`; preserve the independent shared-CI handoff3e16d2f0 and all protected checks |
 | Verified executor package/capability transition | `infra/azure/lifecycle/reader_package.py`, `reader_capabilities.py`, `reader_install.py`, `package-app.sh`, `activation_record.py`, `app_rollout.py` |
+| Monitoring dispatch, retirement and operator boundaries | `infra/azure/lifecycle/telemetry_runtime.py`, `telemetry_retire.py`, `telemetry_storage.py`, `operator_access.py`, `observer_proxy.py`, `node_agent.py`; audit existing logical/physical retirement separately and change only required format dispatch |
 | Guarded combined workloads and separate secret delivery | `infra/azure/lifecycle/authority.py`, `kube_rollout.py`, `permits.py`, `runtime_secrets.py`; never make monitoring credential delivery a prerequisite for core secret delivery |
 | Fourth owner, prefix/catalog and managed admission | `infra/postgres/managed/bootstrap-host.py`, `coordinator.py`, `package-prefixes.sh`; `infra/azure/lifecycle/configuration.py`, `migration_job.py` are audited consumers, changed only if a discriminator is needed. Frozen SQL/migrations are not rewritten |
 | Staging render/disabled Notification and monitoring preservation | `infra/kubernetes/overlays/staging/kustomization.yaml`, `infra/kubernetes/tests/check-render.py`; existing `notification.yaml` stays inactive and existing monitoring patches/resources remain |
-| Existing regression suites to extend | `scripts/release/test_policy.py`, `test_package.py`, `test_delivery.py`, `test_verify_receipts.py`, `test_observability.py`, `test_notification_release.py`; `infra/azure/lifecycle/test_reader_install.py`, `test_observability.py`, `test_rollout.py`, `test_activation_record.py`, `test_migration_job.py`, `test_notification_foundation.py`; existing managed/Kubernetes checks |
+| Existing regression suites to extend | `scripts/release/test_policy.py`, `test_package.py`, `test_delivery.py`, `test_verify_receipts.py`, `test_observability.py`, `test_notification_release.py`; `infra/azure/lifecycle/test_reader_install.py`, `test_observability.py`, `test_rollout.py`, `test_activation_record.py`, `test_migration_job.py`, `test_notification_foundation.py`, `test_telemetry_retire.py`; existing managed/Kubernetes checks |
 
 Required focused cases: unchanged V1 and V2 positive/negative artifact and receipt fixtures; V3 complete
 canonical/rehearsal metadata with exact target-specific workloads; each missing/extra image/owner/check;

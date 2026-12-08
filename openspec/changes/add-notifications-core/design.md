@@ -247,3 +247,13 @@ runner/resource bounds are approved yet; deterministic session tests are not bro
 Use supported Go1.25.8 Linux hosted verification for repository quick/full, launch guards and POSIX fixture
 tools. Ordinary member unit tests may run on independent Windows machines; do not weaken Linux guards or
 skip required checks to compensate. Central shared-host builds/tests remain held until explicit release.
+
+
+### V3 focused review completion boundaries
+
+The existing delivery contract draft now explicitly preserves the single approved privileged executor digest
+across candidate/fallback/source reuse and separates it from reader-package/workflow/release identities.
+V2/V3 monitoring dispatch must preserve M0-14 core independence, expiring telemetry authority and separately
+authorized physical retirement/detach; no new core drain or emergency dependency. These detailed runtime
+corrections still need focused Platform/release and independent contract review before Apply. Frozen schema2
+and successful historical SQL/image receipts are untouched; no shared runtime conflict is resolved by this draft.
