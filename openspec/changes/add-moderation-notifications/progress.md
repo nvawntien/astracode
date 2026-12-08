@@ -14,7 +14,7 @@
 - Actual exact-head child Gate1 draft PR/explicit Apply and genuine central receipts remain pending.
 - DEV-READY ancestry includes unmerged Foundation runtime in a develop diff; proposal-only Gate1 compliance unresolved.
 - B04: ADR0015/Auth/Problem native, eligibility/queue/security approval and approved generation pending.
-- B03/B05: reviewed persistent run/request/expiry mapping and strict commit-cutoff/fencing proof pending.
+- Central candidate branch only: revised digest admission cutoff and executable unpromoted persistence/helper tests prepared. Member3 PR100 remains the authoritative implementation/progress source; no B03/B05 acceptance or Apply expansion is supplied here.
 - B02: known-field conflict disposition mapping unresolved; no new enum or success ack may be invented.
 - B06: feature SQL selector registration and a new explicit resource window required.
 - M0-14 host exclusivity: no new local build/test/fixture/benchmark or measurement-lock reservation.

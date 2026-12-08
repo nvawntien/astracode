@@ -32,7 +32,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Deliverables / ownership:** Own digest schedule/lock policy files as design.md; dedicated session advisory lock for real run, cancellation/fencing on lock loss. No worker activation, borrowed pooled session lock or invented migration.
 
-  **Acceptance / tests:** 08:59:59,09:00,09:14:59,exact09:15, UTC/local day boundary; two contenders one owner; lock/session loss during RPC/effect; restart/reacquisition; zero vs unavailable; no historical backlog. Persistent run binding and durable commit-before-cutoff proof require actual reviewed mapping/helper and owning SQL; transaction BEGIN before cutoff is insufficient.
+  **Acceptance / tests:** 08:59:59,09:00,09:14:59,exact09:15, UTC/local day boundary; two contenders one owner; lock/session loss during RPC/effect; restart/reacquisition; zero vs unavailable; no historical backlog. Persistent run binding and exclusive pre-cutoff admission and authoritative late/uncertain commit recovery require actual reviewed mapping/helper and owning SQL; transaction BEGIN alone is not effect admission; cancel at cutoff, retain actual already-admitted commits, never fabricate commit time.
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
@@ -48,11 +48,11 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
 - [ ] 1.5 B05 Implement frozen daily evidence and unique restartable fanout. Verify: No partial directory complete; immutable successful snapshots; daily recipient uniqueness; concurrent controller/restart/cutoff and uncertain commit recovery; no historical batch catch-up. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-  **Requirements / prerequisites:** NC-04 frozen/fanout/restart/cutoff. B03 policy; B04 for real adapters; central schema/run/request/expiry mapping and strict commit helper. DEV-READY logic/doubles only.
+  **Requirements / prerequisites:** NC-04 frozen/fanout/restart/cutoff. B03 policy; B04 for real adapters; central schema/run/request/expiry mapping and digest-only admission/recovery helper. DEV-READY logic/doubles only.
 
   **Deliverables / ownership:** Own digest private storage/fanout logic and later SQL in design.md. Freeze successful counts and COMPLETE recipient evidence, zero closes date; unique daily recipient+matching inbox+version commit atomically without a Kafka fact.
 
-  **Acceptance / tests:** Frozen nonzero/zero and complete-empty set; unavailable not zero, partial/expired/mixed snapshots no effect; changed evidence/overflow rejected. Concurrent controllers/duplicate recipients, stable target IDs, partial restart, lock loss, cutoff and uncertain commit response/primary recovery. After cutoff only recover existing commits, never create/retry backlog. Real unique/FK/locking/rollback and strict durable cutoff acceptance required; do not manufacture absent columns.
+  **Acceptance / tests:** Frozen nonzero/zero and complete-empty set; unavailable not zero, partial/expired/mixed snapshots no effect; changed evidence/overflow rejected. Concurrent controllers/duplicate recipients, stable target IDs, partial restart, lock loss, cutoff and uncertain commit response/primary recovery. After cutoff only recover existing commits, never create/retry backlog. Real unique/FK/locking/rollback and admission cutoff and actual late/uncertain commit recovery acceptance required; do not manufacture absent columns.
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 

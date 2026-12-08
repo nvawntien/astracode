@@ -74,8 +74,7 @@ Lock loss cancels outstanding RPC/admission and prevents writes; reacquisition n
 Use feature-private lock/storage doubles for permitted local logic; never enable the production scheduler.
 
 Time before due yields no work; source/lock unavailable is deferral within the window, never authoritative zero.
-No new effect attempt at/after cutoff. Pre-cutoff transaction start is not commit-before-cutoff proof. Shared
-strict commit helper/proof is centrally owned. Existing digest schema lacks explicit fields for all conceptual
+No new effect attempt is admitted at/after cutoff; admission is recorded after blocking locks and immediately before effect writes. At cutoff cancel work and reconcile already-started transactions. A real late commit from an already-admitted transaction is retained; no replacement after cutoff and no fabricated commit timestamp. The central digest-only admission/recovery helper does not relax ADR-0014, Reminder or email deadlines. Existing digest schema lacks explicit fields for all conceptual
 run-generation/request/expiry evidence; persistent mapping/additive schema review is a selective blocker, not
 permission to put opaque state in scan_position or edit frozen migrations. Do not claim fencing from memory.
 
@@ -106,9 +105,7 @@ digest jobs, no network in this transaction. Preserve schema2 digest target FK a
 Dedup/uniqueness remain necessary despite advisory locking.
 
 Lost COMMIT reply stays recovering until primary/in-flight transaction outcome is resolved/fenced. After cutoff,
-recover already committed rows only, never create missing effects or retry history. Known late commit is a
-policy violation for owner review, not a deletion/reissue opportunity. Strict durable commit-before-cutoff and
-physical lock-loss fencing require actual central/owning evidence before acceptance or activation.
+recover already committed rows only, never create missing effects or retry history. An already-admitted late commit from the cancellation race is an actual effect to retain, not a deletion/reissue opportunity. Exclusive admission, generation/lock fencing and authoritative recovery require actual owning evidence before acceptance or activation; no physical commit deadline is claimed for daily digests.
 
 ## Risks / Trade-offs
 
@@ -149,3 +146,38 @@ or archive waiver; Foundation's own lifecycle and later F-READY publication rema
 Doc impact: update this child's existing proposal/design/tasks/progress and owned feature documentation as
 implementation occurs. Final Integration owns shared router/gateway/frontend-shell and final API publication;
 accepted ADRs/event contracts, product/delivery plan, workflow and canonical specs are not rewritten here.
+
+## Focused central persistence candidate (not member Apply authorization)
+
+Candidate SQL is [contracts/00003_digest_coordination.sql](contracts/00003_digest_coordination.sql), outside
+active migrations. Central helpers are `postgres/{conflict_candidate,digest_candidate}.go`, unwired and subject
+to focused event-owner/Notification review and new owning SQL evidence. Frozen00001/00002, schema2 version,
+member contract pins and Foundation F08/F09 are unchanged. Eight changes/52 IDs remain; B01 completion and
+actual child progress remain on PR100. Do not copy this branch's inherited old child progress over member work.
+
+BatchStore bridge for Member3 review before implementation:
+
+- `RunLock.TryAcquire` delegates to `AcquireDigestSession`; lease Lost uses session.Done; Release closes/joins
+  the dedicated connection. Carry Binding's date/generation/run UUID in the feature-private Run, not frozen DTOs.
+- Before the initial counts/directory call, `PrepareRequest` commits the stable daily request UUID. Before
+  EVERY RPC, `ReserveCall` commits its retry reservation and supplies the effective deadline. Error/uncertain
+  reservation means no I/O; restart reuses request/cursor and counters, even if a reserved call never ran.
+- Load maps `LoadEvidence` into BatchEvidence. Add observed-at to feature-private evidence or pass it separately
+  from the approved RPC adapter; do not synthesize it from the clock. FreezeCounts/FreezeDirectory delegate to
+  `FreezeEvidence` only after complete source/page validation. No frozen shared port changes are needed.
+- CommitRecipient delegates to the central helper with an owning `DigestInboxWriter` that only inserts the
+  typed inbox row; central owns daily uniqueness, admission, recipient lock and version increment. The member
+  must not increment version twice. Zero counts close without directory; complete empty directory emits none.
+- **Replace feature-private RecipientCommit.CommittedAt with actual existence plus ObservedAt.** Never fill a
+  commit timestamp from admission/created/observation time. Before cutoff, ResolveRecipient uses the live session;
+  after cutoff or session loss, Close first then ResolveDigestRecipient on the primary. Busy/timeout remains
+  unresolved; recovery cannot insert. This is the concrete B03/B05 interface change requiring Member3 review.
+- B02 may wrap existing Store with ConflictHoldingStore only after owner review. Every error remains unresolved;
+  persist diagnostic incident separately and never call Frontier.Durable for it. No new disposition enum.
+
+Candidate tests are separate central SQL/unit tests. The three B06 feature SQL groups remain Member3-owned;
+register real source only. PostgreSQL request: one existing-supervisor container/1CPU/512MiB/tmpfs/300s including
+cleanup, source-pinned after focused review, no retries/remote/Azure. This is a NEW request, not either authorized
+Foundation run. Kafka request is separately gated: propose one broker/1CPU/1GiB/tmpfs, 300s including cleanup,
+one source-pinned offset/rebalance run with no retry; confirm compatibility with the existing broker fixture
+before authorization/execution. No broker deployment or resource window is implied by this proposal.

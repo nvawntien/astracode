@@ -1173,6 +1173,28 @@
       "scope": "R10 source checkpoint: 22 successful checks and three intentional skips; not acceptance of subsequent source edits or managed runtime readiness",
       "openspec_reference": "https://github.com/nvawntien/astracode/actions/runs/47838668954",
       "synthetic": false
+    },
+    "policy-digest-admission-revision": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction; not event/Auth/Problem owner sign-off or independent implementation approval",
+      "verified_at": "2026-12-08T05:30:31Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Supersedes only strict daily-digest physical commit cutoff: no new effect admission at/after09:15, cancel work/reconcile started transactions, retain actual admitted late commits, no replacement/backlog/fabricated commit times; Reminder/email/ADR0014 unchanged. Candidate source preparation only; no migration promotion/member Apply expansion.",
+      "synthetic": false
+    },
+    "policy-conflict-candidate": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction; not event/Auth/Problem owner sign-off or independent implementation approval",
+      "verified_at": "2026-12-08T05:30:31Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Durable sanitized incident plus unresolved partition hold direction accepted subject to applicable event-owner review; executable central candidate preparation authorized, no overwrite/skip/disposition/offset authorization.",
+      "synthetic": false
     }
   },
   "adrs": {

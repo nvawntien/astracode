@@ -216,11 +216,13 @@ Approved due/recovery is [09:00,09:15) Asia/Ho_Chi_Minh; eligible nonsuspended M
 Pending plus claimed-undecided count definition need owning review. Zero authoritative count closes the day
 without notices. Freeze successful count and COMPLETE recipient snapshot; partial directory is not complete.
 At cutoff admit no new recipient effect, cancel/roll back uncommitted work and retain unresolved commit recovery.
-The proposed effect acceptance is durable commit before cutoff; transaction BEGIN time is insufficient. A lost
-COMMIT reply recovers on the primary after resolving the in-flight transaction. Post-cutoff recovery can identify
-an already committed effect, never create a missing one. Proven late commit is a visible policy violation for
-owner review, not permission to delete history/retry. Remaining recipients do not become a historical backlog.
-The shared bounded-transaction helper/proof is central; B need not invent a commit-bound guarantee.
+The Orchestrator's revised digest-only product direction permits an already-admitted transaction to commit
+late in a cancellation/COMMIT race. Retain that actual effect and recover unknown outcomes on the primary;
+never create replacement attempts after cutoff or fabricate commit timestamps. Admission is checked after
+blocking locks, immediately before effect writes. Cancellation and statement_timeout do not prove a physical
+commit deadline. This does not alter Contest Reminder, email execution or Accepted ADR-0014 deadlines.
+Remaining recipients do not become a historical backlog. Central owns the additive helper; Member3 owns its
+BatchStore bridge and feature behavior, subject to focused review and explicit remaining Apply gates.
 The product direction is approved, while eligibility/queue/native acceptance remains pending. ADR-0015 independently proposes the Auth moderator-directory purpose, not a change to ADR-0007.
 
 M110-R05: Foundation owns contiguous observed-record partition advancement and native state/response DTOs;

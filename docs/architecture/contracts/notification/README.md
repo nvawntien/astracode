@@ -61,7 +61,7 @@ Protobuf/ProtoJSON field/enum/int64 encoding is independent of REST snake_case/d
 |---|---|---|
 | NotificationRecipientService.GetEmailRecipient | Auth, coordinated M1-10 Auth owner | One UUID lookup, active/verified (=is_active)/not suspended; eligible address only or indistinguishable missing/ineligible. 2s/call, max 3 calls/5s total and delivery cutoff. Query retry safe; lookup timeout defers, never permanent ineligibility |
 | ModeratorDirectoryService.ListDigestRecipients | Auth, NEW directory contract needs owning approval | 100-ID pages, active Moderator/Admin UUIDs only. Stable request UUID creates/retrieves an immutable snapshot during due batch; snapshot/page tokens bound to caller/due_at. 2s/call, 3 calls/5s per operation, shared daily cutoff and finite batch budget. No names/addresses. Same request/page idempotent; no silent population replacement |
-| ReviewDigestService.GetWaitingReviewCounts | Problem / M1-07 with quiz coverage M1-08 | Approved background count-only dependency. Stable daily request UUID recovers same snapshot of nondeleted Pending problem/quiz items, including claimed-undecided by proposed queue definition. 2s/call, max 3/5s operation. Unavailable differs from zero. No details, author identity or content |
+| ReviewDigestService.GetWaitingReviewCounts | Problem / M1-07 with quiz coverage M1-08 | Approved background count-only dependency. Stable daily request UUID recovers same snapshot of nondeleted Pending problem/quiz items, including claimed-undecided by owner-review candidate queue definition. 2s/call, max 3/5s operation. Unavailable differs from zero. No details, author identity or content |
 | ReminderAuthorizationService.AuthorizeReminderAttempt | Contest / M2-01 | Complete immutable binding, per-attempt serializable evidence. At most 2s/call, 3 calls/5s operation, max 30s grant bounded by captured start; no new obsolete grant |
 | ReminderAuthorizationService.ResolveReminderAttempt | Contest / M2-01 | OBSERVE cannot prove absence final; SEAL_NO_GRANT serializes with Authorize. Same binding/ID, same bounds. Lost response remains uncertain; no replacement until terminal seal/denial or legal predecessor outcome |
 | ReminderAuthorizationService.RecordReminderAttemptOutcome | Contest / M2-01 | Only after durable local outcome. Same evidence idempotent; conflicting/channel-invalid evidence rejected without opening retry. Same bounds; bounded read-only reporting after expiry is allowed, never send permission |
@@ -182,3 +182,15 @@ B04 owns the separately approved directory/count sets, D01 the email set, E01 th
 approved-generation owner coordinates their distinct files. A/C and moderation-fact probes import shared
 native ports/testkit and require no unavailable external generated client. Integration only assembles already
 reviewed generated artifacts. No unapproved native schema is invented to satisfy compilation.
+
+### Digest candidate r2 owner review
+
+The two digest proto sources now specify request/caller/due binding before first RPC, immutable lost-response
+recovery, exclusive09:15 snapshot expiry/tombstones, complete bounded pagination, exact counts, private method
+identity, error categories and persistent per-operation retry limits. Messages/field numbers are unchanged
+(NON-BREAKING candidate documentation refinement). They are not approved pins or generated clients.
+Auth and independent architecture must accept ADR0015/directory purpose and eligibility; Problem must approve
+Pending+claimed-undecided/nondeleted Problem AND Quiz semantics and consistent snapshot; both service owners
+must approve persistence/expiry/admission limits; Platform/security must approve private certificates/identity,
+method ACL and capacity isolation. Server completion is not required for these reviews or later approved
+client generation. Existing pinned generation remains gated on exact source approval and promotion.

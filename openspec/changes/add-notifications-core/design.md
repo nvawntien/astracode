@@ -174,11 +174,11 @@ Proposed migration contract (all identifiers native UUID; all times timestamptz)
 
 | Existing/new relation | Exact additive representation and invariants |
 |---|---|
-| digest_batches | Add run_generation bigint NOT NULL DEFAULT 0 CHECK>=0; run_id uuid nullable only at generation0. CHECK explicitly requires nonnull run_id at generation>0. No lease timestamp is authority |
-| digest_source_evidence (new) | PK(batch_date,source_kind), FK batch; source_kind in counts/directory. NOT NULL request_id, snapshot_id, observed_at, expires_at, frozen_at; unique(source_kind,request_id). CHECK observed_at<expires_at and frozen_at<expires_at; UUID nil rejected. Batch due/cutoff binding checked under locked batch row. Evidence immutable after successful freeze |
+| digest_run_state (new) | Batch FK; positive generation and nonnull run UUID. Acquisition increments after advisory/batch locks; no lease timestamp is authority |
+| digest_requests + digest_rpc_operations (new) | PK(batch_date,source_kind), FK batch; source_kind in counts/directory; stable request row commits before first RPC. Snapshot/time/count fields are all absent before reply or completely bound at successful freeze. Unique request UUID, exclusive expiry, immutable evidence; separate per-page retry operations retain consumed calls across restart |
 | digest_directory_members (new) | PK(batch_date,recipient_id), FK to that batch's directory evidence (source_kind fixed directory). No PII. Insert entire validated population and evidence atomically; empty complete directory has evidence with zero members. No partial rows exposed as frozen |
-| digest_recipient_attempts (new) | PK attempt_id; FK(batch_date,recipient_id) to digest_directory_members. NOT NULL run_generation>0, run_id, target_id, started_at. UNIQUE(batch_date,recipient_id,attempt_id); target fixed by daily recipient identity. A new attempt requires primary proof of predecessor rollback/absence under the batch fence; uncertain outcome cannot permit replacement |
-| digest_recipients | Preserve existing daily uniqueness/inbox binding. Add nullable attempt_id FK; new writes require full attempt/batch/recipient/target binding, enforced by an owning constraint trigger. Historical rows may remain null; no synthetic backfill receipts |
+| digest_effect_attempts (new) | PK attempt_id; FK(batch_date,recipient_id) to digest_directory_members. NOT NULL run_generation>0, run_id, target_id, started_at. UNIQUE(batch_date,recipient_id,attempt_id); target fixed by daily recipient identity. A new attempt requires primary proof of predecessor rollback/absence under the batch fence; uncertain outcome cannot permit replacement |
+| digest_recipients | Preserve existing columns/uniqueness. New attempt has a deferred composite FK to matching batch/recipient/inbox target; no synthetic backfill receipts |
 
 Evidence trigger checks counts snapshot/counts against digest_batches; directory evidence against the batch
 directory UUID. Require both source evidence rows for fanout, except zero counts close the date without a
@@ -200,18 +200,16 @@ Helper contract to coordinate with Member3's RunLock/Lease/BatchStore before cod
   target, and atomically writes attempt, daily recipient, inbox and one version increment. No network call
   inside that transaction. ResolveRecipient reads the primary after waiting/fencing the predecessor; a
   timeout remains unresolved. A zero result is proof only once the predecessor cannot subsequently commit.
-- **Strict commit cutoff is still a technical acceptance blocker, not solved by these columns.** A timestamp
-  written before COMMIT, context deadline, advisory lock or server statement_timeout does not prove durable
-  commit before09:15. A primary observation before cutoff can prove an already visible commit happened
-  earlier; absence or observation after cutoff cannot establish its commit time or prevent a late commit.
-  Never expose such an observation as Member3's RecipientCommit.CommittedAt. The helper must remain disabled
-  until an independently reviewed PostgreSQL commit-bound mechanism proves the strict rule under delayed
-  COMMIT/WAL, disconnect and failover. If the current database cannot meet it, escalate that exact feasibility
-  issue to the Orchestrator; no policy weakening or fabricated timestamp is proposed here.
+- The Orchestrator now approves the digest-only admission cutoff: cancel at09:15 and reconcile actual
+  already-admitted commits, even if COMMIT wins a cancellation race after cutoff. No replacement attempts,
+  historical backlog or fabricated commit timestamps. This supersedes the previous strict digest physical
+  commit requirement, not ADR0014/Reminder/email security deadlines. The executable candidate and concrete
+  Member3 bridge are in the [Moderation design](../add-moderation-notifications/design.md#focused-central-persistence-candidate-not-member-apply-authorization).
 
-Focused approval requested: central additive representation/ownership and session-generation helper shape;
-Notification/Member3 reviews the BatchStore mapping, database/platform reviewer owns cutoff feasibility proof.
-Approval of storage alone does not approve a false durable deadline claim or complete B03/B05.
+The SQL candidate remains outside active migrations. Its pending review, source-specific SQL acceptance and
+future promotion are NOT F08/F09 schema2 acceptance dependencies. Foundation's candidate and both conditional
+resource authorizations retain their original scope. Event-owner review of B02, Member3/Notification review
+of the bridge and owner review of native candidates remain required before affected adoption.
 
 ### B06/B07 — executable feature-test registration boundary
 
@@ -227,7 +225,7 @@ Agreed registration targets for Member3 to supply (proposed names, not tests cla
 |---|---|
 | TestModerationFactAtomicitySQL | accepted fact+effect+inbox+version one transaction; failure at each write rolls all back; duplicate/concurrent replay increments once; conflicting known fields leave original intact and no completed disposition |
 | TestDigestEvidenceAndGenerationSQL | generation takeover/stale writer, dedicated lock session loss/reacquisition, immutable complete source evidence, expiry/NULL/mixed bindings, empty directory/zero count, least-privilege runtime access |
-| TestDigestRecipientRecoverySQL | daily unique recipient+target+inbox+version, partial restart, lost COMMIT reply and primary reconciliation; no replacement while unresolved; strict cutoff proof including delayed COMMIT, not merely a pre-COMMIT clock check |
+| TestDigestRecipientRecoverySQL | daily unique recipient+target+inbox+version, partial restart, lost COMMIT reply and primary reconciliation; no replacement while unresolved; exclusive admission cutoff, cancellation racing COMMIT and actual primary recovery with no fabricated commit time |
 
 Central updates the selector only after these test functions exist and are reviewed, requires every named
 test to PASS without SKIP and rejects an empty/missing selection. Keep Foundation and managed suites explicitly
