@@ -97,7 +97,7 @@ class Safety(unittest.TestCase):
         package,flags,groups=module.PLANS[plan]
         for name,file in groups.items():
             path=root/package/file;path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_text('package fixture\nfunc '+name+'(t *testing.T) {}\n')
+            path.write_text((path.read_text() if path.exists() else 'package fixture\n')+'func '+name+'(t *testing.T) {}\n')
         if plan=='realtime':
             (root/package/'replica_live_fixture_test.go').write_text('package fixture\nfunc runC04OwningReplicaFixture(t *testing.T) {}\n')
             (root/package/'replica_live_transport_test.go').write_text('package fixture\n')
@@ -122,15 +122,15 @@ class Safety(unittest.TestCase):
         self.assertEqual(names,['^TestRealtimeReplicaAcceptance$'])
 
     def test_missing_feature_source_rejected_before_engine_or_lock(self):
-        for plan in ['inbox','realtime']:
+        for plan in ['inbox','realtime','moderation']:
             root=self.feature_root(plan);package,_,groups=module.PLANS[plan];(root/package/next(iter(groups.values()))).unlink()
             calls=[];s=module.Supervisor({'SLICE':plan,'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},root=root,runner=lambda *a,**k:calls.append(a))
             with self.assertRaisesRegex(module.FixtureFailure,'Missing actual'):s.run()
             self.assertEqual(calls,[])
 
-    def test_unregistered_moderation_never_claims_foundation_coverage(self):
+    def test_missing_moderation_source_never_claims_foundation_coverage(self):
         calls=[];s=module.Supervisor({'SLICE':'moderation','NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},runner=lambda *a,**k:calls.append(a))
-        with self.assertRaisesRegex(module.FixtureFailure,'No registered moderation'):s.run()
+        with self.assertRaisesRegex(module.FixtureFailure,'Missing actual moderation'):s.run()
         self.assertEqual(calls,[])
 
     def test_realtime_missing_member_helper_rejected_before_resources(self):
@@ -140,3 +140,10 @@ class Safety(unittest.TestCase):
     def test_legacy_member_baseline_does_not_require_managed_implementation(self):
         root=self.feature_root('inbox');code,_,_=self.execute(plan='inbox',root=root);self.assertEqual(code,0)
         with self.assertRaisesRegex(module.FixtureFailure,'Missing actual managed'):module.resolve_plan(root,'managed')
+
+    def test_moderation_runs_only_the_actual_registered_groups(self):
+        root=self.feature_root('moderation');code,s,f=self.execute(plan='moderation',root=root)
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
+        self.assertEqual(names,['^TestModerationSQLAtomicity$','^TestModerationSQLReplayAndConflict$','^TestModerationSQLPrivacy$'])
+        self.assertFalse(any('TestFoundation' in n for n in names))

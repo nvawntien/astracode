@@ -23,6 +23,10 @@ PLANS={
  'inbox':(POSTGRES_PACKAGE,[],{
   'TestInboxSnapshotConsistency':'inbox_live_test.go',
   'TestReadRetryAfterMutation':'inbox_read_live_test.go'}),
+ 'moderation':(POSTGRES_PACKAGE,[],{
+  'TestModerationSQLAtomicity':'moderation_live_test.go',
+  'TestModerationSQLReplayAndConflict':'moderation_live_test.go',
+  'TestModerationSQLPrivacy':'moderation_live_test.go'}),
  'realtime':(REALTIME_PACKAGE,['-tags=notification_fixture'],{
   'TestRealtimeReplicaAcceptance':'central_live_fixture_test.go'}),
 }
