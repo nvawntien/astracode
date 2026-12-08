@@ -91,8 +91,8 @@ or a genuine identity collision. Only an independently reviewed decoder fix that
 agree with the accepted fact permits ordinary replay; receipt/effects are never rewritten. Genuine conflicting
 facts remain held until a separately approved correction policy exists. No SQL deletion, fabricated completed
 receipt, offset reset, automatic dead-letter acknowledgement or replacement event can unblock this record by
-itself. Preserve the broker record before retention expires using the existing restricted broker retention
-process; if that cannot be guaranteed, stop and escalate retention risk rather than log/export its payload.
+itself. Ask the broker owner to preserve the record before retention expires through separately authorized
+retention controls; if that cannot be guaranteed, stop and escalate rather than log/export its payload.
 This deliberately sacrifices availability of the affected partition; other partitions may continue. Operator
 acknowledgement of an alert is not resolution. Incident retention/closure tooling requires owner review;
 there is no automatic purge while unresolved.
