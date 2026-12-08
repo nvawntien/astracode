@@ -1,0 +1,172 @@
+{
+  "fixture_name": "astracode-notification-5c4a6f62dcf24d5d8c1e89ec72c8fe4a",
+  "owner_token": "b2b803800cc447b793b9310ddf8a64e5",
+  "fixture_result": "failed",
+  "cleanup_verified": true,
+  "resource_observation": {
+    "NanoCpus": 1000000000,
+    "Memory": 536870912,
+    "MemorySwap": 536870912,
+    "Tmpfs": {
+      "/var/lib/postgresql/data": "rw,nosuid,nodev,size=268435456"
+    },
+    "Binds": null,
+    "PidsLimit": 128,
+    "ShmSize": 67108864,
+    "mount_types": []
+  },
+  "commands": [
+    {
+      "stage": "docker_context",
+      "result": "passed",
+      "elapsed_seconds": 0.007048
+    },
+    {
+      "stage": "active_fixtures",
+      "result": "passed",
+      "elapsed_seconds": 0.008563
+    },
+    {
+      "stage": "source",
+      "result": "passed",
+      "elapsed_seconds": 0.001924
+    },
+    {
+      "stage": "candidate_grants_clean",
+      "result": "passed",
+      "elapsed_seconds": 0.003683
+    },
+    {
+      "stage": "candidate_source_clean",
+      "result": "passed",
+      "elapsed_seconds": 0.00373
+    },
+    {
+      "stage": "source_clean",
+      "result": "passed",
+      "elapsed_seconds": 0.003255
+    },
+    {
+      "stage": "image",
+      "result": "passed",
+      "elapsed_seconds": 0.067812
+    },
+    {
+      "stage": "goose_tool",
+      "result": "passed",
+      "elapsed_seconds": 24.68155
+    },
+    {
+      "stage": "compile",
+      "result": "passed",
+      "elapsed_seconds": 0.834169
+    },
+    {
+      "stage": "create",
+      "result": "passed",
+      "elapsed_seconds": 0.171696
+    },
+    {
+      "stage": "created_identity",
+      "result": "passed",
+      "elapsed_seconds": 0.015538
+    },
+    {
+      "stage": "created_identity_detail",
+      "result": "passed",
+      "elapsed_seconds": 0.011767
+    },
+    {
+      "stage": "start",
+      "result": "passed",
+      "elapsed_seconds": 0.123816
+    },
+    {
+      "stage": "readiness",
+      "result": "passed",
+      "elapsed_seconds": 0.547116
+    },
+    {
+      "stage": "port",
+      "result": "passed",
+      "elapsed_seconds": 0.008917
+    },
+    {
+      "stage": "database",
+      "result": "passed",
+      "elapsed_seconds": 0.048242
+    },
+    {
+      "stage": "migrate_up",
+      "result": "failed",
+      "exit_code": 1,
+      "elapsed_seconds": 0.007651
+    },
+    {
+      "stage": "cleanup_inspect",
+      "result": "passed",
+      "elapsed_seconds": 0.015182
+    },
+    {
+      "stage": "cleanup_inspect_detail",
+      "result": "passed",
+      "elapsed_seconds": 0.0092
+    },
+    {
+      "stage": "cleanup_remove",
+      "result": "passed",
+      "elapsed_seconds": 0.844175
+    },
+    {
+      "stage": "cleanup_verify",
+      "result": "passed",
+      "elapsed_seconds": 0.01133
+    }
+  ],
+  "started_at": "2026-12-08T08:06:22.072244Z",
+  "resource_authorization": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7510380009",
+  "authorized_seconds": 300,
+  "cleanup_reserve_seconds": 30,
+  "requested_resources": {
+    "containers": 1,
+    "cpus": 1,
+    "memory_bytes": 536870912,
+    "data": "tmpfs_only"
+  },
+  "source_sha": "900f770f5711caa2ceeb27c69096e51d373210ae",
+  "candidate_sql_sha256": "11da0902b1b6534b19822f047581bf75fa14ed6c05f0cac58866b5180cb8b90f",
+  "candidate_grants_sha256": "03c245af9c1c7230c02c362390c6210785a9b598a8e864ec10d1e806f2ec07d8",
+  "image_id": "sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec",
+  "failure_category": "CommandFailure",
+  "cleanup_result": "removed_and_absence_verified",
+  "finished_at": "2026-12-08T08:06:49.499771Z",
+  "elapsed_seconds": 27.427594,
+  "within_authorized_window": true,
+  "result": "failed",
+  "external_cleanup_verified": true,
+  "external_shared_lock_released": true,
+  "external_verified_at": "2026-12-08T08:08:46.751182+00:00",
+  "scope": "one authorized source900f770f candidate invocation; failed during baseline migration setup before candidate DDL/tests; no retry",
+  "candidate_tests_executed": false,
+  "candidate_acceptance": "pending",
+  "failure_log_sha256": "d9c79b585bcd8fb5035f05c934c5d5e2b61e61cecebf73f24f5019e042b8b290",
+  "failure_log": "\n2026/12/08 15:06:48 goose run: failed to connect to `user=postgres database=notification_db`: 127.0.0.1:32769 (127.0.0.1): failed to receive message: read tcp 127.0.0.1:42760->127.0.0.1:32769: read: connection reset by peer; failed to connect to `user=postgres database=notification_db`: 127.0.0.1:32769 (127.0.0.1): failed to receive message: read tcp 127.0.0.1:42772->127.0.0.1:32769: read: connection reset by peer\n",
+  "lifecycle": {
+    "query_success": true,
+    "events": [
+      {
+        "Action": "start",
+        "timeNano": 1796717208006643326
+      },
+      {
+        "Action": "die",
+        "timeNano": 1796717208816122221
+      },
+      {
+        "Action": "destroy",
+        "timeNano": 1796717209487272748
+      }
+    ]
+  },
+  "limitations": "Original failed container server logs were not captured before cleanup; exact causal attribution is not proved. Unix-socket readiness can accept the temporary init server before final TCP startup, consistent with the observed reset."
+}

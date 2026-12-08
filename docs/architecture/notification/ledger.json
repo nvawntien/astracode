@@ -1,0 +1,1352 @@
+{
+  "milestone": "M1-10",
+  "status": "Foundation acceptance 7/9; F08/F09 pending focused shared delivery-path review/implementation; all 43 feature tasks unchecked",
+  "reviewed_checkpoint": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+  "develop_baseline": "0855e6bb8cf66af1484294952048c0170c427dc7",
+  "authority": "F01\u2013F09 only; other child Apply and Gate 2 unapproved",
+  "foundation": {
+    "ready_commit": null,
+    "merge_commit": null,
+    "archive_commit": null,
+    "ci_evidence": null,
+    "staging_evidence": null,
+    "published": false,
+    "publication_evidence": null,
+    "contract_refs": {},
+    "candidate_commit": "44923851af385232a2c67440828286413dcae732",
+    "candidate_ci_evidence": "foundation-r10-ci-4492385",
+    "candidate_status": "verified R10 source checkpoint; subsequent ADMIN OPTION guard awaiting SQL acceptance; F08/F09 pending",
+    "new_sql_acceptance": "passed at df327d26828dee69b9206d44ab3bd3ea1ae5343c; one authorized 14.813992s run, observed resources and cleanup verified",
+    "staging_path_status": "authorized source extension implemented; protected executor promotion, migration-image resource verification and actual staging pending",
+    "corrected_sql_evidence": "docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json",
+    "managed_sql_evidence": "docs/architecture/notification/evidence/add-notifications-core/managed-sql-run-2.json",
+    "application_image_evidence": "docs/architecture/notification/evidence/add-notifications-core/notification-image.json"
+  },
+  "governance": {
+    "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",
+    "shared_staging_dependency_interpretation": "GOV-01 approved narrowly for M1-10; no staging/archive waiver",
+    "general_staging_exemption": false,
+    "gov01_evidence": "policy-GOV-01"
+  },
+  "children": [
+    {
+      "key": "foundation",
+      "change_id": "add-notifications-core",
+      "owner_role": "Central Foundation owner",
+      "pr_base": "develop",
+      "prerequisites": [],
+      "requirement_ids": [],
+      "skip_specs": true,
+      "status": "Implementing",
+      "gate1": "approved",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "F01",
+          "title": "Register Notification module in repository verification and required CI immediately",
+          "owned_files": "services/notification/go.mod; scripts/verify.sh; CI module/test matrix",
+          "acceptance": "Go1.25.8 make test-quick/full and exact-head CI explicitly run Notification; TestFoundationDefaultDisabled passes; no silent unregistered module or business workers",
+          "parent_cards": [
+            "T01",
+            "T12"
+          ]
+        },
+        {
+          "id": "F02",
+          "title": "Create reviewed owning schema/entities and migration startup contract",
+          "owned_files": "services/notification/migrations/00001_initial_schema.sql; internal/domain; schema-version adapter",
+          "acceptance": "TestFoundationSchemaInvariants and role/rollback/version-mismatch cases pass in separately approved owning SQL fixture; no runtime DDL",
+          "parent_cards": [
+            "T01"
+          ]
+        },
+        {
+          "id": "F03",
+          "title": "Implement shared Actor/session/visibility and exact ticket-claim primitives",
+          "owned_files": "internal/application/port; internal/domain/auth; inbound/http/trust adapter; approved gateway exp metadata contract",
+          "acceptance": "TestSharedActorPolicy covers original iat/exp, token-role refresh semantics, cutoff, unsupported role, digest predicate, forged/missing expiry and unavailable revocation; no business handlers",
+          "parent_cards": [
+            "T02",
+            "T07"
+          ]
+        },
+        {
+          "id": "F04",
+          "title": "Provide transactional effect/disposition and contiguous partition frontier infrastructure",
+          "owned_files": "internal/adapter/inbound/kafka/base; internal/application/port; postgres transaction/disposition helpers",
+          "acceptance": "TestPartitionFrontier blocks later completion, handles observed numeric gaps, unsupported/malformed durable disposition and rebalance generation; permanent raw/identity fixture conformance passes",
+          "parent_cards": [
+            "T02",
+            "T05",
+            "T10"
+          ]
+        },
+        {
+          "id": "F05",
+          "title": "Freeze shared native DTOs and reviewed generation tooling before clients",
+          "owned_files": "internal/application/port; contracts manifest; generation targets and approved proto/package ownership registry",
+          "acceptance": "Pinned protoc/plugins generation and regeneration-diff check pass for approved contract sets; unapproved external sets fail explicitly and are not imported; first approved client generation belongs here or affected child first adapter task, never integration",
+          "parent_cards": [
+            "T03",
+            "T12"
+          ]
+        },
+        {
+          "id": "F06",
+          "title": "Publish deterministic doubles and executable A/B/C contract probes",
+          "owned_files": "internal/testkit; internal/contracttest/inbox; internal/contracttest/moderation; internal/contracttest/realtime",
+          "acceptance": "Each make test-notification-unit SLICE=inbox/moderation/realtime command compiles/runs meaningful shared-policy/transaction/event/session probes without remote services or fixtures",
+          "parent_cards": [
+            "T03"
+          ]
+        },
+        {
+          "id": "F07",
+          "title": "Register migration/owning-DB harness and slice test commands",
+          "owned_files": "scripts/test-notification-postgres.sh; Makefile notification unit/db targets; scripts/test-postgres-integration.sh registration",
+          "acceptance": "Reviewed make test-notification-db SLICE=... entrypoints exist and reject missing resource opt-in/incorrect marker; approved foundation SQL run records source/limits/cleanup; skipped tests are not PASS evidence",
+          "parent_cards": [
+            "T01",
+            "T03",
+            "T12"
+          ]
+        },
+        {
+          "id": "F08",
+          "title": "Wire disabled service composition and core contract/CI checks",
+          "owned_files": "internal/container; cmd/server; config; generation/contract CI checks; private listener test setup",
+          "acceptance": "TestNoWorkersUnderDefaultFlags, ingress/schema health and cleanup tests pass; no public feature route or SMTP starts; API/proto/206 checks and approved generated-diff check run in CI from Foundation; integrate validate-contracts.py, validate-lifecycle.py and synthetic lifecycle tests, never validate-proposal.py snapshot guard",
+          "parent_cards": [
+            "T03",
+            "T12"
+          ]
+        },
+        {
+          "id": "F09",
+          "title": "Publish F-READY candidate evidence and lifecycle publication recipe",
+          "owned_files": "Foundation README; permanent ledger candidate receipt; gate checklist",
+          "acceptance": "All three slice probes, quick/full, locked contracts, SQL harness and exact-head CI pass; candidate commit recorded, actual ready_commit remains null until genuine merge/staging/archive/postmerge receipts",
+          "parent_cards": [
+            "T03"
+          ]
+        }
+      ],
+      "adapter_gates": [],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved staging health/schema-version checks, no business routes/workers/effects, exact immutable source and postmerge CI; normal archive before F-READY publication",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "history": [
+        {
+          "from": "Proposed",
+          "to": "Gate1Approved",
+          "evidence": "foundation-gate1",
+          "at": "2026-12-06T15:14:23.219006Z"
+        },
+        {
+          "from": "Gate1Approved",
+          "to": "Implementing",
+          "evidence": "foundation-apply",
+          "at": "2026-12-06T15:14:23.219006Z"
+        },
+        {
+          "from": "Implementing",
+          "to": "Implemented",
+          "evidence": "foundation.F09.b67b4c102454",
+          "at": "2026-12-06T16:07:47.744445Z"
+        },
+        {
+          "from": "Implemented",
+          "to": "Implementing",
+          "evidence": "foundation-focused-corrections",
+          "at": "2026-12-06T16:32:07.728267Z",
+          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        }
+      ],
+      "receipts": {
+        "gate1": "foundation-gate1",
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": "foundation-apply",
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notifications-core.json"
+    },
+    {
+      "key": "inbox",
+      "change_id": "add-notification-inbox",
+      "owner_role": "Member A \u2014 Inbox/UI",
+      "pr_base": "develop",
+      "prerequisites": [
+        "foundation"
+      ],
+      "requirement_ids": [
+        "NC-02"
+      ],
+      "skip_specs": false,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "A01",
+          "title": "Implement one-snapshot page/unread/version queries",
+          "owned_files": "notification usecase/inbox; postgres/inbox*.go and recipient_state*.go",
+          "acceptance": "TestInboxSnapshotConsistency races insert/read/list; one shared owner/digest predicate before totals/pagination; empty page and exact decimal version",
+          "parent_cards": [
+            "T04"
+          ]
+        },
+        {
+          "id": "A02",
+          "title": "Implement three owned REST operations using shared Actor policy",
+          "owned_files": "inbound/http/handler/inbox; application/usecase/inbox",
+          "acceptance": "API-01..05/10/11; malformed/foreign/staff/anonymous cases; no current-role RPC or custom authorization copy",
+          "parent_cards": [
+            "T04"
+          ]
+        },
+        {
+          "id": "A03",
+          "title": "Implement idempotent read with current snapshot response",
+          "owned_files": "postgres/inbox_read*.go; application/usecase/inbox",
+          "acceptance": "TestReadRetryAfterMutation retains first read_at, no second version bump; returns current coherent version/unread_count after insert/read races",
+          "parent_cards": [
+            "T04"
+          ]
+        },
+        {
+          "id": "A04",
+          "title": "Build inbox/UI with scope-bound monotonic state",
+          "owned_files": "website/src/features/notifications excluding centrally shared stream wiring; src/app/notifications/page.tsx",
+          "acceptance": "API-12/14; ignore lower version and previous credential-scope responses; clear state/close stream on logout/role/user switch; no blind count decrements",
+          "parent_cards": [
+            "T11"
+          ]
+        },
+        {
+          "id": "A05",
+          "title": "Verify owned SQL, authorization and frontend contracts",
+          "owned_files": "own inbox repository/HTTP/Vitest tests",
+          "acceptance": "make test-notification-unit SLICE=inbox; authorized make test-notification-db SLICE=inbox; concurrent read/insert/retry, safe detail-unavailable and 40+ API example conformance",
+          "parent_cards": [
+            "T04",
+            "T11"
+          ]
+        },
+        {
+          "id": "A06",
+          "title": "Publish evidence/docs and request independent Gate 2",
+          "owned_files": "own README/progress and PR evidence",
+          "acceptance": "make test-quick/full, exact-head CI, scenario references and disabled/public integration gate ledger; no staging/archive/activation claim before actual receipts",
+          "parent_cards": [
+            "T11"
+          ]
+        }
+      ],
+      "adapter_gates": [],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved staged own inbox/UI/read/count/session checks with synthetic owned effects; actual gateway/shared assembly under GOV-01 if needed",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-inbox.json"
+    },
+    {
+      "key": "moderation",
+      "change_id": "add-moderation-notifications",
+      "owner_role": "Member B \u2014 Moderation/Digest",
+      "pr_base": "develop",
+      "prerequisites": [
+        "foundation"
+      ],
+      "requirement_ids": [
+        "NC-03",
+        "NC-04"
+      ],
+      "skip_specs": false,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "B01",
+          "title": "Implement author outcome mapping from accepted facts",
+          "owned_files": "usecase/moderation; inbound/kafka/moderation*.go",
+          "acceptance": "Problem/Quiz approval/changes/rejection/failed-precheck only; safe controlled references; passed/system_error has no failure notice",
+          "parent_cards": [
+            "T05"
+          ]
+        },
+        {
+          "id": "B02",
+          "title": "Apply atomic receipts/effects through shared partition infrastructure",
+          "owned_files": "postgres/moderation_effect*.go; moderation consumer adapter",
+          "acceptance": "Concurrent duplicate/version replay/commit-offset gap; known-field conflict quarantine; no direct MarkMessage on a later unresolved partition record",
+          "parent_cards": [
+            "T05"
+          ]
+        },
+        {
+          "id": "B03",
+          "title": "Implement approved-direction daily scheduler with advisory-lock ownership",
+          "owned_files": "usecase/digest; postgres/digest_batches*.go",
+          "acceptance": "TestDigestAdvisoryLock requires dedicated session while running; loss cancels/fences writes; 09:00 due, [09:00,09:15), Pending+claimed-undecided, zero closes daily batch",
+          "parent_cards": [
+            "T06"
+          ]
+        },
+        {
+          "id": "B04",
+          "title": "Generate reviewed count/directory clients before adapter implementation",
+          "owned_files": "approved proto/auth/v1/moderator_directory.proto; proto/problem/v1/review_digest.proto; generated clients; outbound/auth and problem digest adapters",
+          "acceptance": "Blocked only for wire adapters until ADR0015/native owners approve exact contracts; pinned generation/diff check plus deterministic lost/expired/incomplete snapshot doubles; do not invent wire or wait for real servers to write B01/B02",
+          "parent_cards": [
+            "T06"
+          ]
+        },
+        {
+          "id": "B05",
+          "title": "Implement frozen daily evidence and unique restartable fanout",
+          "owned_files": "postgres/digest*.go; usecase/digest",
+          "acceptance": "No partial directory complete; immutable successful snapshots; daily recipient uniqueness; concurrent controller/restart/cutoff and uncertain commit recovery; no historical batch catch-up",
+          "parent_cards": [
+            "T06"
+          ]
+        },
+        {
+          "id": "B06",
+          "title": "Verify moderation/digest privacy and owning SQL races",
+          "owned_files": "own moderation/digest tests",
+          "acceptance": "make test-notification-unit SLICE=moderation; separately approved make test-notification-db SLICE=moderation; source outages differ from zero, no raw details/PII, owner-role/snapshot/cutoff cases",
+          "parent_cards": [
+            "T05",
+            "T06"
+          ]
+        },
+        {
+          "id": "B07",
+          "title": "Publish evidence and source-readiness gates",
+          "owned_files": "own docs/progress/PR",
+          "acceptance": "CI and scenario coverage pass; real Problem counts/details/quiz producer/Auth directory remain explicit activation gates, not fabricated from doubles; normal lifecycle receipts required",
+          "parent_cards": [
+            "T06"
+          ]
+        }
+      ],
+      "adapter_gates": [
+        {
+          "task": "B04",
+          "contracts": [
+            "digest-directory",
+            "digest-counts"
+          ],
+          "blocks": "wire adapters and digest activation only; not B01/B02 or Foundation"
+        }
+      ],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved staged Notification broker/SQL moderation and digest client/job evidence with explicitly classified source fixtures; actual producer/count/directory readiness separately gated",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-moderation-notifications.json"
+    },
+    {
+      "key": "realtime",
+      "change_id": "add-notification-realtime",
+      "owner_role": "Member C \u2014 Realtime",
+      "pr_base": "develop",
+      "prerequisites": [
+        "foundation"
+      ],
+      "requirement_ids": [
+        "NTF-RT01",
+        "NTF-RT02",
+        "NTF-RT03"
+      ],
+      "skip_specs": false,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "C01",
+          "title": "Issue/verify Notification tickets through shared session policy",
+          "owned_files": "usecase/realtime; handler/realtime ticket files",
+          "acceptance": "Original session_iat/session_exp and role; exp=min(now+60,session_exp), wrong purpose/owner/cutoff/unavailable negatives; never renew authority",
+          "parent_cards": [
+            "T07"
+          ]
+        },
+        {
+          "id": "C02",
+          "title": "Implement coherent snapshot and durable version polling",
+          "owned_files": "postgres/revision*.go; outbound/stream",
+          "acceptance": "Same predicate as REST; snapshot unread/version; committed changes only; bounded one poll per active owner per replica",
+          "parent_cards": [
+            "T07"
+          ]
+        },
+        {
+          "id": "C03",
+          "title": "Implement bounded SSE output and cleanup",
+          "owned_files": "handler/realtime stream files; outbound/stream",
+          "acceptance": "Fresh session/expiry/revocation checks before private output and heartbeat; session-expiry close, 5min cap, Origin/slot/slow-client/write-failure cleanup",
+          "parent_cards": [
+            "T07"
+          ]
+        },
+        {
+          "id": "C04",
+          "title": "Build deterministic reconnect and two-replica fixtures",
+          "owned_files": "own realtime/testkit fixture extensions only",
+          "acceptance": "Snapshot repairs missed state, Last-Event-ID not replay, old-scope responses ignored; local two-replica test does not enable managed replicas contrary to ADR0007 \u00a75.5",
+          "parent_cards": [
+            "T07"
+          ]
+        },
+        {
+          "id": "C05",
+          "title": "Verify authorization transition/concurrency acceptance",
+          "owned_files": "own realtime tests",
+          "acceptance": "make test-notification-unit SLICE=realtime; authorized make test-notification-db SLICE=realtime; role/session/cutoff/pause/owner mismatch and coalescing/race cases",
+          "parent_cards": [
+            "T07"
+          ]
+        },
+        {
+          "id": "C06",
+          "title": "Publish visibility/resource evidence and Gate 2 packet",
+          "owned_files": "own docs/progress/PR",
+          "acceptance": "Measured authorized replica p95/cleanup evidence and exact-head CI; no rewrite of Submission SSE, no managed multi-replica or route activation without owners",
+          "parent_cards": [
+            "T07"
+          ]
+        }
+      ],
+      "adapter_gates": [],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved staged owner ticket/snapshot/expiry/revocation/cleanup; local two-replica evidence does not enable managed multi-replica deployment",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-realtime.json"
+    },
+    {
+      "key": "email",
+      "change_id": "add-notification-email-delivery",
+      "owner_role": "Central delivery owner",
+      "pr_base": "develop",
+      "prerequisites": [
+        "foundation",
+        "smtp"
+      ],
+      "requirement_ids": [
+        "NC-05",
+        "NC-07"
+      ],
+      "skip_specs": false,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "D01",
+          "title": "Freeze and generate approved eligible-email native client first",
+          "owned_files": "proto/auth/v1/notification_recipient.proto; generated client; outbound/auth/email_recipient*.go",
+          "acceptance": "Auth native/security review before generation; separate from Proposed moderator directory; immutable generation manifest/diff and current/ineligible/timeout doubles",
+          "parent_cards": [
+            "T09"
+          ]
+        },
+        {
+          "id": "D02",
+          "title": "Implement durable claims/outcomes and independent channel history",
+          "owned_files": "usecase/delivery; postgres/delivery*.go",
+          "acceptance": "Atomic claim/fence/intent, acceptance/indeterminate tombstones and crash recovery; no lease-only takeover",
+          "parent_cards": [
+            "T09"
+          ]
+        },
+        {
+          "id": "D03",
+          "title": "Implement bounded single-launch SMTP controller",
+          "owned_files": "outbound/mail; cmd/smtp-attempt",
+          "acceptance": "Accepted DATA/failed QUIT, lost final reply, cancellation/kill/reap/paused stale sender; no unmanaged credential-bearing bypass",
+          "parent_cards": [
+            "T09"
+          ]
+        },
+        {
+          "id": "D04",
+          "title": "Implement only proven-safe retry and recipient refresh",
+          "owned_files": "usecase/delivery; auth/mail adapters",
+          "acceptance": "Reliable transient non-acceptance only; new eligible address/claim/grant within budgets; no automatic resend after accepted/indeterminate",
+          "parent_cards": [
+            "T09"
+          ]
+        },
+        {
+          "id": "D05",
+          "title": "Verify physical fencing/privacy/isolation under approved fixtures",
+          "owned_files": "own delivery/process/SMTP/SQL tests",
+          "acceptance": "Native doubles first; actual controlled transcripts and SQL/process proof with resource approval; no addresses/body/raw errors in telemetry",
+          "parent_cards": [
+            "T09"
+          ]
+        },
+        {
+          "id": "D06",
+          "title": "Publish disabled-mode acceptance and readiness ledger",
+          "owned_files": "own docs/progress/PR",
+          "acceptance": "CI + Auth regression; security/quota/reserved Auth capacity/managed acceptance remain pending until real evidence, never inferred from mocks",
+          "parent_cards": [
+            "T09"
+          ]
+        }
+      ],
+      "adapter_gates": [
+        {
+          "task": "D01",
+          "contracts": [
+            "auth-email"
+          ],
+          "blocks": "email wire adapter only; directory approval is independent"
+        }
+      ],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved controlled Auth/SMTP/SQL/process recovery/uncertainty evidence; no production recipients; real relay capacity/security still separate activation gate",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-notification-email-delivery.json"
+    },
+    {
+      "key": "reminder",
+      "change_id": "add-contest-reminder-client",
+      "owner_role": "Central authorization owner",
+      "pr_base": "develop",
+      "prerequisites": [
+        "foundation"
+      ],
+      "requirement_ids": [
+        "NC-08"
+      ],
+      "skip_specs": false,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "E01",
+          "title": "Freeze and generate reviewed Contest native response/state contract first",
+          "owned_files": "proto/contest/v1/reminder_authorization.proto; generated client; shared approved DTO mapping",
+          "acceptance": "M2-01/Notification native review; Authorize/Resolve/report all complete binding/decision/grant/outcome recovery, no first generation deferred to integration",
+          "parent_cards": [
+            "T10"
+          ]
+        },
+        {
+          "id": "E02",
+          "title": "Implement same-attempt authorize/resolve/report recovery",
+          "owned_files": "outbound/contest; usecase/reminder",
+          "acceptance": "All accepted R01 cases; seal-vs-authorize, no replacement under uncertainty, immutable grant and independent outcome revisions; conflicting replies fail closed",
+          "parent_cards": [
+            "T10"
+          ]
+        },
+        {
+          "id": "E03",
+          "title": "Implement logical aliases and independent channel coordinator",
+          "owned_files": "inbound/kafka/reminder*.go; postgres/reminder*.go",
+          "acceptance": "Normal/catch-up same tuple; per-channel uniqueness; contiguous shared partition frontier and replay effects; no Contest server",
+          "parent_cards": [
+            "T10"
+          ]
+        },
+        {
+          "id": "E04",
+          "title": "Implement local in-app transaction recovery/deadline barrier",
+          "owned_files": "reminder in-app adapter; shared transaction port",
+          "acceptance": "Strict commit cutoff, rollback/fenced-primary proof vs RECOVERING; no SMTP indeterminate state for local effect; gate execution if bound unproven",
+          "parent_cards": [
+            "T10"
+          ]
+        },
+        {
+          "id": "E05",
+          "title": "Verify typed outcomes and durable native recovery",
+          "owned_files": "own reminder/client/SQL tests",
+          "acceptance": "R01/R02 matrix plus lost report/Resolve-stored-outcome, full-binding mismatch, out-of-order revision/conflicting evidence; real remote serialization not claimed",
+          "parent_cards": [
+            "T10"
+          ]
+        },
+        {
+          "id": "E06",
+          "title": "Publish client-ready and M2-01 joint acceptance handoff",
+          "owned_files": "own docs/progress/PR",
+          "acceptance": "Mock client conformance enables M2-01 server development; real schedule/grant/deadline/security proof and activation remain joint owner gates",
+          "parent_cards": [
+            "T10"
+          ]
+        }
+      ],
+      "adapter_gates": [
+        {
+          "task": "E01",
+          "contracts": [
+            "contest-reminder"
+          ],
+          "blocks": "wire adapter only; remote server readiness is later"
+        }
+      ],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved staged client/owning-DB native recovery evidence, doubles explicitly labeled; actual Contest durable serialization/race evidence remains M2-01 joint gate",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/add-contest-reminder-client.json"
+    },
+    {
+      "key": "integration",
+      "change_id": "integrate-notifications-core",
+      "owner_role": "Central integration owner",
+      "pr_base": "develop",
+      "prerequisites": [
+        "inbox",
+        "moderation",
+        "realtime",
+        "email",
+        "reminder"
+      ],
+      "requirement_ids": [
+        "NC-01",
+        "NC-06",
+        "NC-09"
+      ],
+      "skip_specs": false,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "I01",
+          "title": "Assemble reviewed features without deferring Foundation tooling",
+          "owned_files": "container/providers; cmd/server; config",
+          "acceptance": "Module CI/migration/harness and necessary generated clients already exist in Foundation/approved child tasks; only assembly/shared compatibility reconciliation here",
+          "parent_cards": [
+            "T12"
+          ]
+        },
+        {
+          "id": "I02",
+          "title": "Implement reviewed Auth private servers under Auth ownership review",
+          "owned_files": "Auth eligible-email/directory inbound adapters and owning approved migrations",
+          "acceptance": "Separate secure method-scoped listener, original public RPC unchanged, complete snapshot/eligibility/privacy/isolated-capacity tests; generated schema already approved",
+          "parent_cards": [
+            "T12"
+          ]
+        },
+        {
+          "id": "I03",
+          "title": "Register public routes and shared frontend shell centrally",
+          "owned_files": "envoy/routes and gateway config; Header/AppShell; shared API glue",
+          "acceptance": "Trusted exp provenance/route parity; unified Actor for all surfaces, no direct-header bypass; private methods never gateway exposed",
+          "parent_cards": [
+            "T12"
+          ]
+        },
+        {
+          "id": "I04",
+          "title": "Run owned-stack and replica/session integration acceptance",
+          "owned_files": "approved integration fixtures/evidence",
+          "acceptance": "SQL/Kafka/SMTP/Auth/Frontend concurrency/recovery cases; no source server readiness inferred; managed single-replica ADR constraint retained",
+          "parent_cards": [
+            "T13"
+          ]
+        },
+        {
+          "id": "I05",
+          "title": "Coordinate joint remote and managed-readiness evidence",
+          "owned_files": "cross-owner gate ledger only",
+          "acceptance": "M1-07/08, M1-13, M2-01 and platform evidence scoped by capability; unproven channels remain off, no circular demand for full M2-01 before client work",
+          "parent_cards": [
+            "T13"
+          ]
+        },
+        {
+          "id": "I06",
+          "title": "Publish runbooks/contracts and per-child evidence mapping",
+          "owned_files": "permanent program/contract index/codebase docs; own progress",
+          "acceptance": "Retain accepted event/ADR bytes, classify owner gates, validate links/strict specs, map every scenario to evidence; no canonical plan edit",
+          "parent_cards": [
+            "T14"
+          ]
+        },
+        {
+          "id": "I07",
+          "title": "Prepare Gate 2 and actual lifecycle receipts",
+          "owned_files": "PR/evidence only; ledger status after genuine actions",
+          "acceptance": "Independent cross-tool/human review, exact-head CI, approved staging/session, official archive separately authorized and postmerge CI; no general staging exemption or self-approval",
+          "parent_cards": [
+            "T14"
+          ]
+        }
+      ],
+      "adapter_gates": [
+        {
+          "task": "I02",
+          "contracts": [
+            "auth-email",
+            "digest-directory"
+          ],
+          "blocks": "affected private servers/activation only"
+        }
+      ],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved immutable assembled staging release with per-child scenario/source mapping; separate activation security/remote/capacity obligations remain visible",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/integrate-notifications-core.json"
+    },
+    {
+      "key": "smtp",
+      "change_id": "extract-shared-smtp-transport",
+      "owner_role": "Central Auth/shared-transport owner",
+      "pr_base": "develop",
+      "prerequisites": [],
+      "requirement_ids": [],
+      "skip_specs": true,
+      "status": "Proposed",
+      "gate1": "pending",
+      "gate2": "pending",
+      "merge_commit": null,
+      "archive_commit": null,
+      "activation": "disabled / separately gated",
+      "tasks": [
+        {
+          "id": "S01",
+          "title": "Extract generic protocol port/mechanics without Notification policy",
+          "owned_files": "pkg/mailtransport; Auth mail adapter",
+          "acceptance": "Auth verification/reset adapter API/templates/links/policies retained; Notification remains separate; no new service",
+          "parent_cards": [
+            "T08"
+          ]
+        },
+        {
+          "id": "S02",
+          "title": "Bound dial/TLS/I/O/cancellation/cleanup",
+          "owned_files": "pkg/mailtransport tests/adapters",
+          "acceptance": "Certificate verification, minimum caller/socket deadlines, cancel-close and joined cleanup; no global Auth-policy change",
+          "parent_cards": [
+            "T08"
+          ]
+        },
+        {
+          "id": "S03",
+          "title": "Classify positive DATA and QUIT/uncertainty separately",
+          "owned_files": "pkg/mailtransport protocol evidence",
+          "acceptance": "Accepted DATA survives QUIT failure for Notification classification; dropped final reply indeterminate; no raw sensitive errors",
+          "parent_cards": [
+            "T08"
+          ]
+        },
+        {
+          "id": "S04",
+          "title": "Prove Auth adapter regression compatibility",
+          "owned_files": "Auth outbound mail tests and owning usecase regressions",
+          "acceptance": "Existing verification/reset suites plus controlled transcripts pass; any observable Auth policy change needs separate approved scope",
+          "parent_cards": [
+            "T08"
+          ]
+        },
+        {
+          "id": "S05",
+          "title": "Publish refactor evidence and normal lifecycle gates",
+          "owned_files": "own docs/progress/PR",
+          "acceptance": "pkg/Auth tests/race/vet/full/CI and owner review; controlled staging Auth mail verification before archive; no managed email/resources authorized now",
+          "parent_cards": [
+            "T08"
+          ]
+        }
+      ],
+      "adapter_gates": [],
+      "lifecycle": {
+        "gate1": "independent exact-head child approval before Apply",
+        "gate2": "independent cross-tool/human review; technical CI; no self-approval",
+        "merge": "normal protected develop merge after own checks/review and approved dependency timing",
+        "staging": "Approved controlled staging Auth verification/reset/TLS regression; separate credentials/policy and no unmanaged recipient/vendor access",
+        "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
+        "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
+      },
+      "head_sha": null,
+      "gate1_sha": null,
+      "history": [],
+      "receipts": {
+        "gate1": null,
+        "gate2": null,
+        "ci": null,
+        "merge": null,
+        "staging": null,
+        "archive": null,
+        "apply_authorization": null,
+        "archive_authorization": null
+      },
+      "contract_refs": {},
+      "readiness_evidence": [],
+      "task_evidence_path": "docs/architecture/notification/children/extract-shared-smtp-transport.json"
+    }
+  ],
+  "card_ids": [
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+    "T09",
+    "T10",
+    "T11",
+    "T12",
+    "T13",
+    "T14"
+  ],
+  "evidence": {
+    "policy-execution": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "5d60b1f851f82958e49eba6fa1215951950cf720",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction, not independent owner sign-off",
+      "verified_at": "2026-12-06T14:46:01Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "seven single-owner functional changes plus SMTP prerequisite, independent develop PRs, A/B/C initial roles",
+      "synthetic": false
+    },
+    "policy-digest-direction": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "5d60b1f851f82958e49eba6fa1215951950cf720",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction, not independent owner sign-off",
+      "verified_at": "2026-12-06T14:46:01Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "09:00 due, [09:00,09:15) recovery, no new attempts at cutoff, no backlog, zero no effect, frozen evidence, advisory lock and strict commit proof",
+      "synthetic": false
+    },
+    "policy-realtime-direction": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "5d60b1f851f82958e49eba6fa1215951950cf720",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction, not independent owner sign-off",
+      "verified_at": "2026-12-06T14:46:01Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "durable recipient version polling and metadata SSE, original session authority, managed replica restriction unchanged",
+      "synthetic": false
+    },
+    "policy-client-sequence": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "5d60b1f851f82958e49eba6fa1215951950cf720",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction, not independent owner sign-off",
+      "verified_at": "2026-12-06T14:46:01Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "M1-10 contract/client-first handoff permits M2-01 owning server work before managed activation",
+      "synthetic": false
+    },
+    "policy-GOV-01": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "5d60b1f851f82958e49eba6fa1215951950cf720",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction, not independent owner sign-off",
+      "verified_at": "2026-12-06T14:46:01Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "GOV-01: M1-10-only joint immutable staging/deferred individual archive timing; no staging/review/CI/archive/activation waiver",
+      "synthetic": false
+    },
+    "policy-openapi-policy": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "5d60b1f851f82958e49eba6fa1215951950cf720",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction, not independent owner sign-off",
+      "verified_at": "2026-12-06T14:46:01Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "one evolving shared REST draft in Final Integration; controlled final publication to canonical OpenAPI",
+      "synthetic": false
+    },
+    "foundation-gate1": {
+      "kind": "gate1_review",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-06T15:14:23.219006Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Foundation F01\u2013F09 only; no external owner or GitHub review implied",
+      "synthetic": false,
+      "change_id": "add-notifications-core",
+      "author": "Codex 4",
+      "reviewer": "Orchestrator reporting independent Foundation-only PASS"
+    },
+    "foundation-apply": {
+      "kind": "apply_authorization",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-06T15:14:23.219006Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Foundation F01\u2013F09 only; no external owner or GitHub review implied",
+      "synthetic": false,
+      "change_id": "add-notifications-core"
+    },
+    "foundation-rest-review": {
+      "kind": "contract_review",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-06T15:14:23.219006Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Foundation F01\u2013F09 only; no external owner or GitHub review implied",
+      "synthetic": false,
+      "author": "Codex 4",
+      "reviewer": "Orchestrator confirming independent reviewed unchanged self-owned REST contract",
+      "artifact_sha256": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340",
+      "operation_ids": [
+        "listMyNotifications",
+        "getMyNotificationUnreadCount",
+        "markMyNotificationRead",
+        "issueMyNotificationStreamTicket",
+        "streamMyNotificationChanges"
+      ],
+      "contributors": [
+        "A: Inbox/UI",
+        "C: Realtime",
+        "Central contract owner"
+      ]
+    },
+    "foundation-platform-ingress": {
+      "kind": "ingress_authorization",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording actual platform-owner instruction",
+      "verified_at": "2026-12-06T15:48:32.529366Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Bounded X-Token-Exp transport and tests only; no route activation/deployment/merge",
+      "accountable_owner": "Orchestrator acting as platform/ingress owner",
+      "synthetic": false
+    },
+    "foundation-owning-sql": {
+      "kind": "owning_sql_acceptance",
+      "subject_sha": "1d3f8835b0936c28ca100489fd1b678a68f7d393",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/owning-sql.json",
+      "verified_by": "Codex 4 executing authorized local owning SQL fixture",
+      "verified_at": "2026-12-06T15:48:32.529366Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "owning_db",
+      "resource_authorization_ref": "docs/architecture/notification/foundation-apply-evidence.md",
+      "cleanup_verified": true,
+      "commands": [
+        "NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=docs/architecture/notification/foundation-apply-evidence.md GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=foundation"
+      ],
+      "synthetic": false
+    },
+    "foundation-core-native-review": {
+      "kind": "native_review",
+      "subject_sha": "a354bac37ce7df7d97c6add5e12407d38d73b90a",
+      "reference": "docs/architecture/notification/foundation-apply-evidence.md",
+      "verified_by": "Codex 4 recording independent Foundation-only review supplied by Orchestrator",
+      "verified_at": "2026-12-06T15:54:34.470812Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Self-owned notification-core artifact (unchanged REST r1) only; Go implementation Gate 2 and all external native reviews remain pending",
+      "author": "Codex 4",
+      "reviewer": "Orchestrator confirming independent Foundation-only PASS",
+      "artifact_hashes": {
+        "@notification-rest": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340"
+      },
+      "synthetic": false
+    },
+    "foundation-candidate-ci": {
+      "kind": "hosted_ci",
+      "subject_sha": "b67b4c102454e74628715ee74a60874becea0eda",
+      "reference": "https://github.com/nvawntien/astracode/actions/runs/47670613810",
+      "verified_by": "Codex 4 inspecting exact-head successful hosted runs",
+      "verified_at": "2026-12-06T16:07:47.744445Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "conclusion": "success",
+      "required_checks_passed": true,
+      "scope": "Foundation candidate; 21 successful checks including exact-head OpenSpec; three intentional skips",
+      "openspec_reference": "https://github.com/nvawntien/astracode/actions/runs/47670613853",
+      "synthetic": false
+    },
+    "foundation-focused-corrections": {
+      "kind": "correction_authorization",
+      "subject_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md",
+      "verified_by": "Codex 4 recording actual Orchestrator focused correction instruction",
+      "verified_at": "2026-12-06T16:32:07.728267Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "review_verdict": "REQUEST_CHANGES",
+      "scope": "Foundation M110-R09/R10/R11 only; no resource execution or shared release extension approved",
+      "synthetic": false,
+      "change_id": "add-notifications-core"
+    },
+    "dev-ready-orchestrator": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "b058120a8845833122b91b5f9778e4873cd7ba8a",
+      "reference": "docs/architecture/notification/dev-ready.json",
+      "verified_by": "Orchestrator explicit session approval; recorded by Codex4",
+      "verified_at": "2026-12-07T13:14:00.327283Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "DEV-READY limited isolated local development for inbox/moderation/realtime after own Gate1/Apply; no merge/staging/archive/managed activation before Foundation dependencies",
+      "allowed_children": [
+        "inbox",
+        "moderation",
+        "realtime"
+      ]
+    },
+    "foundation-r10-ci-4492385": {
+      "kind": "hosted_ci",
+      "subject_sha": "44923851af385232a2c67440828286413dcae732",
+      "reference": "https://github.com/nvawntien/astracode/actions/runs/47838668920",
+      "verified_by": "Codex 4 inspecting actual exact-head hosted checks",
+      "verified_at": "2026-12-07T14:19:43.714181+00:00",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "conclusion": "success",
+      "required_checks_passed": true,
+      "scope": "R10 source checkpoint: 22 successful checks and three intentional skips; not acceptance of subsequent source edits or managed runtime readiness",
+      "openspec_reference": "https://github.com/nvawntien/astracode/actions/runs/47838668954",
+      "synthetic": false
+    },
+    "policy-digest-admission-revision": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction; not event/Auth/Problem owner sign-off or independent implementation approval",
+      "verified_at": "2026-12-08T05:30:31Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Supersedes only strict daily-digest physical commit cutoff: no new effect admission at/after09:15, cancel work/reconcile started transactions, retain actual admitted late commits, no replacement/backlog/fabricated commit times; Reminder/email/ADR0014 unchanged. Candidate source preparation only; no migration promotion/member Apply expansion.",
+      "synthetic": false
+    },
+    "policy-conflict-candidate": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "reference": "docs/architecture/notification/decision-record.md",
+      "verified_by": "Codex recording explicit Orchestrator instruction; not event/Auth/Problem owner sign-off or independent implementation approval",
+      "verified_at": "2026-12-08T05:30:31Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Durable sanitized incident plus unresolved partition hold direction accepted subject to applicable event-owner review; executable central candidate preparation authorized, no overwrite/skip/disposition/offset authorization.",
+      "synthetic": false
+    },
+    "adr15-architecture-r2": {
+      "kind": "architecture_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Accepted copy of the identical reviewed decision semantics; source review hash recorded separately, no formal GitHub or runtime approval",
+      "synthetic": false,
+      "artifact_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de",
+      "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda",
+      "author": "Codex4",
+      "reviewer": "ChatGPT (independent cross-tool technical reviewer, supplied by Orchestrator)"
+    },
+    "adr15-auth-owner-r2": {
+      "kind": "auth_owner_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Accepted copy of the identical reviewed decision semantics; source review hash recorded separately, no formal GitHub or runtime approval",
+      "synthetic": false,
+      "artifact_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de",
+      "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda",
+      "author": "Codex4",
+      "reviewer": "Orchestrator acting as accountable Auth owner"
+    },
+    "adr15-human-acceptance-r2": {
+      "kind": "adr_acceptance",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Explicit Orchestrator human architecture acceptance only; runtime/managed/lifecycle gates preserved",
+      "synthetic": false,
+      "artifact_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de",
+      "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda"
+    },
+    "digest-directory-r2-owner-review": {
+      "kind": "native_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511774502",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Exact r2 source owner/security contract approval and reported independent technical PASS; no generated/server/runtime acceptance",
+      "synthetic": false,
+      "artifact_hashes": {
+        "@repo:proto/auth/v1/moderator_directory.proto": "6e7ba2f37e40c150c4ebed91557930c37084c30c87737e7b8b59f7d141274257"
+      },
+      "approved_original_source": "docs/architecture/contracts/notification/proto/auth/v1/moderator_directory.proto",
+      "author": "Codex4",
+      "reviewer": "Orchestrator acting as accountable Auth/architecture/Platform-security owner"
+    },
+    "digest-counts-r2-owner-review": {
+      "kind": "native_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511774502",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Exact r2 source owner/security contract approval and reported independent technical PASS; no generated/server/runtime acceptance",
+      "synthetic": false,
+      "artifact_hashes": {
+        "@repo:proto/problem/v1/review_digest.proto": "f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e"
+      },
+      "approved_original_source": "docs/architecture/contracts/notification/proto/problem/v1/review_digest.proto",
+      "author": "Codex4",
+      "reviewer": "Orchestrator acting as accountable Problem-Quiz/Platform-security owner"
+    },
+    "digest-directory-r2-generation": {
+      "kind": "native_generation",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 executing existing pinned generation command on approved source bytes",
+      "verified_at": "2026-12-08T09:08:22.023760Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Approved r2 generated client/stub: initial generation, deterministic --check regeneration and Go1.25.8 compilation/race/in-memory wire probes/vet PASS; no owning server, method ACL/TLS, capacity or managed readiness evidence",
+      "source_hashes": {
+        "@repo:proto/auth/v1/moderator_directory.proto": "6e7ba2f37e40c150c4ebed91557930c37084c30c87737e7b8b59f7d141274257"
+      },
+      "commands": [
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-directory",
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-directory --check",
+        "GOTOOLCHAIN=go1.25.8 go test -race -count=1 ./pkg/pb/...",
+        "GOTOOLCHAIN=go1.25.8 go vet ./pkg/pb/..."
+      ],
+      "synthetic": false,
+      "generated_sha256": {
+        "pkg/pb/auth/v1/moderator_directory_grpc.pb.go": "ee47322281d294983afc245e8a8be9f5895d88cb4d47ce67e93d7fc4661a0efb",
+        "pkg/pb/auth/v1/moderator_directory.pb.go": "b6577b8e590ebbcb6b34692d3927d537ea673fab02992fe3f3615ef3eabcb353"
+      },
+      "toolchain": {
+        "protoc": "36.1",
+        "protoc_zip_sha256": "c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4",
+        "protoc-gen-go": "v1.36.11",
+        "protoc-gen-go-grpc": "1.6.2",
+        "go": "1.25.8"
+      },
+      "wire_probe_sha256": "16ec9dcf1403453bc56172bf81afeeaa84e13069f79ee9364f1c290b4235b800",
+      "test_log_sha256": "b73c679c8cb30ef57fac8169bc818a47c84e52a9ba85f864edbd0604b23a4605"
+    },
+    "digest-counts-r2-generation": {
+      "kind": "native_generation",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 executing existing pinned generation command on approved source bytes",
+      "verified_at": "2026-12-08T09:08:22.023760Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Approved r2 generated client/stub: initial generation, deterministic --check regeneration and Go1.25.8 compilation/race/in-memory wire probes/vet PASS; no owning server, method ACL/TLS, capacity or managed readiness evidence",
+      "source_hashes": {
+        "@repo:proto/problem/v1/review_digest.proto": "f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e"
+      },
+      "commands": [
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-counts",
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-counts --check",
+        "GOTOOLCHAIN=go1.25.8 go test -race -count=1 ./pkg/pb/...",
+        "GOTOOLCHAIN=go1.25.8 go vet ./pkg/pb/..."
+      ],
+      "synthetic": false,
+      "generated_sha256": {
+        "pkg/pb/problem/v1/review_digest_grpc.pb.go": "f190ae97210446fd039cfa98b4edd25913324d868762c80cc06dc89db4fa5b3a",
+        "pkg/pb/problem/v1/review_digest.pb.go": "4b719ff1ebd4484c0f4e1f5d1710721b137c4fa64fb3cbba27142c67bc9eee4e"
+      },
+      "toolchain": {
+        "protoc": "36.1",
+        "protoc_zip_sha256": "c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4",
+        "protoc-gen-go": "v1.36.11",
+        "protoc-gen-go-grpc": "1.6.2",
+        "go": "1.25.8"
+      },
+      "wire_probe_sha256": "16ec9dcf1403453bc56172bf81afeeaa84e13069f79ee9364f1c290b4235b800",
+      "test_log_sha256": "b73c679c8cb30ef57fac8169bc818a47c84e52a9ba85f864edbd0604b23a4605"
+    }
+  },
+  "adrs": {
+    "ADR-0015": {
+      "status": "Accepted",
+      "architecture_review": "adr15-architecture-r2",
+      "auth_owner_review": "adr15-auth-owner-r2",
+      "acceptance_evidence": "adr15-human-acceptance-r2",
+      "accepted_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de"
+    }
+  }
+}

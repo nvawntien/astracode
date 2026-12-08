@@ -1,0 +1,148 @@
+# A/B/C contributor onboarding
+
+Read [shared REST authority/revision policy](../contracts/notification/contract-management.md), [program/F-READY](program.md), [ledger](ledger.json), [shared Actor policy](authorization.md),
+[supported design](design.md), [persistence/ports](persistence.md), [contracts](../contracts/notification/README.md)
+and canonical Notification/Realtime plus Accepted ADR-0005/0007/0009/0011/0014. The permanent index resolves the sole Integration-owned REST draft and eventual canonical publication; Foundation archive does not remove it.
+Assignments are recorded in GitHub Issues [96](https://github.com/nvawntien/astracode/issues/96), [97](https://github.com/nvawntien/astracode/issues/97), and [98](https://github.com/nvawntien/astracode/issues/98). Technical guidance/task criteria/blockers belong to each existing child design.md/tasks.md/progress.md. This guide supplies no child review, implementation or resource authorization.
+
+## Select a real Foundation baseline
+
+F-READY is currently **unpublished**. The central owner must complete Foundation, normal lifecycle and the
+publication checklist. The reviewed proposal head is not a substitute. The verified `ready_commit` is an ancestor implementation checkpoint. Member branches MUST start from a
+verified develop commit containing its committed publication record, not from that earlier checkpoint itself.
+The helper also verifies the selected base's actual hosted technical checks through read-only GitHub access; it
+does not demand a self-referential CI receipt inside that base. Ordinary unit/contract validation stays offline.
+This future command refuses null/unpublished/mismatched receipts or incomplete base CI:
+
+```sh
+# Future onboarding, run from the repository only after your own assignment/Apply authorization.
+set -eu
+git fetch origin
+TASK_NOTIFICATION_BRANCH_BASE=$(python3 scripts/notification/member-baseline.py --ref origin/develop)
+# The helper requires a committed publication record, ready_commit ancestry, lifecycle receipts and pinned contracts.
+# Inspect git worktree list / branch list; stop if your destination/branch already exists.
+git worktree add -b feature/add-notification-inbox ../astracode-notification-inbox "$TASK_NOTIFICATION_BRANCH_BASE"
+```
+
+For B/C substitute exactly the child/branch/worktree names below. Do not reuse another member's worktree.
+The branch base contains the implementation/archive ancestors AND publication record. Record both that base
+SHA and the ledger ready_commit, your accountable owner role and pinned contract manifest in your own child
+proposal-binding commit; never guess a self-referential publication SHA. Open your own
+draft PR targeting develop and obtain your child's formal Gate 1 approval before Apply. This is not approval
+to edit the program ledger or another child. If your proposal is archived/missing, ask the program owner for
+the approved lifecycle/branch checkpoint; do not recreate it ad hoc.
+
+## A — Inbox / UI
+
+- Child `add-notification-inbox`; branch `feature/add-notification-inbox`; leaf IDs A01–A06, parent cards T04/T11.
+- Own inbox use cases, `inbound/http/handler/inbox`, `postgres/inbox*.go`/`recipient_state*.go`, new
+  `website/src/features/notifications` inbox/UI files, notification page and own tests.
+- Do not edit shared Actor/ports/migration, generated code, Header/AppShell/AuthProvider, router or gateway.
+  Session scope is injected through the existing AuthProvider boundary and shared policy contract.
+- Start: `make test-notification-unit SLICE=inbox` from F-READY must compile/run its contract probes. After
+  implementation, run targeted inbox handler/use-case/repository tests and website typecheck/Vitest.
+- Verify coherent list items/page/total/unread_count/version; first read_at with current retry version/count;
+  insert/read races; no staff ownership override; lower-version/previous-session responses discarded.
+- Owning DB: only after a resource window, `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference make test-notification-db SLICE=inbox`.
+  Foundation's actual harness/marker/cleanup instructions govern, never a production DSN. Controlled integration
+  with realtime/detail adapters follows central wiring; lack of Problem details yields a safe unavailable view.
+
+## B — Moderation / Digest
+
+- Child `add-moderation-notifications`; branch `feature/add-moderation-notifications`; B01–B07, T05/T06.
+- Own moderation/digest use cases, feature Kafka adapter, moderation/digest repositories and reviewed
+  background count/directory adapters. Shared offset frontier, native DTOs and migrations are Foundation-owned.
+- Start: `make test-notification-unit SLICE=moderation`; implement accepted-event moderation mapping and atomic
+  effects first. No Problem/Contest server is needed for those tests. Kafka source/topic/key/schema remain M1-06.
+- B04 alone waits for ADR-0015 and Auth/Problem native approval before generating/implementing those wire
+  adapters. Do not invent a directory protocol, copy a public lookup or treat a partial directory as complete.
+  Deterministic internal ports/doubles support scheduler logic meanwhile; no digest activation is implied.
+- Verify advisory-lock lifetime/loss, nonzero/zero/unavailable counts, frozen snapshots, complete pages, daily
+  uniqueness, Pending+claimed-undecided definition, [09:00,09:15) cutoff and authoritative commit recovery.
+- Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference make test-notification-db SLICE=moderation`; source server/
+  private security tests remain separate activation evidence. No free-text moderation detail in this service.
+
+## C — Realtime
+
+- Child `add-notification-realtime`; branch `feature/add-notification-realtime`; C01–C06, T07.
+- Own ticket/stream use cases, realtime HTTP handlers, revision adapter and bounded stream fanout tests.
+  Do not change Submission SSE, shared Actor/session authority, gateway routes, website shell or signing policy.
+- Start: `make test-notification-unit SLICE=realtime`; it compiles shared ticket/snapshot/session probes with no
+  external servers. Verify inherited session_iat/session_exp, role transitions/cutoff, wrong purpose/owner,
+  unavailable revocation, expired output after pause and identical snapshot visibility/count semantics.
+- Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference make test-notification-db SLICE=realtime`. Separate authorized
+  two-replica fixtures measure reconnect/current-state repair, coalescing, p95 visibility and cleanup. These do
+  not enable managed replicas or supersede ADR-0007's deployment restriction.
+
+## Commands, PR evidence and escalation
+
+The `make test-notification-*` commands now exist in the Foundation implementation candidate. Their execution
+does not publish F-READY: genuine review, lifecycle and publication receipts remain required. Ordinary member unit work needs Go1.25.8, repository
+Node22 frontend tools where applicable and the reviewed testkit, not Azure, full Compose or real remote servers.
+CI must already register Notification before any member starts; do not wait until final integration.
+
+Run targeted tests plus `GOTOOLCHAIN=go1.25.8 make test-quick` and full `make test` for your reviewed checkpoint,
+strict child/all OpenSpec, frozen generation/contract checks and whitespace. Heavy SQL/Kafka/MailHog/replica
+tests require explicit coordinated resource authorization, source/limits/markers and proven cleanup.
+
+PR evidence: own child/leaf IDs, exact F-READY SHA/manifest, scenario/test names, command/results/skips, allowed
+file diff, concurrency/privacy negatives, external pending gates and feature-disabled state. One child owner
+updates tasks/progress; central owner alone handles shared wiring/migration/codegen and program receipts.
+Gate 2/merge does not waive staging/archive/activation. No task is complete merely because a double passed.
+
+Contract gap: attach the smallest failing case and compatibility impact, contact the central/Foundation owner
+and relevant service owner, stop only the affected adapter and continue unrelated authorized tests. Do not
+modify accepted events/ADRs, invent fields, self-approve a gate or patch another member's files.
+
+## Approved limited DEV-READY fallback
+
+[Immutable candidate and pins](dev-ready.json): `b058120a8845833122b91b5f9778e4873cd7ba8a`.
+The Orchestrator explicitly approved this limited local baseline. It is not F-READY or normal lifecycle completion.
+Numbered-role assignments are recorded in the linked Issues; account handles have not been supplied. Each child's actual draft-PR exact-head Gate1/Apply remains required before implementation. The validator checks the exact provisional baseline/approval for A/B/C; it still rejects merge/staging/archive
+before F-READY. No child Gate1/Apply approval is inferred. No provisional feature merge, staging, archive or
+activation is permitted before the normal Foundation dependencies are satisfied.
+
+Members branch from the unique commit introducing [the committed approval receipt](dev-ready-approval.json),
+which contains both the b058120 implementation ancestor and approved policy/validator. The helper resolves
+that ancestor publication commit and verifies its actual hosted CI; it does not select a pre-policy source or
+demand a self-referential receipt SHA. Record b058120 as implementation_base and the printed branch-base SHA
+in your child PR. No uncommitted R10 code enters that baseline.
+
+Candidate evidence: actual A/B/C probes, immutable schema2/ports/Actor/ticket and REST r1 hashes, real SQL at
+df327d2 with measured14.813992s/cleanup, and exact-head21-success/3-skip CI are pinned in the manifest.
+R10 touches managed delivery/roles/guards, not these frozen member contracts. Exclude managed role/TLS,
+shared migrations/wiring, external wire adapters, deployment and activation from provisional member scope.
+A may begin A01–A04; B may begin B01/B02 and B03/B05 logic against deterministic internal ports only;
+C may begin C01–C04 against shared policy and doubles. Resource-sensitive parts remain separately gated.
+
+Proposed commands, **only after those explicit approvals**:
+
+```sh
+git fetch origin
+git worktree list
+TASK_NOTIFICATION_DEV_BASE=$(python3 scripts/notification/member-baseline.py --dev-ready)
+git cat-file -e "$TASK_NOTIFICATION_DEV_BASE^{commit}"
+# Inspect existing branches/paths first; do not replace an existing member worktree.
+git worktree add -b feature/add-notification-inbox ../astracode-notification-inbox "$TASK_NOTIFICATION_DEV_BASE"
+# B: feature/add-moderation-notifications ../astracode-moderation-notifications
+# C: feature/add-notification-realtime ../astracode-notification-realtime
+```
+
+Each child owner records `implementation_base` in their exclusive children/<change-id>.json record and
+the approved DEV-READY authority, candidate SHA, pins and child Gate1 in their own
+proposal-binding commit. Use the A/B/C owned-file/positive/negative/concurrency checklists above and the
+child's proposal/design/tasks. No member edits central ledger, shared migrations, ports, generated artifacts,
+router/gateway/composition or another child. Deterministic testkit supplies memory transactions/effects,
+revocation/session state, clocks, records and native-port doubles; ordinary probes require no remote service.
+
+Actual child draft-PR Gate1 review: exact reviewed child head; accountable owner from its Issue; approved baseline and hashes;
+exclusive file list; mapped requirement/ADR/scenario tests; external gates; disabled integration; independent
+review and explicit Apply authorization. PR evidence includes commands/results/skips and atomic updates
+to only that child's tasks.md/progress.md and namespaced task record.
+
+When F-READY is genuinely published, central owner verifies every candidate pin against that baseline and
+compares R10-managed-only changes. Member fetches develop, obtains the publication-containing base using
+member-baseline.py, and merges that verified base into their own branch (or rebases only an unshared branch
+with explicit owner coordination). Resolve only owned-file conflicts, rerun probes/own tests, record new
+baseline and obtain renewed review for any contract change. No force-push or silent pin update.
+Escalate the smallest failing case to the Foundation and affected contract owner; stop only affected work.

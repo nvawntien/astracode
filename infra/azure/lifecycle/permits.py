@@ -19,6 +19,7 @@ ROLES = {
         "problem-service",
         "submission-service",
         "migrate",
+        "notification-service",
     },
     "judge": {"judge-worker", "go-judge"},
 }
@@ -156,6 +157,7 @@ def install(
         or not re.fullmatch(r"pid:\[[0-9]+\]", binding["pid_namespace"])
         or (expected_workload is not None and workload != expected_workload)
         or workload not in ROLES[role]
+        or (workload=="notification-service" and slot!="s2")
         or slot != binding["environment"]
         or binding[role + "_epoch"] != (root / "epoch").read_text().strip()
         or not issued <= now < expires

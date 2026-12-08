@@ -4,6 +4,13 @@ import base64
 import hashlib
 import json
 import re
+import sys
+from pathlib import Path
+
+# Repository checkout or the existing flat protected App package.
+_profile_path=Path(__file__).resolve().parents[2]/"infra/azure/lifecycle"
+if _profile_path.is_dir():sys.path.insert(0,str(_profile_path))
+import release_profile as profiles
 
 SHA = re.compile(r"[a-f0-9]{40}")
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
@@ -74,7 +81,7 @@ def evidence(value, sha, run, attempt):
         value.get("source") != sha
         or value.get("run") != str(run)
         or value.get("attempt") != str(attempt)
-        or set(value.get("checks", {})) != CHECKS
+        or set(value.get("checks", {})) != profiles.checks(value)
         or set(value["checks"].values()) != {"success"}
     ):
         raise Refused("missing or failed exact-revision checks")
@@ -122,11 +129,13 @@ def rehearsal_preload(payload):
 
 
 def validate_payload(payload):
+    try: profile=profiles.version(payload)
+    except ValueError as err: raise Refused(str(err)) from err
     if payload.get("kind") not in {"canonical", "rehearsal"} or not SHA.fullmatch(
         payload.get("source", "")
     ):
         raise Refused("invalid release identity")
-    if set(payload.get("images", {})) != WORKLOADS or not all(
+    if set(payload.get("images", {})) != profiles.images(profile) or not all(
         re.fullmatch(
             r"ghcr\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}|[a-z0-9.-]+/[a-z0-9._/-]+@sha256:[a-f0-9]{64}",
             p,
@@ -135,11 +144,14 @@ def validate_payload(payload):
     ):
         raise Refused("incomplete image digest set")
     rehearsal_preload(payload)
-    if set(payload.get("versions", {})) != OWNERS or any(
+    if set(payload.get("versions", {})) != set(profiles.owners(profile)) or any(
         type(v) is not int or v < 1 for v in payload["versions"].values()
     ):
         raise Refused("incomplete schema version set")
+    if profile==2 and payload["versions"]["notification"]!=2:
+        raise Refused("Notification release requires schema2")
     ci = payload["ci"]
+    if profiles.version(ci)!=profile:raise Refused("CI/release contract versions differ")
     evidence(ci, payload["source"], ci["run"], ci["attempt"])
     if (
         payload["kind"] == "canonical"
@@ -159,9 +171,9 @@ def validate_payload(payload):
         "judge-worker",
         "envoy",
     }
-    for config in payload["environments"].values():
+    for slot,config in payload["environments"].items():
         if (
-            set(config["workloads"]) != APPLICATIONS | {"envoy", "migrate"}
+            set(config["workloads"]) != profiles.workloads(profile,slot)
             or digest(canonical(config["workloads"])) != config["digest"]
             or set(config["files"]) != configured
             or set(config["configmaps"]) != configured
@@ -183,6 +195,7 @@ def validate_payload(payload):
                 config["configmaps"][name],
             ):
                 raise Refused("unexpected configuration destination")
+    if any(n.split("/")[0] not in profiles.owners(profile) for n in payload["migration_files"]):raise Refused("unexpected migration owner")
     files = payload["migration_package"]
     expected = set(payload["migration_files"])
     for owner, version in payload["versions"].items():
@@ -212,17 +225,18 @@ def validate_payload(payload):
 def envelope(payload):
     raw = canonical(validate_payload(payload))
     empty = b"{}"
+    media=profiles.artifact(payload)
     manifest = canonical(
         dict(
             schemaVersion=2,
             mediaType="application/vnd.oci.image.manifest.v1+json",
-            artifactType=ARTIFACT,
+            artifactType=media,
             config=dict(
                 mediaType="application/vnd.oci.empty.v1+json",
                 digest=digest(empty),
                 size=2,
             ),
-            layers=[dict(mediaType=ARTIFACT, digest=digest(raw), size=len(raw))],
+            layers=[dict(mediaType=media, digest=digest(raw), size=len(raw))],
         )
     )
     return dict(

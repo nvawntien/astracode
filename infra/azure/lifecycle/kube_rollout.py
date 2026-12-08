@@ -7,6 +7,7 @@ import re
 import subprocess
 import time
 
+import release_profile as profiles
 from node_state import RecoveryRequired
 from permits import DIGEST, sign
 from configuration import FILES, content_digest
@@ -92,7 +93,7 @@ class Cluster:
         return data
 
     def scale(self, workload, replicas):
-        allowed = APP if self.role == "app" else ("judge-worker",)
+        allowed = (*APP,"notification-service") if self.role == "app" else ("judge-worker",)
         if workload not in allowed or replicas not in {0, 1}:
             raise ValueError("unknown managed deployment")
         return self.call(
@@ -141,7 +142,7 @@ class Cluster:
             # permits any application process, including on idempotent retry.
 
     def prepare_template(self, name, images, authorized, configs=None):
-        allowed = (*APP, "migrate") if self.role == "app" else ("judge-worker",)
+        allowed = (*APP,"notification-service", "migrate") if self.role == "app" else ("judge-worker",)
         if name not in allowed:
             raise RecoveryRequired("unknown controlled template")
         obj = self.call("get", "podtemplate/approved-" + name)
@@ -171,7 +172,7 @@ class Cluster:
         )
 
     def replace_images(self, name, images, configs):
-        if name not in (APP if self.role == "app" else ("judge-worker",)):
+        if name not in ((*APP,"notification-service") if self.role == "app" else ("judge-worker",)):
             raise RecoveryRequired("unknown deployment")
         obj = self.call("get", "deployment/" + name)
         containers = obj["spec"]["template"]["spec"]["containers"]
@@ -190,6 +191,17 @@ class Cluster:
                 "spec": {"template": {"spec": spec}, "replicas": 1},
             },
         )
+
+    def notification_snapshot(self, expected_uid):
+        if self.role!="app":raise RecoveryRequired("Notification probe is App-only")
+        pods=self.call("get","pods","--selector=app.kubernetes.io/name=notification-service")
+        rows=pods.get("items",[])
+        if len(rows)!=1 or rows[0]["metadata"]["uid"]!=expected_uid:raise RecoveryRequired("Notification probe Pod identity changed")
+        name=rows[0]["metadata"]["name"]
+        if not re.fullmatch(r"notification-service-[a-z0-9-]+",name):raise RecoveryRequired("unexpected Notification Pod")
+        raw=subprocess.check_output(["/usr/local/bin/k3s","kubectl","--request-timeout=5s","--kubeconfig",str(self.config),"-n","astracode-app","exec",name,"-c","notification-service","--","/app/healthcheck","--snapshot"],timeout=6)
+        if len(raw)>8192:raise RecoveryRequired("oversized Notification evidence")
+        return json.loads(raw)
 
     def publish(self, grants):
         self.call(

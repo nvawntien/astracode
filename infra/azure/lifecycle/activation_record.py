@@ -8,6 +8,7 @@ import re
 import threading
 import uuid
 
+import release_profile as profiles
 from activation_client import timestamp
 from node_state import RecoveryRequired
 
@@ -97,10 +98,10 @@ def transition(state, action, data, now, bundle):
         )
         allowed = set()
         if op["phase"] == "verified":
-            allowed = APP | JUDGE
+            allowed = profiles.app_workloads(op["expected"],req["environment"]) | JUDGE
         elif op["phase"] == "running":
             until = min(until, timestamp(req["deadline"]))
-            allowed = APP | JUDGE
+            allowed = profiles.app_workloads(op["expected"],req["environment"]) | JUDGE
             if req["action"] == "deploy":
                 allowed = allowed | {"migrate"}
         return {
@@ -160,7 +161,7 @@ def transition(state, action, data, now, bundle):
         expected = op["expected"]
         if versions != expected["versions"]:
             raise RecoveryRequired("all-owner versions differ")
-        for role, names in (("app", APP), ("judge", JUDGE)):
+        for role, names in (("app", profiles.app_workloads(expected,req["environment"])), ("judge", JUDGE)):
             view = evidence[role]
             if (
                 view["epoch"] != req[role + "_epoch"]
@@ -182,6 +183,9 @@ def transition(state, action, data, now, bundle):
             for name in ("postgres", "redis", "kafka", "minio")
         }:
             raise RecoveryRequired("backing-store descriptors differ")
+        if profiles.version(expected)==2 and req['environment']=='s2':
+            required={'schema':2,'image':expected['images']['notification-service'],'source':expected['source'],'no_effects':'passed','bounded_shutdown':'passed','recovery':'passed'}
+            if evidence.get('notification_foundation')!=required:raise RecoveryRequired('missing Notification staged acceptance')
         state["verified_releases"][req["release"]] = dict(
             versions=versions,
             evidence=evidence,
@@ -465,7 +469,7 @@ class Journal:
                     or not new_boot
                     or old["request"]["release"] != digest
                     or (
-                        set(versions) != {"auth", "problem", "submission"}
+                        set(versions) != set(profiles.owners(candidate))
                         or any(
                             type(version) is not int or version < 0
                             for version in versions.values()
@@ -484,6 +488,7 @@ class Journal:
                     prior_job_exit_verified=True,
                 )
             policy.update(
+                contract_version=profiles.version(candidate),
                 release=digest,
                 rollback_versions=rollback["versions"],
                 confirmed_retired_jobs=sorted(retired),
@@ -541,6 +546,7 @@ class Journal:
                     deadline=(now + timedelta(minutes=10)).isoformat(),
                 ),
                 expected=dict(
+                    **({"contract_version":2,"source":candidate['source']} if profiles.version(candidate)==2 else {}),
                     images=candidate["images"],
                     versions=candidate["versions"],
                     workloads=config["workloads"],

@@ -1,0 +1,203 @@
+{
+  "fixture_name": "astracode-notification-8ecde81c5b0b4473bd1006f18af706d0",
+  "owner_token": "9f68c0b2da2044e1809d5420d2ccbbf7",
+  "fixture_result": "passed",
+  "cleanup_verified": true,
+  "resource_observation": {
+    "NanoCpus": 1000000000,
+    "Memory": 536870912,
+    "MemorySwap": 536870912,
+    "Tmpfs": {
+      "/var/lib/postgresql/data": "rw,nosuid,nodev,size=268435456"
+    },
+    "Binds": null,
+    "PidsLimit": 128,
+    "ShmSize": 67108864,
+    "mount_types": []
+  },
+  "commands": [
+    {
+      "stage": "docker_context",
+      "result": "passed",
+      "elapsed_seconds": 0.008221
+    },
+    {
+      "stage": "active_fixtures",
+      "result": "passed",
+      "elapsed_seconds": 0.009999
+    },
+    {
+      "stage": "source",
+      "result": "passed",
+      "elapsed_seconds": 0.00207
+    },
+    {
+      "stage": "candidate_grants_clean",
+      "result": "passed",
+      "elapsed_seconds": 0.003871
+    },
+    {
+      "stage": "candidate_source_clean",
+      "result": "passed",
+      "elapsed_seconds": 0.002819
+    },
+    {
+      "stage": "source_clean",
+      "result": "passed",
+      "elapsed_seconds": 0.003313
+    },
+    {
+      "stage": "image",
+      "result": "passed",
+      "elapsed_seconds": 0.03859
+    },
+    {
+      "stage": "goose_tool",
+      "result": "passed",
+      "elapsed_seconds": 16.860474
+    },
+    {
+      "stage": "compile",
+      "result": "passed",
+      "elapsed_seconds": 0.847509
+    },
+    {
+      "stage": "create",
+      "result": "passed",
+      "elapsed_seconds": 0.159896
+    },
+    {
+      "stage": "created_identity",
+      "result": "passed",
+      "elapsed_seconds": 0.014767
+    },
+    {
+      "stage": "created_identity_detail",
+      "result": "passed",
+      "elapsed_seconds": 0.009832
+    },
+    {
+      "stage": "start",
+      "result": "passed",
+      "elapsed_seconds": 0.120825
+    },
+    {
+      "stage": "readiness",
+      "result": "passed",
+      "elapsed_seconds": 0.80745
+    },
+    {
+      "stage": "port",
+      "result": "passed",
+      "elapsed_seconds": 0.009671
+    },
+    {
+      "stage": "database",
+      "result": "passed",
+      "elapsed_seconds": 0.057036
+    },
+    {
+      "stage": "migrate_up",
+      "result": "passed",
+      "elapsed_seconds": 0.069799
+    },
+    {
+      "stage": "runtime_roles",
+      "result": "passed",
+      "elapsed_seconds": 0.046633
+    },
+    {
+      "stage": "TestDigestCandidateRequestBudgetSQL",
+      "result": "passed",
+      "elapsed_seconds": 1.048999
+    },
+    {
+      "stage": "TestConflictCandidateImmutableSQL",
+      "result": "passed",
+      "elapsed_seconds": 1.05135
+    },
+    {
+      "stage": "TestDigestCandidateGenerationBindingSQL",
+      "result": "passed",
+      "elapsed_seconds": 1.057437
+    },
+    {
+      "stage": "TestCoordinationCandidateHelpersSQL",
+      "result": "passed",
+      "elapsed_seconds": 1.24581
+    },
+    {
+      "stage": "catalog",
+      "result": "passed",
+      "elapsed_seconds": 0.047267
+    },
+    {
+      "stage": "cleanup_inspect",
+      "result": "passed",
+      "elapsed_seconds": 0.017176
+    },
+    {
+      "stage": "cleanup_inspect_detail",
+      "result": "passed",
+      "elapsed_seconds": 0.009708
+    },
+    {
+      "stage": "cleanup_remove",
+      "result": "passed",
+      "elapsed_seconds": 0.2294
+    },
+    {
+      "stage": "cleanup_verify",
+      "result": "passed",
+      "elapsed_seconds": 0.010298
+    }
+  ],
+  "started_at": "2026-12-08T09:01:24.323913Z",
+  "resource_authorization": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511700511",
+  "authorized_seconds": 300,
+  "cleanup_reserve_seconds": 30,
+  "requested_resources": {
+    "containers": 1,
+    "cpus": 1,
+    "memory_bytes": 536870912,
+    "data": "tmpfs_only"
+  },
+  "source_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+  "candidate_sql_sha256": "11da0902b1b6534b19822f047581bf75fa14ed6c05f0cac58866b5180cb8b90f",
+  "candidate_grants_sha256": "03c245af9c1c7230c02c362390c6210785a9b598a8e864ec10d1e806f2ec07d8",
+  "image_id": "sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec",
+  "candidate_overlay_committed": true,
+  "cleanup_result": "removed_and_absence_verified",
+  "finished_at": "2026-12-08T09:01:48.116237Z",
+  "elapsed_seconds": 23.792391,
+  "within_authorized_window": true,
+  "result": "passed",
+  "independent_cleanup": {
+    "verified_at": "2026-12-08T09:04:13.651007Z",
+    "container_absent": true,
+    "shared_lock_available": true,
+    "running_containers": [],
+    "method": "independent post-exit inventory plus nonblocking lock acquisition/release"
+  },
+  "supervisor_sha256": "a791a7e2518c9290499b029490c870c7fcab5c1fe1c1700dba29249aaeeccf1b",
+  "test_logs": {
+    "TestCoordinationCandidateHelpersSQL.log": {
+      "sha256": "c92c4f9aec9c185aef0d05a7e074cb17e250a22e81d77d05402044a7e5c60b93",
+      "output": "=== RUN   TestCoordinationCandidateHelpersSQL\n=== RUN   TestCoordinationCandidateHelpersSQL/position_serialization_and_conflict_helper\n=== RUN   TestCoordinationCandidateHelpersSQL/committed_request_and_retry_reservation\n=== RUN   TestCoordinationCandidateHelpersSQL/complete_population_is_committed_and_cannot_grow\n=== RUN   TestCoordinationCandidateHelpersSQL/generation_takeover_and_frozen_population_recovery\n=== RUN   TestCoordinationCandidateHelpersSQL/recipient_atomicity_and_primary_recovery\n--- PASS: TestCoordinationCandidateHelpersSQL (0.24s)\n    --- PASS: TestCoordinationCandidateHelpersSQL/position_serialization_and_conflict_helper (0.04s)\n    --- PASS: TestCoordinationCandidateHelpersSQL/committed_request_and_retry_reservation (0.04s)\n    --- PASS: TestCoordinationCandidateHelpersSQL/complete_population_is_committed_and_cannot_grow (0.03s)\n    --- PASS: TestCoordinationCandidateHelpersSQL/generation_takeover_and_frozen_population_recovery (0.02s)\n    --- PASS: TestCoordinationCandidateHelpersSQL/recipient_atomicity_and_primary_recovery (0.06s)\nPASS\n"
+    },
+    "TestDigestCandidateGenerationBindingSQL.log": {
+      "sha256": "6ed979c0860fb3006b12b1ab54ef01a3175ab71d6208730ed19bdd6cedff79ce",
+      "output": "=== RUN   TestDigestCandidateGenerationBindingSQL\n--- PASS: TestDigestCandidateGenerationBindingSQL (0.05s)\nPASS\n"
+    },
+    "TestConflictCandidateImmutableSQL.log": {
+      "sha256": "e050695cbc608426a92954b000114816cbf72a1a56f3bd1bd3661bf05bd48a4b",
+      "output": "=== RUN   TestConflictCandidateImmutableSQL\n--- PASS: TestConflictCandidateImmutableSQL (0.04s)\nPASS\n"
+    },
+    "TestDigestCandidateRequestBudgetSQL.log": {
+      "sha256": "7b7e51a4af301db5590c27b832aaa5b3d6a47a270f666d97b9119023fba35a20",
+      "output": "=== RUN   TestDigestCandidateRequestBudgetSQL\n--- PASS: TestDigestCandidateRequestBudgetSQL (0.04s)\nPASS\n"
+    }
+  },
+  "scope": "Central candidate SQL/helper verification only; not migration promotion, member feature acceptance, remote/native security readiness, staging or F-READY",
+  "retry_performed": false
+}
