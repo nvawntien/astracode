@@ -13,14 +13,16 @@
     "published": false,
     "publication_evidence": null,
     "contract_refs": {},
-    "candidate_commit": "44923851af385232a2c67440828286413dcae732",
-    "candidate_ci_evidence": "foundation-r10-ci-4492385",
-    "candidate_status": "verified R10 source checkpoint; subsequent ADMIN OPTION guard awaiting SQL acceptance; F08/F09 pending",
+    "candidate_commit": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+    "candidate_ci_evidence": "foundation-r10-ci-8467baca",
+    "candidate_status": "F01-F09 implemented with source-specific acceptance; independent Gate2 requested, not approved; receipt-only exact-head CI pending",
     "new_sql_acceptance": "passed at df327d26828dee69b9206d44ab3bd3ea1ae5343c; one authorized 14.813992s run, observed resources and cleanup verified",
-    "staging_path_status": "authorized source extension implemented; protected executor promotion, migration-image resource verification and actual staging pending",
+    "staging_path_status": "source and bounded local image/role acceptance passed; protected executor promotion and actual managed staging remain separately gated",
     "corrected_sql_evidence": "docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json",
-    "managed_sql_evidence": "docs/architecture/notification/evidence/add-notifications-core/managed-sql-run-2.json",
-    "application_image_evidence": "docs/architecture/notification/evidence/add-notifications-core/notification-image.json"
+    "managed_sql_evidence": "docs/architecture/notification/evidence/add-notifications-core/managed-sql-run-3.json",
+    "application_image_evidence": "docs/architecture/notification/evidence/add-notifications-core/notification-image.json",
+    "migration_image_evidence": "docs/architecture/notification/evidence/add-notifications-core/migration-image-verification.json",
+    "completion_evidence": "docs/architecture/notification/evidence/add-notifications-core/foundation-completion-8467baca.json"
   },
   "governance": {
     "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",
@@ -37,7 +39,7 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Implementing",
+      "status": "Implemented",
       "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
@@ -170,6 +172,12 @@
           "evidence": "foundation-focused-corrections",
           "at": "2026-12-06T16:32:07.728267Z",
           "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        },
+        {
+          "from": "Implementing",
+          "to": "Implemented",
+          "evidence": "foundation.F09.8467bacae6f6",
+          "at": "2026-12-08T07:57:38Z"
         }
       ],
       "receipts": {
@@ -1172,6 +1180,22 @@
       "required_checks_passed": true,
       "scope": "R10 source checkpoint: 22 successful checks and three intentional skips; not acceptance of subsequent source edits or managed runtime readiness",
       "openspec_reference": "https://github.com/nvawntien/astracode/actions/runs/47838668954",
+      "synthetic": false
+    },
+    "foundation-r10-ci-8467baca": {
+      "kind": "hosted_ci",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "change_id": "add-notifications-core",
+      "reference": "https://github.com/nvawntien/astracode/actions/runs/47989282021",
+      "verified_by": "Codex4 inspecting exact hosted PR95 head/run and completed jobs",
+      "verified_at": "2026-12-08T07:57:38Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "scope": "Foundation exact source CI; no staging or F-READY acceptance",
+      "conclusion": "success",
+      "required_checks_passed": true,
+      "successful_jobs": 22,
+      "intentional_skips": 3,
       "synthetic": false
     }
   },

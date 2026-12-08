@@ -196,3 +196,26 @@ DEV-READY branch base `ba3a36e152b8cfcfe0026142f94ea280f544c0fb` has21-success/3
 committed approval/validator. The [onboarding](../../onboarding.md#approved-limited-dev-ready-fallback) helper
 was executed and returned that base. Smallest contributor-enablement action: Orchestrator assigns owners
 and obtains each selected child's independent Gate1/explicit Apply. No member feature was implemented.
+
+## Foundation source acceptance at8467baca — actual completed window
+
+The Orchestrator/host owner explicitly released M0-14 and authorized stopping only the idle preserved
+M0-13 builder; its container/configuration/volume remain. No further acknowledgement or duplicate
+Foundation resource approval was required. Executions were sequential with separate bounds and cleanup.
+
+- [Managed run3](managed-sql-run-3.json), [test output](managed-sql-run-3.log):13/13 actual cases PASS,
+  including ADMIN OPTION;25.676989s, one1CPU/512MiB/tmpfs container. Cleanup and lock release independently verified.
+- [Migration image](migration-image-verification.json): one exact-source build/inspection PASS in95s
+  (one-second measurement resolution), pinned builder observed1CPU/1GiB; all four owners' SQL/catalog prefixes
+  verified and Notification schema2. New builder/container/volume removed; shared lock independently free.
+  Initial read-only cleanup assertion missed Docker's lowercase `no such volume`; successful inventory
+  queries then proved absence. No build or resource operation was repeated. No image was run or published.
+- [Final source checks](foundation-completion-8467baca.json): Go1.25.8 quick/full, three explicit race probes,
+  permanent206 event tests/contracts/lifecycle/archive fixtures, strict OpenSpec21/21 and scope checks PASS.
+  Existing OpenSpec long-requirement INFO notices remain. Hosted source8467baca has22 success/3 intentional skips.
+
+These receipts cover source8467baca; later receipt-only commits do not claim their own unknown SHA.
+F08/F09 implementation acceptance is complete; independent Gate2 remains requested, not approved.
+Normal protected merge, authorized staging, official archive/postmerge verification and genuine F-READY
+publication remain pending; ready_commit stays null. No staging substitution is inherited from M1-06.
+The separate PR104 corrected candidate900f770f has not run and is not part of this Foundation completion.

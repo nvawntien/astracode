@@ -1,38 +1,36 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Foundation7/9; F01–F07 accepted, F08/F09 pending R10 verification. Child receipts stay on their branches; PR100 cfb49b1 records B01 complete, B02/B03/B05 partial. No child task changed here.
-- origin/develop0855e6b unchanged; original approval a354bac. R09/R11 PASS and R10 scope/source authorization retained.
-- Frozen schema2, RESTr1, shared interfaces,14 events/six cohorts and Accepted ADRs unchanged.
-- DEV-READY approved: b058120 implementation, ba3a36e approval-containing branch base with21-success/3-skip CI.
-- All A/B/C probes passed; member child Gate1 and bounded Apply recorded in PR99–101; F-READY remains unpublished.
-- F-READY unpublished; Gate2/merge/staging/archive/publication remain mandatory.
+- Foundation9/9 implemented; F01–F07 historical accepted evidence preserved, F08/F09 now source-verified.
+- Tested implementation source8467baca; develop0855e6b. Receipt-only checkpoint requests independent Gate2, not approval.
+- Schema2,00001/00002, RESTr1, frozen interfaces,14 events/six cohorts and Accepted ADRs unchanged.
+- F-READY unpublished; ready_commit null. Merge/staging/archive/postmerge/publication remain mandatory.
+- Member branches/receipts remain independently owned; no non-Foundation task completed here.
 
 ## Last session
-- Member work remains independent; central scope F08/F09. Shared SMTP PR102 has separately authorized S01–S04 Apply and focused implementation review pending; no SMTP work imported here.
-- R10 v1/v2 inventories preserve historical six/three receipts; v2 seven/four, S2-only inactive guarded workload.
-- Managed schema2 grants/TLS/role verification, migration/catalog and no-effects/shutdown/rollback source wiring implemented.
-- Corrected managed SQL at4492385: valid+11 negative cases PASS;11.395983s, observed caps and cleanup verified.
-- First failed run preserved. New one-run managed SQL and migration-image authorizations are conditional on explicit host release; R09 evidence unchanged.
-- At4492385 quick/full, Go race, A/B/C,206 events+archive,76 validators, strict OpenSpec21/21 PASS.
-- Release38/host76/platform-host11 and strict renders PASS; actual OCI exports identical, builder removed.
-- Normal HTTPS push succeeded after CLI scope refresh;4492385 hosted CI22-success/3-skip, including Notification image.
-- Receipts and exact source coverage: docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md.
-- Reviewed PR100 cfb49b1 via committed objects: conflict stops offset marking; digest ports/doubles lack owning persistence proof. Existing design.md now records concrete B02 hold/incident policy, B04 REQUEST CHANGES, additive persistence/helper proposal and exact SQL test registration targets; all require their stated reviews.
+- Host owner explicitly released M0-14 and authorized stopping only idle m013 builder; container/config/state volume preserved.
+- Source8467 managed-role run3 PASS13 cases incl ADMIN OPTION:25.676989s,1CPU/512MiB/tmpfs; independent container/lock cleanup verified.
+- Source8467 migration-image one exact-source OCI build/inspection PASS in95s; observed1CPU/1GiB; all four SQL/prefix inventories correct, Notification2.
+- New builder/container/volume removed and independently verified; old builder/volume preserved. No retry or publication.
+- Initial read-only cleanup assertion missed lowercase Docker error; successful inventories proved absence. No resource operation repeated.
+- Go1.25.8 make test-quick and make test PASS; three explicit A/B/C race probes PASS.
+- Full verification includes206 events, lifecycle/archive/codegen/API/native checks and strict OpenSpec21/21. Existing long-requirement INFO notices only.
+- Source8467 hosted CI22-success/3 intentional skips; new receipt-only exact-head CI will be verified after push.
+- Evidence: docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md and linked JSON/log receipts.
+- F08/F09 checkbox and namespaced receipts updated atomically with record-task.py; status Implemented, Gate2 pending.
 
 ## Broken or unverified
-- ADMIN OPTION guard/negative SQL case needs fresh source-pinned managed SQL acceptance. Orchestrator authorized exactly one run after M0-14 releases the host and coordinated lock is available; no retry. Prior receipts remain unchanged.
-- Migration-image prefix/catalog build starts embedded PostgreSQL. One bounded build is authorized after explicit host release; cap/cleanup enforceability remains unverified and it has not run.
-- Protected-main executor/package promotion, registry publication, certificates/secrets and actual staging not authorized.
-- No live API-server/CEL, managed TLS/fencing or physical shutdown acceptance from offline simulations.
-- B04 exact directory/count hashes match PR95 comment7489728730; eligibility/queue, immutable expiry/recovery/budget and private security decisions remain owner-gated; no generation. B03/B05 strict durable cutoff remains unproved; proposed storage does not establish it.
+- Actual protected executor/package promotion, certificates/secrets, API-server/CEL, managed TLS/physical fencing/shutdown/staging remain gated.
+- Local SQL/image fixtures are not managed runtime acceptance; no staging exemption inherited from M1-06.
+- No current-source application OCI re-export; unchanged Dockerfile/toolchain historical inspection plus current exact-source hosted image build retained.
+- PR104 candidate900f770f is separate; corrected SQL verification must run only after this Gate2 candidate is prepared, under its exact authorization.
+- Auth/Problem/Contest/native/ADR0015 and all member feature/readiness gates remain; no external wire generation.
 
 ## Next action
-- Honor M0-14 exclusive host window: no new local build/test/fixture/measurement lock until explicit release.
-- After explicit host release/lock availability: commit clean source, hash artifacts and coordinate; `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=<actual-approval-reference> GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=managed` once. Limits: one container,1 CPU,512MiB,300s including independently verified cleanup,tmpfs only; no remote/Azure/retry. The reference must identify the actual Orchestrator instruction/PR evidence.
-- Independent focused Foundation Gate2 re-review after F08/F09 acceptance; keep draftPR95, no merge/archive/activation.
-- Seek focused approval of design.md's B02 incident/hold and additive persistence contract; coordinate Member3 BatchStore mapping before source changes. B06 feature SQL tests do not exist yet; future registration/resource authorization is separate from managed-role authorization.
+- Validate receipt/Implemented state, documentation, scope and exact-head hosted CI; request independent Foundation Gate2 at the pushed head.
+- Then execute separately authorized corrected PR104 fixture once after fresh capacity/lock checks; record its own outcome/cleanup.
+- No merge, archive, deployment, managed activation, resource provisioning or F-READY publication authorized.
 
 ## Notes for reviewer
-- DEV-READY member child Gate1/Apply was recorded; downstream tasks and resource gates remain independently owned.
-- Shared files coordinated through PR84/89/92 committed refs/comments; no other worktree or reviewed checkpoint changed.
+- Candidate code/feature tasks stay outside Foundation; implementation source is a verified ancestor, avoiding self-referential SHA receipts.
+- Source changes after reviewed acceptance require renewed applicable evidence; no fabricated reviews or runtime results.

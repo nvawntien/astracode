@@ -55,28 +55,12 @@
       ]
     },
     "F08": {
-      "status": "pending",
-      "evidence": null,
-      "history": [
-        {
-          "status": "complete",
-          "evidence": "foundation.F08.b67b4c102454",
-          "superseded_by": "R10 executable managed staging path not yet integrated",
-          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
-        }
-      ]
+      "status": "complete",
+      "evidence": "foundation.F08.8467bacae6f6"
     },
     "F09": {
-      "status": "pending",
-      "evidence": null,
-      "history": [
-        {
-          "status": "complete",
-          "evidence": "foundation.F09.b67b4c102454",
-          "superseded_by": "R09/R10/R11 current candidate acceptance pending",
-          "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
-        }
-      ]
+      "status": "complete",
+      "evidence": "foundation.F09.8467bacae6f6"
     }
   },
   "evidence": {
@@ -293,6 +277,46 @@
         "TestFoundationSchemaInvariants, TestFoundationInvariantBindings, TestFoundationEffectOrigins, TestFoundationVersionMismatch: PASS",
         "Goose up/down/reapply and catalog: PASS; measured 14.813992s; observed 1CPU/512MiB/tmpfs; cleanup independently verified"
       ]
+    },
+    "foundation.F08.8467bacae6f6": {
+      "kind": "task_acceptance",
+      "task_id": "F08",
+      "change_id": "add-notifications-core",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md",
+      "verified_by": "Codex4 executing and independently inspecting the explicitly authorized Foundation runs and source checks",
+      "verified_at": "2026-12-08T07:55:44Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Foundation source/contract acceptance only; no feature, remote/managed staging acceptance or F-READY publication",
+      "commands": [
+        "Go1.25.8 make test-quick and make test: PASS; strict OpenSpec21/21,206 event tests and lifecycle/archive checks",
+        "Three explicit make test-notification-unit SLICE=inbox/moderation/realtime race probes: PASS",
+        "Source8467baca SLICE=managed:13 cases PASS,25.676989s, observed1CPU/512MiB/tmpfs and independently verified cleanup",
+        "Source8467baca managed migration-image one build/OCI inspection: PASS,95s, observed1CPU/1GiB, exact SQL/catalogs, independently verified cleanup",
+        "Source8467baca exact hosted CI:22 successful/3 intentional skips; no runtime source changed when recording these receipts"
+      ],
+      "synthetic": false
+    },
+    "foundation.F09.8467bacae6f6": {
+      "kind": "task_acceptance",
+      "task_id": "F09",
+      "change_id": "add-notifications-core",
+      "subject_sha": "8467bacae6f60e6bd3000b54562e14c5ece3877a",
+      "reference": "docs/architecture/notification/evidence/add-notifications-core/focused-corrections.md",
+      "verified_by": "Codex4 executing and independently inspecting the explicitly authorized Foundation runs and source checks",
+      "verified_at": "2026-12-08T07:55:44Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Foundation source/contract acceptance only; no feature, remote/managed staging acceptance or F-READY publication",
+      "commands": [
+        "Go1.25.8 make test-quick and make test: PASS; strict OpenSpec21/21,206 event tests and lifecycle/archive checks",
+        "Three explicit make test-notification-unit SLICE=inbox/moderation/realtime race probes: PASS",
+        "Source8467baca SLICE=managed:13 cases PASS,25.676989s, observed1CPU/512MiB/tmpfs and independently verified cleanup",
+        "Source8467baca managed migration-image one build/OCI inspection: PASS,95s, observed1CPU/1GiB, exact SQL/catalogs, independently verified cleanup",
+        "Source8467baca exact hosted CI:22 successful/3 intentional skips; no runtime source changed when recording these receipts"
+      ],
+      "synthetic": false
     }
   }
 }
