@@ -3,8 +3,8 @@
   "change_id": "add-notification-realtime",
   "tasks": {
     "C01": {
-      "status": "pending",
-      "evidence": null
+      "status": "complete",
+      "evidence": "realtime.C01.0377656047d8"
     },
     "C02": {
       "status": "pending",
@@ -27,6 +27,30 @@
       "evidence": null
     }
   },
-  "evidence": {},
+  "evidence": {
+    "realtime.C01.0377656047d8": {
+      "kind": "task_acceptance",
+      "task_id": "C01",
+      "change_id": "add-notification-realtime",
+      "subject_sha": "0377656047d87f59572fd69499873a6e8da7f95a",
+      "reference": "openspec/changes/add-notification-realtime/progress.md",
+      "verified_by": "Codex executing and inspecting C01 local acceptance evidence",
+      "verified_at": "2026-12-08T09:15:07.679907Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "C01 Notification ticket use case and isolated HTTP REST r1 adapter; no managed listener, live service or resource-fixture acceptance",
+      "commands": [
+        "cd services/notification && GOTOOLCHAIN=go1.25.8 go test -count=1 ./internal/application/usecase/realtime ./internal/adapter/inbound/http/handler/realtime ./internal/contracttest/realtime",
+        "cd services/notification && GOTOOLCHAIN=go1.25.8 go test -race -count=1 ./internal/application/usecase/realtime ./internal/adapter/inbound/http/handler/realtime ./internal/contracttest/realtime",
+        "cd services/notification && GOTOOLCHAIN=go1.25.8 go vet ./internal/application/usecase/realtime ./internal/adapter/inbound/http/handler/realtime ./internal/contracttest/realtime",
+        "bash scripts/notification/check-contracts.sh",
+        "openspec validate add-notification-realtime --strict --no-interactive",
+        "openspec validate --all --strict --no-interactive",
+        "git diff --check HEAD^ HEAD",
+        "git diff --check origin/develop...HEAD"
+      ],
+      "synthetic": false
+    }
+  },
   "implementation_base": "b058120a8845833122b91b5f9778e4873cd7ba8a"
 }

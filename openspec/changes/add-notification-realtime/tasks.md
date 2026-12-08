@@ -6,7 +6,7 @@ build/test/fixture is authorized on the shared host during the current M0-14 exc
 precede feature code. DEV-READY is the approved limited exception described in design.md, not F-READY or a
 review/merge/activation waiver. Partial work/evidence never completes a whole task.
 
-- [ ] 1.1 C01 Issue/verify Notification tickets through shared session policy. Verify: Original session_iat/session_exp and role; exp=min(now+60,session_exp), wrong purpose/owner/cutoff/unavailable negatives; never renew authority. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.1 C01 Issue/verify Notification tickets through shared session policy. Verify: Original session_iat/session_exp and role; exp=min(now+60,session_exp), wrong purpose/owner/cutoff/unavailable negatives; never renew authority. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
   **Requirements / prerequisites:** NTF-RT01; API-06/07/10/13/14. Frozen Tickets/Actor/Revocations. Local wrappers eligible only after child Gate1/Apply.
 

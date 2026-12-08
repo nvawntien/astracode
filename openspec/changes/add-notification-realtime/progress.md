@@ -1,26 +1,21 @@
 # progress.md — add-notification-realtime
 
 ## Verified state
-- Bounded DEV-READY Apply authorized; 0/6 tasks complete, independent technical Gate1 PASS and bounded Apply recorded. Assignment: GitHub Issue98.
-- Approved DEV-READY base ba3a36e152b8cfcfe0026142f94ea280f544c0fb; implementation ancestor b058120.
-- Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
+- Branch `feature/add-notification-realtime`; Issue #98 and draft PR #101 authorize bounded C01–C04 Apply. Approved DEV-READY `ba3a36e`, implementation ancestor `b058120`. F-READY remains unpublished.
+- C01 acceptance verified on implementation commit `0377656047d87f59572fd69499873a6e8da7f95a` with Go 1.25.8 in an isolated Ubuntu WSL copy. C02–C06 remain pending.
+- Focused `go test -count=1`, `go test -race -count=1` and `go vet` passed for the ticket use case, HTTP handler and Foundation Realtime probe. OpenSpec strict change/all (21/21), Notification contracts (75 Python tests, 206 event checks and archive probe), and `git diff --check` passed.
 
 ## Last session
-- Corrected post8d3af645 documentation organization; technical guidance moved into design.md.
-- Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
-- Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
+- Implemented the Notification ticket use case and isolated REST r1 `POST /api/v1/notifications/events/ticket` adapter using shared Tickets, Actor, Clock, Revocations and ingress verification.
+- `TestTicketIssuePreservesOriginalSessionAndExpiry`, `TestTicketIssueRejectsInvalidActor`, `TestTicketVerifyRejectsInvalidCredentials`, `TestTicketRevocationFailsClosedForIssueAndVerify` and `TestTicketTokenRoleAndOwnerRemainBound` cover UTC expiry, original session/role, wrong credentials and ownership, cutoff and dependency failure.
+- `TestIssueTicketHTTPResponseMatchesRESTR1`, `TestIssueTicketHTTPRejectsCallerOverridesAndUnsafeSessions` and `TestIssueTicketHTTPSanitizesUnexpectedErrors` cover empty POST, owner overrides, trusted ingress, r1 envelopes, no-store and redacted errors. `TestFoundationRealtimeProbe` remains green.
 
 ## Broken or unverified
-- External, resource and lifecycle gates below remain open; the approved PR review boundary retains the Foundation disclosure.
-- C05/C06: feature SQL selectors, fresh SQL/replica resource approval and actual p95/cleanup proof pending.
-- Real public listener/certificate/gateway or managed replicas remain separately gated.
-- M0-14 exclusivity applies to the shared host only; independent contributor machines may run ordinary unit tests after child Apply authorization. Resource-sensitive fixtures still require their own approval.
-- No feature, real remote/resource/staging/managed acceptance is supplied by documentation or baseline probes.
+- Public gateway/listener/certificate wiring, owning SQL, real replicas, p95 and feature activation remain outside the C01 evidence. Full/quick repository checks invoke Docker Compose and were skipped. No resource fixture ran.
+- The M0-14 shared-host hold and Foundation/external-owner, integration and lifecycle gates remain in force.
 
 ## Next action
-- Begin only the authorized bounded scope; blocked task stays unchecked, take independent authorized work.
-- No merge, staging, archive, deployment or activation authorized.
+- Stop after C01. C02 can begin only in a subsequent requested session within the recorded scope.
 
 ## Notes for reviewer
-- No local tests/resources executed; corrective exact-head hosted checks recorded in PR95.
-- User assignments preserved in Issue; accepted contracts, schema2, Foundation/R10 evidence and DEV scope untouched.
+- Scoped implementation commit precedes the matching C01 checkbox and namespaced receipt. Shared contract/auth/schema pins and central lifecycle records are intact.
