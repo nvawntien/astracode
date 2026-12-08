@@ -7,6 +7,8 @@
 - Standing local policy for all19 member tasks is actual Orchestrator authority in PR95 comment7519537848, not lifecycle acceptance.
 
 ## Last session
+- Shared CI handoff3e16d2f0 restores both exact develop55d86739 observability steps; unchanged Notification contracts job moved after PostgreSQL to avoid shared insertion conflict.
+- Unique-key YAML and semantic comparison PASS: Notification matrix/contracts, upstream pkg-only scope, all existing checks/pins/permissions/release gates preserved. No local runtime/resource execution.
 - Adopted exact approved digest r2 clients/ADR0015 from a6f50dc in source-only central commit fce85594; selected seven native receipts only, no whole candidate ledger or schema/helper import.
 - Verified exact proto hashes6e7ba2f3/f8d4cc0a and accepted ADR hash; no new contract semantics/generation/owner approval invented.
 - Central selector/enrollment commit2694fee4 registers the actual Inbox SQL groups and the member C04 helper wrapper; missing/unknown feature source fails before Docker.
@@ -17,10 +19,10 @@
 - Prior Auth source8bec20c6 at reviewed f1a58698 has actual independent technical PASS; I03 stays unchecked.
 
 ## Broken or unverified
-- PR99 remote remains5e830784; owner must push corrected source/evidence. PR101cb18de82 supplies C04 helper; actual C02/C05 SQL coverage remains member-owned.
+- Inbox backend actual accepted SQL evidence atd4c5c012 is preserved; central CI-only branch descendants change no feature/evidence bytes. Realtime feature SQL coverage remains member-owned.
 - Moderation actual feature SQL/Kafka groups are not supplied; selector refuses Foundation fallback. B04 local client prerequisite is resolved; live server/security readiness is separate.
 - B02/B03/B05 accepted candidate ac49e47d remains isolated in PR104; schema promotion/catalog/grants/startup and actual Member3 BatchStore agreement are still selective gates.
-- Protected GitHub review/last-push approval and authorized disabled staging/archive remain pending; no F-READY receipt inferred.
+- Foundation retains ten additional Platform/release merge conflicts against develop beyond corrected CI; source-only member adoption imports none of those files. Protected review/staging/archive remain pending; F-READY unpublished.
 
 ## Next action
 - Directly coordinate source-only adoption/tests on Issues96/97/98 and PR99/100/101; owners may continue assigned local work without per-step Orchestrator permission.
