@@ -244,6 +244,36 @@ unexpected promoted schema. No active migration, schema version, catalog, member
 is changed by this candidate. Foundation F08/F09 acceptance and its consumed successful resource windows
 are not invalidated. Do not copy this whole branch or its ledger into a member branch.
 
+### Focused precision review and exact promotion preparation
+
+Independent ChatGPT review ofb6c2dc960310b91b4d1f5837fa544815426b609d returned REQUEST CHANGES,
+PREC-R01: LoadEvidence still bypassed exact reconstruction. The source-only correction uses the same
+reconstruction helper in that session-bound recovery path and adds actual counts AND directory tests after
+generation takeover: exact native equality, replay using the recovered evidence, one-nanosecond conflict,
+and unchanged original evidence after the rejected replay. This is prepared test source, not a new PASS.
+
+The reviewed member bridge in PR100 comment7519886726 remains the integration contract: use the durable
+PrepareRequest/ReserveCall before I/O; pass exact source ObservedAt to FreezeEvidence; recover counts and
+the sealed directory through LoadEvidence while holding the new session generation; use separately locked
+ResolveDigestRecipient for uncertain recipient commits. CommitRecipient owns attempt/recipient/inbox/version
+atomicity and returns TargetID/Exists without fabricated CommittedAt. The feature owns only its typed
+InboxWriter and application mapping. No member branch, interface pin or task receipt is edited centrally.
+
+| Promotion obligation after focused acceptance/authorization | Exact existing surface and required evidence |
+|---|---|
+| Allocate additive owning migration | Recheck committed migration allocation, then promote the reviewed candidate into services/notification/migrations/00003_digest_coordination.sql. Preserve00001/00002 byte-for-byte; no ad-hoc runtime SQL |
+| Expected schema/startup | services/notification/internal/adapter/outbound/persistence/postgres/schema.go and schema/managed tests: expected version3, exact old+new grants/functions, no operator-recovery privilege or ADMIN OPTION for runtime. Current schema2 binary must still reject unexpected schema3 |
+| Exact runtime grants | scripts/notification/fixture-roles.sql and infra/postgres/managed/owner.sql: translate the candidate's exact SELECT/INSERT/column-UPDATE/EXECUTE grants, including observation remainder, into existing guarded allow_runtime; no broad UPDATE/DELETE or recovery inserts |
+| Catalog/migration package | infra/postgres/managed/notification-catalog.sql, package-prefixes.sh, Dockerfile and coordinator.py: independently generated0..3 prefixes, all reviewed SQL/function/grant hashes and serialized migration/writer fencing; no invented schema3 fingerprint or old-image acceptance |
+| Release and disabled smoke | Reviewed V3 release version metadata/build/catalog checks plus infra/azure/lifecycle/notification_smoke.py and its tests must bind the new actual schema/catalog. Preserve historical V1/V2/V3-schema2 artifacts; no source-only receipt relabeled as staged schema3 |
+| Consumer rollout | After approved migration-before-start and exact runtime role evidence, supply the smallest central helper/migration/catalog handoff for Member3 to adopt. Do not merge the whole PR104 or overwrite their task/ledger records. Schema2 DEV-READY and Foundation acceptance remain historical and usable in their scope |
+| Actual acceptance | New candidate owning SQL for corrected helpers, then separately authorized promoted-Goose/schema3/local+managed privilege/startup/catalog/image acceptance. Mocks/codecs do not establish those results; real producer/server/security/staging gates remain |
+
+No row in this table is executed by preparation. Candidate SQL/grants remain outside active migrations,
+schemaVersion remains2, and original ac49e47d receipt/hash evidence remains immutable. New precision
+source needs focused independent re-review and source-pinned verification; no consumed resource window
+can be reused. Actual source tests/commands/hashes are published in PR104 for review before execution.
+
 ### B06/B07 — executable feature-test registration boundary
 
 At cfb49b1 there are no owning moderation/digest SQL tests: moderation_effect_test.go uses a fake pgx

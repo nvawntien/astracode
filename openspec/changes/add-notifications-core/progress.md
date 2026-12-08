@@ -10,7 +10,7 @@
 ## Last session
 - Member3 bridge agreement is actual PR100 comment7519886726; their remaining native timestamp precision blocker is addressed by this source-only candidate, not by changing their adapter.
 - Prepared exact native observation storage: microsecond timestamp plus immutable0..999 remainder; positive primary snapshot recovery helper; no contract rounding or invented commit timestamp.
-- Added actual pgx-codec unit cases and SQL/helper cases for NULL/range errors, same-evidence replay/recovery and one-nanosecond conflict. These new tests have NOT run during the shared-host hold.
+- Actual independent ChatGPT review ofb6c2dc96 REQUEST CHANGES/PREC-R01: LoadEvidence missed the remainder. Corrected source060fb0af uses exact reconstruction there and tests counts/directory takeover, recovered replay and1ns conflict; new tests have NOT run during the host hold.
 - Updated only candidate SQL/grants and central candidate helpers/tests/design; no active migration/schema/catalog/startup/native generation or contract pin promoted.
 - New SQL SHA25698d359bda089e61317e998cfcb727c548e391190fe61ca34299b2784bbbf6343; grants6580e03f4de14e26df15dae33eae3299f811908e11ac952ffe3fc44ea5ad1f0d.
 - gofmt, source scope/whitespace and unchanged active schema/evidence comparisons PASS. No Go build/test, SQL fixture, container or cloud execution.
@@ -22,7 +22,7 @@
 - Active00003 promotion additionally requires approved schema-version/catalog/grant/startup integration and corresponding verification. No migration is promoted here.
 
 ## Next action
-- Publish this minimal source-only correction for focused review. After review and explicit current host release, obtain one fresh bounded candidate SQL window using the existing supervisor; no automatic retry.
+- Publish corrected060fb0af source for focused re-review. Existing design lists exact migration/version/grant/catalog/startup/release promotion obligations; none executed. Prepare source-pinned verification, then obtain applicable fresh resource authority after review/host release; no automatic retry.
 - Preserve Foundation source acceptance; pursue V3/lifecycle independently. Owners continue own assigned deterministic work and adopt shared handoffs themselves.
 
 ## Notes for reviewer
