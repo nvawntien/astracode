@@ -169,17 +169,19 @@ class PhysicalShutdown(unittest.TestCase):
   from pathlib import Path
   from unittest.mock import patch
   from native_retirement import observe_shutdown
-  for defect in [None,'200','transport','process','state','endpoint','unknown-endpoint']:
+  for defect in [None,'null-endpoints','200','transport','process','state','endpoint','unknown-endpoint']:
    with self.subTest(defect=defect),tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp);public=root/'public.json';public.write_text(json.dumps(dict(cert_directory=tmp,host='fixture.invalid',node_ip='private')))
     class Fixture:
      def control(self,mode):return dict(monitoring='ready' if defect=='state' else 'retired')
-     def kube(self,*args):return dict(items=[dict(endpoints=[dict(conditions=dict(ready=True) if defect=='endpoint' else {})])] if defect in ['endpoint','unknown-endpoint'] else [])
+     def kube(self,*args):
+      if defect=='null-endpoints':return dict(items=[dict(endpoints=None)])
+      return dict(items=[dict(endpoints=[dict(conditions=dict(ready=True) if defect=='endpoint' else {})])] if defect in ['endpoint','unknown-endpoint'] else [])
     class Child:
      def poll(self):return 1 if defect=='process' else 0
      def wait(self,timeout):return self.poll()
     def run(command,**kwargs):return subprocess.CompletedProcess(command,28 if defect=='transport' else 0,'200' if defect=='200' else '404','')
-    if defect:
+    if defect not in [None,'null-endpoints']:
      with self.assertRaises(AssertionError):observe_shutdown(Fixture(),public,Child(),root/'requests.json',run)
     else:
      result=observe_shutdown(Fixture(),public,Child(),root/'requests.json',run)

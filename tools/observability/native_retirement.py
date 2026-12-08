@@ -171,7 +171,7 @@ def observe_shutdown(fixture, public, child, output, run):
         assert child.wait(timeout=5)==0,'Physical retirement failed'
         state=fixture.control('status');assert state['monitoring']=='retired'
         routing=fixture.kube('get','endpointslices','-l','kubernetes.io/service-name=grafana')
-        assert not any(e.get('conditions',{}).get('ready') is not False for row in routing['items'] for e in row.get('endpoints',[])),'Grafana endpoint remains ready'
+        assert not any(e.get('conditions',{}).get('ready') is not False for row in routing['items'] for e in (row.get('endpoints') or [])),'Grafana endpoint remains ready'
         return dict(status='PASS',scope='no protected success plus authoritative retirement and no ready Grafana endpoints; HTTP 404/502 are not authorization or verified route-removal proof',lifecycle=state,routing=routing,requests=timeline)
     finally:
         Path(output).write_text(json.dumps(dict(requests=timeline),indent=2)+'\n')
