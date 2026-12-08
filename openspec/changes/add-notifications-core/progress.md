@@ -22,12 +22,12 @@
 - Inbox backend actual accepted SQL evidence atd4c5c012 is preserved; central CI-only branch descendants change no feature/evidence bytes. Realtime feature SQL coverage remains member-owned.
 - Moderation actual feature SQL/Kafka groups are not supplied; selector refuses Foundation fallback. B04 local client prerequisite is resolved; live server/security readiness is separate.
 - B02/B03/B05 accepted candidate ac49e47d remains isolated in PR104; schema promotion/catalog/grants/startup and actual Member3 BatchStore agreement are still selective gates.
-- Foundation retains ten additional Platform/release merge conflicts against develop beyond corrected CI; source-only member adoption imports none of those files. Protected review/staging/archive remain pending; F-READY unpublished.
+- PR95/104 retain ten Platform/release conflicts: provisional Notification V2 collides with merged monitoring V2. Orchestrator approves V3 preparation only; exact contract/inventory/matrix in existing delivery README, runtime Apply awaits focused reviews. F-READY unpublished.
 
 ## Next action
 - Directly coordinate source-only adoption/tests on Issues96/97/98 and PR99/100/101; owners may continue assigned local work without per-step Orchestrator permission.
-- Verify exact-head hosted CI; let owners execute registered own-machine fixtures under standing bounds and record actual non-skipped receipts.
-- Keep M0-14 shared-host priority until explicit release; no merge, staging, archive, managed migration, activation or bypass.
+- Adopt one Codex1-reviewed synthetic-CI correction when supplied: all four actual GitHub merge trees match45/46 bound files; only go.work differs. Current member checks20PASS/1 shared failure/3 skips; accepted feature evidence remains valid.
+- Obtain focused Platform/release and independent review of V3 before runtime reconciliation; keep shared-host hold and all merge/staging/archive/resource/activation gates.
 
 ## Notes for reviewer
 - Original00001/00002, RESTr1, frozen ports,14 events/six cohorts and other Accepted ADRs unchanged. Native adoption uses the already Accepted exact ADR0015 bytes.

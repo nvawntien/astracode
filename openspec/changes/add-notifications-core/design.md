@@ -54,8 +54,10 @@ approval dependency. Shared delivery wiring is not implemented without it. No st
 ## Authorized R10 source execution
 
 Independent R09/R11 PASS and R10 scope PASS at b058120 were supplied by the Orchestrator; source implementation
-is now authorized within F08/F09. Historical records remain untouched. Explicit release v1/v2 profiles preserve
-old receipts; only v2 S2 has the inactive Notification workload. Protected-main executor promotion, OCI publication,
+is now authorized within F08/F09. Historical records remain untouched. The earlier unmerged Notification-only v2 profile now conflicts with
+merged M0-14 monitoring V2. The Orchestrator approves preparation of explicit combined V3 while preserving
+historical V1/V2 exactly; shared runtime correction remains gated by focused Platform/release and independent
+review. See the [proposed V3 compatibility contract](../../../docs/architecture/notification/delivery/README.md#proposed-v3-compatibility-contract--review-required). Notification remains S2-only and inactive. Protected-main executor promotion, OCI publication,
 managed bootstrap/migrations, actual certificates/role/fencing/admission/shutdown/staging and normal lifecycle
 remain separately gated. DEV-READY is separately approved for local A/B/C after each own Gate1/Apply, with
 no feature merge/staging/archive/activation before required Foundation dependencies. See permanent onboarding.
