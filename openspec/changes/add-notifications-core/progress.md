@@ -16,13 +16,13 @@
 - gofmt, source scope/whitespace and unchanged active schema/evidence comparisons PASS. No Go build/test, SQL fixture, container or cloud execution.
 
 ## Broken or unverified
-- New candidate precision bytes require focused independent review and source-specific unit/SQL acceptance; historicalac49e47d evidence does not cover them. No consumed one-shot authorization reused.
+- Actual independent ChatGPT focused PASS at060fb0af resolves PREC-R01; source/tests unchanged in documentation-only successor33ee0a02. Recorded in PR104 comment7524613980. Actual unit/SQL acceptance remains pending; historicalac49e47d evidence does not cover changed helpers, no consumed authorization reused.
 - PR104 retains ten shared release conflicts with develop93dd209e; explicit V3 preparation is in PR95, runtime reconciliation awaits Platform/release and independent review.
 - Member3 must review/adopt the exact precision helper mapping after acceptance; central does not fabricate agreement to new source or edit member implementation.
 - Active00003 promotion additionally requires approved schema-version/catalog/grant/startup integration and corresponding verification. No migration is promoted here.
 
 ## Next action
-- Publish corrected060fb0af source for focused re-review. Existing design lists exact migration/version/grant/catalog/startup/release promotion obligations; none executed. Prepare source-pinned verification, then obtain applicable fresh resource authority after review/host release; no automatic retry.
+- Execute source-pinned verification only after applicable host/resource authority; accepted060fb0af needs no duplicate unchanged-source technical review. Existing design lists exact migration/version/grant/catalog/startup/release promotion obligations; none executed. No automatic retry.
 - Preserve Foundation source acceptance; pursue V3/lifecycle independently. Owners continue own assigned deterministic work and adopt shared handoffs themselves.
 
 ## Notes for reviewer
