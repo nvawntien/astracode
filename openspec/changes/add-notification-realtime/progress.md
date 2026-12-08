@@ -1,22 +1,27 @@
-# progress.md ? add-notification-realtime
+# progress.md — add-notification-realtime
 
 ## Verified state
-- Branch `feature/add-notification-realtime`; Issue #98 and draft PR #101 authorize bounded C01?C04 Apply. DEV-READY `ba3a36e` and implementation ancestor `b058120` are intact. F-READY remains unpublished.
-- C01 remains complete with implementation `0377656` and evidence `509ed21`. The baseline C01 unit/race probe and lifecycle check passed again before C02.
-- C02 local implementation and deterministic tests are verified with Go 1.25.8 on an isolated Ubuntu WSL copy. C02 remains unchecked and its receipt stays pending.
+
+- Branch `feature/add-notification-realtime`, separate worktree `D:/Cloud/astracode-realtime`. Issue #98 and draft PR #101 authorize bounded C01–C04 Apply. DEV-READY `ba3a36e` and implementation ancestor `b058120` are intact. F-READY remains unpublished.
+- C01 remains complete with implementation `0377656` and evidence `509ed21`. C02 implementation `fb82c8a` is intact and remains unchecked pending actual owning PostgreSQL isolation evidence.
+- C03 local implementation and deterministic verification passed. C03 remains unchecked pending C02 acceptance. Its completion receipt stays pending.
 
 ## Last session
-- Added owning `RevisionReader`, actor-scoped snapshot usecase and a bounded owner-version polling hub. Snapshots use one read-only REPEATABLE READ transaction and the shared owner/digest policy; only version is shared by a polling group.
-- `TestRevision*` covers transaction options, bound visibility, missing-owner 0/0, max int64, error cleanup and bounded read slots. These tests use database doubles.
-- `TestSnapshot*` covers exact decimal JSON, separate Moderator/User counts for the same owner and fresh session authorization across reads. `TestPolling*` covers modeled committed changes and rollback, owner/session isolation, connection/worker/batch limits, coalescing, cancellation, DB outage and shutdown.
-- Focused `go test -count=1`, `go test -race -count=1` and `go vet` passed for both Realtime usecases, the HTTP handler, stream hub, PostgreSQL reader and Foundation Realtime probe. PostgreSQL execution was limited to `^TestRevision` unit tests. Notification contracts (75 Python tests, 206 event tests and archive probe), OpenSpec strict change/all (21/21), and `git diff --check` passed.
+
+- Added the isolated REST r1 SSE handler. It validates ticket/query/Origin and reserves capacity before the initial snapshot. It emits retry/snapshot/change/heartbeat frames and rechecks the shared original-session policy before output. Bounded setup/read/write deadlines and subscription cancellation cover stalled clients and dependency failure.
+- `TestStream*` covers ticket expiry during admission, exact pre-header errors, Origin and capacity, expiry/revocation during snapshot and heartbeat, unchanged token role, frame precision, latest-only delivery, write/flush/disconnect and timer/slot cleanup. It also covers polling outage while the snapshot is blocked.
+- Go 1.25.8 in an isolated Ubuntu WSL copy: focused `go test -count=1`, `go test -race -count=1` and `go vet` passed for the Realtime handler/use cases, stream hub and Foundation Realtime probe. `go test -race -count=20 -run '^TestStream'` passed for the handler.
+- Notification contracts and lifecycle passed (75 Python tests, 206 event checks, 1 archive test); OpenSpec strict change/all passed (21/21 overall). Git whitespace checks passed.
 
 ## Broken or unverified
-- C02 requires actual owning PostgreSQL isolation evidence for coherent version/unread count and commit/rollback visibility. The resource window and central `realtime` feature-selector registration are outstanding. No SQL or replica fixture was run.
-- Full and quick repository targets invoke Docker Compose and were skipped. Foundation lifecycle, integration, managed activation and p95 verification remain separately gated.
+
+- C02 still needs actual PostgreSQL snapshot isolation and commit/rollback visibility evidence. The resource window and central `realtime` feature-selector registration are outstanding.
+- Resource fixtures and the Docker Compose repository targets were skipped. Managed routing/activation and replica measurements remain separately gated.
 
 ## Next action
-- Stop after the authorized C02 work. Keep the checkbox and child receipt pending until authorized real SQL verification is recorded. C03 remains untouched.
 
-## Notes for reviewer
-- Hub defaults are 2s, 100 connections per replica, 3 per owner, 4 workers and 100 owners per batch. The shared PostgreSQL reader also bounds initial snapshots and polls to four read slots.
+- Stop after C03 local implementation. Keep C02/C03 unchecked and their receipts pending until their prerequisites and required evidence are recorded. C04 remains untouched.
+
+## Notes for the reviewer
+
+- The handler is callable in an isolated HTTP harness. Production routing and listener composition remain integration-owned.

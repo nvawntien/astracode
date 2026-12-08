@@ -77,7 +77,7 @@ type Subscription struct {
 	hub     *Hub
 	group   *ownerGroup
 	ctx     context.Context
-	cancel  context.CancelFunc
+	cancel  context.CancelCauseFunc
 	actor   auth.Actor
 	updates chan int64
 	done    chan struct{}
@@ -114,7 +114,7 @@ func (h *Hub) Subscribe(ctx context.Context, actor auth.Actor, after int64) (*Su
 		group = &ownerGroup{subs: make(map[*Subscription]struct{})}
 		h.groups[actor.UserID] = group
 	}
-	activeCtx, cancel := context.WithCancel(ctx)
+	activeCtx, cancel := context.WithCancelCause(ctx)
 	sub := &Subscription{
 		hub: h, group: group, ctx: activeCtx, cancel: cancel, actor: actor, last: after,
 		updates: make(chan int64, 1), done: make(chan struct{}),
@@ -124,6 +124,9 @@ func (h *Hub) Subscribe(ctx context.Context, actor auth.Actor, after int64) (*Su
 	sub.stop = context.AfterFunc(ctx, func() { sub.finish(ctx.Err()) })
 	return sub, nil
 }
+
+// Context ends when the subscription relinquishes its slot and carries the cause.
+func (s *Subscription) Context() context.Context { return s.ctx }
 
 // Next returns a newer committed owner version after checking this session again.
 // The caller still owns authorization at the instant it writes a stream frame.
@@ -204,7 +207,7 @@ func (h *Hub) finishLocked(sub *Subscription, err error) {
 	h.count--
 	sub.terminal = err
 	close(sub.done)
-	sub.cancel()
+	sub.cancel(err)
 	if len(group.subs) == 0 {
 		delete(h.groups, sub.actor.UserID)
 		if group.batch != nil {
