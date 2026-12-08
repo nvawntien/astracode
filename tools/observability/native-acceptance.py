@@ -13,7 +13,7 @@ from native_retained import capture as capture_retained,verify as verify_retaine
 from native_deadline import request_with_deadline
 import signal
 ROOT=Path(__file__).resolve().parents[2];TOOLS=Path(__file__).resolve().parent
-p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--repair-window-seconds',type=int,default=0);workload_arguments(p);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--browser-module',required=True);p.add_argument('--browser-executable',required=True);p.add_argument('--repair-window-seconds',type=int,default=0);p.add_argument('--baseline-only',action='store_true');workload_arguments(p);a=p.parse_args()
 assert 0<=a.repair_window_seconds<=600
 # An existing directory can contain stale acceptance markers even when startup
 # handoff happens to look healthy. Never reuse it for a new authorization.
@@ -86,8 +86,14 @@ def curl_login():
 handoff=a.output/'stack/healthy-cluster.json';public=a.output/'operator/public.json';audit=a.output/'operator-audit.jsonl'
 owner=None
 try:
-    owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json'),'--workload-reference',a.workload_reference],'stack-console.txt')
+    owner=process([sys.executable,'-B',str(TOOLS/'native-stack.py'),'--node-image',a.node_image,'--tools',str(a.tools),'--grafana-oci',str(a.grafana_oci),'--kustomize',str(a.tools/'kustomize'),'--output',str(a.output/'stack'),'--prerequisites',str(a.output/'prerequisites.json'),'--workload-reference',a.workload_reference]+(['--baseline-only'] if a.baseline_only else []),'stack-console.txt')
     wait_for(handoff.exists,'four-component startup',360);f=Fixture(handoff,a.output/'initial-verification');fixture=identity(json.loads(handoff.read_text()));result['fixture']=fixture
+    if a.baseline_only:
+        from native_retirement import clock_identity,comparable_clocks
+        clock_code="import json,sys;sys.path.insert(0,'/src/tools/observability');from native_retirement import clock_identity;print(json.dumps(clock_identity()))"
+        host_clock=clock_identity();app_clock=json.loads(f.c.exec('app','python3','-B','-c',clock_code))
+        comparable_clocks(host_clock,app_clock)
+        (a.output/'clock-comparability.json').write_text(json.dumps(dict(status='PASS',host=host_clock,app=app_clock),indent=2)+'\n')
     startup=a.output/'stack/source-startup.json';source_proof=read_pass(startup);assert source_proof['nodes']==f.c.nodes
     from native_sources import MODES
     assert set(source_proof['modes'])==set(MODES) and all(row['status']=='PASS' for row in source_proof['modes'].values())
@@ -96,31 +102,37 @@ try:
         config=json.loads(f.c.kubectl('get','--raw=/api/v1/nodes/'+role+'/proxy/configz'))
         assert config['kubeletconfig']['containerLogMaxSize']=='5Mi' and config['kubeletconfig']['containerLogMaxFiles']==2
         (a.output/(role+'-effective-kubelet.json')).write_text(json.dumps(dict(status='PASS',configuration=config),indent=2)+'\n')
-    production_expected=(f.work/'expected-monitoring.json').read_bytes()
-    production_alloy=f.kube('get','deployment/alloy')
-    stage('alloy-update','native-alloy-update.py');f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'all components after exact config change',120)
-    stage('retirement-policy','native-retirement-policy.py');stage('security','native-security.py')
-    for name in ['submission-service','judge-worker']:
-        value=f.c.exec('app','python3','-B','/src/tools/observability/native-query-fixture.py','--service',name)
-        mapping=a.output/(name+'-mapping.json');mapping.write_text(value+'\n');phases['mapping-'+name]=record('mapping-'+name,['native-query-fixture.py','--service',name],[mapping],time.monotonic());(a.output/(name+'-query.json')).write_bytes((f.work/'native-query-result.json').read_bytes())
-    # Return the immutable-revision test to the exact production bytes before
-    # operator/lifecycle/resource acceptance, through the same approval order.
-    (f.work/'expected-monitoring.next').write_bytes(production_expected);(f.work/'expected-monitoring.next').replace(f.work/'expected-monitoring.json')
-    volumes=production_alloy['spec']['template']['spec']['volumes']
-    for kind,target in [('podtemplate','approved-alloy'),('deployment','alloy')]:
-        patch=dict(template=dict(spec=dict(volumes=volumes)))
-        if kind=='deployment':patch=dict(spec=patch)
-        f.c.kubectl('-n','astracode-app','patch',kind+'/'+target,'--type=merge','-p',json.dumps(patch))
-    f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'restored exact production configuration',120)
-    restored=f.kube('get','deployment/alloy')
-    assert restored['spec']['template']['spec']['volumes']==volumes
-    assert (f.work/'expected-monitoring.json').read_bytes()==production_expected
-    uid=f.kube('get','pods','-l','app.kubernetes.io/name=alloy')['items'][0]['metadata']['uid']
-    code="import sys,json;sys.path.insert(0,'/src/infra/azure/lifecycle');from configuration import mounted_config;import subprocess;rows=json.loads(subprocess.check_output(['/bin/crictl','ps','-o','json']))['containers'];row=next(x for x in rows if x['metadata']['name']=='alloy' and x['labels'].get('io.kubernetes.pod.uid')=="+repr(uid)+");detail=json.loads(subprocess.check_output(['/bin/crictl','inspect','-o','json',row['id']]));print(mounted_config('alloy',"+repr(uid)+",detail['status']['mounts']))"
-    actual=f.c.exec('app','python3','-B','-c',code)
-    assert actual==json.loads(production_expected)['workloads']['alloy'],'Exact production mounted Alloy config required'
-    restored_path=a.output/'production-restored.json';restored_path.write_text(json.dumps(dict(status='PASS',mounted_digest=actual,volumes=volumes,expected_sha256=hashlib.sha256(production_expected).hexdigest())))
-    phases['production-restored']=record('production-restored',['production-mounted-config-reader'],[restored_path],time.monotonic())
+    if not a.baseline_only:
+        production_expected=(f.work/'expected-monitoring.json').read_bytes()
+        production_alloy=f.kube('get','deployment/alloy')
+        stage('alloy-update','native-alloy-update.py');f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'all components after exact config change',120)
+        stage('retirement-policy','native-retirement-policy.py');stage('security','native-security.py')
+        for name in ['submission-service','judge-worker']:
+            value=f.c.exec('app','python3','-B','/src/tools/observability/native-query-fixture.py','--service',name)
+            mapping=a.output/(name+'-mapping.json');mapping.write_text(value+'\n');phases['mapping-'+name]=record('mapping-'+name,['native-query-fixture.py','--service',name],[mapping],time.monotonic());(a.output/(name+'-query.json')).write_bytes((f.work/'native-query-result.json').read_bytes())
+        # Return the immutable-revision test to the exact production bytes before
+        # operator/lifecycle/resource acceptance, through the same approval order.
+        (f.work/'expected-monitoring.next').write_bytes(production_expected);(f.work/'expected-monitoring.next').replace(f.work/'expected-monitoring.json')
+        volumes=production_alloy['spec']['template']['spec']['volumes']
+        for kind,target in [('podtemplate','approved-alloy'),('deployment','alloy')]:
+            patch=dict(template=dict(spec=dict(volumes=volumes)))
+            if kind=='deployment':patch=dict(spec=patch)
+            f.c.kubectl('-n','astracode-app','patch',kind+'/'+target,'--type=merge','-p',json.dumps(patch))
+        f.wait(lambda:f.ready(['alloy','victorialogs','prometheus','grafana']),'restored exact production configuration',120)
+        restored=f.kube('get','deployment/alloy')
+        assert restored['spec']['template']['spec']['volumes']==volumes
+        assert (f.work/'expected-monitoring.json').read_bytes()==production_expected
+        uid=f.kube('get','pods','-l','app.kubernetes.io/name=alloy')['items'][0]['metadata']['uid']
+        code="import sys,json;sys.path.insert(0,'/src/infra/azure/lifecycle');from configuration import mounted_config;import subprocess;rows=json.loads(subprocess.check_output(['/bin/crictl','ps','-o','json']))['containers'];row=next(x for x in rows if x['metadata']['name']=='alloy' and x['labels'].get('io.kubernetes.pod.uid')=="+repr(uid)+");detail=json.loads(subprocess.check_output(['/bin/crictl','inspect','-o','json',row['id']]));print(mounted_config('alloy',"+repr(uid)+",detail['status']['mounts']))"
+        actual=f.c.exec('app','python3','-B','-c',code)
+        assert actual==json.loads(production_expected)['workloads']['alloy'],'Exact production mounted Alloy config required'
+        restored_path=a.output/'production-restored.json';restored_path.write_text(json.dumps(dict(status='PASS',mounted_digest=actual,volumes=volumes,expected_sha256=hashlib.sha256(production_expected).hexdigest())))
+        phases['production-restored']=record('production-restored',['production-mounted-config-reader'],[restored_path],time.monotonic())
+    else:
+        for name in ['submission-service','judge-worker']:
+            value=f.c.exec('app','python3','-B','/src/tools/observability/native-query-fixture.py','--service',name)
+            (a.output/(name+'-mapping.json')).write_text(value+'\n')
+            read_pass(a.output/(name+'-mapping.json'))
     stage('operator','native-operator-setup.py','--crds',a.tools/'traefik-crds.yaml','--kustomize',a.tools/'kustomize')
     f.c.exec('judge','python3','-B','-c',"from pathlib import Path;Path('/run/astracode').mkdir(exist_ok=True);Path('/run/astracode/epoch').write_text('synthetic-judge-epoch\\n')")
     process(['docker','--context','default','exec','-e','M014_NATIVE_STACK=1',f.c.nodes['judge'],'python3','-B','/src/tools/observability/native-operator-node.py','judge-observer'],'judge-observer.txt')
@@ -129,16 +141,17 @@ try:
     f.wait(lambda:f.control('status')['monitoring']=='ready','production-adapted Journal monitoring ready',30)
     process(['docker','--context','default','exec','-u','astra-poller','-e','M014_NATIVE_STACK=1',f.c.nodes['app'],'python3','-B','/src/tools/observability/native-operator-node.py','edge'],'operator-audit.jsonl')
     f.control('grant',seconds=60);f.wait(lambda:curl_login()=='200','actual mTLS operator access',5)
-    stage('operator-denials','native-operator-denials.py','--public',public,'--audit',audit)
-    stage('host-firewall','native-host-firewall.py')
-    stage('admitted','native-admitted.py','--public',public,'--audit',audit)
-    browser_output=a.output/'browser';browser_output.mkdir()
-    metadata=json.loads(public.read_text());ca=str(Path(metadata['cert_directory'])/'operator-ca.crt')
-    browser=process(['node',str(TOOLS/'native-operator-browser.mjs'),a.browser_module,a.browser_executable,str(public),str(browser_output)],'browser-console.txt',dict(NODE_EXTRA_CA_CERTS=ca))
-    stage('shared-listener','native-shared-listener.py','--public',public,'--browser-done',browser_output/'browser-result.json','--operator-audit',audit)
-    assert browser.wait()==0,'Integrated browser failed'
-    phases['browser']=record('browser',browser.args,[browser_output/'browser-result.json'],child=browser);result['checks']['browser']='PASS'
-    stage('collector','native-collector.py')
+    if not a.baseline_only:
+        stage('operator-denials','native-operator-denials.py','--public',public,'--audit',audit)
+        stage('host-firewall','native-host-firewall.py')
+        stage('admitted','native-admitted.py','--public',public,'--audit',audit)
+        browser_output=a.output/'browser';browser_output.mkdir()
+        metadata=json.loads(public.read_text());ca=str(Path(metadata['cert_directory'])/'operator-ca.crt')
+        browser=process(['node',str(TOOLS/'native-operator-browser.mjs'),a.browser_module,a.browser_executable,str(public),str(browser_output)],'browser-console.txt',dict(NODE_EXTRA_CA_CERTS=ca))
+        stage('shared-listener','native-shared-listener.py','--public',public,'--browser-done',browser_output/'browser-result.json','--operator-audit',audit)
+        assert browser.wait()==0,'Integrated browser failed'
+        phases['browser']=record('browser',browser.args,[browser_output/'browser-result.json'],child=browser);result['checks']['browser']='PASS'
+        stage('collector','native-collector.py')
     retained_before=a.output/'retained-before.json';retained_after=a.output/'retained-after.json'
     capture_retained(f,retained_before)
     authorize_retirement(f,public,audit,a.output/'retirement-authorization.json',subprocess.run)
@@ -157,34 +170,59 @@ try:
     lifecycle_path=a.output/'native-lifecycle-result.json';lifecycle_path.write_text(json.dumps(dict(status='PASS',retire=read_pass(a.output/'lifecycle-retire.json'),resume=read_pass(a.output/'lifecycle-resume.json'))))
     phases['native-lifecycle-rollback']=record('native-lifecycle-rollback',['native-lifecycle-node.py','retire','resume'],[lifecycle_path,a.output/'physical-retirement.json',a.output/'retirement-authorization.json',a.output/'post-retirement-core-health.json',retained_before,retained_after],supporting=(retire,resume))
     result['checks']['native-lifecycle-rollback']='PASS'
-    (a.output/'prerequisite-results.json').write_text(json.dumps(result,indent=2)+'\n')
-    for source in ['auth-service','problem-service','submission-service','judge-worker','envoy']:
-        state=f.source(source,Samples=0,Burst=1,FailObservations=False);assert state['samples']==0 and state['burst']==1 and state['failed_observations'] is False
-    assert f.ready(['alloy','victorialogs','prometheus','grafana'])
-    resource_state=json.loads(f.c.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30))
-    source_continuity(resource_state['sources'],source_proof)
-    assert resource_state['storage']['plugin_bytes']==237485520 and resource_state['storage']['parent_free']>=8589934592
-    resource_state['status']='PASS';state_path=a.output/'resource-state.json';state_path.write_text(json.dumps(resource_state))
-    phases['resource-state']=record('resource-state',['native-resource-node.py'],[state_path,a.output/'app-effective-kubelet.json',a.output/'judge-effective-kubelet.json'],time.monotonic())
-    resource_browser=process(['node',str(TOOLS/'native-operator-browser.mjs'),a.browser_module,a.browser_executable,str(public),str(a.output/'resource-browser'),str(a.output/'stack')],'resource-browser-console.txt',dict(NODE_EXTRA_CA_CERTS=ca))
-    wait_for(lambda:(a.output/'stack/resource-browser-ready.json').exists(),'authenticated Editor browser ready',60)
-    ready=read_pass(a.output/'stack/resource-browser-ready.json');assert ready['fixture']==fixture and ready['role']=='Editor' and ready['isGrafanaAdmin'] is False
-    assert set(phases)==set(PHASES)
-    supervisor.heartbeat()
-    roles={'owner':owner,'judge-observer':next(c for c in children if c.args[-1]=='judge-observer'),'authority':next(c for c in children if c.args[-1]=='authority'),'edge':next(c for c in children if c.args[-1]=='edge'),'resource-browser':resource_browser}
-    for child in roles.values():assert child.poll() is None,'Required process exited before gate'
-    manifest=dict(status='PASS',fixture=fixture,phases=phases,run_id=supervisor.row['run_id'],live_processes=[dict(role=role,path=str(child.path.relative_to(a.output)),process=child.row['process']) for role,child in roles.items()],browser_ready_sha256=hashlib.sha256((a.output/'stack/resource-browser-ready.json').read_bytes()).hexdigest())
-    pending=a.output/'prerequisites.next';pending.write_text(json.dumps(manifest,indent=2)+'\n');pending.replace(a.output/'prerequisites.json')
-    wait_for(lambda:(a.output/'stack/resource-start.json').exists(),'resource start',10)
-    resource_deadline=time.monotonic()+2100
-    while owner.poll() is None:
-        assert time.monotonic()<resource_deadline,'Resource owner execution deadline'
-        supervisor.live()
-        if resource_browser.poll() not in [None,0]:raise RuntimeError('Resource browser failed')
-        time.sleep(.5)
-    assert owner.returncode==0,'Resource acceptance failed';assert resource_browser.wait(timeout=30)==0
-    result['resource']=json.loads((a.output/'stack/resource-result.json').read_text());assert result['resource']['status']=='PASS'
-    result['status']='PASS'
+    if a.baseline_only:
+        # Two real snapshots span more than one 60-second scrape interval.
+        # They are normal-operation observations, not a capacity measurement.
+        samples=[]
+        for index in range(2):
+            sample=json.loads(f.c.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30))
+            source_continuity(sample['sources'],source_proof)
+            assert not sample['evictions'] and sample['active_series']<=6000
+            assert sample['storage']['used']<4294967296 and sample['storage']['parent_free']>=8589934592
+            assert sample['storage']['plugin_bytes']==237485520
+            assert all(v['ready'] and v['restarts']==0 and v['memory_events']['oom_kill']==0 for v in sample['components'].values())
+            samples.append(sample)
+            if index==0:time.sleep(65)
+        assert samples[1]['monotonic']-samples[0]['monotonic']>=60
+        assert all(samples[0]['components'][name]['uid']==samples[1]['components'][name]['uid'] and samples[0]['components'][name]['image']==samples[1]['components'][name]['image'] for name in samples[0]['components'])
+        assert samples[1]['samples_appended']>samples[0]['samples_appended'],'Fresh Prometheus ingestion required'
+        observation=dict(status='PASS',scope='synthetic normal operation; no sustained capacity claim',duration_seconds=samples[1]['monotonic']-samples[0]['monotonic'],samples=samples)
+        (a.output/'baseline-observation.json').write_text(json.dumps(observation,indent=2)+'\n')
+        result['checks']['normal-observation']='PASS'
+        for role in ['app','judge']:
+            f.c.exec(role,'env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-operator-node.py','stop-fixture-children')
+        (a.output/'stack/baseline-finished.json').write_text(json.dumps(dict(status='PASS',fixture=fixture))+'\n')
+        assert owner.wait(timeout=120)==0,'Baseline stack cleanup failed'
+        result['status']='PASS'
+    else:
+        (a.output/'prerequisite-results.json').write_text(json.dumps(result,indent=2)+'\n')
+        for source in ['auth-service','problem-service','submission-service','judge-worker','envoy']:
+            state=f.source(source,Samples=0,Burst=1,FailObservations=False);assert state['samples']==0 and state['burst']==1 and state['failed_observations'] is False
+        assert f.ready(['alloy','victorialogs','prometheus','grafana'])
+        resource_state=json.loads(f.c.exec('app','env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-resource-node.py',timeout=30))
+        source_continuity(resource_state['sources'],source_proof)
+        assert resource_state['storage']['plugin_bytes']==237485520 and resource_state['storage']['parent_free']>=8589934592
+        resource_state['status']='PASS';state_path=a.output/'resource-state.json';state_path.write_text(json.dumps(resource_state))
+        phases['resource-state']=record('resource-state',['native-resource-node.py'],[state_path,a.output/'app-effective-kubelet.json',a.output/'judge-effective-kubelet.json'],time.monotonic())
+        resource_browser=process(['node',str(TOOLS/'native-operator-browser.mjs'),a.browser_module,a.browser_executable,str(public),str(a.output/'resource-browser'),str(a.output/'stack')],'resource-browser-console.txt',dict(NODE_EXTRA_CA_CERTS=ca))
+        wait_for(lambda:(a.output/'stack/resource-browser-ready.json').exists(),'authenticated Editor browser ready',60)
+        ready=read_pass(a.output/'stack/resource-browser-ready.json');assert ready['fixture']==fixture and ready['role']=='Editor' and ready['isGrafanaAdmin'] is False
+        assert set(phases)==set(PHASES)
+        supervisor.heartbeat()
+        roles={'owner':owner,'judge-observer':next(c for c in children if c.args[-1]=='judge-observer'),'authority':next(c for c in children if c.args[-1]=='authority'),'edge':next(c for c in children if c.args[-1]=='edge'),'resource-browser':resource_browser}
+        for child in roles.values():assert child.poll() is None,'Required process exited before gate'
+        manifest=dict(status='PASS',fixture=fixture,phases=phases,run_id=supervisor.row['run_id'],live_processes=[dict(role=role,path=str(child.path.relative_to(a.output)),process=child.row['process']) for role,child in roles.items()],browser_ready_sha256=hashlib.sha256((a.output/'stack/resource-browser-ready.json').read_bytes()).hexdigest())
+        pending=a.output/'prerequisites.next';pending.write_text(json.dumps(manifest,indent=2)+'\n');pending.replace(a.output/'prerequisites.json')
+        wait_for(lambda:(a.output/'stack/resource-start.json').exists(),'resource start',10)
+        resource_deadline=time.monotonic()+2100
+        while owner.poll() is None:
+            assert time.monotonic()<resource_deadline,'Resource owner execution deadline'
+            supervisor.live()
+            if resource_browser.poll() not in [None,0]:raise RuntimeError('Resource browser failed')
+            time.sleep(.5)
+        assert owner.returncode==0,'Resource acceptance failed';assert resource_browser.wait(timeout=30)==0
+        result['resource']=json.loads((a.output/'stack/resource-result.json').read_text());assert result['resource']['status']=='PASS'
+        result['status']='PASS'
 except BaseException as error:
     result.update(status='BLOCKED',error=type(error).__name__+': '+str(error))
     if f is not None:capture(f.c,a.output)
@@ -192,7 +230,7 @@ except BaseException as error:
     (a.output/'stack/abort-validation').touch()
     raise
 finally:
-    if f is not None:
+    if f is not None and (owner is None or owner.poll() is None):
         try:[f.c.exec(role,'env','M014_NATIVE_STACK=1','python3','-B','/src/tools/observability/native-operator-node.py','stop-fixture-children') for role in ['app','judge']]
         except Exception as error:result['fixture_child_cleanup_error']=type(error).__name__
     for item in children[1:]:

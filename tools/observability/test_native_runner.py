@@ -11,7 +11,7 @@ from test_native_resource import startup_evidence
 ROOT=Path(__file__).resolve().parents[2]
 
 class Orchestration(unittest.TestCase):
- def run_launcher(self,failure=None,workload_reference=None):
+ def run_launcher(self,failure=None,workload_reference=None,baseline=False):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);out=root/'fresh';work=root/'work';work.mkdir()
    expected=dict(workloads=dict(alloy='exact-production'));(work/'expected-monitoring.json').write_text(json.dumps(expected));(work/'native-query-result.json').write_text('{}');(work/'judge-observation.json').write_text('{}')
@@ -33,9 +33,13 @@ class Orchestration(unittest.TestCase):
      return '{}'
     def exec(self,role,*args,**kw):
      events.append(('exec',role,args))
+     if any('clock_identity' in arg for arg in args):
+      value=native_retirement.clock_identity()
+      if failure=='clock-mismatch':value['boot_id']='95526baa-707d-4e55-bc67-f9c3cfa43fea'
+      return json.dumps(value)
      if any('mounted_config' in arg for arg in args):return 'wrong' if failure=='restore' else 'exact-production'
      if any('native-query-fixture.py' in arg for arg in args):return json.dumps(dict(status='PASS',actual_rows=2))
-     if any('native-resource-node.py' in arg for arg in args):return json.dumps(dict(sources={n:dict(uid='replacement' if failure=='source-replacement' and n=='judge-worker' else n,image='pinned',node='judge' if n=='judge-worker' else 'app',container_id=n,ready=True,restarts=0,health_status=200,metrics_status=200) for n in native_sources.MODES},storage=dict(plugin_bytes=237485520,parent_free=10000000000)))
+     if any('native-resource-node.py' in arg for arg in args):return json.dumps(dict(monotonic=tick(),evictions=['evicted'] if failure=='baseline-eviction' else [],active_series=7000 if failure=='baseline-series' else 100,samples_appended=1 if failure=='baseline-no-scrape' else int(clock[0]),components={n:dict(uid=n,image='pinned',ready=True,restarts=0,memory_events=dict(oom_kill=1 if failure=='baseline-oom' else 0)) for n in ['alloy','victorialogs','prometheus','grafana']},sources={n:dict(uid='replacement' if failure=='source-replacement' and n=='judge-worker' else n,image='pinned',node='judge' if n=='judge-worker' else 'app',container_id=n,ready=True,restarts=0,health_status=200,metrics_status=200) for n in native_sources.MODES},storage=dict(plugin_bytes=237485520,parent_free=10000000000,used=100)))
      return ''
    class FakeFixture:
     c=FakeCluster()
@@ -75,6 +79,8 @@ class Orchestration(unittest.TestCase):
        self.background=True
        assert command[6]==str(out/'stack');write(out/'stack/resource-browser-ready.json',dict(status='BLOCKED' if failure=='browser-ready' else 'PASS',fixture=fixture,role='Editor',isGrafanaAdmin=False,views={v:'PASS' for v in ['system-overview','judging-overview','explore']},utc=0))
     def poll(self):
+     if self.owner and self.returncode is None and (out/'stack/baseline-finished.json').exists():
+      events.append(('baseline-cleanup',));self.returncode=0
      if self.owner and self.returncode is None and (out/'prerequisites.json').exists():
       manifest=validate_prerequisites(out/'prerequisites.json',fixture);assert set(manifest['phases'])==set(PHASES)
       events.append(('resource-gate',));write(out/'stack/resource-start.json',{});write(out/'stack/resource-result.json',dict(status='PASS'));self.returncode=0;events.append(('owner-cleanup',))
@@ -85,6 +91,8 @@ class Orchestration(unittest.TestCase):
      self.reaped=True
      if failure=='signal' and 'native-collector.py' in ' '.join(self.args) and not getattr(self,'signaled',False):
       self.signaled=True;os.kill(os.getpid(),signal.SIGTERM)
+     if self.owner and self.returncode is None and (out/'stack/baseline-finished.json').exists():
+      events.append(('baseline-cleanup',));self.returncode=0
      if self.owner and self.returncode is None:
       assert (out/'stack/abort-validation').exists();events.append(('owner-cleanup',));self.returncode=1
      if self.background and self.returncode is None:self.returncode=-15
@@ -118,6 +126,7 @@ class Orchestration(unittest.TestCase):
     next(c for c in children if c.pid==pid).returncode=-sig
    successful=failure in [None,'repair-security']
    argv=['native-acceptance.py','--node-image',fixture['image'],'--tools',str(root),'--grafana-oci',str(root/'grafana.tar'),'--output',str(out),'--preflight',str(root/'preflight.json'),'--browser-module','browser-module','--browser-executable','browser-executable']
+   if baseline:argv+=['--baseline-only']
    if workload_reference is not None:argv+=['--workload-reference',workload_reference,'--reuse-accepted-workload']
    original=Path.exists
    def exists(path):return True if str(path) in ['/dev/loop-control','/sys/module/loop'] else original(path)
@@ -132,8 +141,15 @@ class Orchestration(unittest.TestCase):
    self.assertEqual(sum(c.owner for c in children),1)
    if failure=='repair-exhausted':self.assertEqual(sum('native-security.py' in ' '.join(c.args) for c in children),3)
    self.assertTrue(all(c.reaped for c in children))
-   self.assertEqual(('resource-gate',) in events,successful)
+   self.assertEqual(('resource-gate',) in events,successful and not baseline)
    if not successful:self.assertLess(events.index(('diagnostics',)),events.index(('owner-cleanup',)))
+   elif baseline:
+    self.assertIn(('baseline-cleanup',),events)
+    self.assertTrue((out/'clock-comparability.json').exists())
+    self.assertTrue((out/'baseline-observation.json').exists())
+    self.assertFalse((out/'prerequisites.json').exists())
+    self.assertFalse(any('native-collector.py' in ' '.join(c.args) for c in children))
+    self.assertEqual(json.loads((out/'result.json').read_text())['status'],'PASS')
    else:
     scripts=[Path(c.args[2]).name for c in children if c.args[0]!= 'node' and len(c.args)>2 and c.args[1]=='-B']
     if failure=='repair-security':scripts.remove('native-security.py')
@@ -147,6 +163,11 @@ class Orchestration(unittest.TestCase):
     stack=next(c for c in children if c.owner).args
     self.assertEqual(stack[stack.index('--workload-reference')+1],workload_reference or native_preflight.TAG)
  def test_complete_entrypoint_success(self):self.run_launcher()
+ def test_baseline_only_finishes_without_resource_gate(self):self.run_launcher(baseline=True)
+ def test_baseline_clock_mismatch_fails_before_operator(self):self.run_launcher('clock-mismatch',baseline=True)
+ def test_baseline_refuses_missing_security_persistence_and_normal_evidence(self):
+  for boundary in ['retirement','retained-before','retained-after','baseline-oom','baseline-eviction','baseline-series','baseline-no-scrape']:
+   with self.subTest(boundary=boundary):self.run_launcher(boundary,baseline=True)
  def test_scoped_workload_reference_reaches_actual_stack_command(self):self.run_launcher(workload_reference='offline.invalid/astracode/observability-load:m014-native-'+'a'*12)
  def test_explicit_fixture_only_repair_reuses_owner_and_retains_failure(self):self.run_launcher('repair-security')
  def test_two_repairs_is_a_global_bound_and_never_opens_resource_gate(self):self.run_launcher('repair-exhausted')

@@ -12,6 +12,7 @@ signal.signal(signal.SIGTERM,terminate)
 ROOT=Path(__file__).resolve().parents[2]
 NAMES=['alloy','victorialogs','prometheus','grafana']
 p=argparse.ArgumentParser();p.add_argument('--node-image',required=True);p.add_argument('--tools',type=Path,required=True);p.add_argument('--grafana-oci',type=Path,required=True);p.add_argument('--kustomize',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--duration',type=int,default=1800);p.add_argument('--reuse',type=Path);p.add_argument('--prerequisites',type=Path,required=True);p.add_argument('--workload-reference',default=TAG)
+p.add_argument('--baseline-only',action='store_true')
 a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
 from native_preflight import archive_image
 fixture_digest=archive_image(a.tools/'load-fixture.tar',expected_tag=a.workload_reference)
@@ -120,20 +121,31 @@ with (Cluster.reuse(a.reuse,a.node_image,a.output) if a.reuse else Cluster(a.nod
   # Resource acceptance is last. The implementation owner supplies actual
   # prerequisite evidence after runtime/security/browser verification. Until
   # then keep the same healthy stack and permit process for those checks.
-  deadline=time.monotonic()+7200
-  while not a.prerequisites.exists():
-   if (a.output/'abort-validation').exists():raise RuntimeError('Native prerequisites failed; resource measurement not started')
-   if time.monotonic()>=deadline:raise RuntimeError('Native prerequisite evidence unavailable; no resource acceptance')
-   time.sleep(.5)
-  if (a.output/'abort-validation').exists():raise RuntimeError('Native acceptance aborted before resource gate')
-  from native_evidence import identity,validate_prerequisites
-  validate_prerequisites(a.prerequisites,identity(json.loads(handoff.read_text())))
-  if a.duration<1800:raise ValueError('Full 30-minute resource acceptance required')
-  from native_resource import measure
-  measure(c,a.output,a.duration)
-  describe(c)
-  from native_diagnostics import capture
-  capture(c,a.output)
+  if a.baseline_only:
+   done=a.output/'baseline-finished.json';deadline=time.monotonic()+1800
+   while not done.exists():
+    if (a.output/'abort-validation').exists():raise RuntimeError('Baseline verification failed')
+    if time.monotonic()>=deadline:raise RuntimeError('Baseline verification deadline')
+    time.sleep(.5)
+   from native_evidence import identity
+   result=json.loads(done.read_text())
+   assert result['status']=='PASS' and result['fixture']==identity(json.loads(handoff.read_text())),'Current fixture baseline result required'
+   describe(c)
+  else:
+   deadline=time.monotonic()+7200
+   while not a.prerequisites.exists():
+    if (a.output/'abort-validation').exists():raise RuntimeError('Native prerequisites failed; resource measurement not started')
+    if time.monotonic()>=deadline:raise RuntimeError('Native prerequisite evidence unavailable; no resource acceptance')
+    time.sleep(.5)
+   if (a.output/'abort-validation').exists():raise RuntimeError('Native acceptance aborted before resource gate')
+   from native_evidence import identity,validate_prerequisites
+   validate_prerequisites(a.prerequisites,identity(json.loads(handoff.read_text())))
+   if a.duration<1800:raise ValueError('Full 30-minute resource acceptance required')
+   from native_resource import measure
+   measure(c,a.output,a.duration)
+   describe(c)
+   from native_diagnostics import capture
+   capture(c,a.output)
  except BaseException:
   from native_diagnostics import capture
   capture(c,a.output)
