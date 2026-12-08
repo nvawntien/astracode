@@ -7,7 +7,7 @@
 - Standing local policy for all19 member tasks is actual Orchestrator authority in PR95 comment7519537848, not lifecycle acceptance.
 
 ## Last session
-- Shared CI3e16d2f0 preserves both M0-14 jobs; common source689c46e1 now has actual independent ChatGPT PASS. Own SMTP adopts it after develop baseline sync; PR95/104 await V3-compatible baseline reconciliation, not a blind two-file import.
+- Shared CI3e16d2f0 preserves both M0-14 jobs; common source689c46e1 has independent ChatGPT PASS and is merged in develop93dd209e. Own SMTP/common-baseline proposals have exact reviewed blobs; PR95/104 await V3-compatible reconciliation, not blind import.
 - Unique-key YAML and semantic comparison PASS: Notification matrix/contracts, upstream pkg-only scope, all existing checks/pins/permissions/release gates preserved. No local runtime/resource execution.
 - Adopted exact approved digest r2 clients/ADR0015 from a6f50dc in source-only central commit fce85594; selected seven native receipts only, no whole candidate ledger or schema/helper import.
 - Verified exact proto hashes6e7ba2f3/f8d4cc0a and accepted ADR hash; no new contract semantics/generation/owner approval invented.
@@ -20,15 +20,15 @@
 
 ## Broken or unverified
 - Inbox backend actual accepted SQL evidence atd4c5c012 is preserved; central CI-only branch descendants change no feature/evidence bytes. Realtime feature SQL coverage remains member-owned.
-- Moderation actual feature SQL/Kafka groups are not supplied; selector refuses Foundation fallback. B04 local client prerequisite is resolved; live server/security readiness is separate.
-- B02/B03/B05 accepted candidate ac49e47d remains isolated in PR104; schema promotion/catalog/grants/startup and actual Member3 BatchStore agreement are still selective gates.
+- Registered Member3 actual three schema2 SQL names from10759fd3 in the existing supervisor; absent source still fails before resources, no Foundation fallback. Added synthetic safety cases; execution pending host/CI. Separate realtime-revision selector registers four actual C05 PostgreSQL groups from49b64eb3, preserving C04 and existing realtime enrollment. Broker/performance execution needs its separate reviewed boundary.
+- B02/B03/B05 accepted candidate ac49e47d remains isolated in PR104; schema promotion/catalog/grants/startup and Member3 accepted the bridge in PR100 comment7519886726 except native timestamp precision; candidate correction is isolated in PR104 and needs new acceptance.
 - PR95/104 retain ten Platform/release conflicts: provisional Notification V2 collides with merged monitoring V2. Orchestrator approves V3 preparation only; exact contract/inventory/matrix in existing delivery README, runtime Apply awaits focused reviews. F-READY unpublished.
 
 ## Next action
-- Directly coordinate source-only adoption/tests on Issues96/97/98 and PR99/100/101; owners may continue assigned local work without per-step Orchestrator permission.
+- Publish exact selector/adoption handoffs on PR100/101; owners update their own branches. PR99 own-head89d202af CI21-success/3-skip is verified by its owner. PR101 own-head14fd8568 CI is being verified; PR100 owner must synchronize current develop.
 - V3 draft now specifies single approved executor/fallback reuse and logical-vs-physical monitoring retirement/core independence. Request focused Platform/release and independent review; common CI/member adoption remains separately owned.
 - Obtain focused Platform/release and independent review of V3 before runtime reconciliation; keep shared-host hold and all merge/staging/archive/resource/activation gates.
 
 ## Notes for reviewer
 - Original00001/00002, RESTr1, frozen ports,14 events/six cohorts and other Accepted ADRs unchanged. Native adoption uses the already Accepted exact ADR0015 bytes.
-- New fixture tooling evidence is synthetic/source-only until actual owning runs; original resource receipts remain historical and unmodified.
+- New moderation selector/synthetic-case source is not actual SQL acceptance; owner must review/adopt minimal handoff and execute under applicable resource authority. All prior resource receipts remain unchanged.
