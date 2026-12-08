@@ -17,8 +17,8 @@
 - Prepared existing-design integration, bounded staging/rollback and transport handoff; no new framework or member changes.
 
 ## Broken or unverified
-- Corrected33b29c hosted pkg/Auth test/vet/race and75 validators/206 events/archive PASS; only common native fixture failed. Fresh full entrypoint evidence is now requested through hosted CI; no historical result relabeled.
-- Technical PASS at33b29c recorded from current directive; owned SMTP runtime/tests unchanged by baseline/CI adoption. Final Auth-owner acceptance and actual overall/fresh quick-full results remain mandatory; S03/S04/S05 unchecked.
+- Current5a42d68 hosted component/native checks PASS; added quick/full job failed in Submission cold race-peer startup (46s,30s readiness). Removed extra compiler throttling and added compile-only peer prerequisite; actual tests/deadlines unchanged, rerun pending.
+- Technical and accountable Auth-owner implementation PASS at33b29c are explicitly supplied; owned SMTP source/tests unchanged. Fresh overall quick/full acceptance still pending; S03/S04/S05 unchecked.
 - Merged approved develop55d86739 normally; adopted Codex1 reviewed source689c46e1 ascc98006b (two test files only beyond previously tested GitHub merge tree). No R10/member branch import; await overall CI. Foundation merge remains lifecycle prerequisite.
 - No human Gate2/last-push approval, protected merge, controlled staging, archive or postmerge receipts. Local transcripts are not managed/mailbox evidence.
 

@@ -131,8 +131,6 @@ jobs:
     timeout-minutes: 30
     env:
       GOTOOLCHAIN: go1.25.8
-      GOMAXPROCS: '2'
-      GOFLAGS: '-p=1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -153,6 +151,10 @@ jobs:
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
           go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
           npm install -g @fission-ai/openspec@1.13.0
+      - name: Compile existing race-instrumented Worker peer prerequisite
+        working-directory: workers/judge
+        # Compile only; the unchanged repository tests start and verify the peer.
+        run: go test -race -c -o "$RUNNER_TEMP/smtp-worker-peer.test" ./internal/adapter/inbound/grpc
       - name: Verify exact source and run repository entrypoints
         env:
           EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha }}
