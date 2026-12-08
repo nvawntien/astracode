@@ -7,6 +7,7 @@ import threading
 import time
 
 from activation_client import timestamp
+from operator_access import OperatorLease
 
 
 class Lease:
@@ -36,16 +37,20 @@ class Lease:
             return self.value.get(scope) is True
 
 
-def serve(address, activation):
+def serve(address, activation, operator_activation=None):
     ip = ipaddress.IPv4Address(address)
     if not ip.is_private or ip.is_unspecified:
         raise ValueError("App private IPv4 address required")
     lease = Lease(activation)
+    operator = OperatorLease(operator_activation)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             scope = {"/check": "tester", "/smoke": "smoke"}.get(self.path)
-            self.send_response(200 if scope and lease.permits(scope) else 403)
+            admitted = bool(scope and lease.permits(scope))
+            if self.path == "/observability-operator":
+                admitted = operator.permits(self.headers, self.client_address[0])
+            self.send_response(200 if admitted else 403)
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -53,5 +58,11 @@ def serve(address, activation):
         def log_message(self, *args):
             pass
 
-    with ThreadingHTTPServer((str(ip), 18080), Handler) as server:
+    class Server(ThreadingHTTPServer):
+        # The existing default backlog of five reset legitimate browser bursts.
+        # The operator ingress bounds active requests before this authorizer;
+        # this remains a finite socket queue, with unchanged lease decisions.
+        request_queue_size = 32
+
+    with Server((str(ip), 18080), Handler) as server:
         server.serve_forever()

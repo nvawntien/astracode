@@ -1,6 +1,7 @@
 package container
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	sharedgrpc "go-judge-system/pkg/grpc"
 	"go-judge-system/pkg/kafka"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
 	judgev1 "go-judge-system/pkg/pb/judge/v1"
@@ -80,8 +82,12 @@ func ProvideAuthGRPCConfig(cfg *config.Config) (config.AuthGRPCConfig, error) {
 	return authCfg, nil
 }
 
-func ProvideAuthClientConn(cfg config.AuthGRPCConfig) (AuthClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideAuthClientConn(cfg config.AuthGRPCConfig, log *zap.Logger, registry *metrics.Registry) (AuthClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "auth-service", registry)),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "auth-service", registry)),
+	)
 	if err != nil {
 		return AuthClientConn{}, fmt.Errorf("create Auth Service gRPC connection: %w", err)
 	}
@@ -96,8 +102,12 @@ func ProvideAuthGRPCTimeout(cfg config.AuthGRPCConfig) time.Duration {
 	return cfg.Timeout
 }
 
-func ProvideProblemClientConn(cfg config.ProblemGRPCConfig) (*googlegrpc.ClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideProblemClientConn(cfg config.ProblemGRPCConfig, log *zap.Logger, registry *metrics.Registry) (*googlegrpc.ClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "problem-service", registry)),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "problem-service", registry)),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("create Problem Service gRPC connection: %w", err)
 	}
@@ -131,8 +141,12 @@ func ProvideJudgeGRPCConfig(cfg *config.Config) (config.JudgeGRPCConfig, error) 
 	return judgeCfg, nil
 }
 
-func ProvideJudgeClientConn(cfg config.JudgeGRPCConfig) (JudgeClientConn, error) {
-	conn, err := sharedgrpc.NewClientConn(cfg.Address, sharedgrpc.WithInsecureTransport())
+func ProvideJudgeClientConn(cfg config.JudgeGRPCConfig, log *zap.Logger, registry *metrics.Registry) (JudgeClientConn, error) {
+	conn, err := sharedgrpc.NewClientConn(cfg.Address,
+		sharedgrpc.WithInsecureTransport(),
+		sharedgrpc.WithUnaryClientInterceptor(sharedgrpc.UnaryClientObservability(log, "judge-worker", registry)),
+		sharedgrpc.WithStreamClientInterceptor(sharedgrpc.StreamClientObservability(log, "judge-worker", registry)),
+	)
 	if err != nil {
 		return JudgeClientConn{}, fmt.Errorf("create Judge Worker gRPC connection: %w", err)
 	}
@@ -194,9 +208,10 @@ func ProvideApplyJudgeResultUseCase(
 	txManager outbound.TransactionManager,
 	eventHub outbound.SubmissionEventHub,
 	logger *zap.Logger,
+	registry *metrics.Registry,
 	attemptRepo outbound.SubmissionAttemptRepository,
 ) resultinbound.ApplyJudgeResultUseCase {
-	return resultusecase.NewApplyJudgeResultUseCase(submissionRepo, resultRepo, txManager, eventHub, logger, attemptRepo)
+	return resultusecase.NewApplyJudgeResultUseCaseWithMetrics(submissionRepo, resultRepo, txManager, eventHub, logger, registry, attemptRepo)
 }
 
 func ProvideCreateSubmissionUseCase(
@@ -206,9 +221,10 @@ func ProvideCreateSubmissionUseCase(
 	attemptIDs outbound.AttemptIDGenerator,
 	problemReader outbound.ProblemReader,
 	cooldown outbound.SubmissionCooldown,
+	log *zap.Logger,
 	attemptRepo outbound.SubmissionAttemptRepository,
 ) userinbound.CreateSubmissionUseCase {
-	return userusecase.NewCreateSubmissionUseCase(submissionRepo, txManager, judgePublisher, attemptIDs, problemReader, cooldown, attemptRepo)
+	return userusecase.NewCreateSubmissionUseCase(submissionRepo, txManager, judgePublisher, attemptIDs, problemReader, cooldown, log, attemptRepo)
 }
 
 func ProvideAdminHandler(
@@ -227,16 +243,17 @@ var InfrastructureProviderSet = wire.NewSet(
 	ProvideDatabase,
 	cache.ConnectRedis,
 	logger.NewLogger,
+	metrics.Provide,
+	postgres.NewOutboxObserver,
+	ProvideMetricsServer,
 	kafka.NewSyncProducer,
 	kafka.NewConsumerGroup,
 	ProvideProblemGRPCConfig,
 	ProvideProblemClientConn,
 	ProvideProblemServiceClient,
-	ProvideProblemGRPCTimeout,
 	ProvideAuthGRPCConfig,
 	ProvideAuthClientConn,
 	ProvidePublicUserServiceClient,
-	ProvideAuthGRPCTimeout,
 	ProvideJudgeGRPCConfig,
 	ProvideJudgeClientConn,
 	ProvideJudgeServiceClient,
@@ -260,11 +277,11 @@ var OutboundProviderSet = wire.NewSet(
 	attemptid.NewUUIDAttemptIDGenerator,
 	judgepublisher.NewOutboxJudgePublisher,
 	auth.NewRedisLogoutAllIATStore,
-	outbox.NewOutboxRelay,
+	outbox.NewOutboxRelayWithMetrics,
 	resultconsumer.NewDLTPublisher,
-	problemreader.NewGRPCProblemReader,
+	ProvideGRPCProblemReader,
 	submissioncooldown.NewRedisSubmissionCooldown,
-	authreader.NewGRPCPublicUserResolver,
+	ProvideGRPCPublicUserResolver,
 	judgepublisher.NewGRPCRunner,
 	streamadapter.NewHMACSubmissionStreamTicketService,
 	streamadapter.NewSubmissionEventHub,
@@ -298,6 +315,34 @@ var InboundProviderSet = wire.NewSet(
 	userhandler.NewSubmissionEventsHandler,
 	ProvideAdminHandler,
 	handler.NewUserHandler,
-	http.NewRouter,
+	http.NewRouterWithMetrics,
 	resultconsumer.NewJudgeResultConsumer,
 )
+
+// Keep each timeout attached to its owning config: Wire cannot bind two
+// time.Duration providers in the same graph.
+func ProvideGRPCProblemReader(client problemv1.ProblemServiceClient, cfg config.ProblemGRPCConfig) outbound.ProblemReader {
+	return problemreader.NewGRPCProblemReader(client, cfg.Timeout)
+}
+func ProvideGRPCPublicUserResolver(client authv1.PublicUserServiceClient, cfg config.AuthGRPCConfig) outbound.PublicUserResolver {
+	return authreader.NewGRPCPublicUserResolver(client, cfg.Timeout)
+}
+
+func ProvideMetricsServer(cfg *config.Config, registry *metrics.Registry, observer outbound.OutboxObserver) *metrics.Server {
+	server := metrics.NewServer(cfg, registry)
+	server.AddSource(metrics.Source{Name: "outbox", Read: func(ctx context.Context) (metrics.Sample, error) {
+		value, err := observer.Observe(ctx)
+		sample := metrics.Sample{Pending: float64(value.Pending), Exhausted: float64(value.Exhausted)}
+		if value.Pending > 0 {
+			if value.Oldest == nil {
+				return sample, fmt.Errorf("missing oldest outbox observation")
+			}
+			sample.OldestAge = time.Since(*value.Oldest).Seconds()
+		}
+		return sample, err
+	}})
+	server.AddSource(metrics.Source{Name: "kafka_lag", Read: func(ctx context.Context) (metrics.Sample, error) {
+		return kafka.ReadOwnLag(ctx, cfg.Kafka, "judge.submission.results")
+	}})
+	return server
+}

@@ -7,12 +7,13 @@ import local_rpc
 
 
 class ActivationClient:
-    def __init__(self, socket_path):
+    def __init__(self, socket_path, timeout=20):
         self.socket_path = socket_path
+        self.timeout = timeout
         self.operation = None
 
     def call(self, action, **payload):
-        return local_rpc.call(self.socket_path, action, payload, timeout=20)
+        return local_rpc.call(self.socket_path, action, payload, timeout=self.timeout)
 
     def approved_operation(self, ticket):
         ticket = str(uuid.UUID(ticket))

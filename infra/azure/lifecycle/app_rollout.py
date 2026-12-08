@@ -33,9 +33,23 @@ class Rollout:
         # from the authenticated services, never from workflow CLI parameters.
         self.request = self.activation.approved_operation(ticket)
         self.release = self.authority.release(self.request["release"])
-        return activate(
+        activate(
             self.activation.activation_state(), self.request, self.release, self
         )
+        # Core verification is durable before telemetry. Its failure never
+        # revokes core permits or changes the authoritative drain record.
+        from telemetry_runtime import activate as activate_monitoring, V2
+        def check_monitoring():
+            now = datetime.now(timezone.utc)
+            if (now >= self.request["deadline"] or not self.lease_current(self.request, now)
+                    or not self.epochs_match(self.request) or self.contest_frozen()):
+                raise RecoveryRequired("monitoring activation window unavailable")
+        status = activate_monitoring(self.request, self.release, self.sides["app"],
+                                     self.authority, check_monitoring)
+        if self.release.get("release_format") == V2:
+            self.activation.call("monitoring", operation=self.request["id"], status=status)
+            if status != "ready":
+                raise RecoveryRequired("monitoring unavailable; verified core state retained")
 
     def lease_current(self, request, now):
         return self.activation.lease(request) > now
@@ -59,6 +73,12 @@ class Rollout:
 
     def close_edge(self):
         self.activation.close_edge(self.request)
+        # Drop telemetry renewal immediately, without telemetry API I/O on the
+        # core path. Old signed grants expire in at most five seconds.
+        try:
+            self.authority.retire_monitoring(self.request)
+        except Exception:
+            pass
 
     def quiesce_worker(self):
         self.authority.begin(self.request)

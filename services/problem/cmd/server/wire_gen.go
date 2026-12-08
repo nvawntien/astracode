@@ -11,6 +11,7 @@ import (
 	"go-judge-system/pkg/cache"
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/pkg/minio"
 	"go-judge-system/services/problem/internal/adapter/inbound/grpc"
@@ -109,7 +110,8 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	jwtConfig := cfg.JWT
 	logoutAllIATStore := auth.NewRedisLogoutAllIATStore(client, jwtConfig)
 	handlerFunc := middleware.NewAuthMiddleware(logoutAllIATStore)
-	router := http.NewRouter(userHandler, adminHandler, handlerFunc, zapLogger)
+	registry := metrics.Provide(loggerConfig)
+	router := http.NewRouterWithMetrics(userHandler, adminHandler, handlerFunc, zapLogger, registry)
 	officialTestCaseMetadataRepository := postgres.NewOfficialTestCaseMetadataRepository(db)
 	workerGetTestCaseUseCase := worker.NewGetTestCaseUseCase(officialTestCaseMetadataRepository, testCaseStorage)
 	testcaseGetTestCaseHandler := testcase3.NewGetTestCaseHandler(workerGetTestCaseUseCase)
@@ -119,8 +121,9 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	getProblemHandler2 := problem6.NewGetProblemHandler(inboundGetProblemUseCase)
 	problemHandler := handler2.NewProblemHandler(getProblemHandler2)
 	problemServer := grpc.NewProblemServer(workerHandler, problemHandler)
-	server := grpc.NewServer(serverConfig, problemServer)
-	app := container.NewApp(cfg, router, server, zapLogger)
+	server := grpc.NewServerWithMetrics(serverConfig, problemServer, zapLogger, registry)
+	metricsServer := metrics.NewServer(cfg, registry)
+	app := container.NewApp(cfg, router, server, zapLogger, metricsServer)
 	return app, nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	pkgjudge "go-judge-system/pkg/judge"
+	"go-judge-system/pkg/requestctx"
 	"go-judge-system/workers/judge/internal/application/port/outbound"
 	workerdomain "go-judge-system/workers/judge/internal/domain"
 
@@ -273,4 +274,26 @@ func sameStringPtr(a, b *string) bool {
 		return a == b
 	}
 	return *a == *b
+}
+
+type diagnosticResultPublisher struct {
+	id, source string
+	result     *outbound.ExecutionResult
+}
+
+func (p *diagnosticResultPublisher) PublishResult(ctx context.Context, _ int64, _ string, result *outbound.ExecutionResult) error {
+	p.id, p.source = requestctx.Correlation(ctx)
+	p.result = result
+	return nil
+}
+func TestFailureResultRetainsHistoricalCorrelation(t *testing.T) {
+	const attempt = "22345678-1234-4234-8234-123456789abc"
+	publisher := &diagnosticResultPublisher{}
+	uc := NewProcessJudgeJobUseCase(&fakeExecutor{}, publisher, &fakeMetadataReader{err: workerdomain.MarkNonRetryable(errors.New("SHORT_DEPENDENCY_SENTINEL"))}, &fakeOfficialLoader{}, zap.NewNop())
+	if err := uc.Execute(context.Background(), &pkgjudge.JobMessage{SubmissionID: 1, AttemptID: attempt}); err != nil {
+		t.Fatal(err)
+	}
+	if publisher.id != attempt || publisher.source != "legacy_attempt" || publisher.result.Status != "SYSTEM_ERROR" {
+		t.Fatal("failure result lost durable diagnostics")
+	}
 }

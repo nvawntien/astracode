@@ -42,3 +42,13 @@
 ## Edge and frontend
 
 `envoy/envoy.yaml` exposes the single Envoy gateway on 8080, routing directly to services. Gateway definitions in `envoy/routes.json` do JWT validation and pass `X-User-ID`, `X-Username`, `X-Role`, and `X-Token-Iat` downstream. `website/` is a Next.js application with API/SSE client code under `website/src/lib/`; it is not part of the Go workspace and its `.next`/`node_modules` are build/generated directories.
+
+## Shared observability boundary (M0-14)
+
+Each Go service/Worker constructs its own Zap logger and private Prometheus
+registry through existing DI. The dedicated metrics listener defaults to private
+port 9400 and is not an alternate public application/authentication route. Process
+identity and bounded route/RPC labels exclude correlation/user/submission/attempt
+dimensions. Scrape reachability, application health and authoritative readiness/
+drain are separate observations. See [baseline operations](../architecture/reliability-observability.md)
+for the four monitoring components, operator-only browser path and acceptance state.
