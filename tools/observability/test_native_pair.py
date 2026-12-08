@@ -5,7 +5,7 @@ from unittest.mock import patch
 import phase_c as driver
 from native_archive import verify_archive
 from test_native_archive import BINARY
-from test_native_phase_c import Boundaries,Clock,APPROVED,probe
+from test_native_phase_c import Boundaries,Clock,APPROVED,probe,synthetic_plan
 
 PLAN=Path(driver.__file__).with_name('phase-c-pair-plan.json')
 ACCEPTED='ffdbc419eeee9699fab0def1c7c5132c8e99e776'
@@ -38,7 +38,7 @@ def evidence_fixture(root,b):
 
 class Pair(unittest.TestCase):
     def run_pair(self,fault=None,cleanup_fault=False):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, synthetic_plan(PLAN) as plan:
             root=Path(directory);b=Boundaries(fault);b.cleanup_fault=cleanup_fault
             manifest,receipt=evidence_fixture(root,b)
             if fault in ('unverified-reconciliation','wrong-restored-root'):
@@ -53,7 +53,7 @@ class Pair(unittest.TestCase):
             if fault=='added-source':(root/'source/new.go').write_bytes(b'new compiled input')
             if fault=='unaccepted-modes':
                 manifest['acceptance']='UNACCEPTED';(root/'tools/observability/phase-c-retained-evidence.json').write_text(json.dumps(manifest))
-            owner=driver.Owner(APPROVED,PLAN,root/'output',process=b.process,http_open=b.http,clock=b.clock,host=lambda _:dict(memory=dict(MemAvailable=4*1024**3),free_bytes=4*1024**3,cpus=4,load=[0,0,0],conflicts=[],reservations=[]),lock_factory=lambda _:b.lock,owner_id='a'*12,pair_only=True,evidence_root=root,reconciliation=receipt,reconciliation_sha=h(receipt.read_bytes()))
+            owner=driver.Owner(APPROVED,plan,root/'output',process=b.process,http_open=b.http,clock=b.clock,host=lambda _:dict(memory=dict(MemAvailable=4*1024**3),free_bytes=4*1024**3,cpus=4,load=[0,0,0],conflicts=[],reservations=[]),lock_factory=lambda _:b.lock,owner_id='a'*12,pair_only=True,evidence_root=root,reconciliation=receipt,reconciliation_sha=h(receipt.read_bytes()))
             b.owner=owner;b.old=owner.plan['required_reconciled_shared_image'];b.tag=b.old
             if fault=='unreconciled-shared':b.tag=b.image
             if fault=='bad-reconciliation-hash':owner.reconciliation_sha='0'*64
