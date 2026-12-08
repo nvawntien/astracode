@@ -46,12 +46,14 @@ CREATE TABLE digest_requests (
  batch_date date NOT NULL REFERENCES digest_batches(batch_date),
  source_kind text NOT NULL CHECK(source_kind IN ('counts','directory')),
  request_id uuid NOT NULL CHECK(request_id<>'00000000-0000-0000-0000-000000000000'),
- snapshot_id uuid, observed_at timestamptz, expires_at timestamptz, frozen_at timestamptz,
+ snapshot_id uuid, observed_at timestamptz, observed_at_submicro smallint,
+ expires_at timestamptz, frozen_at timestamptz,
  problem_count bigint, quiz_count bigint, directory_sealed boolean NOT NULL DEFAULT false,
  CHECK(NOT directory_sealed OR (source_kind='directory' AND snapshot_id IS NOT NULL)),
  PRIMARY KEY(batch_date,source_kind), UNIQUE(request_id), UNIQUE(batch_date,source_kind,snapshot_id),
- CHECK ((CASE WHEN snapshot_id IS NULL THEN observed_at IS NULL AND expires_at IS NULL AND frozen_at IS NULL AND problem_count IS NULL AND quiz_count IS NULL
- ELSE snapshot_id<>'00000000-0000-0000-0000-000000000000' AND observed_at IS NOT NULL AND expires_at IS NOT NULL AND frozen_at IS NOT NULL
+ -- Preserve the native Timestamp's final 0..999 nanoseconds alongside PostgreSQL's microsecond projection.
+ CHECK ((CASE WHEN snapshot_id IS NULL THEN observed_at IS NULL AND observed_at_submicro IS NULL AND expires_at IS NULL AND frozen_at IS NULL AND problem_count IS NULL AND quiz_count IS NULL
+ ELSE snapshot_id<>'00000000-0000-0000-0000-000000000000' AND observed_at IS NOT NULL AND observed_at_submicro IS NOT NULL AND observed_at_submicro BETWEEN 0 AND 999 AND expires_at IS NOT NULL AND frozen_at IS NOT NULL
  AND observed_at<expires_at AND frozen_at<expires_at AND
  CASE WHEN source_kind='counts' THEN problem_count IS NOT NULL AND quiz_count IS NOT NULL AND problem_count BETWEEN 0 AND 9007199254740991 AND quiz_count BETWEEN 0 AND 9007199254740991
  ELSE problem_count IS NULL AND quiz_count IS NULL END END) IS TRUE)
@@ -95,8 +97,8 @@ BEGIN
   IF TG_OP='UPDATE' AND (NEW.batch_date<>OLD.batch_date OR NEW.source_kind<>OLD.source_kind OR NEW.request_id<>OLD.request_id
    OR (OLD.snapshot_id IS NOT NULL AND NEW IS DISTINCT FROM OLD AND NOT (
    OLD.source_kind='directory' AND NOT OLD.directory_sealed AND NEW.directory_sealed AND
-   ROW(NEW.batch_date,NEW.source_kind,NEW.request_id,NEW.snapshot_id,NEW.observed_at,NEW.expires_at,NEW.frozen_at,NEW.problem_count,NEW.quiz_count) IS NOT DISTINCT FROM
-   ROW(OLD.batch_date,OLD.source_kind,OLD.request_id,OLD.snapshot_id,OLD.observed_at,OLD.expires_at,OLD.frozen_at,OLD.problem_count,OLD.quiz_count)))) THEN
+   ROW(NEW.batch_date,NEW.source_kind,NEW.request_id,NEW.snapshot_id,NEW.observed_at,NEW.observed_at_submicro,NEW.expires_at,NEW.frozen_at,NEW.problem_count,NEW.quiz_count) IS NOT DISTINCT FROM
+   ROW(OLD.batch_date,OLD.source_kind,OLD.request_id,OLD.snapshot_id,OLD.observed_at,OLD.observed_at_submicro,OLD.expires_at,OLD.frozen_at,OLD.problem_count,OLD.quiz_count)))) THEN
    RAISE EXCEPTION 'immutable digest request/evidence' USING ERRCODE='23514';
   END IF;
  END IF;

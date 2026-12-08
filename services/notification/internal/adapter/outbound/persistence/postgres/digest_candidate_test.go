@@ -5,11 +5,45 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"go-judge-system/services/notification/internal/domain"
 	"go-judge-system/services/notification/internal/domain/entity"
 	"testing"
 	"time"
 )
+
+func TestDigestCandidateNativeTimestampPrecision(t *testing.T) {
+	codec := pgtype.NewMap()
+	for _, year := range []int{1965, 2026, 9999} {
+		for _, nanos := range []int{0, 1, 999, 1000, 123456789, 999999999} {
+			native := time.Date(year, 1, 2, 3, 4, 5, nanos, time.UTC)
+			projected, remainder := digestObservedProjection(native)
+			encoded, err := codec.Encode(pgtype.TimestamptzOID, pgtype.BinaryFormatCode, pgtype.Timestamptz{Time: native, Valid: true}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var stored time.Time
+			if err = codec.Scan(pgtype.TimestamptzOID, pgtype.BinaryFormatCode, encoded, &stored); err != nil {
+				t.Fatal(err)
+			}
+			if !stored.Equal(projected) {
+				t.Fatal("projection differs from the actual PostgreSQL driver codec")
+			}
+			exact, err := digestObservedExact(stored, remainder)
+			if err != nil || !exact.Equal(native) {
+				t.Fatal("native observation precision lost", err)
+			}
+		}
+	}
+	for _, remainder := range []int16{-1, 1000} {
+		if _, err := digestObservedExact(time.Unix(0, 0), remainder); !errors.Is(err, domain.ErrConflict) {
+			t.Fatal("invalid native remainder accepted")
+		}
+	}
+	if _, err := digestObservedExact(time.Unix(0, 1), 0); !errors.Is(err, domain.ErrConflict) {
+		t.Fatal("non-projected database observation accepted")
+	}
+}
 
 func TestDigestCandidateWindowAndStableIdentity(t *testing.T) {
 	due, cutoff, _, err := digestWindow("2026-12-08")

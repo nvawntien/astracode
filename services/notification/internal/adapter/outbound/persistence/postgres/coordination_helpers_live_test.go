@@ -171,7 +171,7 @@ func TestCoordinationCandidateHelpersSQL(t *testing.T) {
 		if err != nil || call.Ordinal != 2 {
 			t.Fatal("restart reset consumed retry budget", err)
 		}
-		counts = DigestEvidence{RequestID: id, SnapshotID: uuid.New(), ObservedAt: due, ExpiresAt: cutoff, Problems: 2, Quizzes: 1}
+		counts = DigestEvidence{RequestID: id, SnapshotID: uuid.New(), ObservedAt: due.Add(123456789 * time.Nanosecond), ExpiresAt: cutoff, Problems: 2, Quizzes: 1}
 		if err = session.FreezeEvidence(ctx, "counts", counts, true, nil); err != nil {
 			t.Fatal(err)
 		}
@@ -184,7 +184,7 @@ func TestCoordinationCandidateHelpersSQL(t *testing.T) {
 		if _, err = session.ReserveCall(ctx, "directory", ""); err != nil {
 			t.Fatal(err)
 		}
-		directory = DigestEvidence{RequestID: id, SnapshotID: uuid.New(), ObservedAt: due, ExpiresAt: cutoff}
+		directory = DigestEvidence{RequestID: id, SnapshotID: uuid.New(), ObservedAt: due.Add(987654321 * time.Nanosecond), ExpiresAt: cutoff}
 		if err = session.FreezeEvidence(ctx, "directory", directory, true, members); err != nil {
 			t.Fatal(err)
 		}
@@ -212,10 +212,32 @@ func TestCoordinationCandidateHelpersSQL(t *testing.T) {
 		if _, err = tx.Exec(ctx, `INSERT INTO digest_batches(batch_date,due_at,cutoff_at,status) VALUES($1,$2,$3,'pending')`, otherDate, od, oc); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id,snapshot_id,observed_at,expires_at,frozen_at) VALUES($1,'directory',$2,$3,$4,$5,$4)`, otherDate, DigestRequestID(otherDate, "directory"), uuid.New(), od, oc); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id,snapshot_id,observed_at,observed_at_submicro,expires_at,frozen_at) VALUES($1,'directory',$2,$3,$4,0,$5,$4)`, otherDate, DigestRequestID(otherDate, "directory"), uuid.New(), od, oc); err != nil {
 			t.Fatal(err)
 		}
 		expectSQL(t, tx.Commit(ctx), "23514")
+	})
+	t.Run("lossless_native_snapshot_replay_and_recovery", func(t *testing.T) {
+		for _, source := range []struct {
+			kind     string
+			evidence DigestEvidence
+			members  []uuid.UUID
+		}{{"counts", counts, nil}, {"directory", directory, members}} {
+			if err := session.FreezeEvidence(ctx, source.kind, source.evidence, true, source.members); err != nil {
+				t.Fatal("same native snapshot is not idempotent", err)
+			}
+			got, exists, err := ReadFrozenDigestEvidence(ctx, runtime, date, source.kind)
+			if err != nil || !exists || got.RequestID != source.evidence.RequestID || got.SnapshotID != source.evidence.SnapshotID || !got.ObservedAt.Equal(source.evidence.ObservedAt) || !got.ExpiresAt.Equal(source.evidence.ExpiresAt) || got.Problems != source.evidence.Problems || got.Quizzes != source.evidence.Quizzes {
+				t.Fatal("native snapshot changed across committed recovery", err)
+			}
+			conflict := source.evidence
+			conflict.ObservedAt = conflict.ObservedAt.Add(time.Nanosecond)
+			if err := session.FreezeEvidence(ctx, source.kind, conflict, true, source.members); !errors.Is(err, domain.ErrConflict) {
+				t.Fatal("distinct nanosecond evidence silently merged", err)
+			}
+			_, err = runtime.Exec(ctx, `UPDATE digest_requests SET observed_at_submicro=NULL WHERE request_id=$1`, source.evidence.RequestID)
+			expectSQL(t, err, "23514")
+		}
 	})
 	t.Run("generation_takeover_and_frozen_population_recovery", func(t *testing.T) {
 		stale := session

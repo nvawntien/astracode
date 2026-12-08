@@ -340,6 +340,73 @@ type DigestEvidence struct {
 	Problems, Quizzes     int64
 }
 
+// Native timestamps retain nanoseconds; PostgreSQL timestamptz retains microseconds.
+// Keep the remainder explicitly, rather than silently changing immutable RPC evidence.
+func digestObservedProjection(observed time.Time) (time.Time, int16) {
+	return observed.UTC().Truncate(time.Microsecond), int16(observed.Nanosecond() % 1000)
+}
+
+func digestObservedExact(projected time.Time, remainder int16) (time.Time, error) {
+	if projected.Nanosecond()%1000 != 0 || remainder < 0 || remainder > 999 {
+		return time.Time{}, domain.ErrConflict
+	}
+	return projected.UTC().Add(time.Duration(remainder) * time.Nanosecond), nil
+}
+
+// ReadFrozenDigestEvidence returns immutable positive evidence, including exact
+// native observation precision. Absence is NOT permission for another RPC/effect:
+// the caller must still acquire the generation fence and reuse the stable request.
+func ReadFrozenDigestEvidence(ctx context.Context, pool *pgxpool.Pool, date, kind string) (DigestEvidence, bool, error) {
+	var e DigestEvidence
+	if pool == nil {
+		return e, false, domain.ErrUnavailable
+	}
+	due, cutoff, _, err := digestWindow(date)
+	if err != nil || !validSource(kind) {
+		return e, false, domain.ErrConflict
+	}
+	var snapshot *uuid.UUID
+	var observed, expires *time.Time
+	var remainder *int16
+	var problems, quizzes *int64
+	var sealed bool
+	err = pool.QueryRow(ctx, `SELECT request_id,snapshot_id,observed_at,observed_at_submicro,expires_at,problem_count,quiz_count,directory_sealed
+ FROM digest_requests WHERE batch_date=$1 AND source_kind=$2`, date, kind).Scan(&e.RequestID, &snapshot, &observed, &remainder, &expires, &problems, &quizzes, &sealed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return e, false, nil
+	}
+	if err != nil {
+		return e, false, digestCandidateError(err)
+	}
+	if e.RequestID != DigestRequestID(date, kind) {
+		return DigestEvidence{}, false, domain.ErrConflict
+	}
+	if snapshot == nil {
+		return e, false, nil
+	}
+	if observed == nil || remainder == nil || expires == nil {
+		return DigestEvidence{}, false, domain.ErrConflict
+	}
+	e.ObservedAt, err = digestObservedExact(*observed, *remainder)
+	if err != nil {
+		return DigestEvidence{}, false, err
+	}
+	e.SnapshotID, e.ExpiresAt = *snapshot, *expires
+	if kind == "counts" {
+		if problems == nil || quizzes == nil {
+			return DigestEvidence{}, false, domain.ErrConflict
+		}
+		e.Problems, e.Quizzes = *problems, *quizzes
+	} else if !sealed || problems != nil || quizzes != nil {
+		return DigestEvidence{}, false, domain.ErrConflict
+	}
+	s := DigestSession{date: date, due: due, cutoff: cutoff}
+	if err = s.validateEvidence(kind, e); err != nil {
+		return DigestEvidence{}, false, err
+	}
+	return e, true, nil
+}
+
 func (s *DigestSession) validateEvidence(kind string, e DigestEvidence) error {
 	if !validSource(kind) || e.RequestID != DigestRequestID(s.date, kind) || e.SnapshotID == uuid.Nil || e.ObservedAt.Before(s.due) || !e.ObservedAt.Before(e.ExpiresAt) || !e.ExpiresAt.Equal(s.cutoff) || e.Problems < 0 || e.Quizzes < 0 || e.Problems > 1<<53-1 || e.Quizzes > 1<<53-1 {
 		return domain.ErrConflict
@@ -380,8 +447,13 @@ func (s *DigestSession) FreezeEvidence(ctx context.Context, kind string, e Diges
 				return domain.ErrConflict
 			}
 			var observed, expires time.Time
+			var remainder int16
 			var p, q *int64
-			if err := tx.QueryRow(ctx, `SELECT observed_at,expires_at,problem_count,quiz_count FROM digest_requests WHERE request_id=$1`, rid).Scan(&observed, &expires, &p, &q); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT observed_at,observed_at_submicro,expires_at,problem_count,quiz_count FROM digest_requests WHERE request_id=$1`, rid).Scan(&observed, &remainder, &expires, &p, &q); err != nil {
+				return err
+			}
+			observed, err := digestObservedExact(observed, remainder)
+			if err != nil {
 				return err
 			}
 			if *prior != e.SnapshotID || !observed.Equal(e.ObservedAt) || !expires.Equal(e.ExpiresAt) || (kind == "counts" && (p == nil || q == nil || *p != e.Problems || *q != e.Quizzes)) {
@@ -418,7 +490,8 @@ func (s *DigestSession) FreezeEvidence(ctx context.Context, kind string, e Diges
 			p = e.Problems
 			q = e.Quizzes
 		}
-		if _, err := tx.Exec(ctx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,expires_at=$4,frozen_at=$5,problem_count=$6,quiz_count=$7 WHERE request_id=$1`, rid, e.SnapshotID, e.ObservedAt, e.ExpiresAt, now, p, q); err != nil {
+		projected, remainder := digestObservedProjection(e.ObservedAt)
+		if _, err := tx.Exec(ctx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,observed_at_submicro=$8,expires_at=$4,frozen_at=$5,problem_count=$6,quiz_count=$7 WHERE request_id=$1`, rid, e.SnapshotID, projected, e.ExpiresAt, now, p, q, remainder); err != nil {
 			return err
 		}
 		if kind == "counts" {

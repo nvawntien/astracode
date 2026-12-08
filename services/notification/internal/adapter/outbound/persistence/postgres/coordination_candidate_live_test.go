@@ -97,8 +97,11 @@ func TestDigestCandidateGenerationBindingSQL(t *testing.T) {
 	if _, err := tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id) VALUES($1,'counts',$2)`, date, request); err != nil {
 		t.Fatal(err)
 	}
-	candidateReject(t, ctx, tx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,expires_at=$4,frozen_at=$3,problem_count=1,quiz_count=0 WHERE request_id=$1`, request, uuid.New(), due, cutoff.Add(time.Second))
-	if _, err := tx.Exec(ctx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,expires_at=$4,frozen_at=$3,problem_count=1,quiz_count=0 WHERE request_id=$1`, request, uuid.New(), due, cutoff); err != nil {
+	candidateReject(t, ctx, tx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,observed_at_submicro=0,expires_at=$4,frozen_at=$3,problem_count=1,quiz_count=0 WHERE request_id=$1`, request, uuid.New(), due, cutoff.Add(time.Second))
+	for _, remainder := range []any{nil, int16(-1), int16(1000)} {
+		candidateReject(t, ctx, tx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,observed_at_submicro=$5,expires_at=$4,frozen_at=$3,problem_count=1,quiz_count=0 WHERE request_id=$1`, request, uuid.New(), due, cutoff, remainder)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE digest_requests SET snapshot_id=$2,observed_at=$3,observed_at_submicro=0,expires_at=$4,frozen_at=$3,problem_count=1,quiz_count=0 WHERE request_id=$1`, request, uuid.New(), due, cutoff); err != nil {
 		t.Fatal(err)
 	}
 	candidateReject(t, ctx, tx, `UPDATE digest_requests SET expires_at=$2 WHERE request_id=$1`, request, cutoff.Add(time.Second))
@@ -109,7 +112,7 @@ func TestDigestCandidateGenerationBindingSQL(t *testing.T) {
 	snapshot := uuid.New()
 	recipient := uuid.New()
 	target := DigestTargetID(date, recipient)
-	if _, err := tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id,snapshot_id,observed_at,expires_at,frozen_at) VALUES($1,'directory',$2,$3,$4,$5,$4)`, date, directory, snapshot, due, cutoff); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id,snapshot_id,observed_at,observed_at_submicro,expires_at,frozen_at) VALUES($1,'directory',$2,$3,$4,0,$5,$4)`, date, directory, snapshot, due, cutoff); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO digest_directory_members(batch_date,snapshot_id,recipient_id) VALUES($1,$2,$3)`, date, snapshot, recipient); err != nil {

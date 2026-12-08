@@ -211,6 +211,39 @@ future promotion are NOT F08/F09 schema2 acceptance dependencies. Foundation's c
 resource authorizations retain their original scope. Event-owner review of B02, Member3/Notification review
 of the bridge and owner review of native candidates remain required before affected adoption.
 
+### Source-only precision correction and promotion boundary
+
+Member3's actual bridge agreement is recorded in PR100 comment7519886726: stable request UUIDs,
+PrepareRequest/ReserveCall before I/O, live lock versus separately locked primary recovery,
+TargetID/Exists with no invented commit timestamp, and central transaction/uniqueness/version ownership.
+Their remaining concrete blocker is exact native observed_at recovery: protobuf Timestamp supports
+nanoseconds, whereas PostgreSQL timestamptz preserves only microseconds. No consumer agreement beyond
+that actual statement is inferred, and central does not modify their adapter or task evidence.
+
+The isolated candidate retains the approved native contract unchanged. digest_requests adds an explicit
+observed_at_submicro remainder (0..999), required only with a complete frozen snapshot, immutable with
+its observation and included in the exact fenced runtime column grant. FreezeEvidence stores the UTC
+microsecond projection plus remainder; identical replay and ReadFrozenDigestEvidence reconstruct the
+exact native timestamp. The latter reads immutable positive evidence only: missing evidence is not
+permission for another RPC or effect, nor proof that an uncertain predecessor rolled back. Callers still
+need the existing generation/session fence, durable request identity and retry reservation. Source native
+ObservedAt differs from DigestRecipientResult.ObservedAt (the primary recovery observation), and neither
+is a fabricated physical commit time. Expiry remains the exact approved daily09:15 instant.
+
+Prepared tests cover the actual pgx binary timestamp codec at submicrosecond boundaries, negative/NULL
+remainders, identical replay, changed-by-one-nanosecond rejection and primary reconstruction. They are
+new pending tests, not acceptance borrowed from the historical ac49e47d run. The accepted candidate
+receipt and its old SQL/grant hashes remain byte-for-byte historical evidence. New source-specific unit
+and owning SQL verification, focused review and promotion authorization are required for these bytes.
+
+Promotion remains separate from Foundation's accepted schema2: recheck00003 allocation; approve the
+additive migration; update expected schema version, startup-role verification, runtime grants, local and
+managed catalog/prefix fingerprints and migration-image acceptance together. Preserve00001/00002 bytes
+and deploy migrations before any enabled consumer; old schema2 startup remains fail-closed on an
+unexpected promoted schema. No active migration, schema version, catalog, member interface pin or runtime
+is changed by this candidate. Foundation F08/F09 acceptance and its consumed successful resource windows
+are not invalidated. Do not copy this whole branch or its ledger into a member branch.
+
 ### B06/B07 — executable feature-test registration boundary
 
 At cfb49b1 there are no owning moderation/digest SQL tests: moderation_effect_test.go uses a fake pgx
