@@ -2,131 +2,106 @@ package digest
 
 import (
 	"bytes"
-	"slices"
+	"context"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
-
 	"go-judge-system/services/notification/internal/domain"
-	"go-judge-system/services/notification/internal/domain/entity"
 )
 
-const (
-	maxExactCount = 1<<53 - 1
-	maxPages      = 100
-	maxPageSize   = 100
-)
+const maxPages = 100
 
-func (f *Fanout) prepareCounts(run Run, frozen *entity.CountsSnapshot) (entity.CountsSnapshot, error) {
+func (f *Fanout) prepareCounts(run Run, frozen *CountsEvidence) (CountsEvidence, error) {
 	window := run.Window()
-	request := dailyID(window.Date, "counts")
+	request := dailyID(window.Date, string(CountsSource))
 	if frozen != nil {
 		return *frozen, validateCounts(window, request, *frozen)
 	}
-	if err := run.Admit(); err != nil {
-		return entity.CountsSnapshot{}, err
-	}
-	counts, err := f.counts.Snapshot(run.Context(), request, window.DueAt.UTC())
+	counts, err := readSource(run, f.store, CountsSource, "", func(ctx context.Context, id uuid.UUID) (CountsEvidence, error) {
+		return f.counts.Snapshot(ctx, id, window.DueAt.UTC())
+	})
 	if err != nil {
-		return entity.CountsSnapshot{}, err
+		return CountsEvidence{}, err
 	}
 	if err := validateCounts(window, request, counts); err != nil {
-		return entity.CountsSnapshot{}, err
+		return CountsEvidence{}, err
 	}
 	if err := run.Admit(); err != nil {
-		return entity.CountsSnapshot{}, err
-	}
-	if !run.clock.Now().Before(counts.ExpiresAt) {
-		return entity.CountsSnapshot{}, domain.ErrUnavailable
+		return CountsEvidence{}, err
 	}
 	return counts, f.store.FreezeCounts(run, counts)
 }
 
-func validateCounts(window Window, request uuid.UUID, counts entity.CountsSnapshot) error {
+func validateCounts(window Window, request uuid.UUID, counts CountsEvidence) error {
 	if counts.ID == uuid.Nil || counts.RequestID != request || !counts.DueAt.Equal(window.DueAt) ||
-		!counts.ExpiresAt.After(window.DueAt) || counts.Problems < 0 || counts.Quizzes < 0 ||
-		counts.Problems > maxExactCount || counts.Quizzes > maxExactCount {
+		counts.Problems < 0 || counts.Quizzes < 0 || counts.Problems > MaxExactCount || counts.Quizzes > MaxExactCount {
 		return domain.ErrConflict
 	}
-	return nil
+	return window.ValidateObservation(counts.ObservedAt, counts.ExpiresAt)
 }
 
-func (f *Fanout) prepareDirectory(run Run, counts entity.CountsSnapshot, frozen *DirectorySnapshot) (DirectorySnapshot, error) {
+func (f *Fanout) prepareDirectory(run Run, counts CountsEvidence, frozen *DirectorySnapshot) (DirectorySnapshot, error) {
 	window := run.Window()
-	request := dailyID(window.Date, "directory")
+	request := dailyID(window.Date, string(DirectorySource))
 	if frozen != nil {
 		if frozen.SnapshotID == uuid.Nil || frozen.RequestID != request || !frozen.DueAt.Equal(window.DueAt) ||
-			!frozen.ExpiresAt.After(window.DueAt) || len(frozen.Recipients) > maxPages*maxPageSize {
+			len(frozen.Recipients) > maxPages*MaxPageSize {
 			return DirectorySnapshot{}, domain.ErrConflict
+		}
+		if err := window.ValidateObservation(frozen.ObservedAt, frozen.ExpiresAt); err != nil {
+			return DirectorySnapshot{}, err
 		}
 		for i, recipient := range frozen.Recipients {
 			if recipient == uuid.Nil || (i > 0 && compareRecipients(frozen.Recipients[i-1], recipient) >= 0) {
 				return DirectorySnapshot{}, domain.ErrConflict
 			}
 		}
-		if len(frozen.Recipients) == 0 {
-			return *frozen, nil
-		}
-		now := run.clock.Now()
-		if !now.Before(counts.ExpiresAt) || !now.Before(frozen.ExpiresAt) {
-			return DirectorySnapshot{}, domain.ErrUnavailable
-		}
 		return *frozen, nil
 	}
-	snapshot, err := f.collectDirectory(run, request, counts)
+	snapshot, err := f.collectDirectory(run, request)
 	if err != nil {
 		return DirectorySnapshot{}, err
 	}
 	if err := run.Admit(); err != nil {
 		return DirectorySnapshot{}, err
 	}
-	now := run.clock.Now()
-	if !now.Before(counts.ExpiresAt) || !now.Before(snapshot.ExpiresAt) {
-		return DirectorySnapshot{}, domain.ErrUnavailable
-	}
 	return snapshot, f.store.FreezeDirectory(run, counts.ID, snapshot)
 }
 
-func (f *Fanout) collectDirectory(run Run, request uuid.UUID, counts entity.CountsSnapshot) (DirectorySnapshot, error) {
-	due := run.Window().DueAt.UTC()
+func (f *Fanout) collectDirectory(run Run, request uuid.UUID) (DirectorySnapshot, error) {
+	window := run.Window()
+	due := window.DueAt.UTC()
 	snapshot := DirectorySnapshot{RequestID: request, DueAt: due}
-	recipients := make(map[uuid.UUID]struct{})
 	seenTokens := make(map[string]struct{})
 	var token string
 	for pageNumber := range maxPages {
-		if err := run.Admit(); err != nil {
-			return DirectorySnapshot{}, err
-		}
-		now := run.clock.Now()
-		if !now.Before(counts.ExpiresAt) || (pageNumber > 0 && !now.Before(snapshot.ExpiresAt)) {
-			return DirectorySnapshot{}, domain.ErrUnavailable
-		}
-		page, err := f.directory.ListSnapshot(run.Context(), request, snapshot.SnapshotID, due, token)
+		page, err := readSource(run, f.store, DirectorySource, token, func(ctx context.Context, id uuid.UUID) (DirectoryPage, error) {
+			return f.directory.ListSnapshot(ctx, id, snapshot.SnapshotID, due, token)
+		})
 		if err != nil {
 			return DirectorySnapshot{}, err
 		}
 		if page.SnapshotID == uuid.Nil || page.RequestID != request || !page.DueAt.Equal(due) ||
-			len(page.Recipients) > maxPageSize || page.Complete != (page.NextToken == "") {
+			len(page.Recipients) > MaxPageSize || page.Complete != (page.NextToken == "") ||
+			len(page.NextToken) > MaxPageTokenBytes || !utf8.ValidString(page.NextToken) {
 			return DirectorySnapshot{}, domain.ErrConflict
 		}
-		if !run.clock.Now().Before(page.ExpiresAt) {
-			return DirectorySnapshot{}, domain.ErrUnavailable
+		if err := window.ValidateObservation(page.ObservedAt, page.ExpiresAt); err != nil {
+			return DirectorySnapshot{}, err
 		}
 		if pageNumber == 0 {
-			snapshot.SnapshotID, snapshot.ExpiresAt = page.SnapshotID, page.ExpiresAt
-		} else if page.SnapshotID != snapshot.SnapshotID || !page.ExpiresAt.Equal(snapshot.ExpiresAt) {
+			snapshot.SnapshotID, snapshot.ObservedAt, snapshot.ExpiresAt = page.SnapshotID, page.ObservedAt, page.ExpiresAt
+		} else if page.SnapshotID != snapshot.SnapshotID || !page.ObservedAt.Equal(snapshot.ObservedAt) || !page.ExpiresAt.Equal(snapshot.ExpiresAt) {
 			return DirectorySnapshot{}, domain.ErrConflict
 		}
 		for _, recipient := range page.Recipients {
-			if recipient == uuid.Nil {
+			n := len(snapshot.Recipients)
+			if recipient == uuid.Nil || (n != 0 && compareRecipients(snapshot.Recipients[n-1], recipient) >= 0) {
 				return DirectorySnapshot{}, domain.ErrConflict
 			}
-			if _, exists := recipients[recipient]; !exists {
-				recipients[recipient] = struct{}{}
-				snapshot.Recipients = append(snapshot.Recipients, recipient)
-			}
+			snapshot.Recipients = append(snapshot.Recipients, recipient)
 		}
 		if page.Complete {
-			slices.SortFunc(snapshot.Recipients, compareRecipients)
 			return snapshot, nil
 		}
 		if _, repeated := seenTokens[page.NextToken]; repeated {

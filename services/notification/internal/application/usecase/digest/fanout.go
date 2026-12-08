@@ -7,27 +7,23 @@ import (
 
 	"github.com/google/uuid"
 
-	"go-judge-system/services/notification/internal/application/port/outbound"
 	"go-judge-system/services/notification/internal/domain"
 	"go-judge-system/services/notification/internal/domain/entity"
 )
 
-var (
-	ErrCommitUnresolved = errors.New("digest recipient commit unresolved")
-	ErrLateCommit       = errors.New("digest recipient committed at or after cutoff")
-)
+var ErrCommitUnresolved = errors.New("digest recipient commit unresolved")
 
 // BatchEvidence contains the immutable source evidence for one local date.
 // A frozen zero count closes the batch. A nonnil directory is a complete population.
 type BatchEvidence struct {
-	Counts    *entity.CountsSnapshot
+	Counts    *CountsEvidence
 	Directory *DirectorySnapshot
 }
 
 type DirectorySnapshot struct {
-	SnapshotID, RequestID uuid.UUID
-	DueAt, ExpiresAt      time.Time
-	Recipients            []uuid.UUID
+	SnapshotID, RequestID        uuid.UUID
+	DueAt, ObservedAt, ExpiresAt time.Time
+	Recipients                   []uuid.UUID
 }
 
 type RecipientKey struct {
@@ -35,36 +31,42 @@ type RecipientKey struct {
 	RecipientID uuid.UUID
 }
 
-type RecipientCommit struct {
-	TargetID    uuid.UUID
-	CommittedAt time.Time
+type RecipientResult struct {
+	TargetID   uuid.UUID
+	Exists     bool
+	ObservedAt time.Time
 }
 
 // BatchStore is the digest use case's own persistence boundary. Freeze methods
 // accept identical evidence on replay and reject changes. Write methods must
 // validate the run and its cutoff in storage as well as the in-process guard.
 type BatchStore interface {
-	Load(context.Context, string) (BatchEvidence, error)
-	FreezeCounts(Run, entity.CountsSnapshot) error
+	Load(Run) (BatchEvidence, error)
+	PrepareRequest(context.Context, Run, Source) (uuid.UUID, error)
+	ReserveCall(context.Context, Run, Source, string) (CallReservation, error)
+	FreezeCounts(Run, CountsEvidence) error
 	FreezeDirectory(Run, uuid.UUID, DirectorySnapshot) error
-	// ResolveRecipient verifies existing commit evidence on the primary. An empty
-	// result with nil error proves no commit and no earlier attempt can still commit.
-	// Return ErrCommitUnresolved while the earlier outcome might change.
-	ResolveRecipient(context.Context, RecipientKey) (RecipientCommit, error)
+	// ResolveInRun uses the held session. ResolveRecipient acquires its own
+	// recovery lock on the primary. Both return a primary observation. An
+	// observed absence proves that no earlier attempt for the key can still commit.
+	ResolveInRun(Run, RecipientKey) (RecipientResult, error)
+	ResolveRecipient(context.Context, RecipientKey) (RecipientResult, error)
 	// CommitRecipient atomically commits the daily recipient, inbox item, and
-	// version increment once, or returns the existing commit. It must preserve
-	// uncertain outcomes for ResolveRecipient and check frozen evidence expiry.
-	CommitRecipient(Run, entity.Effect) (RecipientCommit, error)
+	// version increment once, or returns the existing commit. It checks expiry and
+	// admits before cutoff after taking blocking locks. A confirmed commit may
+	// have no separate observation timestamp. Uncertainty must be resolved on
+	// the primary before another attempt.
+	CommitRecipient(Run, entity.Effect) (RecipientResult, error)
 }
 
 type Fanout struct {
 	scheduler *Scheduler
-	counts    outbound.ReviewCountsReader
-	directory outbound.DigestRecipientDirectory
+	counts    CountsReader
+	directory DirectoryReader
 	store     BatchStore
 }
 
-func NewFanout(scheduler *Scheduler, counts outbound.ReviewCountsReader, directory outbound.DigestRecipientDirectory, store BatchStore) *Fanout {
+func NewFanout(scheduler *Scheduler, counts CountsReader, directory DirectoryReader, store BatchStore) *Fanout {
 	return &Fanout{scheduler: scheduler, counts: counts, directory: directory, store: store}
 }
 
@@ -74,20 +76,20 @@ func (f *Fanout) RunDue(ctx context.Context) (bool, error) {
 
 // Recover verifies a known recipient's commit even after cutoff. It does not
 // start a run, obtain fresh source evidence, or submit a recipient effect.
-func (f *Fanout) Recover(ctx context.Context, key RecipientKey) (RecipientCommit, error) {
+func (f *Fanout) Recover(ctx context.Context, key RecipientKey) (RecipientResult, error) {
 	date, err := time.ParseInLocation(time.DateOnly, key.Date, f.scheduler.location)
 	if err != nil || key.RecipientID == uuid.Nil {
-		return RecipientCommit{}, domain.ErrConflict
+		return RecipientResult{}, domain.ErrConflict
 	}
-	return f.resolve(ctx, f.scheduler.windowFor(date), key)
+	result, err := f.store.ResolveRecipient(ctx, key)
+	return resolvedResult(f.scheduler.windowFor(date), key, result, err)
 }
 
 func (f *Fanout) run(run Run) error {
-	window := run.Window()
 	if err := run.Admit(); err != nil {
 		return err
 	}
-	batch, err := f.store.Load(run.Context(), window.Date)
+	batch, err := f.store.Load(run)
 	if err != nil {
 		return err
 	}
@@ -116,14 +118,15 @@ func (f *Fanout) run(run Run) error {
 	return nil
 }
 
-func (f *Fanout) applyRecipient(run Run, counts entity.CountsSnapshot, directory DirectorySnapshot, recipient uuid.UUID) error {
+func (f *Fanout) applyRecipient(run Run, counts CountsEvidence, directory DirectorySnapshot, recipient uuid.UUID) error {
 	window := run.Window()
 	if err := run.Admit(); err != nil {
 		return err
 	}
 	key := RecipientKey{Date: window.Date, RecipientID: recipient}
-	prior, err := f.resolve(run.Context(), window, key)
-	if err != nil || prior.TargetID != uuid.Nil {
+	prior, err := f.store.ResolveInRun(run, key)
+	prior, err = resolvedResult(window, key, prior, err)
+	if err != nil || prior.Exists {
 		return err
 	}
 	if err := run.Admit(); err != nil {
@@ -145,31 +148,27 @@ func (f *Fanout) applyRecipient(run Run, counts entity.CountsSnapshot, directory
 	if err != nil {
 		return err
 	}
-	if commit == (RecipientCommit{}) {
+	if !commit.Exists {
 		return ErrCommitUnresolved
 	}
-	return validateCommit(window, key, commit)
-}
-
-func (f *Fanout) resolve(ctx context.Context, window Window, key RecipientKey) (RecipientCommit, error) {
-	commit, err := f.store.ResolveRecipient(ctx, key)
-	if err != nil {
-		return RecipientCommit{}, err
-	}
-	if commit == (RecipientCommit{}) {
-		return commit, nil
-	}
-	return commit, validateCommit(window, key, commit)
-}
-
-func validateCommit(window Window, key RecipientKey, commit RecipientCommit) error {
-	if commit.TargetID != recipientTarget(key) || commit.CommittedAt.Before(window.DueAt) {
+	if commit.TargetID != target || (!commit.ObservedAt.IsZero() && commit.ObservedAt.Before(window.DueAt)) {
 		return domain.ErrConflict
 	}
-	if !commit.CommittedAt.Before(window.CutoffAt) {
-		return ErrLateCommit
-	}
 	return nil
+}
+
+func resolvedResult(window Window, key RecipientKey, result RecipientResult, err error) (RecipientResult, error) {
+	if err != nil {
+		return RecipientResult{}, err
+	}
+	if result.ObservedAt.IsZero() {
+		return RecipientResult{}, ErrCommitUnresolved
+	}
+	if (result.Exists && (result.TargetID != recipientTarget(key) || result.ObservedAt.Before(window.DueAt))) ||
+		(!result.Exists && result.TargetID != uuid.Nil) {
+		return RecipientResult{}, domain.ErrConflict
+	}
+	return result, nil
 }
 
 func recipientTarget(key RecipientKey) uuid.UUID {

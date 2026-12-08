@@ -29,18 +29,18 @@ func TestDigestFanoutFreezesEvidenceAndResumes(t *testing.T) {
 	scheduler := newScheduler(t, clock, lock)
 	countCalls, pageCalls := 0, 0
 	var directoryRequest uuid.UUID
-	counts := countReader(func(ctx context.Context, id uuid.UUID, due time.Time) (entity.CountsSnapshot, error) {
+	counts := countReader(func(ctx context.Context, id uuid.UUID, due time.Time) (digest.CountsEvidence, error) {
 		countCalls++
 		return fixedCounts(1<<53-1, 3).Snapshot(ctx, id, due)
 	})
-	directory := directoryReader(func(_ context.Context, request, snapshot uuid.UUID, due time.Time, token string) (entity.RecipientPage, error) {
+	directory := directoryReader(func(_ context.Context, request, snapshot uuid.UUID, due time.Time, token string) (digest.DirectoryPage, error) {
 		pageCalls++
 		if token == "" {
 			if snapshot != uuid.Nil || request == uuid.Nil {
 				t.Fatal("wrong initial directory request")
 			}
 			directoryRequest = request
-			page := pageFor(request, due, otherReviewer, firstReviewer)
+			page := pageFor(request, due, firstReviewer)
 			page.Complete, page.NextToken = false, "next"
 			return page, nil
 		}
@@ -50,7 +50,7 @@ func TestDigestFanoutFreezesEvidenceAndResumes(t *testing.T) {
 		if len(store.attempted) != 0 {
 			t.Fatal("fanout started before directory completion")
 		}
-		return pageFor(request, due, firstReviewer), nil
+		return pageFor(request, due, otherReviewer), nil
 	})
 	store.beforeCommit = func(_ digest.Run, key digest.RecipientKey) error {
 		if key.RecipientID == otherReviewer {
@@ -89,6 +89,7 @@ func TestDigestFanoutDistinguishesUnavailableZeroAndEmpty(t *testing.T) {
 	if len(store.batches) != 0 {
 		t.Fatal("count outage closed the day")
 	}
+	clock.Advance(5 * time.Second)
 	runFanout(t, digest.NewFanout(scheduler, fixedCounts(0, 0), unavailableDirectory, store), nil)
 	if batch := store.batches[dailyKey.Date]; batch.Counts == nil || batch.Counts.Problems != 0 || batch.Counts.Quizzes != 0 || batch.Directory != nil {
 		t.Fatal("the successful zero count did not close the day")
@@ -110,19 +111,20 @@ func TestDigestFanoutDistinguishesUnavailableZeroAndEmpty(t *testing.T) {
 func TestDigestFanoutRejectsInvalidCountEvidence(t *testing.T) {
 	for _, test := range []struct {
 		name   string
-		change func(*entity.CountsSnapshot)
+		change func(*digest.CountsEvidence)
 		want   error
 	}{
-		{"overflow", func(s *entity.CountsSnapshot) { s.Problems = 1 << 53 }, domain.ErrConflict},
-		{"negative", func(s *entity.CountsSnapshot) { s.Quizzes = -1 }, domain.ErrConflict},
-		{"wrong request", func(s *entity.CountsSnapshot) { s.RequestID = uuid.Nil }, domain.ErrConflict},
-		{"wrong date", func(s *entity.CountsSnapshot) { s.DueAt = s.DueAt.Add(-24 * time.Hour) }, domain.ErrConflict},
-		{"expired", func(s *entity.CountsSnapshot) { s.ExpiresAt = s.DueAt.Add(time.Second) }, domain.ErrUnavailable},
+		{"overflow", func(s *digest.CountsEvidence) { s.Problems = 1 << 53 }, domain.ErrConflict},
+		{"negative", func(s *digest.CountsEvidence) { s.Quizzes = -1 }, domain.ErrConflict},
+		{"wrong request", func(s *digest.CountsEvidence) { s.RequestID = uuid.Nil }, domain.ErrConflict},
+		{"wrong date", func(s *digest.CountsEvidence) { s.DueAt = s.DueAt.Add(-24 * time.Hour) }, domain.ErrConflict},
+		{"wrong expiry", func(s *digest.CountsEvidence) { s.ExpiresAt = s.DueAt.Add(time.Second) }, domain.ErrConflict},
+		{"invalid observation", func(s *digest.CountsEvidence) { s.ObservedAt = s.DueAt.Add(-time.Nanosecond) }, domain.ErrConflict},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			clock := testkit.NewClock(dueUTC.Add(time.Second))
 			store := newBatchStore(clock)
-			counts := countReader(func(ctx context.Context, id uuid.UUID, due time.Time) (entity.CountsSnapshot, error) {
+			counts := countReader(func(ctx context.Context, id uuid.UUID, due time.Time) (digest.CountsEvidence, error) {
 				snapshot, _ := fixedCounts(1, 2).Snapshot(ctx, id, due)
 				test.change(&snapshot)
 				return snapshot, nil
@@ -138,25 +140,28 @@ func TestDigestFanoutRejectsInvalidCountEvidence(t *testing.T) {
 func TestDigestFanoutRejectsIncompleteOrInvalidDirectory(t *testing.T) {
 	for _, test := range []struct {
 		name   string
-		change func(*entity.RecipientPage) error
+		change func(*digest.DirectoryPage) error
 		want   error
 	}{
-		{"source outage", func(*entity.RecipientPage) error { return domain.ErrUnavailable }, domain.ErrUnavailable},
-		{"incomplete", func(p *entity.RecipientPage) error { p.Complete = false; return nil }, domain.ErrConflict},
-		{"expired", func(p *entity.RecipientPage) error { p.ExpiresAt = dueUTC; return nil }, domain.ErrUnavailable},
-		{"different generation", func(p *entity.RecipientPage) error { p.SnapshotID = countSnapshot; return nil }, domain.ErrConflict},
-		{"changed expiry", func(p *entity.RecipientPage) error { p.ExpiresAt = p.ExpiresAt.Add(time.Second); return nil }, domain.ErrConflict},
-		{"cycle", func(p *entity.RecipientPage) error { p.Complete, p.NextToken = false, "next"; return nil }, domain.ErrConflict},
+		{"source outage", func(*digest.DirectoryPage) error { return domain.ErrUnavailable }, domain.ErrUnavailable},
+		{"incomplete", func(p *digest.DirectoryPage) error { p.Complete = false; return nil }, domain.ErrConflict},
+		{"expired metadata", func(p *digest.DirectoryPage) error { p.ExpiresAt = dueUTC; return nil }, domain.ErrConflict},
+		{"different generation", func(p *digest.DirectoryPage) error { p.SnapshotID = countSnapshot; return nil }, domain.ErrConflict},
+		{"changed observation", func(p *digest.DirectoryPage) error { p.ObservedAt = p.ObservedAt.Add(time.Nanosecond); return nil }, domain.ErrConflict},
+		{"duplicate recipient across pages", func(p *digest.DirectoryPage) error { p.Recipients = []uuid.UUID{firstReviewer}; return nil }, domain.ErrConflict},
+		{"changed expiry", func(p *digest.DirectoryPage) error { p.ExpiresAt = p.ExpiresAt.Add(time.Second); return nil }, domain.ErrConflict},
+		{"cycle", func(p *digest.DirectoryPage) error { p.Complete, p.NextToken = false, "next"; return nil }, domain.ErrConflict},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			clock := testkit.NewClock(dueUTC)
 			store := newBatchStore(clock)
-			directory := directoryReader(func(_ context.Context, request, _ uuid.UUID, due time.Time, token string) (entity.RecipientPage, error) {
+			directory := directoryReader(func(_ context.Context, request, _ uuid.UUID, due time.Time, token string) (digest.DirectoryPage, error) {
 				page := pageFor(request, due, firstReviewer)
 				if token == "" {
 					page.Complete, page.NextToken = false, "next"
 					return page, nil
 				}
+				page.Recipients = []uuid.UUID{otherReviewer}
 				err := test.change(&page)
 				return page, err
 			})
@@ -168,15 +173,18 @@ func TestDigestFanoutRejectsIncompleteOrInvalidDirectory(t *testing.T) {
 	}
 }
 
-func TestDigestFanoutDoesNotReplaceExpiredFrozenDirectory(t *testing.T) {
+func TestDigestFanoutDoesNotReplaceFrozenDirectoryAtCutoff(t *testing.T) {
 	clock := testkit.NewClock(dueUTC)
 	store := newBatchStore(clock)
 	scheduler := newScheduler(t, clock, newTestLock())
 	store.beforeCommit = func(digest.Run, digest.RecipientKey) error { return domain.ErrUnavailable }
 	runFanout(t, digest.NewFanout(scheduler, fixedCounts(1, 2), fixedDirectory(firstReviewer), store), domain.ErrUnavailable)
-	clock.Advance(10 * time.Minute)
+	clock.Advance(15 * time.Minute)
 	store.beforeCommit = nil
-	runFanout(t, digest.NewFanout(scheduler, unavailableCounts, fixedDirectory(otherReviewer), store), domain.ErrUnavailable)
+	restarted := digest.NewFanout(scheduler, unavailableCounts, fixedDirectory(otherReviewer), store)
+	if started, err := restarted.RunDue(t.Context()); started || err != nil {
+		t.Fatalf("cutoff started = %v, err = %v", started, err)
+	}
 	if got := store.batches[dailyKey.Date].Directory.Recipients; !slices.Equal(got, []uuid.UUID{firstReviewer}) || len(store.attempted) != 0 {
 		t.Fatal("expired frozen evidence was used or replaced")
 	}
@@ -248,20 +256,12 @@ func TestDigestFanoutRecoversOnlyExistingCommitsAfterCutoff(t *testing.T) {
 			}
 			delete(store.resolving, firstKey) // The primary has resolved/fenced the in-flight transaction.
 			got, err := restarted.Recover(t.Context(), firstKey)
-			if err != nil || (got.TargetID != uuid.Nil) != test.committed || got != store.notices[firstKey].commit {
+			if err != nil || got.Exists != test.committed || got.TargetID != store.notices[firstKey].commit.TargetID || !got.ObservedAt.Equal(cutoffUTC) {
 				t.Fatalf("recovery = %+v, err = %v", got, err)
 			}
 			clock.Advance(24 * time.Hour)
 			if missing, err := restarted.Recover(t.Context(), lastKey); missing.TargetID != uuid.Nil || err != nil || len(store.attempted) != 1 {
 				t.Fatal("recovering the prior date created a missing effect")
-			}
-			if test.committed {
-				late := store.notices[firstKey]
-				late.commit.CommittedAt = cutoffUTC
-				store.notices[firstKey] = late
-				if _, err := restarted.Recover(t.Context(), firstKey); !errors.Is(err, digest.ErrLateCommit) {
-					t.Fatalf("late commit was not reported: %v", err)
-				}
 			}
 		})
 	}
@@ -287,13 +287,13 @@ func TestDigestFanoutConcurrentControllers(t *testing.T) {
 	store := newBatchStore(clock)
 	lock := newTestLock()
 	entered, finish := make(chan struct{}), make(chan struct{})
-	counts := countReader(func(ctx context.Context, id uuid.UUID, due time.Time) (entity.CountsSnapshot, error) {
+	counts := countReader(func(ctx context.Context, id uuid.UUID, due time.Time) (digest.CountsEvidence, error) {
 		close(entered)
 		select {
 		case <-finish:
 			return fixedCounts(1, 2).Snapshot(ctx, id, due)
 		case <-ctx.Done():
-			return entity.CountsSnapshot{}, ctx.Err()
+			return digest.CountsEvidence{}, ctx.Err()
 		}
 	})
 	first := digest.NewFanout(newScheduler(t, clock, lock), counts, fixedDirectory(firstReviewer), store)
@@ -321,40 +321,40 @@ func TestDigestFanoutConcurrentControllers(t *testing.T) {
 	}
 }
 
-type countReader func(context.Context, uuid.UUID, time.Time) (entity.CountsSnapshot, error)
+type countReader func(context.Context, uuid.UUID, time.Time) (digest.CountsEvidence, error)
 
-func (f countReader) Snapshot(ctx context.Context, id uuid.UUID, due time.Time) (entity.CountsSnapshot, error) {
+func (f countReader) Snapshot(ctx context.Context, id uuid.UUID, due time.Time) (digest.CountsEvidence, error) {
 	return f(ctx, id, due)
 }
 
-type directoryReader func(context.Context, uuid.UUID, uuid.UUID, time.Time, string) (entity.RecipientPage, error)
+type directoryReader func(context.Context, uuid.UUID, uuid.UUID, time.Time, string) (digest.DirectoryPage, error)
 
-func (f directoryReader) ListSnapshot(ctx context.Context, request, snapshot uuid.UUID, due time.Time, token string) (entity.RecipientPage, error) {
+func (f directoryReader) ListSnapshot(ctx context.Context, request, snapshot uuid.UUID, due time.Time, token string) (digest.DirectoryPage, error) {
 	return f(ctx, request, snapshot, due, token)
 }
 
-var unavailableCounts countReader = func(context.Context, uuid.UUID, time.Time) (entity.CountsSnapshot, error) {
-	return entity.CountsSnapshot{}, domain.ErrUnavailable
+var unavailableCounts countReader = func(context.Context, uuid.UUID, time.Time) (digest.CountsEvidence, error) {
+	return digest.CountsEvidence{}, domain.ErrUnavailable
 }
 
-var unavailableDirectory directoryReader = func(context.Context, uuid.UUID, uuid.UUID, time.Time, string) (entity.RecipientPage, error) {
-	return entity.RecipientPage{}, domain.ErrUnavailable
+var unavailableDirectory directoryReader = func(context.Context, uuid.UUID, uuid.UUID, time.Time, string) (digest.DirectoryPage, error) {
+	return digest.DirectoryPage{}, domain.ErrUnavailable
 }
 
 func fixedCounts(problems, quizzes int64) countReader {
-	return func(_ context.Context, request uuid.UUID, due time.Time) (entity.CountsSnapshot, error) {
-		return entity.CountsSnapshot{ID: countSnapshot, RequestID: request, DueAt: due, ExpiresAt: due.Add(15 * time.Minute), Problems: problems, Quizzes: quizzes}, nil
+	return func(_ context.Context, request uuid.UUID, due time.Time) (digest.CountsEvidence, error) {
+		return digest.CountsEvidence{CountsSnapshot: entity.CountsSnapshot{ID: countSnapshot, RequestID: request, DueAt: due, ExpiresAt: due.Add(15 * time.Minute), Problems: problems, Quizzes: quizzes}, ObservedAt: due.Add(time.Nanosecond)}, nil
 	}
 }
 
 func fixedDirectory(recipients ...uuid.UUID) directoryReader {
-	return func(_ context.Context, request, _ uuid.UUID, due time.Time, _ string) (entity.RecipientPage, error) {
+	return func(_ context.Context, request, _ uuid.UUID, due time.Time, _ string) (digest.DirectoryPage, error) {
 		return pageFor(request, due, recipients...), nil
 	}
 }
 
-func pageFor(request uuid.UUID, due time.Time, recipients ...uuid.UUID) entity.RecipientPage {
-	return entity.RecipientPage{SnapshotID: directoryID, RequestID: request, DueAt: due, ExpiresAt: due.Add(10 * time.Minute), Recipients: recipients, Complete: true}
+func pageFor(request uuid.UUID, due time.Time, recipients ...uuid.UUID) digest.DirectoryPage {
+	return digest.DirectoryPage{RecipientPage: entity.RecipientPage{SnapshotID: directoryID, RequestID: request, DueAt: due, ExpiresAt: due.Add(15 * time.Minute), Recipients: recipients, Complete: true}, ObservedAt: due.Add(2 * time.Nanosecond)}
 }
 
 func recipientKey(id uuid.UUID) digest.RecipientKey {

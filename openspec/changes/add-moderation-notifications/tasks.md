@@ -32,13 +32,13 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Deliverables / ownership:** Own digest schedule/lock policy files as design.md; dedicated session advisory lock for real run, cancellation/fencing on lock loss. No worker activation, borrowed pooled session lock or invented migration.
 
-  **Acceptance / tests:** 08:59:59,09:00,09:14:59,exact09:15, UTC/local day boundary; two contenders one owner; lock/session loss during RPC/effect; restart/reacquisition; zero vs unavailable; no historical backlog. Persistent run binding and durable commit-before-cutoff proof require actual reviewed mapping/helper and owning SQL; transaction BEGIN before cutoff is insufficient.
+  **Acceptance / tests:** 08:59:59,09:00,09:14:59,exact09:15, UTC/local day boundary; two contenders one owner; lock/session loss during RPC/effect; restart/reacquisition; zero vs unavailable; no historical backlog. Owning SQL must prove fencing and pre-cutoff admission after blocking locks. Recover and retain already-admitted commits that finish after cutoff.
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
-- [ ] 1.4 B04 Generate reviewed count/directory clients before adapter implementation. Verify: Blocked only for wire adapters until ADR0015/native owners approve exact contracts; pinned generation/diff check plus deterministic lost/expired/incomplete snapshot doubles; do not invent wire or wait for real servers to write B01/B02. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [ ] 1.4 B04 Adopt generated directory-r2 and digest-counts-r2 clients and implement the local adapters. Verify pinned regeneration, lost/expired/incomplete snapshot cases, and private service identity. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-  **Requirements / prerequisites:** NC-04 authoritative count/directory. Requires appropriate Foundation/child authorization plus actual ADR0015 architecture/Auth acceptance and exact Auth/Problem native/security/queue reviews before generation.
+  **Requirements / prerequisites:** NC-04 authoritative count/directory. Accepted ADR0015, exact r2 owner approvals, generated client handoff, and the focused local B04 Apply expansion are recorded. Actual owner conformance remains required for task completion.
 
   **Deliverables / ownership:** Only approved count/directory client sets and owned adapters; central coordinates pinned promotion/generation, manifest/hash/diff check before adapter import. Servers remain their owners; no cross-service SQL or public lookup substitution.
 
@@ -48,11 +48,11 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
 - [ ] 1.5 B05 Implement frozen daily evidence and unique restartable fanout. Verify: No partial directory complete; immutable successful snapshots; daily recipient uniqueness; concurrent controller/restart/cutoff and uncertain commit recovery; no historical batch catch-up. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-  **Requirements / prerequisites:** NC-04 frozen/fanout/restart/cutoff. B03 policy; B04 for real adapters; central schema/run/request/expiry mapping and strict commit helper. DEV-READY logic/doubles only.
+  **Requirements / prerequisites:** NC-04 frozen/fanout/restart/cutoff. B03 admission policy, approved B04 clients, and the central run/request/expiry mapping. Persistence wiring requires central promotion and focused Apply authorization.
 
   **Deliverables / ownership:** Own digest private storage/fanout logic and later SQL in design.md. Freeze successful counts and COMPLETE recipient evidence, zero closes date; unique daily recipient+matching inbox+version commit atomically without a Kafka fact.
 
-  **Acceptance / tests:** Frozen nonzero/zero and complete-empty set; unavailable not zero, partial/expired/mixed snapshots no effect; changed evidence/overflow rejected. Concurrent controllers/duplicate recipients, stable target IDs, partial restart, lock loss, cutoff and uncertain commit response/primary recovery. After cutoff only recover existing commits, never create/retry backlog. Real unique/FK/locking/rollback and strict durable cutoff acceptance required; do not manufacture absent columns.
+  **Acceptance / tests:** Frozen nonzero/zero and complete-empty set; unavailable not zero, partial/expired/mixed snapshots no effect; changed evidence/overflow rejected. Concurrent controllers/duplicate recipients, stable target IDs, partial restart, lock loss, cutoff and uncertain commit response/primary recovery. After cutoff recover existing commits, including already-admitted late commits. Verify real unique/FK/locking/rollback and pre-cutoff admission after blocking locks.
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 

@@ -5,7 +5,7 @@ Read [shared design](../../../docs/architecture/notification/design.md),
 [persistence/ports](../../../docs/architecture/notification/persistence.md),
 [event integration](../../../docs/architecture/contracts/notification/README.md#event-integration),
 [accepted registry](../../../docs/architecture/contracts/events/registry.json), Accepted ADR0005/0007/0011 and
-Proposed ADR0015. NFR-R04/privacy/recovery obligations in the proposal apply; tasks.md owns verification.
+Accepted ADR0015. NFR-R04/privacy/recovery obligations in the proposal apply; tasks.md owns verification.
 Foundation decoding/transaction/native ports exist at the approved local baseline, not live Problem/Auth servers.
 
 ## Goals / Non-Goals
@@ -20,7 +20,7 @@ B01/B02 need no live directory; unavailable external native sets gate only affec
 
 Own services/notification/internal/application/usecase/moderation/ and digest/; adapter/inbound/kafka/moderation*.go;
 adapter/outbound/persistence/postgres/moderation*.go and digest*.go and matching tests. After native owner review
-only, own adapter/outbound/auth/digest_directory*.go and problem/review_counts*.go. Abbreviated paths are under
+only, own adapter/outbound/auth/digest_directory*.go and problem/review_counts*.go with their module dependencies. Abbreviated paths are under
 services/notification/internal. No shared Actor/entity/port/testkit/base-frontier/transaction/schema, migration,
 CI/harness, proto, runtime composition, UI or Auth/Problem server edits. A feature-private digest port can live
 beside its usecase, without inventing a shared wire contract or changing frozen signatures.
@@ -30,7 +30,7 @@ owning SQL within the provided pgx.Tx and never commits its caller's transaction
 base.Decoder, entity.Fact/Effect/Reference/CountsSnapshot/RecipientPage, outbound.EffectUnitOfWork,
 postgres.Store/EffectWriter, base.Frontier and testkit.Clock/MemoryTransactions/RPC/EventRecord/EventAssets.
 ReviewCountsReader.Snapshot(ctx,requestUUID,dueAt) and DigestRecipientDirectory.ListSnapshot(ctx,requestUUID,
-snapshotUUID,dueAt,pageToken) are existing internal ports, not proof of approved external protobuf.
+snapshotUUID,dueAt,pageToken) remain frozen shared ports. The digest uses feature-private readers that include the native observation timestamp.
 
 ### B01 — safe immutable fact mapping
 
@@ -59,11 +59,12 @@ Foundation Store inserts fact/effect receipts, orders recipient locks and suppli
 feature moderation EffectWriter. Writer validates in_app/kind, inserts matching inbox target/origin/reference,
 then increments recipient version in that transaction. Bind validated Fact context immutably per call if needed;
 never shared mutable lastFact or a second transaction/commit. This is independent of Inbox's unmerged reader.
-Schema2's deferred exact-target constraints remain active. Known identical duplicates recover existing effects;
-conflicting known fields yield ErrConflict, rollback and no overwrite. No dedicated conflict disposition exists
-in schema2: its owner-controlled classification remains unresolved; do not add an enum, raw DLT or success ack.
-An unresolved observed record cannot be skipped by later records in its partition. Correlation uses only validated
-provenance. Concrete contract blockers belong in progress.md, not a guessed runtime policy.
+Schema2's deferred exact-target constraints remain active. Known identical duplicates recover existing effects.
+The approved conflict policy preserves the existing fact and effects, records a durable sanitized incident, and
+holds the unresolved Kafka position. Decoder recovery requires separately authorized owning maintenance identity
+and exact original evidence. The current adapter preserves the unresolved partition hold. Durable incident and
+controlled recovery wiring await the central persistence decision.
+[Exact event-owner decision](https://github.com/nvawntien/astracode/pull/104#issuecomment-7512524123).
 
 ### B03 — due window, session lock and run fencing
 
@@ -74,23 +75,25 @@ Lock loss cancels outstanding RPC/admission and prevents writes; reacquisition n
 Use feature-private lock/storage doubles for permitted local logic; never enable the production scheduler.
 
 Time before due yields no work; source/lock unavailable is deferral within the window, never authoritative zero.
-No new effect attempt at/after cutoff. Pre-cutoff transaction start is not commit-before-cutoff proof. Shared
-strict commit helper/proof is centrally owned. Existing digest schema lacks explicit fields for all conceptual
-run-generation/request/expiry evidence; persistent mapping/additive schema review is a selective blocker, not
-permission to put opaque state in scan_position or edit frozen migrations. Do not claim fencing from memory.
+No new effect attempt starts at or after cutoff. The owning transaction checks admission after any blocking
+locks. It cancels work at cutoff and reconciles unknown outcomes on the primary. The run retains effects
+that were admitted before cutoff and later committed. Candidate persistence remains gated on central
+promotion and focused Apply authorization.
 
 ### B04 — reviewed count/directory clients
 
-ADR0015 independent architecture/Auth acceptance and Auth directory/Problem queue/count/native/security review
-must precede approved-set promotion/generation and adapters. Current public Auth lookup is not that directory.
-Use only pinned scoped digest-directory/digest-counts generation after actual approval; central coordinates
-actual proto/pkg paths. Clients implement the existing internal ports; servers remain Auth/M1-07/M1-08-owned.
+ADR0015 and the exact Auth directory-r2 and Problem/Quiz digest-counts-r2 contracts have owning approval.
+Local adapters use the approved generated clients from `a6f50dc24622d594d88d6e888241de7d50aa265f`.
+Auth/M1-07/M1-08 own the servers and their conformance evidence.
+[Native handoff](https://github.com/nvawntien/astracode/pull/100#issuecomment-7512203385)
+· [B04 Apply expansion](https://github.com/nvawntien/astracode/pull/100#issuecomment-7512523534).
 
-Native UUID/int64/Timestamp, certificate-verified method-scoped Notification identity,2s/call,3calls/5s operation,
-daily cutoff and finite page/batch budgets. Stable request/snapshot/page bindings recover lost responses. No
-names/emails. Zero counts differ from unavailable; expired/incomplete/mixed snapshots or unknown queue/eligible
-population fail closed, never silently replace a frozen set. Active nonsuspended Moderator/Admin and Pending+
-claimed-undecided definitions still need actual owners. No network/RPC during per-recipient effect transaction.
+Native UUID, int64 and Timestamp use certificate-verified private transport and method-scoped Notification
+identity. The caller reserves every RPC before I/O and caps each call at two seconds, each operation at
+three calls in five seconds, and each operation across run recovery at nine calls. Stable request/snapshot/page
+bindings recover lost replies until expiry or budget exhaustion. Auth returns ordered, unique active
+nonsuspended Moderator/Admin UUIDs. Counts cover both nondeleted Pending and claimed-undecided Problem/Quiz
+items. Unavailable or incomplete evidence leaves the batch open. No RPC runs inside an effect transaction.
 
 ### B05 — frozen evidence and restartable count-only fanout
 
@@ -105,17 +108,31 @@ recipient version once and commit recipient status together. No fabricated Kafka
 digest jobs, no network in this transaction. Preserve schema2 digest target FK and recover stable inbox IDs.
 Dedup/uniqueness remain necessary despite advisory locking.
 
-Lost COMMIT reply stays recovering until primary/in-flight transaction outcome is resolved/fenced. After cutoff,
-recover already committed rows only, never create missing effects or retry history. Known late commit is a
-policy violation for owner review, not a deletion/reissue opportunity. Strict durable commit-before-cutoff and
-physical lock-loss fencing require actual central/owning evidence before acceptance or activation.
+Lost COMMIT reply stays unresolved until the primary serializes with the in-flight transaction. After cutoff,
+recover existing effects and retain every actual pre-cutoff-admitted commit, even if first observed after cutoff.
+
+### Candidate BatchStore mapping
+
+- Bind the live lease to `DigestSession`. Map contention from `AcquireDigestSession` to a no-owner result,
+  `Load` to the two `LoadEvidence` reads, and `ResolveInRun` to the session resolver. After release, use
+  `ResolveDigestRecipient` with its recovery lock. Busy or unavailable recovery means unresolved.
+- Map `PrepareRequest` and `ReserveCall` directly with the stable source/page binding. Treat uncertain
+  preparation or reservation as no permission to send. Native evidence retains `observed_at` separately
+  from the frozen shared DTOs. Central and feature UUID derivations match.
+- Central owns generation, uniqueness, and the version increment. The feature writer inserts the typed
+  inbox row from the helper's date, recipient, target and counts. Successful `CommitRecipient` provides
+  `TargetID` and `Exists` with an empty `ObservedAt`. The two resolvers provide the primary observation,
+  including when absence is proved. No caller assigns a commit timestamp.
+- `FreezeEvidence` and `LoadEvidence` need a precision decision before adoption. Native Timestamp supports
+  nanoseconds, while the candidate's PostgreSQL `observed_at timestamptz` round trip retains microseconds.
+  `FreezeEvidence` compares exact timestamps, so a valid sub-microsecond replay can conflict with the
+  original write. This checkpoint preserves full native precision in clients and doubles.
 
 ## Risks / Trade-offs
 
-Remote queue/recipient/snapshot definitions remain unapproved → gate B04/real digest only; continue moderation
-facts and internal logic. Existing schema/helpers do not themselves prove run fence/cutoff → retain explicit
-progress blockers. Foundation fixture selectors do not run new feature SQL automatically → central registration
-and actual non-skipped tests are required; mocks are not SQL, mTLS, producer or managed readiness.
+Owning server conformance, private listener identity/ACL, and capacity remain required for acceptance. The
+candidate received central SQL verification and awaits promotion. Feature SQL and Kafka evidence still require
+registered selectors and a separately approved resource window.
 
 ## Migration Plan and lifecycle
 

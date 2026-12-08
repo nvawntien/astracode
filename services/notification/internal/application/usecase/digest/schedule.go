@@ -57,12 +57,15 @@ func NewScheduler(clock entity.Clock, lock RunLock) (*Scheduler, error) {
 }
 
 func (s *Scheduler) windowFor(instant time.Time) Window {
-	local := instant.In(s.location)
+	return windowFor(instant.In(s.location))
+}
+
+func windowFor(local time.Time) Window {
 	year, month, day := local.Date()
 	return Window{
 		Date:     local.Format(time.DateOnly),
-		DueAt:    time.Date(year, month, day, 9, 0, 0, 0, s.location),
-		CutoffAt: time.Date(year, month, day, 9, 15, 0, 0, s.location),
+		DueAt:    time.Date(year, month, day, 9, 0, 0, 0, local.Location()),
+		CutoffAt: time.Date(year, month, day, 9, 15, 0, 0, local.Location()),
 	}
 }
 
@@ -106,7 +109,7 @@ func (s *Scheduler) RunDue(ctx context.Context, work func(Run) error) (started b
 		<-watchDone
 	}()
 
-	run := Run{ctx: runCtx, window: window, clock: s.clock, lost: lost}
+	run := Run{ctx: runCtx, window: window, clock: s.clock, lease: lease, lost: lost}
 	if err := run.Admit(); err != nil {
 		return false, err
 	}
@@ -121,24 +124,26 @@ type Run struct {
 	ctx    context.Context
 	window Window
 	clock  entity.Clock
+	lease  Lease
 	lost   <-chan struct{}
 }
 
 func (r Run) Context() context.Context { return r.ctx }
 func (r Run) Window() Window           { return r.window }
+func (r Run) Lease() Lease             { return r.lease }
 
 // Admit checks each new operation. It is an in-process guard for starting work.
 func (r Run) Admit() error {
-	select {
-	case <-r.lost:
-		return domain.ErrStaleFence
-	default:
-	}
 	if cause := context.Cause(r.ctx); cause != nil {
 		return cause
 	}
 	if !r.window.contains(r.clock.Now()) {
 		return domain.ErrDeadline
+	}
+	select {
+	case <-r.lost:
+		return domain.ErrStaleFence
+	default:
 	}
 	return nil
 }
