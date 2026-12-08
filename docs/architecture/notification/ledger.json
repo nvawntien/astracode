@@ -33,7 +33,8 @@
     "general_staging_exemption": false,
     "gov01_evidence": "policy-GOV-01",
     "early_I03_credential_scope_authorization": "early-I03-credential-source-authorization",
-    "early_I03_credential_scope_correction": "early-I03-scoped-request-correction-authorization"
+    "early_I03_credential_scope_correction": "early-I03-scoped-request-correction-authorization",
+    "member_standing_authorization": "member-standing-local-development"
   },
   "children": [
     {
@@ -1435,6 +1436,64 @@
       "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda",
       "author": "Codex4",
       "reviewer": "Orchestrator acting as accountable Auth owner"
+    },
+    "member-standing-local-development": {
+      "kind": "orchestrator_policy",
+      "subject_sha": "b058120a8845833122b91b5f9778e4873cd7ba8a",
+      "reference": "https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848",
+      "verified_by": "Codex4 recording actual Orchestrator standing-development direction for assigned members",
+      "verified_at": "2026-12-08T14:11:34.361535Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "synthetic": false,
+      "scope": "DEV-READY exception for all19 assigned local implementation/test tasks; registered isolated fixtures on independent contributor machines only. Existing child Gate1/ownership, external approvals, task acceptance and lifecycle/activation gates remain. No per-task or per-ordinary-run Orchestrator approval required.",
+      "allowed_tasks": {
+        "inbox": [
+          "A01",
+          "A02",
+          "A03",
+          "A04",
+          "A05",
+          "A06"
+        ],
+        "moderation": [
+          "B01",
+          "B02",
+          "B03",
+          "B04",
+          "B05",
+          "B06",
+          "B07"
+        ],
+        "realtime": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06"
+        ]
+      },
+      "machines": "independent_contributor_machines",
+      "shared_host_authorized": false,
+      "fixture_limits": {
+        "containers": 1,
+        "cpus": 1,
+        "memory_bytes": 536870912,
+        "seconds_including_cleanup": 300,
+        "storage": "tmpfs_only",
+        "network": "local_loopback"
+      },
+      "preserved_gates": [
+        "independent_reviews",
+        "external_owners",
+        "schema_promotion",
+        "foundation_lifecycle",
+        "merge",
+        "staging_archive",
+        "deployment_activation"
+      ],
+      "automatic_retry": false
     }
   },
   "adrs": {

@@ -17,7 +17,7 @@
 - Prior dispatch/refresh-admission/cancellation corrections remain intact; historical e4da164f tests/CI are not reused as proof of this new source.
 
 ## Broken or unverified
-- Focused independent implementation re-review pending; exact-head hosted CI recorded in PR95 after completion.
+- Focused shared Auth implementation technically accepted at8bec20c6/reviewedf1a58698; actual PASS recorded in PR95 comment7517797371, not formal GitHub approval. Current shared test/standing prep does not complete I03/I04.
 - Asymmetric writer-only marker failure remains outside the bounded guarantee; no global fail-closed safety or real-browser acceptance inferred.
 - Problem historical-detail ownership and all public-route/live/runtime/lifecycle gates remain unchanged.
 

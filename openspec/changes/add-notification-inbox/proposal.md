@@ -13,7 +13,7 @@ Implement the inbox vertical slice against the reviewed Foundation and permanent
 - Verify owned SQL, authorization and frontend contracts.
 - Publish evidence/docs and request independent Gate 2.
 
-Owner role: Member A — Inbox/UI. Assignments are tracked in the linked GitHub Issue, not architecture documentation. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Member A — Inbox/UI. Assignments are tracked in the linked GitHub Issue, not architecture documentation. Actual task status belongs to the owning member PR. Child Gate1/Apply and the standing local scope are recorded in the program policy; no task completion or lifecycle approval is inferred here.
 
 ## Capabilities
 

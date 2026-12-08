@@ -14,7 +14,7 @@ Implement the moderation vertical slice against the reviewed Foundation and perm
 - Verify moderation/digest privacy and owning SQL races.
 - Publish evidence and source-readiness gates.
 
-Owner role: Member B — Moderation/Digest. Assignments are tracked in the linked GitHub Issue, not architecture documentation. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Member B — Moderation/Digest. Assignments are tracked in the linked GitHub Issue, not architecture documentation. Actual task status belongs to the owning member PR. Child Gate1/Apply and the standing local scope are recorded in the program policy; no task completion or lifecycle approval is inferred here.
 
 ## Capabilities
 

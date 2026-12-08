@@ -1,9 +1,9 @@
 ## 1. Scoped implementation tasks
 
 Assignment is tracked in GitHub; [design.md](design.md) owns technical implementation guidance and file boundaries.
-All tasks remain unchecked. All verification commands below are future execution requirements: **no local
-build/test/fixture is authorized during the current M0-14 exclusive window**. Child Gate1/explicit Apply must
-precede feature code. DEV-READY is the approved limited exception described in design.md, not F-READY or a
+This central copy does not overwrite member task receipts. The M0-14 hold applies only to the shared host;
+ordinary work and registered bounded fixtures on independent machines use the approved standing policy.
+Each child already has its own Gate1/Apply; task completion still requires actual acceptance evidence. DEV-READY is the approved limited exception described in design.md, not F-READY or a
 review/merge/activation waiver. Partial work/evidence never completes a whole task.
 
 - [ ] 1.1 C01 Issue/verify Notification tickets through shared session policy. Verify: Original session_iat/session_exp and role; exp=min(now+60,session_exp), wrong purpose/owner/cutoff/unavailable negatives; never renew authority. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
@@ -48,7 +48,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
 - [ ] 1.5 C05 Verify authorization transition/concurrency acceptance. Verify: make test-notification-unit SLICE=realtime; authorized make test-notification-db SLICE=realtime; role/session/cutoff/pause/owner mismatch and coalescing/race cases. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-  **Requirements / prerequisites:** NTF-RT01–03 authorization/concurrency. F-READY/dependency satisfaction, feature code and new approved resource window.
+  **Requirements / prerequisites:** NTF-RT01–03 authorization/concurrency. Actual feature code and registered test sources; standing local scope permits own-machine tests before F-READY, while lifecycle/shared-host gates remain.
 
   **Deliverables / ownership:** Own revision*_live_test.go and realtime auth/polling race tests. Central feature-selector registration required; SLICE=realtime baseline tests do not automatically exercise feature SQL.
 
@@ -85,7 +85,7 @@ The slice probe proves Foundation contracts, not completed feature behavior. Req
 and scenarios must be recorded in each task's actual evidence. Ordinary Go1.25.8 unit probes need no Azure,
 Auth/Problem/Contest/Kafka/SMTP server. Never run the proposal-only snapshot validator in Apply CI.
 
-Only after a **new** explicit resource window and reviewed feature-selector registration:
+After actual feature-selector registration, own-machine runs use standing authority; shared-host runs still require a separately approved current window:
 `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=<actual-reference> GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=realtime`.
 Preserve one owning isolated resource supervisor, exact source, authorized caps and cleanup; no arbitrary/remote
 DSN or automatic retry. Additional broker/replica/performance fixtures need their own approval. No previous

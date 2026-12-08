@@ -61,7 +61,7 @@ then increments recipient version in that transaction. Bind validated Fact conte
 never shared mutable lastFact or a second transaction/commit. This is independent of Inbox's unmerged reader.
 Schema2's deferred exact-target constraints remain active. Known identical duplicates recover existing effects;
 conflicting known fields yield ErrConflict, rollback and no overwrite. No dedicated conflict disposition exists
-in schema2: its owner-controlled classification remains unresolved; do not add an enum, raw DLT or success ack.
+in schema2: the owner-approved incident/partition-hold policy is recorded in program.md; its additive persistence/helper is still unpromoted. Do not add an enum, raw DLT or success ack.
 An unresolved observed record cannot be skipped by later records in its partition. Correlation uses only validated
 provenance. Concrete contract blockers belong in progress.md, not a guessed runtime policy.
 
@@ -74,15 +74,16 @@ Lock loss cancels outstanding RPC/admission and prevents writes; reacquisition n
 Use feature-private lock/storage doubles for permitted local logic; never enable the production scheduler.
 
 Time before due yields no work; source/lock unavailable is deferral within the window, never authoritative zero.
-No new effect attempt at/after cutoff. Pre-cutoff transaction start is not commit-before-cutoff proof. Shared
-strict commit helper/proof is centrally owned. Existing digest schema lacks explicit fields for all conceptual
+No new effect attempt at/after cutoff. The approved digest-only correction cancels outstanding work,
+reconciles started transactions and retains an actual admitted late commit without inventing commit time or
+creating replacement attempts. Central owns the reviewed admission/generation/primary-recovery helper;
+Contest/email/ADR0014 deadlines are unchanged. Existing digest schema lacks explicit fields for all conceptual
 run-generation/request/expiry evidence; persistent mapping/additive schema review is a selective blocker, not
 permission to put opaque state in scan_position or edit frozen migrations. Do not claim fencing from memory.
 
 ### B04 — reviewed count/directory clients
 
-ADR0015 independent architecture/Auth acceptance and Auth directory/Problem queue/count/native/security review
-must precede approved-set promotion/generation and adapters. Current public Auth lookup is not that directory.
+ADR0015 independent architecture/human acceptance and exact r2 Auth/Problem/security contract approvals are recorded. Approved generated clients are available in the scoped central handoff; actual server/security conformance remains separate. These exact approvals satisfy the contract prerequisite for local adapters; unrelated native sets remain gated. Current public Auth lookup is not that directory.
 Use only pinned scoped digest-directory/digest-counts generation after actual approval; central coordinates
 actual proto/pkg paths. Clients implement the existing internal ports; servers remain Auth/M1-07/M1-08-owned.
 
@@ -90,7 +91,7 @@ Native UUID/int64/Timestamp, certificate-verified method-scoped Notification ide
 daily cutoff and finite page/batch budgets. Stable request/snapshot/page bindings recover lost responses. No
 names/emails. Zero counts differ from unavailable; expired/incomplete/mixed snapshots or unknown queue/eligible
 population fail closed, never silently replace a frozen set. Active nonsuspended Moderator/Admin and Pending+
-claimed-undecided definitions still need actual owners. No network/RPC during per-recipient effect transaction.
+claimed-undecided definitions have exact r2 owner acceptance; owning servers must still implement/prove them. No network/RPC during per-recipient effect transaction.
 
 ### B05 — frozen evidence and restartable count-only fanout
 
@@ -135,10 +136,11 @@ Normal branching is feature/<change-id> from develop with one accountable owner.
 **DEV-READY exception** allows only limited isolated local work from
 ba3a36e152b8cfcfe0026142f94ea280f544c0fb (implementation ancestor b058120a8845833122b91b5f9778e4873cd7ba8a),
 before Foundation merge/archive/F-READY. It still needs this child's independent exact-head Gate1 and explicit
-bounded Apply. It does NOT approve a different Gate1 diff standard: a branch inheriting unmerged Foundation
-runtime has a non-proposal develop diff. That unresolved review/branch integration boundary must be recorded
-and resolved under the established workflow, not hidden by a baseline-relative packet review. Do not copy a
-current whole ledger or R10 runtime into a child to manufacture readiness. F-READY remains unpublished.
+bounded Apply. The Orchestrator explicitly approved the narrow Gate1 boundary against immutable ba3a36e,
+with inherited Foundation changes disclosed in each develop-targeting PR. Gate1 PASS/Apply already exist in
+PR99/100/101; this is no longer an unresolved branch blocker. The current standing scope is recorded in
+[program policy](../../../docs/architecture/notification/program.md#standing-member-development-and-isolated-testing).
+Do not copy a current whole ledger/R10 runtime over member evidence. F-READY remains unpublished.
 
 No per-task approval is needed for ordinary continuation inside an actually approved scope. At a blocked
 criterion, leave the task unchecked, update the single child progress.md, and continue another authorized
@@ -149,3 +151,8 @@ or archive waiver; Foundation's own lifecycle and later F-READY publication rema
 Doc impact: update this child's existing proposal/design/tasks/progress and owned feature documentation as
 implementation occurs. Final Integration owns shared router/gateway/frontend-shell and final API publication;
 accepted ADRs/event contracts, product/delivery plan, workflow and canonical specs are not rewritten here.
+
+Standing local scope extends to this child's assigned implementation/test tasks, including later verification
+preparation, on the approved DEV-READY baseline. Registered bounded own-machine fixtures use the standing
+policy reference; no per-task/per-ordinary-run Orchestrator approval is needed. This does not complete any
+acceptance criterion or waive external/shared-schema reviews, real integration evidence or lifecycle gates.
