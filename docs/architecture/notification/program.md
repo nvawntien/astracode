@@ -122,7 +122,7 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 
 ## Evidence and status
 
-Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 acceptance and native/eligibility/queue owner confirmations remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent Foundation Gate 2 remains pending. Current actual
+Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 is now Accepted and exact directory/counts-r2 owner decisions are recorded; other owner/readiness gates remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent Foundation Gate 2 remains pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
 Only authorized Foundation Apply and previously authorized local SQL occurred; no member feature Apply, deployment or managed email.
 

@@ -223,7 +223,7 @@ blocking locks, immediately before effect writes. Cancellation and statement_tim
 commit deadline. This does not alter Contest Reminder, email execution or Accepted ADR-0014 deadlines.
 Remaining recipients do not become a historical backlog. Central owns the additive helper; Member3 owns its
 BatchStore bridge and feature behavior, subject to focused review and explicit remaining Apply gates.
-The product direction is approved, while eligibility/queue/native acceptance remains pending. ADR-0015 independently proposes the Auth moderator-directory purpose, not a change to ADR-0007.
+The product direction and exact directory/counts-r2 eligibility/queue/native contracts now have owning approval. ADR-0015 is Accepted after independent technical review and explicit human acceptance; it does not change ADR-0007. Actual source/server/security readiness and child Apply remain separately gated.
 
 M110-R05: Foundation owns contiguous observed-record partition advancement and native state/response DTOs;
 see persistence.md and contracts README. Supported, unsupported and malformed dispositions remain distinct.
