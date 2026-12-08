@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"os"
 	"slices"
@@ -196,6 +197,55 @@ func TestModerationClaimSanitizedDispositionsAllowSelectedReplay(t *testing.T) {
 			assertCounts(t, tx, 1, 1, 2)
 		})
 	}
+}
+
+func TestModerationClaimPassesOnlyControlledEvidence(t *testing.T) {
+	record := testkit.EventRecord(t, "moderation-quiz-rejected")
+	record = replaceValue(t, record, `"reason_category"`, `"comment":"fixture_private_comment_b06",
+		"diagnostic":"fixture_private_diagnostic_b06","address":"fixture_private_address_b06",
+		"premium_content":"fixture_private_premium_b06","reason_category"`)
+	invalid := replaceValue(t, record, `"quality"`, `"invalid"`)
+	invalid.Offset = record.Offset + 1
+	store := testkit.NewTransactions()
+	var applied, rejected int
+	assertPrivateMarkerAbsent := func(v any) {
+		t.Helper()
+		out, err := json.Marshal(v)
+		if err != nil || bytes.Contains(out, []byte("fixture_private_")) {
+			t.Fatal("storage port received private input")
+		}
+	}
+	consumer := newConsumer(t, &transactions{
+		EffectUnitOfWork: store,
+		apply: func(ctx context.Context, fact entity.Fact, effects []entity.Effect, d entity.Disposition) (entity.CommitResult, error) {
+			applied++
+			assertPrivateMarkerAbsent(fact)
+			assertPrivateMarkerAbsent(effects)
+			assertPrivateMarkerAbsent(d)
+			if len(effects) != 1 || effects[0].Kind != entity.ModerationRejected ||
+				effects[0].Reference.ReasonCategory != "quality" || d.Digest != sha256.Sum256(record.Value) {
+				t.Fatal("accepted record lost controlled reference or fingerprint")
+			}
+			return store.ApplyFactOnce(ctx, fact, effects, d)
+		},
+		record: func(ctx context.Context, d entity.Disposition) error {
+			rejected++
+			assertPrivateMarkerAbsent(d)
+			if d.Category != "malformed" || d.Digest != sha256.Sum256(invalid.Value) {
+				t.Fatal("invalid record lost sanitized category or fingerprint")
+			}
+			return store.RecordDisposition(ctx, d)
+		},
+	})
+	session := newSession(t.Context(), 1)
+	if err := consume(consumer, session, record, invalid); err != nil {
+		t.Fatal(err)
+	}
+	if applied != 1 || rejected != 1 {
+		t.Fatalf("accepted/disposition writes = %d/%d, want 1/1", applied, rejected)
+	}
+	assertMarks(t, session, record.Position, record.Offset+1, invalid.Offset+1)
+	assertCounts(t, store, 1, 1, 2)
 }
 
 type transactions struct {
