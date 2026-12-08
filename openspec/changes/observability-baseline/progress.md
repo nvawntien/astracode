@@ -29,3 +29,8 @@
 
 ## Rebaseline in progress
 - Owner directed practical essential acceptance and a separately tracked hardening follow-up. Thirty-minute offline quantitative characterization is deferred, not passed. The two-second operator revocation guarantee, actual available-route denial, retained restart, release/lifecycle security, and actual S2 acceptance remain mandatory. See `rebaseline.md`. Task accounting remains 5/8; new runtime requires coordinated authorization.
+
+## Focused baseline attempt — December 8
+- Accepted rebaseline confirmed by owner. Focused runner source `13c9e6cd90cac54c468a0a9b8a8ce318bdc64ccb`; affected offline runner/retirement tests 23 PASS. One coordinated native run FAILED as recorded in `docs/evidence/m0-14-focused-native-attempt.md`. Early actual clock comparison passed and first correlated 403 occurred within two seconds, but the combined check failed because VictoriaLogs was unready after an unexpected exit/restart. Root cause unproven. Retained restart and normal resource snapshots were not reached.
+- Independent cleanup PASS 2026-12-08 12:42:43 UTC; window released 12:42:53 UTC, lock released, no auto retry. Task 5.1 OPEN; 5/8. Further runtime requires an owner decision after diagnosis.
+- Added bounded previous-container log capture for restarted monitoring pods; affected diagnostics/runner/retirement suites 25 PASS. Cause remains unproven; this cannot recreate deleted prior logs.
