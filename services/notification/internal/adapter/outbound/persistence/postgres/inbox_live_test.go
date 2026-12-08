@@ -101,6 +101,30 @@ func TestInboxSnapshotConsistency(t *testing.T) {
 		if modSnap.Total != 4 || modSnap.UnreadCount != 3 || len(modSnap.Items) != 4 || modSnap.Items[0].ID != digestID {
 			t.Fatalf("unexpected moderator snapshot: %+v", modSnap)
 		}
+		for i, wantIDs := range [][]uuid.UUID{{highID, lowID}, {olderID}, {}} {
+			page, err := store.ListOwned(ctx, userActor, i+1, 2)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if page.Total != 3 || page.UnreadCount != 2 || page.Version != math.MaxInt64 || page.Page != i+1 || page.Limit != 2 || page.Items == nil || len(page.Items) != len(wantIDs) {
+				t.Fatalf("page %d lost filtered snapshot metadata: %+v", i+1, page)
+			}
+			for j, wantID := range wantIDs {
+				if page.Items[j].ID != wantID {
+					t.Fatalf("page %d item %d = %s, want %s", i+1, j, page.Items[j].ID, wantID)
+				}
+			}
+		}
+		for _, actor := range []auth.Actor{userActor, modActor} {
+			wantUnread := int64(2)
+			if actor.Role == auth.Moderator {
+				wantUnread = 3
+			}
+			count, err := store.CountUnread(ctx, actor)
+			if err != nil || count.Version != math.MaxInt64 || count.UnreadCount != wantUnread {
+				t.Fatalf("%s count predicate/version mismatch: %+v, %v", actor.Role, count, err)
+			}
+		}
 	})
 
 	for _, operation := range []string{"list", "count"} {
