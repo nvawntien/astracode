@@ -6,11 +6,15 @@
 - Owner role: Central integration owner; no named assignment.
 
 ## Last session
-- Repartition M110-R01–R06 into executable owner/task/dependency scope.
+- Inspected committed member heads: Inbox5e830784, Realtime1815ccfe, UIe2631dc4. No member worktree/branch edited.
+- Refined existing I03 design with synchronous opaque credential-source/canRetry contract, Auth ownership and explicit live/cross-tab acceptance gate.
+- Recorded Problem historical-detail owner boundary/fallback and I04 actual-source-only SQL registration prerequisites.
 - Reuse permanent contracts/program ledger; no duplicated behavioral delta.
 
 ## Broken or unverified
-- Gate 1, actual Foundation readiness and private-owner gates remain pending.
+- Integration Gate1/Apply, actual Foundation readiness and private-owner gates remain pending; no shared AuthProvider/api runtime code authorized here.
+- Inbox corrected source and actual Realtime SQL functions remain member-owned inputs before final selectors/resource pins.
+- Problem historical-detail exact contract owner approval remains pending; injected UI detail tests can proceed.
 - No runtime/SQL/remote/staging/managed acceptance supplied.
 
 ## Next action

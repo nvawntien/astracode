@@ -41,3 +41,83 @@ Own independent Gate 1 before Apply, independent cross-tool/human Gate 2 and exa
 ## Shared REST contract ownership
 
 This change owns the sole evolving Notification REST draft in contracts/notification.openapi.yaml and the explicitly cross-owner Problem candidate in contracts/problem-moderation.openapi.yaml. A/C propose owned-operation edits through the central contract owner with reason, compatibility, affected operation IDs/contributors, examples/tests and reviewed revision/hash. Before archive, verify actual integrated behavior and promote the finalized Notification draft by move to docs/architecture/contracts/openapi/notification.yaml, update registry/index/manifests/references and record acceptance; retain no competing editable draft. Problem canonical publication needs M1-07/M1-08 owner approval. See the permanent contract-management policy.
+
+
+## Member-facing shared integration boundaries
+
+These are central design refinements for I03/I04, not Integration Apply, member feature code or a
+replacement contract framework. RESTr1, schema2, migrations, shared Go ports and task IDs remain frozen.
+
+### A04 credential scope and canRetry
+
+Inspected source: AuthProvider owns operation identity/retirement and HttpOnly session reconciliation;
+lib/api.ts owns cookie-write serialization, sessionVersion and the existing canRetry callback. Neither
+currently exports an opaque credential generation. A mounted flag, user UUID or AbortController alone
+is insufficient. Central I03 owns the additive adapter in those shared files and its Auth regression tests;
+Member4 owns only feature-local UI against this injected, synchronous interface:
+
+```ts
+interface NotificationCredentialSource {
+  capture(): object | null;
+  isCurrent(scope: object): boolean;
+  subscribe(onChange: () => void): () => void;
+}
+```
+
+The object is an opaque reference-equality key, not a JWT, credential, authority grant, timestamp or
+serialized version. It contains no publicly readable claims and must not be persisted or logged. Capture
+returns one stable object only while the existing AuthProvider owner/user/role is reconciled and its
+credential generation is current; otherwise null. isCurrent reads live ownership/generation synchronously,
+not a captured React render, and also rejects null/foreign/retired objects and unmounted providers.
+
+Retire the old object and notify subscribers before dispatching any app-controlled login/logout or token
+refresh that may change cookies, and on owner/role invalidation/unmount. Keep capture null during uncertainty;
+publish a new object only after existing Auth reconciliation establishes the current identity. A failed or
+uncertain cookie operation never revives an old object; recovery creates a fresh one. Ordinary profile edits
+that do not alter identity/role/credential authority need not rotate it. No JWT decoding, per-Notification
+role RPC, session extension or change to Accepted ADR0007 refresh-role policy is introduced. Other tabs or
+out-of-band HttpOnly cookie changes are not observable merely from this object: the shared Auth owner must
+verify existing cross-tab/revalidation coverage or supply a reviewed fail-closed mechanism before claiming
+that live boundary complete. This proposal does not invent a storage/broadcast auth framework.
+
+Member4 captures immediately before each feature request, passes signal plus
+canRetry: () => source.isCurrent(captured), and checks isCurrent again before applying success OR error.
+The existing apiRequest checks canRetry before refresh and before replay; no feature-local retry loop or
+generic Auth API behavior change is needed. Refresh retirement makes the old Notification callback false;
+a new-scope UI load after Auth reconciliation replaces the old request rather than replaying it under
+changed credentials. Check before initial dispatch as well; the callback alone does not guard that path.
+Subscribe clears rows/count/page/version watermarks, closes streams/tickets and aborts pending work; cleanup
+unsubscribes. Scope/version watermarks use reference identity plus owner/role, never object stringification.
+
+Required deterministic cases: same-scope success/retry; invalidation before dispatch, during401 refresh,
+after refresh before replay, and between response/body read and state commit; same-user new credential;
+logout/login to another user; role change; failed login/reconciliation; stale React closure; unmount;
+foreign object; repeated cleanup. Invalid scope cannot display an old result or trigger refresh/replay.
+Member4 can complete feature-local mock cases now. Actual shared AuthProvider/api implementation and live
+Auth transition/cross-tab evidence remain centrally owned and gated by I03 authorization/review.
+
+### A04 historical moderation detail
+
+The sole candidate remains contracts/problem-moderation.openapi.yaml, operation
+getAuthorizedModerationDecision, owned by M1-07/M1-08. Central must obtain Problem owner acceptance of the
+exact candidate/route, immutable review+decision+content binding, author/staff/visibility/track checks,
+no-store and safe error mappings before wiring a live adapter. No owner approval or server implementation
+is claimed. Member4 uses an injected detail loader and mocked historical responses; never guesses a route,
+adds a Notification-to-Problem RPC or persists reason/comment. A notice remains visible when details are
+unavailable;403/404/503 disclose no protected text. This gate blocks live detail integration only.
+
+### I04 feature SQL selector registration
+
+Central owns scripts/notification/postgres_fixture.py selection and its fake-runner regression tests;
+members own real feature SQL tests and corrections. At inspected PR99 source5e830784, the actual groups are
+TestInboxSnapshotConsistency and TestReadRetryAfterMutation. Register SLICE=inbox only after the member's
+focused corrected source is identified; pin tests/store/supervisor/migration/grant bytes in a separate
+bounded request. The inherited Foundation fallback is not Inbox SQL acceptance.
+
+At inspected PR101 source1815ccfe, no feature SQL test function exists. Member1 supplies the actual
+revision/snapshot/session SQL source and function names first; central then registers precisely those names
+for SLICE=realtime with no-SKIP/actual-PASS enforcement. Do not create placeholder functions or invent
+a suite name. Real SQL must cover committed version visibility, identical owner/digest filtering, absent
+recipient zero/read-only behavior and committed update/rollback ordering. Local two-replica SSE/reconnect/
+cleanup/p95 tests are a distinct C05/C06 resource request, not covered by one PostgreSQL fixture or unit probes.
+No SQL selector registration grants resource execution, child Apply expansion or live integration acceptance.

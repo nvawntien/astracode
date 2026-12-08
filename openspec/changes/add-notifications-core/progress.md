@@ -13,7 +13,8 @@
 - Preserved Go1.25.8 quick/full, A/B/C race probes,206 events and lifecycle/archive/native/OpenSpec evidence.
 - Host cleanup/lock release independently verified. Prior m013 builder/container/state volume remain stopped/preserved.
 - Current develop0855e6b; PR is mergeable but formal protected approval required. Ruleset: one approval including last-push approval, threads resolved, required checks.
-- Existing disabled staging plan bounded below; no dispatch or resource startup.
+- Existing disabled staging plan remains prepared; no dispatch or resource startup.
+- Refined existing I03/I04 proposal design for member credential/detail/SQL handoffs only; no Integration Apply, feature source or frozen interface change. PR104 owns separate candidate/native evidence.
 
 ## Broken or unverified
 - Formal independent GitHub review/last-push approval and cross-tool review provenance remain to be supplied honestly.
