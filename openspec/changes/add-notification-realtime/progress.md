@@ -14,6 +14,12 @@
 - Image `sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec`. Observed one container, 1 CPU, 512 MiB memory and memory+swap limit, 256 MiB tmpfs data, 128 PID cap, no bind/volume, loopback port. Supervisor returned `removed_and_absence_verified`. Independent Docker query found no container and WSL socket check found no PostgreSQL listener on the allocated port.
 - Raw receipt and test log on WSL at `/tmp/astracode-notification-pg.v4t9twk_/`. Receipt SHA256 `beb6c01b8c3413229a9530805724e5f4ac9e6c65a4bba111cd3c1adab4d23b46`. Test log SHA256 `61e6d8fe7f2ce4e1c07c7464461218e9e83ae83f8f899b4a1022e5e32a865935`. All seven supervisor artifact hashes independently matched the committed Git blobs. `migrate_up` reported PASS and the test verified schema 2. The supervisor's migration stdout log is empty.
 
+## Shared CI handoff
+
+- On Realtime source `3cf32e95`, hosted CI has 20 successful checks, 3 intentional skips and 1 failure in the M0-14 collector/preflight step. The exact checkout `a4cbf182` differs from the historical 46-file binding only at `go.work` (Notification module registration). Notification Go/contracts and strict OpenSpec passed. [Failing job](https://github.com/nvawntien/astracode/actions/runs/48094418641/job/147576533828)
+- [Codex1's source-only handoff](https://github.com/nvawntien/astracode/pull/95#issuecomment-7522764932) pins `689c46e130458f08c5bfe3cc4fb38e36f61d397a` to two Observability test files. [PR #106](https://github.com/nvawntien/astracode/pull/106) remains Draft with no GitHub review approval observed. Hosted checks at `7863e18e` finished with 19 successful checks and 3 skips.
+- Independent Ubuntu WSL review used a temporary checkout of exact Realtime CI tree `a4cbf182`. The existing offline suite reproduced 23 failures in 110 tests. With only the two pinned test files overlaid in that checkout, all 113 passed, including mutation/deletion and native CLI side-effect rejection tests. The patch awaits approved Central adoption on the Realtime branch.
+
 ## Central handoff
 
 - Realtime supervisor now selects only `TestRealtimeReplicaAcceptance`. For C05, register and require non-skipped `TestRevisionLiveSnapshotIsolation`, `TestRevisionLiveCommittedPolling`, `TestRevisionLiveVisibilityAndAuthorization` and `TestRevisionLiveCanceledSnapshotReleasesConnection` from `postgres/revision_acceptance_live_test.go` in the PostgreSQL package. No C05 fixture ran this session.
