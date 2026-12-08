@@ -11,8 +11,8 @@ Implement the integration vertical slice against the reviewed Foundation and per
 - Register public routes and shared frontend shell centrally.
 - Run owned-stack and replica/session integration acceptance.
 - Coordinate joint remote and managed-readiness evidence.
-- Publish runbooks/contracts and per-child evidence mapping.
-- Prepare Gate 2 and actual lifecycle receipts.
+- Prepare reviewed runbooks/contract publication and per-child evidence mapping; publish canonical REST after actual staging and before archive.
+- Complete pre-merge verification and Gate2 review packet; retain formal review/merge/staging/publication/archive/postmerge receipts as mandatory lifecycle gates.
 
 Owner role: Central integration owner. No named assignment. All tasks remain unchecked; full Integration Gate 1/Apply unapproved. The Orchestrator separately authorized only the early I03 shared Auth credential source and its regression tests; see design/progress and ledger evidence.
 
@@ -42,3 +42,11 @@ Normal non-destructive own-branch maintenance adds already-merged develop55d8673
 shared CI sources3e16d2f0/689c46e1, with separate provenance. Feature proposal scope is exactly this
 change directory; maintenance base `06cd615e8dee0a5a31d4b7be674aff8e7f4a1c5d` contains no R10 or member feature imports.
 No Gate1, Apply, dependency exception, managed activation or lifecycle approval is supplied by branch preparation.
+
+## Focused accounting decision pending
+
+Independent ChatGPT review ofe9459e9313311f80b8821688e66f72264d32406d returned REQUEST CHANGES for
+INT-R01/INT-R02. Proposed I06/I07 interpretation is detailed in existing design/tasks: pre-merge evidence
+completion permits requesting formal Gate2, while actual staged REST publication and all later operations
+remain separately mandatory. It requires explicit Orchestrator acceptance and focused affected-scope review.
+No validator, task ID, delta requirement, contract byte, lifecycle receipt or Apply scope changes here.

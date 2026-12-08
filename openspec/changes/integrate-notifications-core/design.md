@@ -20,9 +20,9 @@ Accountable role: Central integration owner. Prerequisites: inbox, moderation, r
 
 **I05 — Coordinate joint remote and managed-readiness evidence.** Own `cross-owner gate ledger only`. Acceptance: M1-07/08, M1-13, M2-01 and platform evidence scoped by capability; unproven channels remain off, no circular demand for full M2-01 before client work.
 
-**I06 — Publish runbooks/contracts and per-child evidence mapping.** Own `permanent program/contract index/codebase docs; own progress`. Acceptance: Retain accepted event/ADR bytes, classify owner gates, validate links/strict specs, map every scenario to evidence; no canonical plan edit.
+**I06 — Prepare runbooks, contract publication and per-child evidence mapping.** Own `permanent program/contract index/codebase docs; own progress`. Proposed pre-merge acceptance: actual integrated API/draft/example/authorization checks, reviewed revision/hash and prepared publication/runbook/index changes with complete scenario mapping. Canonical publication executes only after actual Staged acceptance and before archive. Preserve accepted event/ADR bytes and canonical delivery plan; proposed timing requires Orchestrator approval below.
 
-**I07 — Prepare Gate 2 and actual lifecycle receipts.** Own `PR/evidence only; ledger status after genuine actions`. Acceptance: Independent cross-tool/human review, exact-head CI, approved staging/session, official archive separately authorized and postmerge CI; no general staging exemption or self-approval.
+**I07 — Complete pre-merge integration evidence and Gate 2 packet.** Own `integration verification/review packet and own task evidence`. Proposed acceptance: I01–I06 actual acceptance, genuine independent technical implementation PASS, required exact-source tests/current-head CI and review/staging/rollback/publication/archive plans. Formal human Gate2 and actual merge/staging/publication/archive/postmerge receipts remain mandatory later lifecycle gates; no fabricated future receipt. Explicit Orchestrator timing approval is required.
 
 No duplicate authorization or offset implementation; reuse Foundation ports/policy/frontier. Approved native generation happens in Foundation tooling or the first affected child adapter task after exact owner review, never first at final integration. Unapproved wire adapters stay blocked, deterministic ports/doubles enable unaffected work.
 
@@ -40,7 +40,7 @@ Own independent Gate 1 before Apply, independent cross-tool/human Gate 2 and exa
 
 ## Shared REST contract ownership
 
-This change owns the sole evolving Notification REST draft in contracts/notification.openapi.yaml and the explicitly cross-owner Problem candidate in contracts/problem-moderation.openapi.yaml. A/C propose owned-operation edits through the central contract owner with reason, compatibility, affected operation IDs/contributors, examples/tests and reviewed revision/hash. Before archive, verify actual integrated behavior and promote the finalized Notification draft by move to docs/architecture/contracts/openapi/notification.yaml, update registry/index/manifests/references and record acceptance; retain no competing editable draft. Problem canonical publication needs M1-07/M1-08 owner approval. See the permanent contract-management policy.
+This change owns the sole evolving Notification REST draft in contracts/notification.openapi.yaml and the explicitly cross-owner Problem candidate in contracts/problem-moderation.openapi.yaml. A/C propose owned-operation edits through the central contract owner with reason, compatibility, affected operation IDs/contributors, examples/tests and reviewed revision/hash. Only after actual integrated Staged acceptance and before archive, verify actual behavior and promote the finalized Notification draft by move to docs/architecture/contracts/openapi/notification.yaml, update registry/index/manifests/references and record acceptance; retain no competing editable draft. Problem canonical publication needs M1-07/M1-08 owner approval. See the permanent contract-management policy.
 
 
 ## Member-facing shared integration boundaries
@@ -205,8 +205,8 @@ handoff and the Orchestrator's applicable integration authority. Inactivity or a
 | I03 / accepted backend/frontend sources | Central gateway/router parity, trusted expiry/identity propagation, existing shared Auth credential adapter and shell wiring | Feature-owner handoff; original iat/exp/revocation/role semantics and corrected credentialScope/canRetry; no member UI implementation or Submission SSE change |
 | I04 / I01–I03 and actual registered tests | Owning-stack SQL/Kafka/SMTP/Auth/frontend and local two-replica/session verification | Applicable resource authority and committed test selectors; no managed replica or real-browser readiness inferred from mocks |
 | I05 / relevant external owners | Joint producer/server/security/deadline/capacity evidence by capability | No cross-service DB, live grant or readiness fiction; unproven capabilities stay disabled; M2-01 may build against reviewed client/doubles |
-| I06 / integrated behavior and reviews | Finalize the single Notification OpenAPI, runbooks/indexes and scenario/evidence mapping | Reconcile actual router/gateway/handler/UI responses; controlled move to canonical openapi/notification.yaml before this change archive; owner-approved Problem details remain separate |
-| I07 / I01–I06 | Independent/human Gate2 and real merge/staging/archive/postmerge receipts | GOV-01 allows bounded joint-staging timing only; no technical/remote/staging/archive/activation waiver or self-approval |
+| I06 / integrated behavior and reviews | Prepare the finalized single Notification draft, reviewed publication plan, runbooks/indexes and scenario/evidence mapping | Pre-merge behavior/revision/hash/examples are real evidence; actual canonical move waits for Staged and precedes archive. Proposed task timing requires Orchestrator approval; Problem owner boundary unchanged |
+| I07 / I01–I06 | Complete actual pre-merge verification/independent technical review and Gate2 packet | Formal human Gate2, protected merge, staging, canonical publication, archive and postmerge remain separately enforced actual receipts; proposed task timing requires approval, no GOV-01 waiver |
 
 The exact shared Auth source handoff preserves the accepted three corrections at6ca46d06, e4da164f and
 8bec20c6 (reviewed atf1a58698); immutable source links and usage live in the existing design below. Adopt
@@ -240,3 +240,41 @@ Run strict OpenSpec, contract/lifecycle/API/examples/descriptor/immutable-bounda
 all seven checkboxes stay unchecked. Full runtime stack, browser, managed and owner tests await actual
 handoffs/Apply and resource authority. A Foundation probe is never evidence of a member feature's SQL,
 Kafka, SMTP or replica behavior. Report owner defects once on the existing PR and let that owner correct them.
+
+### Focused INT-R01/INT-R02 accounting proposal
+
+Actual independent reviewer is ChatGPT, reviewing exacte9459e9313311f80b8821688e66f72264d32406d;
+verdict REQUEST CHANGES for INT-R01/INT-R02, supplied by the Orchestrator. No formal GitHub review or
+Apply authority is inferred. The identified accounting contradictions are I06 publication before its
+existing staged-publication guard and I07's future lifecycle receipts before all-task Gate2 eligibility.
+This focused proposal leaves validators/receipts and all seven IDs unchanged and needs an actual
+Orchestrator decision; the separate SMTP accounting decision does not authorize this interpretation.
+
+I06's pre-merge deliverable is the verified/reviewed publication package, not an implemented canonical copy:
+keep exactly one authoritative draft under this change, reconcile actual integrated router/handler/gateway/UI
+behavior and examples/error/authorization cases, pin its accepted revision/hash, and prepare the controlled
+move/index/reference update. If staged behavior differs, update/re-review the draft and affected examples
+under the existing contract-change procedure; pre-merge review never permits publishing mismatched behavior.
+
+I07's pre-merge deliverable is the completed implementation verification/review packet after genuine
+I01–I06 acceptance, independent technical implementation PASS and exact-source/current-head CI. Its
+acceptance receipt proves only these real pre-merge facts. Human formal Gate2/last-push approval is obtained
+through the normal protected review afterwards; deployment authority, real staging, publication and archive
+remain separate. No planned/synthetic receipt may stand in for those operations.
+
+Mandatory sequence after this proposed interpretation is approved:
+
+1. Actual I01–I07 acceptance and atomic checkbox/namespaced evidence updates permit Implemented only.
+2. Actual formal human Gate2 and hosted CI permit Gate2Approved; protected merge authorization and merge
+   evidence permit Merged. No inherited Foundation merge through this proposal branch.
+3. Authorized immutable release staging with separately mapped evidence permits Staged. GOV-01 does not
+   remove this requirement or Foundation/SMTP independent lifecycle prerequisites.
+4. Only then reconcile the staged API, move the sole reviewed REST draft to
+   docs/architecture/contracts/openapi/notification.yaml, update existing index/registry/manifests/links,
+   record actual publication evidence/hash and remove the editable draft. No competing authoritative copy.
+5. Obtain separate official archive authorization, archive through OpenSpec, verify canonical specs/contracts
+   and postmerge CI, then close the lifecycle. Do not prepopulate any operation receipt to satisfy a task.
+
+Existing lifecycle.py requires all tasks for Implemented, genuine gate/merge/staging receipts, published REST
+only at Staged or later, and publication before Integration archive. That validation remains byte-for-byte
+unchanged. This proposal is an interpretation request, not a staging exemption, approval or Apply execution.
