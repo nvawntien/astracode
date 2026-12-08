@@ -16,7 +16,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
-- [ ] 1.2 C02 Implement coherent snapshot and durable version polling. Verify: Same predicate as REST; snapshot unread/version; committed changes only; bounded one poll per active owner per replica. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.2 C02 Implement coherent snapshot and durable version polling. Verify: Same predicate as REST; snapshot unread/version; committed changes only; bounded one poll per active owner per replica. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
   **Requirements / prerequisites:** NTF-RT02, shared NC-02 visibility; API-08/10/11/14. Frozen RevisionReader/schema2; no dependency on Inbox unmerged code.
 
@@ -26,7 +26,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
-- [ ] 1.3 C03 Implement bounded SSE output and cleanup. Verify: Fresh session/expiry/revocation checks before private output and heartbeat; session-expiry close, 5min cap, Origin/slot/slow-client/write-failure cleanup. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.3 C03 Implement bounded SSE output and cleanup. Verify: Fresh session/expiry/revocation checks before private output and heartbeat; session-expiry close, 5min cap, Origin/slot/slow-client/write-failure cleanup. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
   **Requirements / prerequisites:** NTF-RT01/03; API-07/09/10/13/14. C01/C02; isolated local HTTP only.
 
@@ -36,7 +36,7 @@ review/merge/activation waiver. Partial work/evidence never completes a whole ta
 
   **Completion evidence:** Committed implementation ancestor, actual commands/test names/results/skips and owned diff; update this checkbox and existing namespaced child receipt together only when all criteria pass. Record partial/blocker state in progress.md.
 
-- [ ] 1.4 C04 Build deterministic reconnect and two-replica fixtures. Verify: Snapshot repairs missed state, Last-Event-ID not replay, old-scope responses ignored; local two-replica test does not enable managed replicas contrary to ADR0007 §5.5. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.4 C04 Build deterministic reconnect and two-replica fixtures. Verify: Snapshot repairs missed state, Last-Event-ID not replay, old-scope responses ignored; local two-replica test does not enable managed replicas contrary to ADR0007 §5.5. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
   **Requirements / prerequisites:** NTF-RT02 reconnect/current-state repair. C02/C03. DEV-READY allows deterministic construction only; actual two-instance/resource execution separately gated.
 
