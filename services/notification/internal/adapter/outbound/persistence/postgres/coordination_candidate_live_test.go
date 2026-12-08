@@ -108,4 +108,23 @@ func TestDigestCandidateGenerationBindingSQL(t *testing.T) {
 	candidateReject(t, ctx, tx, `UPDATE digest_requests SET expires_at=$2 WHERE request_id=$1`, request, cutoff.Add(time.Second))
 	// No complete directory -> no admitted recipient, regardless of a plausible timestamp/fence.
 	candidateReject(t, ctx, tx, `INSERT INTO digest_effect_attempts VALUES($1,$2,$3,$4,1,$5,$6)`, uuid.New(), date, uuid.New(), uuid.New(), run, due)
+	// Even a bound attempt plus daily receipt cannot commit without an actual inbox target.
+	directory := DigestRequestID(date, "directory")
+	snapshot := uuid.New()
+	recipient := uuid.New()
+	target := DigestTargetID(date, recipient)
+	if _, err := tx.Exec(ctx, `INSERT INTO digest_requests(batch_date,source_kind,request_id,snapshot_id,observed_at,expires_at,frozen_at) VALUES($1,'directory',$2,$3,$4,$5,$4)`, date, directory, snapshot, due, cutoff); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO digest_directory_members(batch_date,snapshot_id,recipient_id) VALUES($1,$2,$3)`, date, snapshot, recipient); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO digest_effect_attempts VALUES($1,$2,$3,$4,1,$5,$6)`, uuid.New(), date, recipient, target, run, due); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO digest_recipients VALUES($1,$2,$3,'committed')`, date, recipient, target); err != nil {
+		t.Fatal(err)
+	}
+	candidateReject(t, ctx, tx, `SET CONSTRAINTS ALL IMMEDIATE`)
+
 }

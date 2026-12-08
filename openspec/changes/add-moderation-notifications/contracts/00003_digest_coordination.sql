@@ -52,6 +52,7 @@ CREATE TABLE digest_effect_attempts (
  admitted_at timestamptz NOT NULL,
  UNIQUE(batch_date,recipient_id),
  FOREIGN KEY(batch_date,recipient_id) REFERENCES digest_directory_members(batch_date,recipient_id),
+ FOREIGN KEY(target_id) REFERENCES inbox_items(id) DEFERRABLE INITIALLY DEFERRED,
  FOREIGN KEY(batch_date,recipient_id,target_id) REFERENCES digest_recipients(batch_date,recipient_id,inbox_id) DEFERRABLE INITIALLY DEFERRED
 );
 -- +goose StatementBegin

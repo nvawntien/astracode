@@ -469,8 +469,22 @@ func (s *DigestSession) CommitRecipient(ctx context.Context, recipient uuid.UUID
 		if err = writer.InsertDigestSQL(ctx, tx, s.date, recipient, result.TargetID, p, q); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE recipient_state SET version=version+1 WHERE recipient_id=$1`, recipient)
-		return err
+		var matches bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM inbox_items WHERE id=$1 AND recipient_id=$2 AND kind='moderator_digest' AND batch_date=$3 AND digest_recipient=$2 AND problem_count=$4 AND quiz_count=$5)`, result.TargetID, recipient, s.date, p, q).Scan(&matches); err != nil {
+			return err
+		}
+		if !matches {
+			return domain.ErrConflict
+		}
+		// A writer may not silently mutate version as well; reject and roll back that ownership violation.
+		tag, err = tx.Exec(ctx, `UPDATE recipient_state SET version=version+1 WHERE recipient_id=$1 AND version=$2`, recipient, version)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return domain.ErrConflict
+		}
+		return nil
 	})
 	if err != nil {
 		return DigestRecipientResult{}, err
