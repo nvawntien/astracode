@@ -31,7 +31,8 @@
     "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",
     "shared_staging_dependency_interpretation": "GOV-01 approved narrowly for M1-10; no staging/archive waiver",
     "general_staging_exemption": false,
-    "gov01_evidence": "policy-GOV-01"
+    "gov01_evidence": "policy-GOV-01",
+    "early_I03_credential_scope_authorization": "early-I03-credential-source-authorization"
   },
   "children": [
     {
@@ -1227,6 +1228,38 @@
       "required_checks_passed": true,
       "successful_jobs": 22,
       "intentional_skips": 3,
+      "synthetic": false
+    },
+    "early-I03-credential-source-authorization": {
+      "kind": "scoped_apply_authorization",
+      "subject_sha": "796ab2af5bc79c1a0b1e75fdd6b616f7880f18f2",
+      "change_id": "integrate-notifications-core",
+      "reference": "https://github.com/nvawntien/astracode/pull/95#issuecomment-7513291278",
+      "verified_by": "Codex4 recording actual Orchestrator early-I03 and bounded browser-mechanism decisions",
+      "verified_at": "2026-12-08T10:11:29Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Only existing AuthProvider/lib-api credential source and regression tests; browser mechanism limited to cooperating app tabs, shared nonsecret epoch/Web Locks and fail-closed revalidation. No Notification UI, public route, full Integration Apply/completion, merge or deployment.",
+      "synthetic": false
+    },
+    "early-I03-credential-source-local-tests": {
+      "kind": "scoped_implementation_verification",
+      "subject_sha": "6ca46d06af48d056387b900944f2781206e08f2b",
+      "change_id": "integrate-notifications-core",
+      "reference": "openspec/changes/integrate-notifications-core/progress.md",
+      "verified_by": "Codex4 executing local checks; author, not independent implementation reviewer",
+      "verified_at": "2026-12-08T10:11:29Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "commands": [
+        "GOTOOLCHAIN=go1.25.8 make test-quick",
+        "GOTOOLCHAIN=go1.25.8 make test",
+        "npm run lint (website)",
+        "npm run typecheck (website)",
+        "npm test (website)",
+        "npm run build (website)"
+      ],
+      "scope": "Early I03 shared Auth source only: 644 frontend tests, 76 planning/lifecycle tests, 206 event tests and archive-independence, strict OpenSpec21/21; six existing lint warnings. No real multi-browser, remote, managed or UI feature acceptance. I03 remains incomplete.",
       "synthetic": false
     }
   },

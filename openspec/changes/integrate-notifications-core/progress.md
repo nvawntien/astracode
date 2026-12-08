@@ -1,26 +1,30 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Discovery/Propose only; 0/7 tasks complete. No Apply.
-- Base develop 0855e6bb8cf66af1484294952048c0170c427dc7; PR #95 proposal checkpoint.
-- Owner role: Central integration owner; no named assignment.
+- 0/7 tasks complete; full Integration Gate1/Apply remains pending. I03 remains unchecked.
+- Actual Orchestrator early-I03 source/browser authorization: PR95 comment7513291278; not a formal GitHub review.
+- Source-only immutable Auth handoff: 6ca46d06af48d056387b900944f2781206e08f2b, exactly three frontend files.
+- Schema2, RESTr1, shared Go ports, accepted ADRs/events, member branches and task receipts unchanged.
 
 ## Last session
-- Inspected committed member heads: Inbox5e830784, Realtime1815ccfe, UIe2631dc4. No member worktree/branch edited.
-- Refined existing I03 design with synchronous opaque credential-source/canRetry contract, Auth ownership and explicit live/cross-tab acceptance gate.
-- Recorded Problem historical-detail owner boundary/fallback and I04 actual-source-only SQL registration prerequisites.
-- Reuse permanent contracts/program ledger; no duplicated behavioral delta.
+- Implemented useAuth().notificationCredentials with capture/isCurrent/subscribe, existing operation/session ownership and cookie serialization.
+- Retire before login/logout/refresh/logout-all/password authority changes; reconcile /me before fresh scope; reject stale renders/results/retries, changed roles and unmounted providers.
+- Approved shared nonsecret marker/Web Locks boundary includes locked initialization/recovery and synchronous reads; unsupported coordination fails closed for Notification while preserving Auth.
+- Deterministic two-API-realm/storage/lifecycle tests; no actual multi-browser or managed acceptance claimed.
+- GOTOOLCHAIN=go1.25.8 make test-quick and make test PASS, including existing Auth and Notification tests/race/vet.
+- Website npm test PASS26 files/644 tests; typecheck/build PASS; lint PASS0 errors/six pre-existing warnings.
+- Locked206 events/archive-independence and76 contract/lifecycle tests PASS; strict OpenSpec21/21 PASS.
+- Test-driven corrections: synchronous startup behavior, explicit identity validation and serialized marker initialization; final suites pass.
 
 ## Broken or unverified
-- Integration Gate1/Apply, actual Foundation readiness and private-owner gates remain pending; no shared AuthProvider/api runtime code authorized here.
-- Inbox corrected source and actual Realtime SQL functions remain member-owned inputs before final selectors/resource pins.
-- Problem historical-detail exact contract owner approval remains pending; injected UI detail tests can proceed.
-- No runtime/SQL/remote/staging/managed acceptance supplied.
+- Focused independent implementation review of this shared Auth handoff remains required; no fabricated review or approval.
+- Unannounced HttpOnly replacement outside cooperating app coordination is unobservable; stronger server binding needs separate review.
+- Actual browser/live UI acceptance, Problem historical-detail owner approval and public route integration remain gated.
+- Inbox corrected SQL/actual Realtime SQL source remains member-owned before selectors/resource requests.
 
 ## Next action
-- Independent focused Gate 1 review; separately authorize Apply only after prerequisites.
-- No accepted ADR/event/canonical changes, resources, deployments, merge or archive now.
+- Verify exact-head hosted CI; provide source-only handoff to Member4 for focused review/adoption and own UI tests.
+- Keep every Integration task unchecked; no whole-Foundation import, routes, resources, merge, staging, archive or activation.
 
 ## Notes for reviewer
-- Local proposal checks/strict validation/exact-head CI recorded in PR #95.
-- Lifecycle/activation criteria and external gates are in the permanent program ledger.
+- Existing design contains concrete usage and honest browser boundary; no new contract/framework or member feature implementation.

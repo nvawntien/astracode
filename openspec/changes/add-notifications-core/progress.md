@@ -14,20 +14,20 @@
 - Host cleanup/lock release independently verified. Prior m013 builder/container/state volume remain stopped/preserved.
 - Current develop0855e6b; PR is mergeable but formal protected approval required. Ruleset: one approval including last-push approval, threads resolved, required checks.
 - Existing disabled staging plan remains prepared; no dispatch or resource startup.
-- Refined existing I03/I04 proposal design for member credential/detail/SQL handoffs only; no Integration Apply, feature source or frozen interface change. PR104 owns separate candidate/native evidence.
+- Early I03 prerequisite separately authorized: source-only Auth credential handoff6ca46d06; existing Integration progress records tests/scope. No member UI, routes or frozen contract changed.
 
 ## Broken or unverified
 - Formal independent GitHub review/last-push approval and cross-tool review provenance remain to be supplied honestly.
 - Reviewed v2 protected executor/package promotion, credentials/certificates, actual managed TLS/schema/physical guard/no-effects/shutdown smoke remain gated.
 - No staging substitution inherited; local SQL/image tests are not managed acceptance.
-- Separate PR104 candidate run2 failed loading candidate artifact after baseline migration; cleanup verified, no retry; does not affect Foundation acceptance.
-- Native Auth/Problem/Contest/ADR0015 and all member owner/resource/activation gates remain.
+- Separate PR104 accepted ac49 candidate SQL/client handoff evidence remains isolated; no fixture rerun or schema promotion here.
+- Native approval/client handoff on PR104 is separately scoped; remaining private-server/security/member resource/activation gates remain.
 
 ## Next action
-- Verify metadata-only checkpoint contracts/lifecycle/docs/OpenSpec and exact-head CI; obtain eligible formal review before any separately authorized protected merge.
+- Verify scoped Auth prerequisite and lifecycle/docs/OpenSpec at exact-head CI; obtain focused implementation/protected formal review before any separately authorized merge.
 - Later explicitly approve immutable v2 staging release/fallback and bounded deployment/smoke window; use existing pipeline only.
 - After real staging acceptance, obtain archive authorization, verify canonical/postmerge tree, then publish genuine F-READY.
 
 ## Notes for reviewer
 - All43 non-Foundation checkboxes on this branch unchanged; member task evidence remains on independently owned PRs.
-- Receipt-only commits record reviewed ancestor SHAs; new runtime/contract source invalidates affected acceptance.
+- Existing Foundation runtime/SQL evidence remains unchanged; new frontend source has its own actual verification and independent-review boundary.

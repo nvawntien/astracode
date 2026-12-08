@@ -45,15 +45,17 @@ This change owns the sole evolving Notification REST draft in contracts/notifica
 
 ## Member-facing shared integration boundaries
 
-These are central design refinements for I03/I04, not Integration Apply, member feature code or a
-replacement contract framework. RESTr1, schema2, migrations, shared Go ports and task IDs remain frozen.
+These are central I03/I04 boundaries. The Orchestrator separately authorized early source Apply only for
+the shared Auth credential prerequisite of I03, including its bounded browser mechanism
+([actual authorization](https://github.com/nvawntien/astracode/pull/95#issuecomment-7513291278)).
+The rest of Integration Apply remains gated. RESTr1, schema2, migrations, shared Go ports and task IDs remain frozen.
 
 ### A04 credential scope and canRetry
 
 Inspected source: AuthProvider owns operation identity/retirement and HttpOnly session reconciliation;
-lib/api.ts owns cookie-write serialization, sessionVersion and the existing canRetry callback. Neither
-currently exports an opaque credential generation. A mounted flag, user UUID or AbortController alone
-is insufficient. Central I03 owns the additive adapter in those shared files and its Auth regression tests;
+lib/api.ts owns cookie-write serialization, sessionVersion and the existing canRetry callback. The early
+I03 implementation adds useAuth().notificationCredentials, backed by that same lifecycle. A mounted flag,
+user UUID or AbortController alone is insufficient. Central I03 owns this adapter and its Auth regression tests;
 Member4 owns only feature-local UI against this injected, synchronous interface:
 
 ```ts
@@ -75,10 +77,24 @@ refresh that may change cookies, and on owner/role invalidation/unmount. Keep ca
 publish a new object only after existing Auth reconciliation establishes the current identity. A failed or
 uncertain cookie operation never revives an old object; recovery creates a fresh one. Ordinary profile edits
 that do not alter identity/role/credential authority need not rotate it. No JWT decoding, per-Notification
-role RPC, session extension or change to Accepted ADR0007 refresh-role policy is introduced. Other tabs or
-out-of-band HttpOnly cookie changes are not observable merely from this object: the shared Auth owner must
-verify existing cross-tab/revalidation coverage or supply a reviewed fail-closed mechanism before claiming
-that live boundary complete. This proposal does not invent a storage/broadcast auth framework.
+role RPC, session extension or change to Accepted ADR0007 refresh-role policy is introduced.
+
+The approved bounded browser mechanism uses one lib-api-owned non-secret random epoch/phase marker in
+same-origin storage and a Web Lock shared by cooperating app cookie writers. Initialization/recovery also
+acquires that lock; a crashed writer's hint never causes replay of its lost action. capture/isCurrent reread
+the marker synchronously, before delayed storage events. Storage changes, blur/pagehide, visibility loss,
+and focus/pageshow revalidation retire the old scope; a successful current /me response and committed Auth
+render are required to publish a fresh one. Old render facades cannot capture a later session's scope.
+Logout-all/password revocation paths participate in the same boundary; ordinary Auth retry remains outside
+the writer lock, preventing nested refresh deadlock. Missing Web Locks, inaccessible/malformed storage,
+pending writes, unsupported roles or unavailable identity evidence fail closed for Notification while
+preserving Auth availability. No personal identifier, credential or token is stored in the marker.
+
+This is a cooperating same-origin app-tab boundary, not proof of universal cookie-change detection.
+Truly unannounced HttpOnly replacement outside this coordination boundary is unobservable to frontend code;
+fresh lifecycle /me reconciliation covers observed return-to-page events, not an unnoticed replacement in
+an already active page. A stronger server-attested binding would need separate review. Deterministic tests
+exercise two API realms and simulated browser events; actual browser/staged acceptance remains separate.
 
 Member4 captures immediately before each feature request, passes signal plus
 canRetry: () => source.isCurrent(captured), and checks isCurrent again before applying success OR error.
@@ -93,8 +109,28 @@ Required deterministic cases: same-scope success/retry; invalidation before disp
 after refresh before replay, and between response/body read and state commit; same-user new credential;
 logout/login to another user; role change; failed login/reconciliation; stale React closure; unmount;
 foreign object; repeated cleanup. Invalid scope cannot display an old result or trigger refresh/replay.
-Member4 can complete feature-local mock cases now. Actual shared AuthProvider/api implementation and live
-Auth transition/cross-tab evidence remain centrally owned and gated by I03 authorization/review.
+Member4 owns feature-local consumption and mocks, not AuthProvider/lib-api. Use the immutable central
+source-only handoff after its focused independent implementation review; do not import the whole Foundation
+branch. Shared deterministic evidence does not satisfy the member's own UI/integration acceptance.
+
+Concrete adapter usage inside the existing AuthProvider tree (illustrative consumer logic, not new UI):
+
+```ts
+const { notificationCredentials: source } = useAuth();
+// In the feature effect, subscribe first; on change clear scoped state and abort pending work.
+const unsubscribe = source.subscribe(invalidateAndAbort);
+const captured = source.capture();
+if (captured && source.isCurrent(captured)) {
+  apiRequest(path, { signal, canRetry: () => source.isCurrent(captured) }).then(
+    (value) => { if (source.isCurrent(captured)) commitValue(value); },
+    (error) => { if (source.isCurrent(captured)) commitError(error); },
+  );
+}
+// Effect cleanup: unsubscribe(), abort(); depend on source so new Auth renders rebind.
+```
+
+The source token is ephemeral and compared by reference; never serialize it or synthesize a generation in
+Notification. Existing feature-local NotificationScope can wrap it without changing frozen REST contracts.
 
 ### A04 historical moderation detail
 
