@@ -740,3 +740,53 @@ func TestStreamSubscribeAuthorizationTimeoutReturns503(t *testing.T) {
 		f.assertReleased(t, f.wait(t, 5*time.Minute))
 	})
 }
+
+func TestStreamChecksAuthorizationAgainBeforeChangedFrame(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		cutoff int64
+		err    error
+	}{
+		{"logout_after_dequeue", 150, nil},
+		{"revocation_outage_after_dequeue", 0, domain.ErrUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var version atomic.Int64
+			f := newStreamFixture(t, func(_ context.Context, owners []uuid.UUID) (map[uuid.UUID]int64, error) {
+				return map[uuid.UUID]int64{owners[0]: version.Load()}, nil
+			})
+			actor := testkit.Actor()
+			var armed atomic.Bool
+			var checks atomic.Int32
+			f.lookup = func(ctx context.Context, id uuid.UUID) (int64, error) {
+				if armed.Load() && checks.Add(1) > 1 {
+					return tc.cutoff, tc.err
+				}
+				return f.cutoff.Cutoff(ctx, id)
+			}
+
+			hubContext, stopHub := context.WithCancel(t.Context())
+			hubDone := make(chan struct{})
+			go func() { defer close(hubDone); _ = f.hub.Run(hubContext) }()
+			t.Cleanup(func() { stopHub(); receive(t, hubDone) })
+
+			w := newStreamRecorder()
+			done, _ := serveStream(t, f.handler(), w, f.request(t, actor))
+			lifetime := f.wait(t, 5*time.Minute)
+			requireFrame(t, w, retryFrame)
+			requireFrame(t, w, snapshotFrame)
+			wait := f.wait(t, 15*time.Second)
+			// The hub's Next allows this revision. The handler must recheck
+			// before writing, using the original session iat rather than the
+			// newer time at which the ticket was issued.
+			armed.Store(true)
+			version.Store(9007199254740994)
+			receive(t, done)
+			if checks.Load() != 2 || w.Body.String() != retryFrame+snapshotFrame {
+				t.Fatal("authorization changed after dequeue but the stream did not stop at the initial snapshot")
+			}
+			armed.Store(false)
+			f.assertReleased(t, lifetime, wait)
+		})
+	}
+}

@@ -2,21 +2,18 @@
 
 ## Verified state
 
-- Branch `feature/add-notification-realtime` in `D:/Cloud/astracode-realtime`. Issue #98 and draft PR #101 record bounded C01–C04 Apply on DEV-READY `ba3a36e`, ancestor `b058120`. F-READY remains unpublished.
-- C01 is complete (`0377656`, evidence `509ed21`). C02 (`fb82c8a`) implements coherent snapshot and bounded polling. C03 (`e363af2`, admission timeout `9696315`) implements SSE and depends on C02 acceptance. C04 has deterministic fixtures (`6cc65eb`) and the opt-in source below. C02–C06 remain unchecked with pending receipts.
+- Branch `feature/add-notification-realtime` in `D:/Cloud/astracode-realtime`. DEV-READY `ba3a36e` and ancestor `b058120` are preserved. The lead's bounded extension was supplied in the current implementation request and permits C05 source and independent checks. The original Issue #98 and Draft PR #101 decisions remain historical. F-READY remains unpublished.
+- C01 is complete (`0377656`, evidence `509ed21`). C02 (`fb82c8a`) has snapshot/polling implementation. C03 (`e363af2`, admission timeout `9696315`) has SSE implementation and depends on C02 acceptance. C04 has deterministic fixtures (`6cc65eb`) and opt-in source (`cb18de8`). C02–C06 remain unchecked with pending receipts.
 
-## C04 source preparation
+## C05 source and verification
 
-- Source: `services/notification/internal/adapter/inbound/http/handler/realtime/replica_live_fixture_test.go` (`runC04OwningReplicaFixture`, `c04FixtureResources`, `c04FixtureMarkRead`) and sibling `replica_live_transport_test.go` (`startC04HTTP`, `readC04Frame`). The helper accepts a bounded context, authorization reference, exact source SHA, two dedicated loopback listeners/pools, and centrally seeded synthetic recipient/item IDs. It validates owning schema/role and the disposable DB marker before serving or writing.
-- Source assertions cover a read/version commit on A observed via B polling, rollback with a distinct next committed watermark, missed-wakeup reconnect with old/future/missing Last-Event-ID, scoped User/Moderator snapshots, canceled-scope output, foreign-owner isolation, stable inbox/effect counts and resource cleanup. Pool/listener ownership transfers after validating inputs. Central can check final cleanup after its wrapper subtest returns.
-- Central needs to enroll the owning PostgreSQL fixture, supply the seed and independent pools/listeners, and register an actual test wrapper calling `runC04OwningReplicaFixture` in the Realtime HTTP package. The helper has no default live test entry or resource allocator. C04 source preparation does not authorize execution.
+- `postgres/revision_acceptance_live_test.go` adds `TestRevisionLiveSnapshotIsolation`, `TestRevisionLiveCommittedPolling`, `TestRevisionLiveVisibilityAndAuthorization` and `TestRevisionLiveCanceledSnapshotReleasesConnection`. These use real owning pgx readers/writers when enrolled, with distinct connections, genuine MVCC, an atomic read/version change, rollback silence, latest-only polling and cleanup. They also check missing-owner 0/0 without writes, exact max int64, User/Moderator and foreign-owner visibility, original-iat cutoff and revocation outage.
+- `handler/realtime/stream_test.go` adds `TestStreamChecksAuthorizationAgainBeforeChangedFrame` for logout and outage after a revision is dequeued. It verifies no changed frame is written and the slot is reusable.
+- Go 1.25.8 in isolated Ubuntu WSL. PostgreSQL package `go test -c` passed. All four `^TestRevisionLive` cases skipped with no central enrollment. Foundation probe, ticket/snapshot use cases, handler, hub and stub revision tests passed in focused runs/race. New SSE regression passed in both cases, including `go test -race -count=20`. Focused go vet passed. The Foundation Go command was run directly because make is absent in WSL.
+- Notification contract and lifecycle checks passed (75 Python, 206 event checks, 1 archive test). OpenSpec strict and Git diff checks passed. No PostgreSQL, two-instance or performance fixture ran.
 
-## Verification
+## Central handoff
 
-- Go 1.25.8 on isolated Ubuntu WSL. `go test -c` compiled the Realtime HTTP test package. `TestC04FixtureFrameReader`, `TestC04FixtureLoopbackListenerValidation`, `TestC04FixtureClosesEnrolledListenerOnTestExit` and `TestC04FixtureRequiresEnrollment` passed without opening sockets or connecting to a DB. Handler/hub unit and race tests and go vet passed. `go test -race -count=20 -run '^TestC04Fixture'` passed. No focused case skipped.
-- Notification contract and lifecycle checks passed (75 Python, 206 event checks, 1 archive test); OpenSpec strict and Git diff checks passed. Actual PostgreSQL, two-instance and performance runs were not executed.
-
-## Pending acceptance and handoff
-
-- C02 source remains `postgres/revision.go` (`(*RevisionReader).Snapshot`, `(*RevisionReader).Versions`). `revision_test.go` uses DB doubles. C02 still needs real snapshot isolation, commit/rollback, missing owner and visibility parity. `SLICE=realtime` currently selects Foundation SQL only. Central owns registration of actual names and requires non-skipped feature PASS.
-- Reassess C03 after C02. C04 remains pending actual two-instance results and verified cleanup. C05 owns the separate authorization/concurrency and live revision SQL tests after F-READY and the applicable approvals. C06 needs accepted prerequisites, authorized p95 measurement and Gate 2 evidence.
+- `SLICE=realtime` still selects Foundation SQL only. Register the four actual C05 test names in the PostgreSQL package and reject missing/SKIP. Enroll the committed source SHA with the existing supervisor, approved authorization and separate resource window on the personal host. Tests reuse the runtime role and verify the disposable SHA marker; keep the supervisor's lock, limits and independent absence check.
+- C04 uses `runC04OwningReplicaFixture` in the Realtime HTTP package. It still needs a registered wrapper, seeded owning DB, two dedicated loopback pools/listeners, and separate approval for a real run. The helper defines commit/rollback, reconnect/scope and cleanup assertions.
+- C02 needs non-skipped owning SQL evidence. Recheck C03 after C02 acceptance. C04 and C05 require their applicable acceptance prerequisites and actual fixture evidence. C06 is deferred for review.
