@@ -98,3 +98,13 @@ Foundation/R10 changes or create separate manifest workarounds.
 No accepted SQL evidence was rerun. M1-03/PR92 and the separate Shared SMTP/Auth
 telemetry issue are untouched. This patch does not authorize a protected merge,
 deployment, activation, runtime campaign or archive. M0-14 stays 7/8 with Task6.2 open.
+
+## Artifact formatting check
+
+The initial metadata whitespace check found trailing blanks in unittest subtest
+output and unified-diff blank context. That check failed and is not counted as a
+PASS. Original output and patch bytes are retained losslessly in gzip archives;
+readable logs strip trailing whitespace only. The original-output-receipts.json
+record binds both forms. The tested source commit and test outcomes did not change,
+and no test was repeated to hide or replace a failure. A follow-up metadata commit
+corrects the final diff without rewriting the earlier local commit.
