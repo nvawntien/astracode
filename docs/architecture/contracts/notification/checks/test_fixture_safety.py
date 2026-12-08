@@ -121,8 +121,19 @@ class Safety(unittest.TestCase):
         names=[a[a.index('-test.run')+1] for a,_ in f.calls if '-test.run' in a]
         self.assertEqual(names,['^TestRealtimeReplicaAcceptance$'])
 
+    def test_realtime_revision_registers_four_actual_groups_without_c04(self):
+        code,s,f=self.execute(plan='realtime-revision',root=self.feature_root('realtime-revision'))
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test'])
+        self.assertEqual(compile[-1],module.POSTGRES_PACKAGE)
+        self.assertNotIn('-tags=notification_fixture',compile)
+        names=[a[a.index('-test.run')+1] for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(names,['^'+name+'$' for name in module.PLANS['realtime-revision'][2]])
+        self.assertEqual(s.receipt['slice'],'realtime-revision')
+        self.assertEqual(s.env['SLICE'],'realtime')
+
     def test_missing_feature_source_rejected_before_engine_or_lock(self):
-        for plan in ['inbox','realtime','moderation']:
+        for plan in ['inbox','realtime','realtime-revision','moderation']:
             root=self.feature_root(plan);package,_,groups=module.PLANS[plan];(root/package/next(iter(groups.values()))).unlink()
             calls=[];s=module.Supervisor({'SLICE':plan,'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},root=root,runner=lambda *a,**k:calls.append(a))
             with self.assertRaisesRegex(module.FixtureFailure,'Missing actual'):s.run()
