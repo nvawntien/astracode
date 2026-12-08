@@ -223,3 +223,6 @@ spec:
   - name: tcp-9093
     port: 9093
     targetPort: 9093
+  - name: metrics
+    port: 9400
+    targetPort: 9400

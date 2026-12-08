@@ -3,6 +3,7 @@ package problem
 import (
 	"context"
 	"fmt"
+	logctx "go-judge-system/pkg/logger"
 	"strings"
 	"time"
 
@@ -82,7 +83,7 @@ func (r *GRPCMetadataReader) GetTestCaseMetadata(ctx context.Context, problemID 
 		return outbound.ProblemTestCaseMetadata{}, fmt.Errorf("problem_id=%d: %w", problemID, err)
 	}
 
-	r.logger.Debug(
+	logctx.FromContext(ctx, r.logger).Debug(
 		"loaded testcase metadata from problem-service gRPC",
 		zap.Int64("problem_id", problemID),
 		zap.Int("test_count", metadata.TestCount),

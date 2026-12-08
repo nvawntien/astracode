@@ -2,13 +2,13 @@ package main
 
 import (
 	"go-judge-system/pkg/config"
+	pkglogger "go-judge-system/pkg/logger"
 	"go-judge-system/services/auth/internal/adapter/outbound/mail"
-	"log"
+	"go.uber.org/zap"
 )
 
 // Build metadata is set by the Auth image build for release traceability.
-// The server does not expose it yet, but keeping these symbols aligned with
-// the provisioning command ensures both binaries carry the same identity.
+// Structured records use the embedded revision through process-owned configuration.
 var (
 	version   = "dev"
 	buildTime = "unknown"
@@ -16,20 +16,24 @@ var (
 )
 
 func main() {
+	bootstrap := pkglogger.NewLogger(config.LoggerConfig{Service: "auth-service", Version: version}, "release")
 	cfg, err := config.LoadServerConfig()
 	if err != nil {
-		log.Fatalf("load config failed: %v", err)
+		bootstrap.Fatal("Service initialization failed", zap.String("error_type", "configuration"))
 	}
 	if err := mail.ValidateConfig(cfg.SMTP, cfg.App, cfg.Server); err != nil {
-		log.Fatalf("invalid email configuration: %v", err)
+		bootstrap.Fatal("Service initialization failed", zap.String("error_type", "configuration"))
 	}
 
+	pkglogger.ConfigureIdentity(cfg, "auth-service", version)
+	bootstrap = pkglogger.NewLogger(cfg.Logger, "release")
 	app, err := InitializeApp(cfg)
 	if err != nil {
-		log.Fatalf("initialize app failed: %v", err)
+		bootstrap.Fatal("Service initialization failed", zap.String("error_type", "configuration"))
 	}
 
 	if err := app.Run(); err != nil {
-		log.Fatalf("server shutdown with error: %v", err)
+		app.Logger.Fatal("Service stopped with failure", zap.String("error_type", "runtime"))
 	}
+	app.Logger.Info("Service shutdown completed", zap.String("event", "service.shutdown.completed"))
 }

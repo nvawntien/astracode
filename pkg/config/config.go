@@ -12,6 +12,7 @@ import (
 
 type Config struct {
 	App           AppConfig           `mapstructure:"app"`
+	Metrics       MetricsConfig       `mapstructure:"metrics"`
 	Server        ServerConfig        `mapstructure:"server"`
 	Database      DatabaseConfig      `mapstructure:"database"`
 	Redis         RedisConfig         `mapstructure:"redis"`
@@ -60,6 +61,10 @@ type AuthAbuseConfig struct {
 	RefreshWindow              time.Duration `mapstructure:"refresh_window"`
 }
 
+type MetricsConfig struct {
+	Port int `mapstructure:"port"`
+}
+
 type AppConfig struct {
 	FrontendURL string `mapstructure:"frontend_url"`
 }
@@ -102,12 +107,15 @@ type RedisConfig struct {
 }
 
 type LoggerConfig struct {
-	Level      string `mapstructure:"level"`
-	Filename   string `mapstructure:"filename"`
-	MaxSize    int    `mapstructure:"max_size"`
-	MaxBackups int    `mapstructure:"max_backups"`
-	MaxAge     int    `mapstructure:"max_age"`
-	Compress   bool   `mapstructure:"compress"`
+	Service     string `mapstructure:"-"`
+	Version     string `mapstructure:"-"`
+	Environment string `mapstructure:"environment"`
+	Level       string `mapstructure:"level"`
+	Filename    string `mapstructure:"filename"`
+	MaxSize     int    `mapstructure:"max_size"`
+	MaxBackups  int    `mapstructure:"max_backups"`
+	MaxAge      int    `mapstructure:"max_age"`
+	Compress    bool   `mapstructure:"compress"`
 }
 
 type KafkaConfig struct {
@@ -205,6 +213,8 @@ func LoadConfig(path string) (*Config, error) {
 	v.SetConfigName("config")
 	v.SetConfigType("yaml")
 
+	v.SetDefault("logger.environment", "unknown")
+	v.SetDefault("metrics.port", 9400)
 	v.AutomaticEnv()
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
