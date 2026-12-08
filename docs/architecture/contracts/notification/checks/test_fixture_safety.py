@@ -129,7 +129,8 @@ class Safety(unittest.TestCase):
             self.assertEqual(calls,[])
 
     def test_missing_moderation_source_never_claims_foundation_coverage(self):
-        calls=[];s=module.Supervisor({'SLICE':'moderation','NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},runner=lambda *a,**k:calls.append(a))
+        root=self.feature_root('moderation');(root/module.POSTGRES_PACKAGE/'moderation_live_test.go').unlink()
+        calls=[];s=module.Supervisor({'SLICE':'moderation','NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},root=root,runner=lambda *a,**k:calls.append(a))
         with self.assertRaisesRegex(module.FixtureFailure,'Missing actual moderation'):s.run()
         self.assertEqual(calls,[])
 
