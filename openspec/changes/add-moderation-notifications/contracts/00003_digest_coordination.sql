@@ -77,6 +77,12 @@ BEGIN
   END IF;
  END IF;
  IF TG_TABLE_NAME='digest_effect_attempts' THEN
+  IF b.status<>'snapshots_complete' OR NOT EXISTS(
+   SELECT 1 FROM digest_requests c JOIN digest_requests d ON d.batch_date=c.batch_date AND d.source_kind='directory'
+   WHERE c.batch_date=NEW.batch_date AND c.source_kind='counts' AND c.snapshot_id=b.problem_snapshot
+   AND c.problem_count=b.problem_count AND c.quiz_count=b.quiz_count AND (c.problem_count>0 OR c.quiz_count>0)
+   AND d.snapshot_id=b.directory_snapshot AND c.expires_at>NEW.admitted_at AND d.expires_at>NEW.admitted_at
+  ) THEN RAISE EXCEPTION 'incomplete or expired digest evidence' USING ERRCODE='23514'; END IF;
   SELECT * INTO STRICT r FROM digest_run_state WHERE batch_date=NEW.batch_date;
   IF NEW.generation<>r.generation OR NEW.run_id<>r.run_id OR NEW.admitted_at<b.due_at OR NEW.admitted_at>=b.cutoff_at THEN
    RAISE EXCEPTION 'invalid digest admission/fence' USING ERRCODE='23514';

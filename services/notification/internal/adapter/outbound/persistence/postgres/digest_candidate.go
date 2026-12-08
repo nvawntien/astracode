@@ -428,7 +428,7 @@ func (s *DigestSession) CommitRecipient(ctx context.Context, recipient uuid.UUID
 	}
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx, _ time.Time) error {
 		var target uuid.UUID
-		err := tx.QueryRow(ctx, `SELECT inbox_id FROM digest_recipients WHERE batch_date=$1 AND recipient_id=$2 AND status='committed'`, s.date, recipient).Scan(&target)
+		err := tx.QueryRow(ctx, `SELECT r.inbox_id FROM digest_recipients r JOIN inbox_items i ON i.id=r.inbox_id AND i.batch_date=r.batch_date AND i.digest_recipient=r.recipient_id AND i.recipient_id=r.recipient_id AND i.kind='moderator_digest' WHERE r.batch_date=$1 AND r.recipient_id=$2 AND r.status='committed'`, s.date, recipient).Scan(&target)
 		if err == nil {
 			if target != result.TargetID {
 				return domain.ErrConflict
@@ -517,7 +517,7 @@ func ResolveDigestRecipient(ctx context.Context, pool *pgxpool.Pool, date string
 	var id *uuid.UUID
 	var status *string
 	err = tx.QueryRow(ctx, `SELECT (SELECT inbox_id FROM digest_recipients WHERE batch_date=$1 AND recipient_id=$2),
- (SELECT status FROM digest_recipients WHERE batch_date=$1 AND recipient_id=$2),clock_timestamp()`, date, recipient).Scan(&id, &status, &result.ObservedAt)
+ (SELECT CASE WHEN EXISTS(SELECT 1 FROM inbox_items i WHERE i.id=r.inbox_id AND i.batch_date=r.batch_date AND i.digest_recipient=r.recipient_id AND i.recipient_id=r.recipient_id AND i.kind='moderator_digest') THEN r.status ELSE 'pending' END FROM digest_recipients r WHERE r.batch_date=$1 AND r.recipient_id=$2),clock_timestamp()`, date, recipient).Scan(&id, &status, &result.ObservedAt)
 	if err != nil {
 		return result, domain.ErrUnavailable
 	}
@@ -544,7 +544,7 @@ func (s *DigestSession) ResolveRecipient(ctx context.Context, recipient uuid.UUI
 		var id *uuid.UUID
 		var status *string
 		if err := tx.QueryRow(ctx, `SELECT (SELECT inbox_id FROM digest_recipients WHERE batch_date=$1 AND recipient_id=$2),
- (SELECT status FROM digest_recipients WHERE batch_date=$1 AND recipient_id=$2),clock_timestamp()`, s.date, recipient).Scan(&id, &status, &result.ObservedAt); err != nil {
+ (SELECT CASE WHEN EXISTS(SELECT 1 FROM inbox_items i WHERE i.id=r.inbox_id AND i.batch_date=r.batch_date AND i.digest_recipient=r.recipient_id AND i.recipient_id=r.recipient_id AND i.kind='moderator_digest') THEN r.status ELSE 'pending' END FROM digest_recipients r WHERE r.batch_date=$1 AND r.recipient_id=$2),clock_timestamp()`, s.date, recipient).Scan(&id, &status, &result.ObservedAt); err != nil {
 			return err
 		}
 		var err error
