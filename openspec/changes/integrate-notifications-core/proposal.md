@@ -43,10 +43,11 @@ shared CI sources3e16d2f0/689c46e1, with separate provenance. Feature proposal s
 change directory; maintenance base `06cd615e8dee0a5a31d4b7be674aff8e7f4a1c5d` contains no R10 or member feature imports.
 No Gate1, Apply, dependency exception, managed activation or lifecycle approval is supplied by branch preparation.
 
-## Focused accounting decision pending
+## Approved focused accounting interpretation
 
 Independent ChatGPT review ofe9459e9313311f80b8821688e66f72264d32406d returned REQUEST CHANGES for
-INT-R01/INT-R02. Proposed I06/I07 interpretation is detailed in existing design/tasks: pre-merge evidence
+INT-R01/INT-R02. Orchestrator-approved I06/I07 interpretation is detailed in existing design/tasks: pre-merge evidence
 completion permits requesting formal Gate2, while actual staged REST publication and all later operations
-remain separately mandatory. It requires explicit Orchestrator acceptance and focused affected-scope review.
+remain separately mandatory. Actual approval is recorded againstc9923797d259ff1ee820a8287dcd81b207bae0dd
+[here](https://github.com/nvawntien/astracode/pull/112#issuecomment-7524707845). Focused affected-scope technical re-review remains required; full Integration Gate1/Apply is not granted.
 No validator, task ID, delta requirement, contract byte, lifecycle receipt or Apply scope changes here.

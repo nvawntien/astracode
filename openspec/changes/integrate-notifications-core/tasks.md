@@ -10,9 +10,9 @@
 
 - [ ] 1.5 I05 Coordinate joint remote and managed-readiness evidence. Verify: M1-07/08, M1-13, M2-01 and platform evidence scoped by capability; unproven channels remain off, no circular demand for full M2-01 before client work. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.6 I06 Prepare runbooks, contract publication and per-child evidence mapping. Verify: Actual integrated-source/API/examples/error/authorization checks, reviewed single draft revision/hash, runbooks/index update plan and complete scenario/evidence mapping; retain accepted event/ADR bytes. Canonical REST publication remains after actual Staged acceptance and before archive, not a pre-merge task claim. Bounded accounting interpretation below requires Orchestrator approval; no canonical plan edit. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [ ] 1.6 I06 Prepare runbooks, contract publication and per-child evidence mapping. Verify: Actual integrated-source/API/examples/error/authorization checks, reviewed single draft revision/hash, runbooks/index update plan and complete scenario/evidence mapping; retain accepted event/ADR bytes. Canonical REST publication remains after actual Staged acceptance and before archive, not a pre-merge task claim. Bounded accounting interpretation below is explicitly Orchestrator-approved; no canonical plan edit. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.7 I07 Complete pre-merge integration evidence and Gate 2 packet. Verify: I01–I06 actual acceptance, independent technical implementation PASS, source-pinned required tests/CI and complete review/staging/rollback/publication/archive plan. Formal human Gate2, protected merge, actual staging/publication/archive/postmerge receipts remain separate mandatory lifecycle obligations; no task receipt may claim them early. Bounded accounting interpretation below requires Orchestrator approval. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [ ] 1.7 I07 Complete pre-merge integration evidence and Gate 2 packet. Verify: I01–I06 actual acceptance, independent technical implementation PASS, source-pinned required tests/CI and complete review/staging/rollback/publication/archive plan. Formal human Gate2, protected merge, actual staging/publication/archive/postmerge receipts remain separate mandatory lifecycle obligations; no task receipt may claim them early. Bounded accounting interpretation below is explicitly Orchestrator-approved. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
 ## Evidence and execution boundary
 
@@ -26,11 +26,11 @@ Current proposal verification: `openspec validate integrate-notifications-core -
 Go/runtime/SQL/SMTP/browser and remote acceptance commands in design are future Apply obligations;
 source must exist, actual selectors must be registered and resource authority must apply before execution.
 
-## Proposed bounded I06/I07 accounting — decision required
+## Approved bounded I06/I07 accounting
 
 Independent ChatGPT Gate1 review ofe9459e9313311f80b8821688e66f72264d32406d returned REQUEST CHANGES
-(INT-R01/INT-R02). This proposal changes task/evidence timing only and requires explicit Orchestrator
-acceptance before use; it does not inherit the SMTP-specific S05 decision.
+(INT-R01/INT-R02). The Orchestrator explicitly approved this bounded interpretation atc9923797d259ff1ee820a8287dcd81b207bae0dd
+([actual decision](https://github.com/nvawntien/astracode/pull/112#issuecomment-7524707845)). It changes task/evidence timing only; it does not inherit the SMTP-specific S05 decision. Focused technical re-review and full Gate1/Apply remain pending.
 
 - I06 may complete only when actual integrated pre-merge behavior is reconciled with the sole reviewed REST
   draft, its immutable revision/hash and examples/errors/authorization tests, and the publication/runbook/index

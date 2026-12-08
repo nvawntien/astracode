@@ -8,18 +8,18 @@
 
 ## Last session
 - Prepared only existing proposal/design/tasks/progress correction: I06 pre-merge publication package and I07 pre-merge verification/Gate2 packet; actual later lifecycle remains separately required.
-- Proposed interpretation explicitly needs Orchestrator decision. SMTP S05 interpretation is not inherited.
+- Actual Orchestrator bounded accounting acceptance atc9923797 is recorded in PR112 comment7524707845. SMTP S05 interpretation is not inherited; technical re-review/Gate1/Apply remain pending.
 - Canonical REST publication stays after actual Staged acceptance and before archive; sole draft/contracts/examples bytes unchanged.
 - Lifecycle/task validators, ledger/child records, all checkboxes, native/event/ADR bytes and member implementations unchanged.
 
 ## Broken or unverified
-- Orchestrator accounting decision and affected-scope independent re-review remain pending; full Integration Apply is not authorized.
+- Accounting decision is approved; affected-scope independent technical re-review remains pending. Full Integration Gate1/Apply is not authorized.
 - Actual Foundation lifecycle, reviewed feature handoffs/merges, native/security/remote/capacity/resource gates and real-browser acceptance remain mandatory.
 - No runtime implementation, fixture, merge, staging/publication/archive or activation evidence is supplied.
 
 ## Next action
 - Run light proposal/contract/lifecycle/link/scope/strict checks and exact-head hosted CI; record actual results in PR.
-- Obtain bounded I06/I07 accounting decision, then focused review of the correction. Keep all tasks unchecked and all future operation receipts null.
+- Obtain focused technical review of this corrected packet only; no duplicate unchanged accepted PR108/110 source review. Keep all tasks unchecked and all future operation receipts null.
 
 ## Notes for reviewer
 - No new workflow/framework/task/staging exception; existing validators continue enforcing real lifecycle ordering.

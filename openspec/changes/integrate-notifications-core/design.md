@@ -20,9 +20,9 @@ Accountable role: Central integration owner. Prerequisites: inbox, moderation, r
 
 **I05 — Coordinate joint remote and managed-readiness evidence.** Own `cross-owner gate ledger only`. Acceptance: M1-07/08, M1-13, M2-01 and platform evidence scoped by capability; unproven channels remain off, no circular demand for full M2-01 before client work.
 
-**I06 — Prepare runbooks, contract publication and per-child evidence mapping.** Own `permanent program/contract index/codebase docs; own progress`. Proposed pre-merge acceptance: actual integrated API/draft/example/authorization checks, reviewed revision/hash and prepared publication/runbook/index changes with complete scenario mapping. Canonical publication executes only after actual Staged acceptance and before archive. Preserve accepted event/ADR bytes and canonical delivery plan; proposed timing requires Orchestrator approval below.
+**I06 — Prepare runbooks, contract publication and per-child evidence mapping.** Own `permanent program/contract index/codebase docs; own progress`. Approved pre-merge accounting: actual integrated API/draft/example/authorization checks, reviewed revision/hash and prepared publication/runbook/index changes with complete scenario mapping. Canonical publication executes only after actual Staged acceptance and before archive. Preserve accepted event/ADR bytes and canonical delivery plan; timing is explicitly Orchestrator-approved below.
 
-**I07 — Complete pre-merge integration evidence and Gate 2 packet.** Own `integration verification/review packet and own task evidence`. Proposed acceptance: I01–I06 actual acceptance, genuine independent technical implementation PASS, required exact-source tests/current-head CI and review/staging/rollback/publication/archive plans. Formal human Gate2 and actual merge/staging/publication/archive/postmerge receipts remain mandatory later lifecycle gates; no fabricated future receipt. Explicit Orchestrator timing approval is required.
+**I07 — Complete pre-merge integration evidence and Gate 2 packet.** Own `integration verification/review packet and own task evidence`. Approved pre-merge accounting: I01–I06 actual acceptance, genuine independent technical implementation PASS, required exact-source tests/current-head CI and review/staging/rollback/publication/archive plans. Formal human Gate2 and actual merge/staging/publication/archive/postmerge receipts remain mandatory later lifecycle gates; no fabricated future receipt. Actual bounded Orchestrator timing acceptance is recorded below; no Apply is implied.
 
 No duplicate authorization or offset implementation; reuse Foundation ports/policy/frontier. Approved native generation happens in Foundation tooling or the first affected child adapter task after exact owner review, never first at final integration. Unapproved wire adapters stay blocked, deterministic ports/doubles enable unaffected work.
 
@@ -205,8 +205,8 @@ handoff and the Orchestrator's applicable integration authority. Inactivity or a
 | I03 / accepted backend/frontend sources | Central gateway/router parity, trusted expiry/identity propagation, existing shared Auth credential adapter and shell wiring | Feature-owner handoff; original iat/exp/revocation/role semantics and corrected credentialScope/canRetry; no member UI implementation or Submission SSE change |
 | I04 / I01–I03 and actual registered tests | Owning-stack SQL/Kafka/SMTP/Auth/frontend and local two-replica/session verification | Applicable resource authority and committed test selectors; no managed replica or real-browser readiness inferred from mocks |
 | I05 / relevant external owners | Joint producer/server/security/deadline/capacity evidence by capability | No cross-service DB, live grant or readiness fiction; unproven capabilities stay disabled; M2-01 may build against reviewed client/doubles |
-| I06 / integrated behavior and reviews | Prepare the finalized single Notification draft, reviewed publication plan, runbooks/indexes and scenario/evidence mapping | Pre-merge behavior/revision/hash/examples are real evidence; actual canonical move waits for Staged and precedes archive. Proposed task timing requires Orchestrator approval; Problem owner boundary unchanged |
-| I07 / I01–I06 | Complete actual pre-merge verification/independent technical review and Gate2 packet | Formal human Gate2, protected merge, staging, canonical publication, archive and postmerge remain separately enforced actual receipts; proposed task timing requires approval, no GOV-01 waiver |
+| I06 / integrated behavior and reviews | Prepare the finalized single Notification draft, reviewed publication plan, runbooks/indexes and scenario/evidence mapping | Pre-merge behavior/revision/hash/examples are real evidence; actual canonical move waits for Staged and precedes archive. Task timing is explicitly Orchestrator-approved; Problem owner boundary unchanged |
+| I07 / I01–I06 | Complete actual pre-merge verification/independent technical review and Gate2 packet | Formal human Gate2, protected merge, staging, canonical publication, archive and postmerge remain separately enforced actual receipts; task timing is explicitly Orchestrator-approved, no GOV-01 waiver |
 
 The exact shared Auth source handoff preserves the accepted three corrections at6ca46d06, e4da164f and
 8bec20c6 (reviewed atf1a58698); immutable source links and usage live in the existing design below. Adopt
@@ -241,14 +241,16 @@ all seven checkboxes stay unchecked. Full runtime stack, browser, managed and ow
 handoffs/Apply and resource authority. A Foundation probe is never evidence of a member feature's SQL,
 Kafka, SMTP or replica behavior. Report owner defects once on the existing PR and let that owner correct them.
 
-### Focused INT-R01/INT-R02 accounting proposal
+### Focused INT-R01/INT-R02 approved accounting
 
 Actual independent reviewer is ChatGPT, reviewing exacte9459e9313311f80b8821688e66f72264d32406d;
 verdict REQUEST CHANGES for INT-R01/INT-R02, supplied by the Orchestrator. No formal GitHub review or
 Apply authority is inferred. The identified accounting contradictions are I06 publication before its
 existing staged-publication guard and I07's future lifecycle receipts before all-task Gate2 eligibility.
-This focused proposal leaves validators/receipts and all seven IDs unchanged and needs an actual
-Orchestrator decision; the separate SMTP accounting decision does not authorize this interpretation.
+This focused correction leaves validators/receipts and all seven IDs unchanged. The Orchestrator
+explicitly approved the bounded interpretation atc9923797d259ff1ee820a8287dcd81b207bae0dd
+([actual decision](https://github.com/nvawntien/astracode/pull/112#issuecomment-7524707845)); the separate
+SMTP decision was not inherited. Focused technical re-review and full Integration Gate1/Apply remain pending.
 
 I06's pre-merge deliverable is the verified/reviewed publication package, not an implemented canonical copy:
 keep exactly one authoritative draft under this change, reconcile actual integrated router/handler/gateway/UI
@@ -262,7 +264,7 @@ acceptance receipt proves only these real pre-merge facts. Human formal Gate2/la
 through the normal protected review afterwards; deployment authority, real staging, publication and archive
 remain separate. No planned/synthetic receipt may stand in for those operations.
 
-Mandatory sequence after this proposed interpretation is approved:
+Mandatory sequence under this approved interpretation:
 
 1. Actual I01–I07 acceptance and atomic checkbox/namespaced evidence updates permit Implemented only.
 2. Actual formal human Gate2 and hosted CI permit Gate2Approved; protected merge authorization and merge
@@ -277,4 +279,4 @@ Mandatory sequence after this proposed interpretation is approved:
 
 Existing lifecycle.py requires all tasks for Implemented, genuine gate/merge/staging receipts, published REST
 only at Staged or later, and publication before Integration archive. That validation remains byte-for-byte
-unchanged. This proposal is an interpretation request, not a staging exemption, approval or Apply execution.
+unchanged. This is bounded accounting acceptance, not a staging exemption, technical Gate1 approval or Apply execution.
