@@ -268,15 +268,32 @@ func TestCoordinationCandidateHelpersSQL(t *testing.T) {
 		if _, err := stale.PrepareRequest(ctx, "counts"); !errors.Is(err, domain.ErrStaleFence) {
 			t.Fatal("stale controller mutated storage", err)
 		}
-		recovered, list, ok, err := session.LoadEvidence(ctx, "directory")
-		if err != nil || !ok || recovered.SnapshotID != directory.SnapshotID || len(list) != len(members) {
-			t.Fatal("frozen population lost", err)
-		}
-		if err = session.FreezeEvidence(ctx, "directory", directory, true, list); err != nil {
-			t.Fatal("same evidence not idempotent", err)
-		}
-		if err = session.FreezeEvidence(ctx, "directory", directory, true, append(list, uuid.New())); !errors.Is(err, domain.ErrConflict) {
-			t.Fatal("population replacement accepted", err)
+		for _, source := range []struct {
+			kind     string
+			evidence DigestEvidence
+			members  []uuid.UUID
+		}{{"counts", counts, nil}, {"directory", directory, members}} {
+			recovered, list, ok, err := session.LoadEvidence(ctx, source.kind)
+			if err != nil || !ok || recovered.RequestID != source.evidence.RequestID || recovered.SnapshotID != source.evidence.SnapshotID || !recovered.ObservedAt.Equal(source.evidence.ObservedAt) || !recovered.ExpiresAt.Equal(source.evidence.ExpiresAt) || recovered.Problems != source.evidence.Problems || recovered.Quizzes != source.evidence.Quizzes || len(list) != len(source.members) {
+				t.Fatal("generation takeover lost exact native evidence or frozen population", err)
+			}
+			if err = session.FreezeEvidence(ctx, source.kind, recovered, true, list); err != nil {
+				t.Fatal("replay of recovered nanosecond evidence not idempotent", err)
+			}
+			conflict := recovered
+			conflict.ObservedAt = conflict.ObservedAt.Add(time.Nanosecond)
+			if err = session.FreezeEvidence(ctx, source.kind, conflict, true, list); !errors.Is(err, domain.ErrConflict) {
+				t.Fatal("recovery silently merged distinct nanosecond evidence", err)
+			}
+			again, _, found, loadErr := session.LoadEvidence(ctx, source.kind)
+			if loadErr != nil || !found || !again.ObservedAt.Equal(source.evidence.ObservedAt) {
+				t.Fatal("conflicting replay changed the original observation", loadErr)
+			}
+			if source.kind == "directory" {
+				if err = session.FreezeEvidence(ctx, source.kind, recovered, true, append(list, uuid.New())); !errors.Is(err, domain.ErrConflict) {
+					t.Fatal("population replacement accepted", err)
+				}
+			}
 		}
 	})
 	t.Run("recipient_atomicity_and_primary_recovery", func(t *testing.T) {

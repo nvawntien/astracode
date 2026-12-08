@@ -679,8 +679,9 @@ func (s *DigestSession) LoadEvidence(ctx context.Context, kind string) (DigestEv
 		var snapshot *uuid.UUID
 		var sealed bool
 		var observed, expires *time.Time
+		var remainder *int16
 		var p, q *int64
-		err := tx.QueryRow(ctx, `SELECT request_id,snapshot_id,observed_at,expires_at,problem_count,quiz_count,directory_sealed FROM digest_requests WHERE batch_date=$1 AND source_kind=$2`, s.date, kind).Scan(&e.RequestID, &snapshot, &observed, &expires, &p, &q, &sealed)
+		err := tx.QueryRow(ctx, `SELECT request_id,snapshot_id,observed_at,observed_at_submicro,expires_at,problem_count,quiz_count,directory_sealed FROM digest_requests WHERE batch_date=$1 AND source_kind=$2`, s.date, kind).Scan(&e.RequestID, &snapshot, &observed, &remainder, &expires, &p, &q, &sealed)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -690,11 +691,14 @@ func (s *DigestSession) LoadEvidence(ctx context.Context, kind string) (DigestEv
 		if snapshot == nil {
 			return nil
 		}
-		if observed == nil || expires == nil || (kind == "directory" && !sealed) {
+		if observed == nil || remainder == nil || expires == nil || (kind == "directory" && !sealed) {
 			return domain.ErrConflict
 		}
 		e.SnapshotID = *snapshot
-		e.ObservedAt = *observed
+		e.ObservedAt, err = digestObservedExact(*observed, *remainder)
+		if err != nil {
+			return err
+		}
 		e.ExpiresAt = *expires
 		if kind == "counts" {
 			if p == nil || q == nil {
