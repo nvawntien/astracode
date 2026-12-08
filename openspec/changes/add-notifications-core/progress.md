@@ -20,15 +20,15 @@
 
 ## Broken or unverified
 - Inbox backend actual accepted SQL evidence atd4c5c012 is preserved; central CI-only branch descendants change no feature/evidence bytes. Realtime feature SQL coverage remains member-owned.
-- Registered Member3 actual three schema2 SQL names from10759fd3 in the existing supervisor; absent source still fails before resources, no Foundation fallback. Added synthetic safety cases; execution pending host/CI. Separate realtime-revision selector registers four actual C05 PostgreSQL groups from49b64eb3, preserving C04 and existing realtime enrollment. Broker/performance execution needs its separate reviewed boundary.
-- B02/B03/B05 accepted candidate ac49e47d remains isolated in PR104; schema promotion/catalog/grants/startup and Member3 accepted the bridge in PR100 comment7519886726 except native timestamp precision; candidate correction is isolated in PR104 and needs new acceptance.
+- Registered Member3 actual three schema2 SQL names from10759fd3 in the existing supervisor; absent source still fails before resources, no Foundation fallback. Added synthetic safety cases; execution pending host/CI. Separate realtime-revision selector registers four actual C05 PostgreSQL groups from49b64eb3, preserving C04 and existing realtime enrollment. Kafka selector now enrolls actual B06 broker test via the same supervisor; no second runner/SQL co-start. New runner tests and broker execution remain pending review/eligible machine verification; performance retains its separate boundary.
+- B02/B03/B05 accepted candidate ac49e47d remains isolated in PR104; schema promotion/catalog/grants/startup remain pending. Member3 accepted the bridge in PR100 comment7519886726 except native timestamp precision; candidate correction is isolated in PR104 and needs new acceptance.
 - PR95/104 retain ten Platform/release conflicts: provisional Notification V2 collides with merged monitoring V2. Orchestrator approves V3 preparation only; exact contract/inventory/matrix in existing delivery README, runtime Apply awaits focused reviews. F-READY unpublished.
 
 ## Next action
-- Publish exact selector/adoption handoffs on PR100/101; owners update their own branches. PR99 own-head89d202af CI21-success/3-skip is verified by its owner. PR101 own-head14fd8568 CI is being verified; PR100 owner must synchronize current develop.
+- Publish exact selector/adoption handoffs on PR100/101; owners update their own branches. PR99 own-head89d202af CI21-success/3-skip is verified by its owner. PR101 own-head14fd8568 CI21-success/3-skip is verified; PR100 owner must synchronize current develop.
 - V3 draft now specifies single approved executor/fallback reuse and logical-vs-physical monitoring retirement/core independence. Request focused Platform/release and independent review; common CI/member adoption remains separately owned.
 - Obtain focused Platform/release and independent review of V3 before runtime reconciliation; keep shared-host hold and all merge/staging/archive/resource/activation gates.
 
 ## Notes for reviewer
 - Original00001/00002, RESTr1, frozen ports,14 events/six cohorts and other Accepted ADRs unchanged. Native adoption uses the already Accepted exact ADR0015 bytes.
-- New moderation selector/synthetic-case source is not actual SQL acceptance; owner must review/adopt minimal handoff and execute under applicable resource authority. All prior resource receipts remain unchanged.
+- New moderation selector/synthetic-case source is not actual SQL acceptance; owner must review/adopt minimal handoff and execute under applicable resource authority. All prior resource receipts remain unchanged. Kafka source includes fake safety regressions only; actual broker PASS is still required.

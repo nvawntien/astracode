@@ -62,6 +62,24 @@ the approved lifecycle/branch checkpoint; do not recreate it ad hoc.
 - Owning DB: approved `NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848 make test-notification-db SLICE=moderation`; source server/
   private security tests remain separate activation evidence. No free-text moderation detail in this service.
 
+B06 exact registrations are separate: `make test-notification-db SLICE=moderation` runs
+TestModerationSQLAtomicity, TestModerationSQLReplayAndConflict and TestModerationSQLPrivacy against
+schema2; `make test-notification-kafka SLICE=moderation-kafka` runs
+TestModerationKafkaRebalanceReplayAndHold against the disposable broker. Both require the actual member
+source, explicit opt-in/authority, Linux/WSL, committed input hashes and available independent-machine
+capacity. The same supervisor/lock/300s deadline/one-container1CPU512MiB/tmpfs/independent cleanup apply;
+no automatic retry, image pull or build inside the window. Preload the repository-pinned broker image
+before the run under the machine's applicable resource policy. The broker plan creates exactly one
+loopback broker/unique cluster and one initially empty partition of astracode.problem.events. It never
+starts PostgreSQL simultaneously and cannot prove SQL+broker end-to-end atomicity. Missing source or a
+skipped selector fails acceptance. New runner source needs normal review and its own actual run evidence;
+registration or fake-runner tests alone are not B06 PASS. The shared-host reservation remains binding.
+
+Approved B04 directory/counts-r2 contracts and generated clients are already available via immutable
+a6f50dc24622d594d88d6e888241de7d50aa265f; old pending-owner comments in those frozen proto bytes are
+historical, superseded by their actual ledger approvals. Auth/Problem server conformance, method security,
+capacity and live integration remain separate gates; no new native design approval is requested.
+
 ## C — Realtime
 
 - Child `add-notification-realtime`; branch `feature/add-notification-realtime`; C01–C06, T07.
