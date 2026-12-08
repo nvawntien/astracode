@@ -107,6 +107,10 @@ interface RequestOptions {
   noRetry?: boolean;
   /** Recheck operation/credential ownership before refresh and replay. */
   canRetry?: () => boolean;
+  /** Opt in to the cookie-lock boundary. Synchronously check the captured Auth scope.
+   * Only for endpoints that do not change authentication cookies/authority.
+   */
+  credentialScope?: () => boolean;
 }
 
 let sessionVersion = 0;
@@ -117,6 +121,8 @@ let refreshInFlight: { version: number; response: Promise<boolean> } | null = nu
 // Shared storage is a non-secret invalidation hint, never authentication evidence.
 const CREDENTIAL_KEY = 'astracode.auth.credential-epoch.v1';
 const COOKIE_LOCK = 'astracode.auth.cookie-writes.v1';
+// Entire opt-in request, including lock waits, refresh and response body.
+const SCOPED_REQUEST_TIMEOUT_MS = 10_000;
 type CredentialMarker = { nonce: string; phase: 'changing' | 'settled' };
 export interface AuthCredentialState {
   readonly generation: object;
@@ -253,7 +259,7 @@ export const authCredentialLifecycle = {
   },
 };
 
-function prepareCredentialWrite() {
+function prepareCredentialWrite(alreadyLocked = false) {
   const intent = {};
   credentialWrites.add(intent);
   if (coordinationAvailable()) {
@@ -285,7 +291,10 @@ function prepareCredentialWrite() {
       }
     };
     try {
-      if (coordinationAvailable()) {
+      if (alreadyLocked) {
+        // Only scoped refresh admission calls this, while holding COOKIE_LOCK.
+        await execute();
+      } else if (coordinationAvailable()) {
         let started = false;
         try {
           await navigator.locks.request(COOKIE_LOCK, () => {
@@ -333,33 +342,75 @@ function changeSession(request: () => Promise<void>): Promise<void> {
  * so every request just needs `credentials: 'include'`; on a 401 we try the
  * refresh endpoint once and replay the original request.
  */
-function refreshSession(version: number): Promise<boolean> {
-  if (refreshInFlight?.version === version) return refreshInFlight.response;
-  const credentialWrite = prepareCredentialWrite();
+function refreshSession(
+  version: number,
+  scoped?: { options: RequestOptions; expected: AuthCredentialState; admit: () => boolean },
+): Promise<boolean> {
+  if (!scoped && refreshInFlight?.version === version) return refreshInFlight.response;
+  // Unscoped Auth retains synchronous retirement. Scoped refresh must instead
+  // validate its originating scope *inside* the lock before intentional retirement.
+  const credentialWrite = scoped ? null : prepareCredentialWrite();
   let accepted = false;
   const response = (async () => {
     try {
-      await credentialWrite(async () => {
+      const send = async () => {
         if (sessionVersion !== version) return;
         const res = await fetch(buildApiUrl('/api/v1/auth/refresh-token'), {
           method: 'POST',
           credentials: 'include',
           headers: { Accept: 'application/json' },
+          ...(scoped ? { signal: scoped.options.signal } : {}),
         });
         accepted = res.ok;
-      });
+      };
+      if (scoped) {
+        await withinCredentialScope(scoped.options, scoped.expected, async () => {
+          if (!scoped.admit()) return;
+          await prepareCredentialWrite(true)(send);
+        });
+      } else await credentialWrite!(send);
       return accepted;
     } catch {
       return false;
     } finally {
       // Deduplicate the same 401 wave without clearing a newer session's refresh.
       setTimeout(() => {
-        if (refreshInFlight?.version === version) refreshInFlight = null;
+        if (refreshInFlight?.response === response) refreshInFlight = null;
       }, 0);
     }
   })();
   refreshInFlight = { version, response };
   return response;
+}
+
+function retiredCredential() {
+  return new DOMException('Credential scope unavailable or superseded', 'AbortError');
+}
+
+async function withinCredentialScope<T>(
+  options: RequestOptions,
+  expected: AuthCredentialState,
+  run: () => Promise<T>,
+): Promise<T> {
+  const validate = () => {
+    if (options.signal?.aborted) throw options.signal.reason;
+    const current = readCredentialState();
+    if (
+      !coordinationAvailable() ||
+      !expected.coordinated ||
+      expected.pending ||
+      !current.coordinated ||
+      current.pending ||
+      current.generation !== expected.generation ||
+      !options.credentialScope?.()
+    )
+      throw retiredCredential();
+  };
+  validate();
+  return navigator.locks.request(COOKIE_LOCK, { signal: options.signal }, async () => {
+    validate(); // No await between ownership validation and fetch dispatch.
+    return run(); // fetch resolves at response headers; do not hold across refresh.
+  });
 }
 
 async function rawRequest(path: string, options: RequestOptions): Promise<Response> {
@@ -394,12 +445,20 @@ async function requestWithCredentialBoundary(
   path: string,
   options: RequestOptions,
   version: number,
+  expected: AuthCredentialState,
 ) {
   const method = options.method ?? 'GET';
   const changesAuthority =
     (path === '/api/v1/auth/logout-all' && method === 'POST') ||
     (path === '/api/v1/auth/password/change' && method === 'PUT') ||
     (path === '/api/v1/auth/password/reset' && method === 'POST');
+  if (options.credentialScope) {
+    // Avoid nested writer locks and accidental scoped Auth operations. Existing
+    // Auth callers do not opt in and preserve their original behavior.
+    if (path.startsWith('/api/v1/auth/'))
+      throw new TypeError('Credential-scoped requests cannot invoke Auth operations');
+    return withinCredentialScope(options, expected, () => rawRequest(path, options));
+  }
   if (!changesAuthority) return rawRequest(path, options);
   let response!: Response;
   await prepareCredentialWrite()(async () => {
@@ -412,22 +471,48 @@ async function requestWithCredentialBoundary(
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (!options.credentialScope) return performApiRequest<T>(path, options);
+  const controller = new AbortController();
+  const abort = () => controller.abort(options.signal?.reason ?? retiredCredential());
+  options.signal?.addEventListener('abort', abort, { once: true });
+  if (options.signal?.aborted) abort();
+  const timer = setTimeout(() => controller.abort(retiredCredential()), SCOPED_REQUEST_TIMEOUT_MS);
+  try {
+    return await performApiRequest<T>(path, { ...options, signal: controller.signal });
+  } catch (error) {
+    // Abort reasons can originate in another browser realm; don't classify them
+    // by instanceof DOMException or turn caller cancellation into NetworkError.
+    if (controller.signal.aborted) throw controller.signal.reason;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abort);
+  }
+}
+
+async function performApiRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const version = sessionVersion;
   const startedDuringSessionChange = sessionChange !== null;
   let responseCredential = readCredentialState();
-  let res = await requestWithCredentialBoundary(path, options, version);
+  let res = await requestWithCredentialBoundary(path, options, version, responseCredential);
 
   const canRetry = () =>
     !startedDuringSessionChange &&
     !sessionChange &&
     sessionVersion === version &&
     !options.signal?.aborted &&
+    options.credentialScope?.() !== false &&
     options.canRetry?.() !== false;
   if (res.status === 401 && !options.noRetry && canRetry()) {
-    const refreshed = await refreshSession(version);
+    const refreshed = await refreshSession(
+      version,
+      options.credentialScope
+        ? { options, expected: responseCredential, admit: canRetry }
+        : undefined,
+    );
     if (refreshed && canRetry()) {
       responseCredential = readCredentialState();
-      res = await requestWithCredentialBoundary(path, options, version);
+      res = await requestWithCredentialBoundary(path, options, version, responseCredential);
     }
   }
 

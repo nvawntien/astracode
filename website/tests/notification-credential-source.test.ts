@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest';
 import { AuthProvider, useAuth } from '../src/components/AuthProvider';
 import { apiRequest, authApi, ApiError } from '../src/lib/api';
 import type { Me } from '../src/lib/types';
@@ -10,12 +10,24 @@ const key = 'astracode.auth.credential-epoch.v1';
 const a = { id: 'scope-a', username: 'scope-a', role: 'user' } as Me;
 const b = { ...a, id: 'scope-b' };
 const login = { identifier: 'fixture', password: 'synthetic' };
-type Call = ReturnType<typeof deferred<Response>> & { path: string; settled: boolean };
+type Call = ReturnType<typeof deferred<Response>> & {
+  path: string;
+  method: string;
+  credential: string;
+  signal?: AbortSignal;
+  settled: boolean;
+};
 let calls: Call[] = [];
+let browserCredential = 'original-session';
 let auth: ReturnType<typeof useAuth>;
 let view: Awaited<ReturnType<typeof renderReact>> | undefined;
 let lockTail: Promise<unknown>;
-let locks: { request: ReturnType<typeof vi.fn> };
+type LockRequest = (
+  name: string,
+  optionsOrRun: { signal?: AbortSignal } | (() => unknown),
+  callback?: () => unknown,
+) => Promise<unknown>;
+let locks: { request: Mock<LockRequest> };
 function Consumer() {
   auth = useAuth();
   return null;
@@ -64,23 +76,51 @@ beforeEach(() => {
         callback?: () => unknown,
       ) => {
         const run = typeof optionsOrRun === 'function' ? optionsOrRun : callback!;
-        const next = lockTail.then(run);
+        const signal = typeof optionsOrRun === 'function' ? undefined : optionsOrRun.signal;
+        let started = false;
+        const result = deferred<unknown>();
+        const abort = () => {
+          if (!started) result.reject(signal!.reason);
+        };
+        signal?.addEventListener('abort', abort, { once: true });
+        if (signal?.aborted) abort();
+        const next = lockTail.then(() => {
+          started = true;
+          signal?.removeEventListener('abort', abort);
+          if (signal?.aborted) throw signal.reason;
+          return run();
+        });
         lockTail = next.catch(() => {});
-        return next;
+        void next.then(result.resolve, result.reject);
+        return result.promise;
       },
     ),
   };
   vi.stubGlobal('navigator', { locks });
   calls = [];
+  browserCredential = 'original-session';
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string) => {
+    vi.fn((url: string, options?: RequestInit) => {
       const call = {
         ...deferred<Response>(),
         path: new URL(url, 'http://localhost').pathname,
+        method: options?.method ?? 'GET',
+        credential: browserCredential,
+        signal: options?.signal ?? undefined,
         settled: false,
       };
       calls.push(call);
+      const abort = () => {
+        if (!call.settled) {
+          call.settled = true;
+          call.reject(call.signal!.reason);
+        }
+      };
+      call.signal?.addEventListener('abort', abort, { once: true });
+      if (call.signal?.aborted) abort();
+      const cleanup = () => call.signal?.removeEventListener('abort', abort);
+      void call.promise.then(cleanup, cleanup);
       return call.promise;
     }),
   );
@@ -123,12 +163,11 @@ it('exposes a stable empty opaque object only after reconciled identity; rejects
 
 it('initializes missing coordination only while holding the shared writer lock', async () => {
   const gate = deferred<void>();
-  locks.request.mockImplementationOnce(
-    (_name: string, options: { signal?: AbortSignal }, run: () => unknown) => {
-      expect(options.signal).toBeInstanceOf(AbortSignal);
-      return gate.promise.then(run);
-    },
-  );
+  locks.request.mockImplementationOnce((_name, options, run) => {
+    expect(typeof options).toBe('object');
+    expect((options as { signal: AbortSignal }).signal).toBeInstanceOf(AbortSignal);
+    return gate.promise.then(run!);
+  });
   await mount();
   expect(window.localStorage.getItem(key)).toBeNull();
   expect(requests('me')).toHaveLength(0);
@@ -163,7 +202,7 @@ it('does not replay a Notification request through its own cookie refresh', asyn
   const source = await signedIn(),
     old = source.capture()!;
   const result = await start(() =>
-    apiRequest('/api/v1/notifications', { canRetry: () => source.isCurrent(old) }),
+    apiRequest('/api/v1/notifications', { credentialScope: () => source.isCurrent(old) }),
   );
   await reply(requests('notifications')[0], null, 401);
   expect(source.isCurrent(old)).toBe(false);
@@ -337,7 +376,7 @@ it('passes cancellation to queued reconciliation and starts no identity request 
   const pending = deferred<void>();
   locks.request.mockImplementationOnce(() => pending.promise);
   await mount();
-  const signal = locks.request.mock.calls[0][1].signal as AbortSignal;
+  const signal = (locks.request.mock.calls[0][1] as { signal: AbortSignal }).signal;
   expect(signal.aborted).toBe(false);
   expect(requests('me')).toHaveLength(0);
   const source = auth.notificationCredentials;
@@ -372,4 +411,257 @@ it('does not publish a scope for unsupported or malformed successful identity da
   await reply(requests('me').at(-1)!, {});
   await next.done;
   expect(auth.notificationCredentials.capture()).toBeNull();
+});
+
+it('holds a scoped mutation through response headers, then releases before its response body', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications/item/read', {
+      method: 'POST',
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  );
+  const mutation = requests('notifications/item/read')[0];
+  expect(mutation.method).toBe('POST');
+  expect(mutation.credential).toBe('original-session');
+  const loginResult = await start(() => peer.authApi.login(login));
+  expect(requests('auth/login')).toHaveLength(0);
+
+  const body = deferred<string>();
+  const response = new Response();
+  vi.spyOn(response, 'text').mockReturnValue(body.promise);
+  mutation.settled = true;
+  await act(async () => mutation.resolve(response));
+  expect(requests('auth/login')).toHaveLength(1); // headers released the lock
+  browserCredential = 'replacement-session';
+  await reply(requests('auth/login')[0]);
+  await loginResult.done;
+  await act(async () => body.resolve(JSON.stringify({ data: { read: true } })));
+  await request.done;
+  expect(source.isCurrent(captured)).toBe(false); // stale UI must discard, not undo the mutation
+  expect(requests('notifications/item/read')).toHaveLength(1);
+});
+
+it('revalidates a queued mutation inside the lock before any credential attachment', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  const gate = deferred<void>();
+  const holder = locks.request('astracode.auth.cookie-writes.v1', () => gate.promise);
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications/item/read', {
+      method: 'POST',
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  );
+  const loginResult = await start(() => peer.authApi.login(login));
+  expect(requests('notifications/item/read')).toHaveLength(0);
+  expect(requests('auth/login')).toHaveLength(0);
+  await act(async () => gate.resolve());
+  await holder;
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(requests('notifications/item/read')).toHaveLength(0);
+  browserCredential = 'replacement-session';
+  await reply(requests('auth/login')[0]);
+  await loginResult.done;
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+});
+
+it('does not refresh a replacement session when scoped 401 admission waits behind another realm', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications', { credentialScope: () => source.isCurrent(captured) }),
+  );
+  const gate = deferred<void>();
+  const holder = locks.request('astracode.auth.cookie-writes.v1', () => gate.promise);
+  await reply(requests('notifications')[0], null, 401);
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+  const loginResult = await start(() => peer.authApi.login(login));
+  await act(async () => gate.resolve());
+  await holder;
+  await expect(request.done).rejects.toMatchObject({ httpStatus: 401 });
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+  browserCredential = 'replacement-session';
+  await reply(requests('auth/login')[0]);
+  await loginResult.done;
+  expect(requests('notifications')).toHaveLength(1);
+});
+
+it('cancels queued scoped admission without dispatch or premature release of an existing holder', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  const gate = deferred<void>();
+  const holder = locks.request('astracode.auth.cookie-writes.v1', () => gate.promise);
+  const controller = new AbortController();
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications/item/read', {
+      method: 'POST',
+      credentialScope: () => source.isCurrent(captured),
+      signal: controller.signal,
+    }),
+  );
+  await act(async () => controller.abort());
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  const loginResult = await start(() => peer.authApi.login(login));
+  expect(requests('auth/login')).toHaveLength(0);
+  await act(async () => gate.resolve());
+  await holder;
+  await reply(requests('auth/login')[0]);
+  await loginResult.done;
+  expect(requests('notifications/item/read')).toHaveLength(0);
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+});
+
+it('joins fetch cancellation before releasing a scoped mutation to the next cookie writer', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  const controller = new AbortController();
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications/item/read', {
+      method: 'POST',
+      signal: controller.signal,
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  );
+  const mutation = requests('notifications/item/read')[0];
+  const loginResult = await start(() => peer.authApi.login(login));
+  expect(requests('auth/login')).toHaveLength(0);
+  await act(async () => controller.abort());
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(mutation.signal!.aborted).toBe(true);
+  expect(mutation.settled).toBe(true);
+  expect(requests('auth/login')).toHaveLength(1);
+  await reply(requests('auth/login')[0]);
+  await loginResult.done;
+  expect(requests('notifications/item/read')).toHaveLength(1);
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+  // Cancellation never claims rollback of an already-dispatched server mutation.
+});
+
+it('bounds queued scoped requests to ten seconds and leaves no timeout after completion', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  const gate = deferred<void>();
+  const holder = locks.request('astracode.auth.cookie-writes.v1', () => gate.promise);
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications', { credentialScope: () => source.isCurrent(captured) }),
+  );
+  await act(async () => vi.advanceTimersByTimeAsync(10_000));
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(requests('notifications')).toHaveLength(0);
+  expect(vi.getTimerCount()).toBe(0);
+  await act(async () => gate.resolve());
+  await holder;
+});
+
+it('bounds an admitted scoped fetch and releases the writer lock after fetch rejects cancellation', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications', { credentialScope: () => source.isCurrent(captured) }),
+  );
+  const record = requests('notifications')[0];
+  await act(async () => vi.advanceTimersByTimeAsync(10_000));
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(record.settled).toBe(true);
+  expect(record.signal!.aborted).toBe(true);
+  await locks.request('astracode.auth.cookie-writes.v1', () => {});
+  expect(vi.getTimerCount()).toBe(0);
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+});
+
+it('cancels delayed scoped refresh admission without refreshing or releasing the previous lock holder', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  const controller = new AbortController();
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications', {
+      signal: controller.signal,
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  );
+  const gate = deferred<void>();
+  const holder = locks.request('astracode.auth.cookie-writes.v1', () => gate.promise);
+  await reply(requests('notifications')[0], null, 401);
+  await act(async () => controller.abort());
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(requests('auth/refresh-token')).toHaveLength(0);
+  let nextAcquired = false;
+  const next = locks.request('astracode.auth.cookie-writes.v1', () => {
+    nextAcquired = true;
+  });
+  expect(nextAcquired).toBe(false);
+  await act(async () => gate.resolve());
+  await holder;
+  await next;
+  expect(requests('notifications')).toHaveLength(1);
+});
+
+it('keeps the originating cancellation linked through an admitted refresh without replay', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  const controller = new AbortController();
+  const request = await start(() =>
+    apiRequest('/api/v1/notifications', {
+      signal: controller.signal,
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  );
+  await reply(requests('notifications')[0], null, 401);
+  const refresh = requests('auth/refresh-token')[0];
+  expect(source.isCurrent(captured)).toBe(false);
+  await act(async () => controller.abort());
+  await expect(request.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(refresh.settled).toBe(true);
+  expect(refresh.signal!.aborted).toBe(true);
+  await locks.request('astracode.auth.cookie-writes.v1', () => {});
+  expect(requests('notifications')).toHaveLength(1);
+  expect(requests('auth/refresh-token')).toHaveLength(1);
+});
+
+it('rejects scoped Auth operations rather than nesting a cookie writer inside its own lock', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  await expect(
+    apiRequest('/api/v1/auth/logout-all', {
+      method: 'POST',
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  ).rejects.toBeInstanceOf(TypeError);
+  expect(requests('auth/logout-all')).toHaveLength(0);
+  expect(source.isCurrent(captured)).toBe(true);
+});
+
+it('exposes the unsupported asymmetric marker-write failure instead of claiming global fail-closed coverage', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  const settledMarker = window.localStorage.getItem(key);
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  const denied = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('writer-only storage denial');
+  });
+  const loginResult = await start(() => peer.authApi.login(login));
+  expect(source.isCurrent(captured)).toBe(true); // reader cannot observe peer's local fault
+  browserCredential = 'replacement-session';
+  await reply(requests('auth/login')[0]);
+  await loginResult.done; // Existing Auth availability is preserved, not Notification safety.
+  expect(peer.authCredentialLifecycle.snapshot().coordinated).toBe(false);
+  expect(window.localStorage.getItem(key)).toBe(settledMarker);
+  expect(source.isCurrent(captured)).toBe(true);
+  denied.mockRestore();
+  // A later scoped dispatch could use changed cookies despite the settled marker.
+  // This failure is outside the supported boundary; activation needs an explicit
+  // policy decision, not a claim that another tab can detect an unavailable signal.
 });
