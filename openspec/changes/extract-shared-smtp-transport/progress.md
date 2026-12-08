@@ -4,7 +4,7 @@
 - Gate1 PASS and accountable Auth-owner Apply approval at f69ffeadf02363830749ea4c82b7e50f00ae4fd4 remain valid; no repeat approval requested.
 - Immutable base ba3a36e152b8cfcfe0026142f94ea280f544c0fb; exception covers isolated SMTP only, no inherited Foundation merge or R10 import.
 - Historical9f7949bc8fd82912cf1c864f305d1cd5f8243f5d had S01–S04 acceptance and pkg/Auth race/vet/quick/full/CI PASS; original four receipts preserved.
-- Actual independent ChatGPT and Auth-owner implementation reviews REQUEST CHANGES at9f/dd652e69. S01/S02 retained; S03/S04 reopened, S05 pending: current2/5.
+- Orchestrator confirms independent SMTP-R01/R02 technical re-review PASS at33b29c87855804b17c108e20369b29692afbf445. Final Auth-owner acceptance remains pending; historical REQUEST_CHANGES at9f preserved. Current2/5 pending renewed acceptance.
 
 ## Last session
 - SMTP-R01: Auth mail adapter returns fixed transport/QUIT failure errors without raw cause/Unwrap; public failure response and observable QUIT failure preserved.
@@ -12,19 +12,19 @@
 - SMTP-R02: NewClient greeting failure uses existing classifier; tests cover421/554, unexpected/malformed/lost greeting and connection cleanup without SMTP commands.
 - Actual technical/Auth reviews and approved S05 interpretation recorded in PR102 comment7521629813; not formal GitHub approvals or a technical PASS.
 - S05 is pre-merge evidence completion only after all criteria/reviews/checks pass. Existing Gate2/merge/staging/archive/postmerge receipts unchanged; SMTP Archived still required before Email Delivery Apply.
-- Renewed M0-14 host hold remains unreleased. No new local protocol/build/fixture tests; use ordinary hosted CI. Go source formatted only.
+- Host hold remains. Added one SMTP-branch-scoped job to existing CI for exact-head Go1.25.8 make test-quick/full with logs and30min bound; existing check/receipt semantics unchanged. No new publisher/deployer or local heavy test.
 - Read-only Claude Code review failed OAuth before inspection; no cross-tool verdict claimed. Historical tests ran under the earlier valid host release.
 - Prepared existing-design integration, bounded staging/rollback and transport handoff; no new framework or member changes.
 
 ## Broken or unverified
-- First hosted corrected-source Auth run failed a logger-format assertion: merged M0-14 intentionally omits error values. Fixed the test to require an actual routed error record while retaining fixed-error/unwrap/privacy/public-response assertions; rerun pending. Historical9f is not proof of changed source.
-- Focused independent re-review and final Auth-owner implementation acceptance remain mandatory; S03/S04/S05 unchecked.
-- Shared CI reconciled via3e16d2f0; PR102 now mergeable and hosted checks resume, preserving both M0-14 steps. Deployment job exposes23 upstream native-fixture failures from the historical go.work binding; owner notified. Foundation merge remains prerequisite.
+- Corrected33b29c hosted pkg/Auth test/vet/race and75 validators/206 events/archive PASS; only common native fixture failed. Fresh full entrypoint evidence is now requested through hosted CI; no historical result relabeled.
+- Technical PASS at33b29c recorded from current directive; owned SMTP runtime/tests unchanged by baseline/CI adoption. Final Auth-owner acceptance and actual overall/fresh quick-full results remain mandatory; S03/S04/S05 unchecked.
+- Merged approved develop55d86739 normally; adopted Codex1 reviewed source689c46e1 ascc98006b (two test files only beyond previously tested GitHub merge tree). No R10/member branch import; await overall CI. Foundation merge remains lifecycle prerequisite.
 - No human Gate2/last-push approval, protected merge, controlled staging, archive or postmerge receipts. Local transcripts are not managed/mailbox evidence.
 
 ## Next action
-- Verify corrected exact head through hosted CI; record actual check results and request focused independent/Auth re-review against that source.
-- Obtain host release before any local quick/full rerun; no expired window reuse. Preserve existing namespaced receipts until actual new acceptance.
+- Verify exact-head hosted checks and new quick/full job; restore affected tasks only with actual acceptance and existing namespaced receipts. Final Auth implementation review requested; no repeated Gate1/Apply.
+- Preserve shared-host hold and historical receipts; no extra local verification window needed for hosted verification. No S05 completion before all technical/Auth evidence.
 - Integrate only after Foundation's normal reviewed merge; no force-push or premature inherited merge. Bind staging request to actual immutable release/rollback identities after merge authority.
 
 ## Notes for reviewer
