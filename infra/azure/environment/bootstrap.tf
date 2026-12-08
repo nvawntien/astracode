@@ -19,6 +19,8 @@ locals {
     "/usr/local/libexec/astra/install-platform"      = [file("${path.module}/../lifecycle/install-platform.sh"), "0755"]
     "/etc/astracode/slot"                            = ["${lower(var.target.slot)}\n", "0644"]
     "/usr/local/libexec/astra/node_agent.py"         = [file("${path.module}/../lifecycle/node_agent.py"), "0755"]
+    "/usr/local/libexec/astra/telemetry_storage.py"  = [file("${path.module}/../lifecycle/telemetry_storage.py"), "0644"]
+    "/usr/local/libexec/astra/observer_proxy.py"     = [file("${path.module}/../lifecycle/observer_proxy.py"), "0644"]
     "/usr/local/libexec/astra/node_state.py"         = [file("${path.module}/../lifecycle/node_state.py"), "0644"]
     "/usr/local/libexec/astra/permits.py"            = [file("${path.module}/../lifecycle/permits.py"), "0644"]
     "/etc/systemd/system/astra-node-permits.service" = [file("${path.module}/../lifecycle/astra-node-permits.service"), "0644"]
@@ -69,6 +71,20 @@ locals {
     ]
     "/etc/systemd/system/srv-astracode-data.mount" = [
       templatefile("${local.bootstrap_root}/srv-astracode-data.mount.tftpl", { uuid = local.disk_uuid }), "0644",
+    ]
+    # kube-router evaluates egress after Service DNAT. The host firewall still
+    # refuses direct Pod -> host:6443; only the original API Service:443 is allowed.
+    "/var/lib/rancher/k3s/server/manifests/astra-alloy-api-egress.yaml" = [
+      yamlencode({
+        apiVersion = "networking.k8s.io/v1"
+        kind       = "NetworkPolicy"
+        metadata   = { name = "alloy-api-endpoint", namespace = "astracode-app" }
+        spec = {
+          podSelector = { matchLabels = { "app.kubernetes.io/name" = "alloy" } }
+          policyTypes = ["Egress"]
+          egress      = [{ to = [{ ipBlock = { cidr = "${local.node_ips.app}/32" } }], ports = [{ protocol = "TCP", port = 6443 }] }]
+        }
+      }), "0644",
     ]
     "/var/lib/rancher/k3s/server/manifests/astra-tester-lease-endpoint.yaml" = [
       yamlencode({

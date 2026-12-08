@@ -13,3 +13,16 @@ Protected `develop` merges produce a canonical, write-once release receipt after
 Under Accepted ADR-0013, an infrastructure operator starts the pair manually in an owner-approved window. Azure-native daily auto-shutdown handles deallocation independently of GitHub. The operator checks actual power states and uses the emergency role if needed. Separate native GitHub Environment approval authorizes automatic deployment of the exact release. [Accepted ADR-0013](adr/0013-staging-lifecycle-control-plane-and-identity.md) · [Operator procedure](../../infra/azure/README.md#s2s3-vm-maintenance)
 
 The App host records the approved deployment on its verified retained disk and uses both node observations, all three database histories and prior Submission termination to authorize workloads. Stale, expired and interrupted work remains fenced on restart. The cutoff closes tester and workload admission before scheduled deallocation. Compatible rollback retains schema versions. [Managed activation and rollback](../../infra/azure/lifecycle/README.md)
+
+## Observability release transition (M0-14)
+
+The implemented candidate adds one Alloy, VictoriaLogs, Prometheus and derived
+Grafana image through an independently exact V2 inventory; historical V1 remains
+strict. Compatible protected-main publishing/control-plane tooling must land
+before canonical V2 publication, and the reviewed hash-bound App/Judge reader
+package must be installed and verified before selecting V2 on hosts. Application
+rollback retains compatible readers and original schema checks while retiring
+monitoring/operator access. These are separate review/publication/maintenance/
+deployment authorities, not consequences of a passing local fixture.
+See [baseline operations](reliability-observability.md) and the
+[canonical S2 sequence](../evidence/m0-14-s2-acceptance-plan.md).

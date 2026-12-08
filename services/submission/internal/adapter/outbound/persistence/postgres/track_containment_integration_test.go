@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"go.uber.org/zap"
 	"testing"
 
 	"go-judge-system/pkg/auth"
@@ -30,7 +31,7 @@ func testDeniedTrackLeavesNoSecondaryData(t *testing.T, db *gorm.DB) {
 	for _, role := range []rbac.Role{rbac.RoleUser, rbac.RoleModerator, rbac.RoleAdmin} {
 		for _, track := range []contenttrack.Track{contenttrack.BeyondLeetcode, "", "system-design"} {
 			claims := auth.Claims{UserID: "synthetic-owner", Role: role}
-			uc := user.NewCreateSubmissionUseCase(repo, NewTransactionManager(db), nil, nil, fixtureTrackReader{track}, nil, NewSubmissionAttemptRepository(db))
+			uc := user.NewCreateSubmissionUseCase(repo, NewTransactionManager(db), nil, nil, fixtureTrackReader{track}, nil, zap.NewNop(), NewSubmissionAttemptRepository(db))
 			_, err := uc.Execute(ctx, claims, dto.CreateSubmissionRequest{ProblemID: 42, Language: "GO", SourceCode: "synthetic"})
 			want := domain.ErrProblemNotFound
 			if track != contenttrack.BeyondLeetcode {

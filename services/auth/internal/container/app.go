@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"go-judge-system/pkg/config"
+	pkglogger "go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	authgrpc "go-judge-system/services/auth/internal/adapter/inbound/grpc"
 	"go-judge-system/services/auth/internal/adapter/inbound/http"
 
@@ -18,22 +20,30 @@ import (
 )
 
 type App struct {
-	Config *config.Config
-	Router *http.Router
-	GRPC   *authgrpc.Server
-	Logger *zap.Logger
+	Metrics *metrics.Server
+	Config  *config.Config
+	Router  *http.Router
+	GRPC    *authgrpc.Server
+	Logger  *zap.Logger
 }
 
-func NewApp(cfg *config.Config, router *http.Router, grpcServer *authgrpc.Server, logger *zap.Logger) *App {
+func NewApp(cfg *config.Config, router *http.Router, grpcServer *authgrpc.Server, logger *zap.Logger, metricsServer *metrics.Server,
+) *App {
 	return &App{
-		Config: cfg,
-		Router: router,
-		GRPC:   grpcServer,
-		Logger: logger,
+		Metrics: metricsServer,
+		Config:  cfg,
+		Router:  router,
+		GRPC:    grpcServer,
+		Logger:  logger,
 	}
 }
 
 func (a *App) Run() error {
+	startupCtx, startupCancel := context.WithCancel(context.Background())
+	defer startupCancel()
+	metrics.Start(startupCtx, a.Metrics, a.Logger)
+	defer a.Metrics.Close()
+	pkglogger.ServiceStarted(startupCtx, a.Logger, a.Router.Ready(), a.GRPC.Ready())
 	a.Router.SetupRoutes()
 	httpPort := fmt.Sprintf("%d", a.Config.Server.Port)
 	grpcPort := fmt.Sprintf("%d", a.Config.Server.GRPCPort)

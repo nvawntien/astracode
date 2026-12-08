@@ -7,6 +7,8 @@ import (
 	"unicode/utf8"
 
 	pkgjudge "go-judge-system/pkg/judge"
+	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	inbound "go-judge-system/services/submission/internal/application/port/inbound/result"
 	"go-judge-system/services/submission/internal/application/port/outbound"
 	"go-judge-system/services/submission/internal/domain"
@@ -31,6 +33,7 @@ var (
 )
 
 type applyJudgeResultUseCase struct {
+	metrics        *metrics.Registry
 	submissionRepo outbound.SubmissionRepository
 	resultRepo     outbound.SubmissionResultRepository
 	attemptRepo    outbound.SubmissionAttemptRepository
@@ -47,11 +50,23 @@ func NewApplyJudgeResultUseCase(
 	logger *zap.Logger,
 	attemptRepos ...outbound.SubmissionAttemptRepository,
 ) inbound.ApplyJudgeResultUseCase {
+	return NewApplyJudgeResultUseCaseWithMetrics(submissionRepo, resultRepo, txManager, eventHub, logger, nil, attemptRepos...)
+}
+
+func NewApplyJudgeResultUseCaseWithMetrics(
+	submissionRepo outbound.SubmissionRepository,
+	resultRepo outbound.SubmissionResultRepository,
+	txManager outbound.TransactionManager,
+	eventHub outbound.SubmissionEventHub,
+	logger *zap.Logger, registry *metrics.Registry,
+	attemptRepos ...outbound.SubmissionAttemptRepository,
+) inbound.ApplyJudgeResultUseCase {
 	var attemptRepo outbound.SubmissionAttemptRepository
 	if len(attemptRepos) > 0 {
 		attemptRepo = attemptRepos[0]
 	}
 	return &applyJudgeResultUseCase{
+		metrics:        registry,
 		submissionRepo: submissionRepo,
 		resultRepo:     resultRepo,
 		attemptRepo:    attemptRepo,
@@ -62,6 +77,7 @@ func NewApplyJudgeResultUseCase(
 }
 
 func (uc *applyJudgeResultUseCase) Execute(ctx context.Context, msg pkgjudge.ResultMessage) error {
+	ctx = pkgjudge.AttemptContext(ctx, msg.CorrelationID, msg.AttemptID)
 	if msg.SubmissionID <= 0 || strings.TrimSpace(msg.AttemptID) == "" {
 		return domain.ErrInvalidJudgeResult
 	}
@@ -123,9 +139,16 @@ func (uc *applyJudgeResultUseCase) Execute(ctx context.Context, msg pkgjudge.Res
 		return nil
 	})
 	if err != nil {
+		uc.metrics.Failure("result", "persist", "dependency")
 		return err
 	}
 
+	if eventToPublish != nil {
+		uc.metrics.PersistedVerdict(string(status))
+	}
+	if eventToPublish != nil && uc.logger != nil {
+		logger.FromAttempt(ctx, uc.logger, msg.AttemptID).Info("Submission verdict persisted", zap.String("event", "submission.verdict.persisted"), zap.Int64("submission_id", msg.SubmissionID), zap.String("attempt_id", msg.AttemptID), zap.String("verdict", string(status)))
+	}
 	if eventToPublish != nil && uc.eventHub != nil {
 		uc.eventHub.Publish(*eventToPublish)
 		if uc.logger != nil {

@@ -62,3 +62,18 @@ Submission adds no track column or history filtering in M1-03. Zero premium stor
 and admission plus immutable classification contain secondary data. An incompatible
 import/restore violates the release prerequisite: stop and escalate, never relabel
 premium as DSA, delete history, or silently permit disclosure.
+
+## Diagnostic and telemetry persistence (M0-14)
+
+Legacy judge diagnostic correlation is optional serialized JSON in the existing
+Submission-owned outbox payload, not a new SQL column or another service's table.
+The relay preserves stored bytes; diagnostic metadata does not replace AttemptID
+authority. Metrics read aggregates only from the owning database/consumer group
+and never mutate offsets or durable rows. Missing observations remain unknown.
+
+Managed telemetry uses a separate fully allocated 4 GiB retained filesystem,
+fixed mount/UUID/loop identity and four statically prebound Retain PVs, outside
+generic local-path storage. Component size/age retention does not replace the
+filesystem hard bound. The [baseline guide](../architecture/reliability-observability.md)
+records exact paths, setup/reuse/retirement and evidence status; no installed S2
+filesystem is implied by the manifests or local fixtures.
