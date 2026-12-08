@@ -19,6 +19,15 @@ static_resources:
           stat_prefix: edge_http
           codec_type: AUTO
           use_remote_address: true
+          internal_address_config:
+            cidr_ranges: []
+          generate_request_id: true
+          preserve_external_request_id: false
+          request_id_extension:
+            typed_config:
+              '@type': type.googleapis.com/envoy.extensions.request_id.uuid.v3.UuidRequestIdConfig
+              pack_trace_reason: false
+              use_request_id_for_trace_sampling: false
           xff_num_trusted_hops: 0
           normalize_path: true
           merge_slashes: false
@@ -45,18 +54,96 @@ static_resources:
                 inline_string: ''
           access_log:
           - name: envoy.access_loggers.stdout
+            filter:
+              status_code_filter:
+                comparison:
+                  op: GE
+                  value:
+                    default_value: 500
+                    runtime_key: edge.log_status_500
             typed_config:
               '@type': type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
               log_format:
                 json_format:
-                  timestamp: '%START_TIME%'
-                  method: '%REQ(:METHOD)%'
-                  path: '%PATH(NQ:PATH)%'
-                  response_code: '%RESPONSE_CODE%'
-                  response_flags: '%RESPONSE_FLAGS%'
+                  timestamp: '%START_TIME(%Y-%m-%dT%H:%M:%S.%9fZ)%'
+                  level: error
+                  service: envoy
+                  environment: unknown
+                  version: unknown
+                  event: http.request.completed
+                  message: HTTP request completed
+                  http_route: '%ROUTE_NAME%'
+                  http_status: '%RESPONSE_CODE%'
+                  response_bytes: '%BYTES_SENT%'
                   duration_ms: '%DURATION%'
-                  upstream_cluster: '%UPSTREAM_CLUSTER%'
-                  request_id: '%REQ(X-REQUEST-ID)%'
+                  correlation_id: '%REQ(X-REQUEST-ID)%'
+                  correlation_source: gateway
+          - name: envoy.access_loggers.stdout
+            filter:
+              status_code_filter:
+                comparison:
+                  op: EQ
+                  value:
+                    default_value: 429
+                    runtime_key: edge.log_status_429
+            typed_config:
+              '@type': type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+              log_format:
+                json_format:
+                  timestamp: '%START_TIME(%Y-%m-%dT%H:%M:%S.%9fZ)%'
+                  level: warn
+                  service: envoy
+                  environment: unknown
+                  version: unknown
+                  event: http.request.completed
+                  message: HTTP request completed
+                  http_route: '%ROUTE_NAME%'
+                  http_status: '%RESPONSE_CODE%'
+                  response_bytes: '%BYTES_SENT%'
+                  duration_ms: '%DURATION%'
+                  correlation_id: '%REQ(X-REQUEST-ID)%'
+                  correlation_source: gateway
+          - name: envoy.access_loggers.stdout
+            filter:
+              and_filter:
+                filters:
+                - status_code_filter:
+                    comparison:
+                      op: LE
+                      value:
+                        default_value: 499
+                        runtime_key: edge.log_status_499
+                - or_filter:
+                    filters:
+                    - status_code_filter:
+                        comparison:
+                          op: LE
+                          value:
+                            default_value: 428
+                            runtime_key: edge.log_status_428
+                    - status_code_filter:
+                        comparison:
+                          op: GE
+                          value:
+                            default_value: 430
+                            runtime_key: edge.log_status_430
+            typed_config:
+              '@type': type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+              log_format:
+                json_format:
+                  timestamp: '%START_TIME(%Y-%m-%dT%H:%M:%S.%9fZ)%'
+                  level: info
+                  service: envoy
+                  environment: unknown
+                  version: unknown
+                  event: http.request.completed
+                  message: HTTP request completed
+                  http_route: '%ROUTE_NAME%'
+                  http_status: '%RESPONSE_CODE%'
+                  response_bytes: '%BYTES_SENT%'
+                  duration_ms: '%DURATION%'
+                  correlation_id: '%REQ(X-REQUEST-ID)%'
+                  correlation_source: gateway
           route_config:
             name: edge_routes
             virtual_hosts:
@@ -76,6 +163,7 @@ static_resources:
                     inline_string: 'ok
 
                       '
+                name: edge_0
               - match:
                   safe_regex:
                     regex: /events/submissions/[^/]+
@@ -87,6 +175,7 @@ static_resources:
                   cluster: submission-service
                   timeout: 0s
                   idle_timeout: 75s
+                name: edge_1
               - name: POST /api/v1/auth/register
                 match:
                   path: /api/v1/auth/register
@@ -3139,6 +3228,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_52
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3150,6 +3240,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_53
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3161,6 +3252,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_54
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3172,6 +3264,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_55
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3183,6 +3276,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_56
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3194,6 +3288,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_57
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3205,6 +3300,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_58
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3216,6 +3312,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_59
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3227,6 +3324,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_60
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3238,6 +3336,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_61
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3249,6 +3348,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_62
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3260,6 +3360,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_63
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3271,6 +3372,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_64
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3282,6 +3384,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_65
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3293,6 +3396,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_66
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3305,6 +3409,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_67
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3316,6 +3421,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_68
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3328,6 +3434,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_69
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3340,6 +3447,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_70
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3352,6 +3460,7 @@ static_resources:
                 route:
                   cluster: auth-service
                   timeout: 3s
+                name: edge_71
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3363,6 +3472,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_72
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3375,6 +3485,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_73
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3386,6 +3497,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_74
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3397,6 +3509,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_75
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3409,6 +3522,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_76
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3421,6 +3535,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_77
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3433,6 +3548,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_78
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3445,6 +3561,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_79
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3456,6 +3573,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_80
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3467,6 +3585,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_81
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3479,6 +3598,7 @@ static_resources:
                 route:
                   cluster: problem-service
                   timeout: 3s
+                name: edge_82
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3490,6 +3610,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_83
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3501,6 +3622,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_84
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3513,6 +3635,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_85
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3525,6 +3648,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_86
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3536,6 +3660,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_87
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3547,6 +3672,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_88
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3558,6 +3684,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_89
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3570,6 +3697,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_90
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3582,6 +3710,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_91
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3594,6 +3723,7 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_92
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
@@ -3606,26 +3736,31 @@ static_resources:
                 route:
                   cluster: submission-service
                   timeout: 3s
+                name: edge_93
                 typed_per_filter_config:
                   envoy.filters.http.cors: *id001
               - match:
                   prefix: /api/
                 direct_response:
                   status: 404
+                name: edge_94
               - match:
                   prefix: /events/
                 direct_response:
                   status: 404
+                name: edge_95
               - match:
                   prefix: /avatars/
                 route:
                   cluster: minio
                   timeout: 30s
+                name: edge_96
               - match:
                   prefix: /
                 route:
                   cluster: website
                   timeout: 45s
+                name: edge_97
           http_filters:
           - name: envoy.filters.http.header_mutation
             typed_config:

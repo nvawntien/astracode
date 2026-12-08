@@ -62,3 +62,29 @@ The consolidated November 30 recovery authorization permits an attended S3 opera
 1. Install two distinct source-verified rehearsal receipts. In the protected workflow, deploy A with a compatible artifact, deploy B with A as verified fallback, and roll back to A with B as compatible fallback. Compare actual OCI digests, exact configuration, all three histories, readiness and smoke. Record rollback time and verify failure closes access.
 2. Under separate S3 authorization interrupt one rollout or migration. Verify scheduled or emergency deallocation and retained inventory. Restart manually under a fresh owner-approved window, verify the two new node boot identities and same App mount, and confirm stale Jobs, app processes, outbox, result consumption and judging remain fenced before separate recovery approval.
 3. Verify live mount failure/reattachment, private endpoints and mandated isolation under ADR-0012, including CPU, memory, process, wall/output limits and denial of networking, metadata and credentials to submitted code. Exercise attempted authority outside the App deployment profile. Confirm both VM states after expiry or an early stop. Use the standalone deallocate-only operator path for a missed or partial stop. Preserve the disk and state as authorized and review any S3 resource deletion separately.
+
+## Telemetry and operator maintenance (M0-14)
+
+After compatible protected-main tooling is reviewed, the operator separately
+authorizes quiet-host installation of the exact hash/source-bound reader package
+on both App and Judge. Use the installed `reader_install.py install --package
+... --sha256 ... --source ... --role app|judge` and `verify --role app|judge`
+contracts; require identical approved package/source, correct role and both
+capabilities before V2 activation. Preserve pending markers after interruption;
+only the same reviewed package may resume. Do not replace readers by copying
+individual Python files or downgrade to V1-only readers while V2 is selectable.
+
+Verify parent LUN/UUID/free reserve before the separately approved telemetry
+allocation or retained mount. `telemetry_storage.py` owns initialization, mount
+and verify; fixed image/record/mount identities and no-fallback paths are mandatory.
+Never reformat retained state. Core startup/drain does not depend on telemetry.
+
+Use the protected delivery `grant-operator`/`revoke-operator` actions only with
+current exact release/operation/window and protected CA/roster/source prerequisites.
+Tester admission cannot substitute for operator authority or Grafana sign-in.
+For separately approved retirement, the installed `telemetry_retire.py --operation
+<current-operation>` durably closes authority first, quiesces only monitoring,
+then verifies and normally detaches retained storage. Failure stays closed with
+its marker/evidence; no forced unmount or journal rewrite. See
+[baseline operations](../../../docs/architecture/reliability-observability.md)
+and [S2 acceptance sequence](../../../docs/evidence/m0-14-s2-acceptance-plan.md).

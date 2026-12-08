@@ -101,7 +101,7 @@ int main() {
 	// than the production Execute lifecycle, so it owns the temporary
 	// CopyOutCached executable explicitly. Production jobs use Execute(), which
 	// registers the same cleanup immediately after a successful compile.
-	defer client.cleanupExecutableFile(executableFileID)
+	defer client.cleanupExecutableFile(context.Background(), executableFileID)
 	t.Log("compile RPC accepted; executable FileID present")
 
 	testCases := []outbound.ExecutionTestCase{
@@ -263,7 +263,7 @@ int main() { char c; long long n = 0; while (std::cin.get(c)) n++; std::cout << 
 	if err != nil || compileResult != nil || executableFileID == "" {
 		t.Fatalf("compile result/fileID/error = %#v/%q/%v", compileResult, executableFileID, err)
 	}
-	defer client.cleanupExecutableFile(executableFileID)
+	defer client.cleanupExecutableFile(context.Background(), executableFileID)
 	input := strings.Repeat("x", sandboxGRPCSafeRequestBytes+1)
 	results, err := client.runBatch(ctx, "CPP", source, langCfg, limits, true, executableFileID, nil, []outbound.ExecutionTestCase{{
 		Index: 1, ID: "large", Kind: "official", Stdin: input, SandboxInputPath: localPath, ExpectedOutput: stringPtr(fmt.Sprintf("%d\n", len(input))),
@@ -297,7 +297,7 @@ int main(){ for(int i=0;i<(1<<20);i++) std::cout << 'x'; }`, langCfg, limits)
 	if err != nil || compileResult != nil || executableFileID == "" {
 		t.Fatalf("compile result/fileID/error = %#v/%q/%v", compileResult, executableFileID, err)
 	}
-	defer client.cleanupExecutableFile(executableFileID)
+	defer client.cleanupExecutableFile(context.Background(), executableFileID)
 	expected := strings.Repeat("x", 1<<20)
 	tests := make([]outbound.ExecutionTestCase, 4)
 	for i := range tests {
@@ -342,7 +342,7 @@ int main(){ for(int i=0;i<1025;i++) std::cout << 'x'; }`, langCfg, limits)
 	if err != nil || compileResult != nil || executableFileID == "" {
 		t.Fatalf("compile result/fileID/error = %#v/%q/%v", compileResult, executableFileID, err)
 	}
-	defer client.cleanupExecutableFile(executableFileID)
+	defer client.cleanupExecutableFile(context.Background(), executableFileID)
 	testCase := outbound.ExecutionTestCase{Index: 1, ID: "ole", Stdin: "", ExpectedOutput: stringPtr("")}
 	results, err := client.runBatch(ctx, "CPP", "", langCfg, limits, true, executableFileID, nil, []outbound.ExecutionTestCase{testCase}, 0)
 	if err != nil || len(results) != 1 {
@@ -534,7 +534,7 @@ int main() { long long a, b; cin >> a >> b; cout << a + b << '\n'; }`
 	if _, found := beforeExecutableCleanup.GetFileIDs()[executableFileID]; !found {
 		t.Fatal("compiled executable FileID was absent before explicit cleanup")
 	}
-	restartedWorker.cleanupExecutableFile(executableFileID)
+	restartedWorker.cleanupExecutableFile(context.Background(), executableFileID)
 	afterExecutableCleanup, err := sandboxClient.FileList(ctx, &emptypb.Empty{})
 	if err != nil {
 		t.Fatalf("FileList after executable cleanup: %v", err)

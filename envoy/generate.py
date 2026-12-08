@@ -51,6 +51,30 @@ def cluster(name):
                 "address": name, "port_value": PORTS[name]}}}}]}]}}
 
 
+def access_logs():
+    # Three fixed severity branches keep gateway records in the frozen schema
+    # without logging raw methods, paths, identities or dependency messages.
+    def status_filter(op, value):
+        return {"status_code_filter": {"comparison": {"op": op, "value": {"default_value": value, "runtime_key": "edge.log_status_" + str(value)}}}}
+    branches = [
+        ("error", status_filter("GE", 500)),
+        ("warn", status_filter("EQ", 429)),
+        ("info", {"and_filter": {"filters": [status_filter("LE", 499), {"or_filter": {"filters": [status_filter("LE", 428), status_filter("GE", 430)]}}]}}),
+    ]
+    # Probe success suppression belongs to Go service health. /envoy-health is
+    # an edge-local diagnostic route; do not change its existing behavior.
+    return [{"name": "envoy.access_loggers.stdout", "filter": filter_, "typed_config": {
+        "@type": "type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog",
+        "log_format": {"json_format": {
+            "timestamp": "%START_TIME(%Y-%m-%dT%H:%M:%S.%9fZ)%", "level": level,
+            "service": "envoy", "environment": "unknown", "version": "unknown",
+            "event": "http.request.completed", "message": "HTTP request completed",
+            "http_route": "%ROUTE_NAME%", "http_status": "%RESPONSE_CODE%",
+            "response_bytes": "%BYTES_SENT%", "duration_ms": "%DURATION%",
+            "correlation_id": "%REQ(X-REQUEST-ID)%", "correlation_source": "gateway"}}}}
+        for level, filter_ in branches]
+
+
 def build(production=False):
     inventory = json.loads((ROOT / "routes.json").read_text())
     routes = [{"match": match("GET", "/envoy-health"),
@@ -84,6 +108,8 @@ def build(production=False):
     if production:
         routes += [{"match": {"prefix": "/avatars/"}, "route": {"cluster": "minio", "timeout": "30s"}},
                    {"match": {"prefix": "/"}, "route": {"cluster": "website", "timeout": "45s"}}]
+    for index, route in enumerate(routes):
+        route.setdefault("name", "edge_" + str(index))
     cors = {"@type": TYPE + "cors.v3.CorsPolicy",
             "allow_origin_string_match": [{"exact": "http://localhost:3000"}],
             "allow_methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
@@ -104,6 +130,13 @@ def build(production=False):
                     [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat"), ("exp", "x-token-exp")]]}
     hcm = {"@type": "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager",
            "stat_prefix": "edge_http", "codec_type": "AUTO", "use_remote_address": True,
+           # Treat the private Traefik hop as external for HCM header sanitation.
+           # No downstream peer may preserve a client-selected request ID.
+           "internal_address_config": {"cidr_ranges": []},
+           "generate_request_id": True, "preserve_external_request_id": False,
+           "request_id_extension": {"typed_config": {
+               "@type": "type.googleapis.com/envoy.extensions.request_id.uuid.v3.UuidRequestIdConfig",
+               "pack_trace_reason": False, "use_request_id_for_trace_sampling": False}},
            "xff_num_trusted_hops": 0, "normalize_path": True, "merge_slashes": False,
            "path_with_escaped_slashes_action": "REJECT_REQUEST",
            "common_http_protocol_options": {"idle_timeout": "75s"},
@@ -114,12 +147,7 @@ def build(production=False):
                 "status_code": 500, "body": {"inline_string": ""}},
                {"filter": {"status_code_filter": {"comparison": {"op": "EQ", "value": {"default_value": 401, "runtime_key": "edge.local_unauthorized_status"}}}},
                 "body": {"inline_string": ""}}]},
-           "access_log": [{"name": "envoy.access_loggers.stdout", "typed_config": {
-               "@type": "type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog",
-               "log_format": {"json_format": {"timestamp": "%START_TIME%", "method": "%REQ(:METHOD)%",
-                   "path": "%PATH(NQ:PATH)%", "response_code": "%RESPONSE_CODE%",
-                   "response_flags": "%RESPONSE_FLAGS%", "duration_ms": "%DURATION%",
-                   "upstream_cluster": "%UPSTREAM_CLUSTER%", "request_id": "%REQ(X-REQUEST-ID)%"}}}}],
+           "access_log": access_logs(),
            "route_config": {"name": "edge_routes", "virtual_hosts": [{"name": "edge", "domains": ["*"],
                "routes": routes}]},
            "http_filters": [

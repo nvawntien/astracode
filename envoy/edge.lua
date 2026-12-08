@@ -127,7 +127,7 @@ function envoy_on_request(handle)
 
   local input = handle:metadata():get("input_headers")
   if input then
-    local names, remove = {}, {}
+    local names, remove = {["x-request-id"] = true}, {}
     for _, name in ipairs(input) do names[string.lower(name)] = true end
     for name, _ in pairs(headers) do
       if name:sub(1, 1) ~= ":" and not names[name] then table.insert(remove, name) end

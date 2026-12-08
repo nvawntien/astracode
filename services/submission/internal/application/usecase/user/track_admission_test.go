@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"go.uber.org/zap"
 	"testing"
 
 	"go-judge-system/pkg/auth"
@@ -22,7 +23,7 @@ func TestPremiumAdmissionHasNoExecutionOrDurableEffects(t *testing.T) {
 			tx := &fakeTransactionManager{}
 			publisher := &fakeJudgePublisher{}
 			// Nil attempts prove admission never reaches attempt persistence either.
-			submit := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, reader, &fakeSubmissionCooldown{})
+			submit := NewCreateSubmissionUseCase(repo, tx, publisher, fakeAttemptIDGenerator{}, reader, &fakeSubmissionCooldown{}, zap.NewNop())
 			_, err := submit.Execute(context.Background(), claims, dto.CreateSubmissionRequest{ProblemID: 42, Language: "GO", SourceCode: "synthetic source"})
 			want := domain.ErrProblemNotFound
 			if track != contenttrack.BeyondLeetcode {

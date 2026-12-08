@@ -82,9 +82,24 @@ rules:
   - approved-website
   - approved-envoy
   - approved-migrate
+  - approved-alloy
+  - approved-victorialogs
+  - approved-prometheus
+  - approved-grafana
   verbs:
   - get
   - patch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  resourceNames:
+  - alloy
+  - victorialogs
+  - prometheus
+  - grafana
+  verbs:
+  - get
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -203,11 +218,25 @@ metadata:
   name: migration-secret-delivery
   namespace: astracode-app
 rules:
-- apiGroups: [""]
-  resources: [secrets]
-  resourceNames: [migrate-attempt, auth-service-runtime, problem-service-runtime, submission-service-runtime,
-                  postgres-runtime, minio-runtime, redis-runtime, envoy-jwk]
-  verbs: [get, patch]
+- apiGroups:
+  - ''
+  resources:
+  - secrets
+  resourceNames:
+  - migrate-attempt
+  - auth-service-runtime
+  - problem-service-runtime
+  - submission-service-runtime
+  - postgres-runtime
+  - minio-runtime
+  - redis-runtime
+  - envoy-jwk
+  - grafana-runtime
+  - observability-operator-ca
+  - observability-operator-tls
+  verbs:
+  - get
+  - patch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
