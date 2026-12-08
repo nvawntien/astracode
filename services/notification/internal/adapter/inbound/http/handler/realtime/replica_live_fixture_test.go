@@ -66,14 +66,7 @@ func runC04OwningReplicaFixture(t *testing.T, ctx context.Context, resources c04
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	for _, node := range resources.Nodes {
-		if err := postgres.VerifySchema(ctx, node.Pool); err != nil {
-			t.Fatal("C04 enrolled schema or runtime privileges did not match Notification")
-		}
-		var marker string
-		err := node.Pool.QueryRow(ctx, "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = current_database()").Scan(&marker)
-		if err != nil || marker != "AstraCode disposable Notification fixture:"+resources.SourceSHA {
-			t.Fatal("C04 owning database marker did not match the enrolled source")
-		}
+		verifyC04OwningNode(t, ctx, node, resources.SourceSHA)
 	}
 
 	seed := resources.Seed
@@ -171,19 +164,48 @@ func c04EffectCount(t *testing.T, ctx context.Context, pool *pgxpool.Pool, seed 
 }
 
 func (r c04FixtureResources) validate(ctx context.Context) ([2]string, error) {
+	endpoints, err := validateC04Enrollment(ctx, r.AuthorizationRef, r.SourceSHA, r.Nodes)
+	if err != nil {
+		return endpoints, err
+	}
+	ids := []uuid.UUID{r.Seed.Owner, r.Seed.Other, r.Seed.OtherItem}
+	ids = append(ids, r.Seed.OwnerItems[:]...)
+	seen := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		if id == uuid.Nil || seen[id] {
+			return endpoints, errors.New("C04 requires distinct, non-zero IDs for the enrolled seed data")
+		}
+		seen[id] = true
+	}
+	return endpoints, nil
+}
+
+func verifyC04OwningNode(t *testing.T, ctx context.Context, node c04ReplicaResource, sourceSHA string) {
+	t.Helper()
+	if err := postgres.VerifySchema(ctx, node.Pool); err != nil {
+		t.Fatal("C04 enrolled schema or runtime privileges did not match Notification")
+	}
+	var marker string
+	err := node.Pool.QueryRow(ctx, "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = current_database()").Scan(&marker)
+	if err != nil || marker != "AstraCode disposable Notification fixture:"+sourceSHA {
+		t.Fatal("C04 owning database marker did not match the enrolled source")
+	}
+}
+
+func validateC04Enrollment(ctx context.Context, authorizationRef, sourceSHA string, nodes [2]c04ReplicaResource) ([2]string, error) {
 	var endpoints [2]string
 	if _, bounded := ctx.Deadline(); !bounded || ctx.Err() != nil {
 		return endpoints, errors.New("C04 requires a live context with a central resource deadline")
 	}
-	if _, err := hex.DecodeString(r.SourceSHA); err != nil || len(r.SourceSHA) != 40 || strings.TrimSpace(r.AuthorizationRef) == "" {
+	if _, err := hex.DecodeString(sourceSHA); err != nil || len(sourceSHA) != 40 || strings.TrimSpace(authorizationRef) == "" {
 		return endpoints, errors.New("C04 requires the enrolled source SHA and authorization reference")
 	}
-	if r.Nodes[0].Pool == r.Nodes[1].Pool {
+	if nodes[0].Pool == nodes[1].Pool {
 		return endpoints, errors.New("C04 requires distinct enrolled pools")
 	}
 	var host net.IP
 	var port uint16
-	for i, node := range r.Nodes {
+	for i, node := range nodes {
 		if node.Pool == nil || node.Listener == nil {
 			return endpoints, errors.New("C04 requires two pools and two listeners supplied by central")
 		}
@@ -206,15 +228,6 @@ func (r c04FixtureResources) validate(ctx context.Context) ([2]string, error) {
 			return endpoints, errors.New("C04 requires the same database endpoint and independent listeners")
 		}
 		host, port = ip, config.Port
-	}
-	ids := []uuid.UUID{r.Seed.Owner, r.Seed.Other, r.Seed.OtherItem}
-	ids = append(ids, r.Seed.OwnerItems[:]...)
-	seen := make(map[uuid.UUID]bool, len(ids))
-	for _, id := range ids {
-		if id == uuid.Nil || seen[id] {
-			return endpoints, errors.New("C04 requires distinct, non-zero IDs for the enrolled seed data")
-		}
-		seen[id] = true
 	}
 	return endpoints, nil
 }
@@ -326,38 +339,50 @@ func c04FixtureMarkRead(t *testing.T, ctx context.Context, pool *pgxpool.Pool, o
 	commit bool, whileOpen func(),
 ) {
 	t.Helper()
+	_, _, err := writeC04FixtureTransition(ctx, pool, owner, want, items, commit, whileOpen)
+	if err != nil {
+		t.Fatalf("C04 fixture transition failed: %v", err)
+	}
+}
+
+func writeC04FixtureTransition(ctx context.Context, pool *pgxpool.Pool, owner uuid.UUID, want int64, items []uuid.UUID,
+	commit bool, whileOpen func(),
+) (started, ack time.Time, err error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
-		t.Fatalf("C04 fixture write transaction failed to start: %T", err)
+		return started, ack, errors.New("could not start fixture transaction")
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var version int64
 	err = tx.QueryRow(ctx, "SELECT version FROM recipient_state WHERE recipient_id = $1 FOR UPDATE", owner).Scan(&version)
 	if err != nil || version != want-int64(len(items)) {
-		t.Fatalf("C04 fixture write could not lock the expected owner version: %T", err)
+		return started, ack, errors.New("fixture write could not lock the expected owner version")
 	}
 	for _, item := range items {
 		tag, err := tx.Exec(ctx, "UPDATE inbox_items SET read_at = clock_timestamp() WHERE recipient_id = $1 AND id = $2 AND read_at IS NULL AND kind <> 'moderator_digest'", owner, item)
 		if err != nil || tag.RowsAffected() != 1 {
-			t.Fatalf("C04 fixture write could not find the enrolled unread item: %T", err)
+			return started, ack, errors.New("fixture write could not find the enrolled unread item")
 		}
 	}
 	// The inbox transition and its recipient watermark are atomic.
 	err = tx.QueryRow(ctx, "UPDATE recipient_state SET version = version + $2 WHERE recipient_id = $1 RETURNING version", owner, int64(len(items))).Scan(&version)
 	if err != nil || version != want {
-		t.Fatalf("C04 could not stage the expected recipient version: %T", err)
+		return started, ack, errors.New("could not stage the expected recipient version")
 	}
 	if whileOpen != nil {
 		whileOpen()
 	}
-	if commit {
-		err = tx.Commit(ctx)
-	} else {
-		err = tx.Rollback(ctx)
+	if !commit {
+		if err := tx.Rollback(ctx); err != nil {
+			return started, ack, errors.New("could not roll back fixture transaction")
+		}
+		return started, ack, nil
 	}
-	if err != nil {
-		t.Fatalf("C04 fixture transaction did not finish: %T", err)
+	started = time.Now()
+	if err := tx.Commit(ctx); err != nil {
+		return started, ack, errors.New("fixture commit could not be confirmed")
 	}
+	return started, time.Now(), nil
 }
 
 func c04AssertCanceledScope(t *testing.T, ctx context.Context, a, b c04HTTP, oldActor, newActor auth.Actor, version int64,
