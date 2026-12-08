@@ -95,3 +95,14 @@ class Safety(unittest.TestCase):
         self.assertEqual(len(s.receipt['candidate_grants_sha256']),64)
         self.assertTrue(s.receipt['candidate_overlay_committed'])
         self.assertFalse(any('migrate_down'==c['stage'] for c in s.receipt['commands']))
+
+    def test_tcp_readiness_and_failure_diagnostics_preserve_cleanup(self):
+        code,s,f=self.execute(fail='test')
+        self.assertNotEqual(code,0)
+        readiness=[args[-1] for args,_ in f.calls if 'pg_isready' in args[-1]]
+        self.assertEqual(len(readiness),1)
+        self.assertIn('pg_isready -h 127.0.0.1 -p 5432 -U postgres',readiness[0])
+        self.assertTrue(s.receipt['failure_logs_collected'])
+        self.assertTrue((s.state/'container-failure.log').is_file())
+        self.assertTrue(s.receipt['cleanup_verified'])
+        self.assertEqual(sum(c[:4]==['docker','--context','default','create'] for c,_ in f.calls),1)

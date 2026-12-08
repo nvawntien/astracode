@@ -6,7 +6,7 @@
 - Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
 
 ## Last session
-- Supplemental source preflight:6833a3dc custom GUC is forgeable by ordinary runtime after attestation. Prepared owner-session authorization check and explicit negative SQL test on separate patch branch; no fixture run or consumed authorization.
+- Authorized900f770f candidate run FAILED at baseline Goose TCP setup before any candidate DDL/test;27.427594s, caps observed, independent cleanup/lock release PASS. No retry. SQL/grant pins matched; exact receipts preserved.
 - Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 
@@ -21,10 +21,11 @@
 - No feature, real remote/resource/staging/managed acceptance is supplied by documentation or baseline probes.
 
 ## Next action
+- Review minimal harness correction and actual failed receipt before any fresh candidate fixture authorization; no automatic retry or source900 reuse. Foundation9/9 Gate2 candidatef437e1b6 is independent and unchanged.
 - Review executable central candidate and exact BatchStore mapping; retain member commits and existing Gate1/Apply records. No copy/reset/rebase of the member branch.
 - After genuine child authorization, continue permitted tasks; blocked task stays unchecked, take independent work.
 - No merge, staging, archive, deployment or activation authorized.
 
 ## Notes for reviewer
-- No local tests/resources executed; corrected candidate verification uses PR104 hosted CI. Candidate SQL remains unexecuted pending one new bounded authorization; PR95 unchanged.
+- Original900f770f authorization consumed by failed setup. Candidate SQL/helpers remain unverified. Prepared final-TCP readiness and bounded sanitized failure-log capture; optional diagnostics cannot consume cleanup reserve. New source/run needs focused approval and separate authorization.
 - User assignments preserved in Issue; accepted contracts, schema2, Foundation/R10 evidence and DEV scope untouched.

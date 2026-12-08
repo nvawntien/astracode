@@ -25,6 +25,7 @@ class Supervisor:
     def __init__(self,env,*,runner=None,clock=time.monotonic,root=ROOT,state=None,lock_path=None):
         self.env=dict(env);self.runner=runner or Runner();self.clock=clock;self.root=root;self.state=state;self.lock_path=lock_path or Path(tempfile.gettempdir())/'astracode-owning-postgres-fixtures.lock'
         self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
+        self.redactions=[]
         self.receipt={'fixture_name':self.name,'owner_token':self.token,'fixture_result':'not_started','cleanup_verified':None,'resource_observation':None,'commands':[]}
     def command(self,label,args,*,env=None,input=None,cleanup=False,limit=60):
         end=self.deadline if cleanup else self.deadline-CLEANUP_SECONDS
@@ -37,6 +38,7 @@ class Supervisor:
         except CommandFailure as err:
             row.update(result='failed',exit_code=err.code)
             details=(err.out+'\n'+err.err)[-16384:]
+            for value in self.redactions:details=details.replace(value,'[redacted]')
             for key,value in (env or self.env).items():
                 if 'PASSWORD' in key and value:details=details.replace(value,'[redacted]')
             (self.state/(label+'.failure.log')).write_text(details)
@@ -61,6 +63,16 @@ class Supervisor:
             labels=found['Config'].get('Labels',{})
             if labels.get('astracode.notification.owner')!=self.token or labels.get('astracode.notification.fixture')!=self.receipt.get('source_sha'):
                 self.receipt.update(cleanup_verified=False,cleanup_result='foreign_identity_not_removed');return
+            if self.receipt.get('fixture_result') not in ('passed','not_started'):
+                # Optional diagnostics never replace cleanup; only inspect/log the positively owned container.
+                self.receipt['failure_container_state']={k:found.get('State',{}).get(k) for k in ('Status','Running','OOMKilled','ExitCode','Restarting')}
+                try:
+                    # Never spend the reserved cleanup budget on optional logs.
+                    diagnostics=self.docker('failure_container_logs','logs','--tail','100',self.name,limit=3)
+                    for value in self.redactions:diagnostics=diagnostics.replace(value,'[redacted]')
+                    (self.state/'container-failure.log').write_text(diagnostics[-16384:])
+                    self.receipt['failure_logs_collected']=True
+                except BaseException as err:self.receipt['failure_logs_collected']=False;self.receipt['failure_log_error']=type(err).__name__
             self.docker('cleanup_remove','rm','-f',self.name,cleanup=True,limit=10)
             absent=self.inspect('cleanup_verify',cleanup=True) is None
             self.receipt.update(cleanup_verified=absent,cleanup_result='removed_and_absence_verified' if absent else 'still_present')
@@ -99,6 +111,7 @@ class Supervisor:
             self.env={k:v for k,v in self.env.items() if not k.startswith('PG') and not k.startswith('NOTIFICATION_TEST_')}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)
             owner_password=uuid.uuid4().hex+uuid.uuid4().hex;runtime_password=uuid.uuid4().hex
+            self.redactions=[owner_password,runtime_password]
             self.env['POSTGRES_PASSWORD']=owner_password
             intent=self.state/'intent.json'
             with intent.open('w') as stream:
@@ -110,8 +123,9 @@ class Supervisor:
             observed={k:h.get(k) for k in ['NanoCpus','Memory','MemorySwap','Tmpfs','Binds','PidsLimit','ShmSize']};observed['mount_types']=[m['Type'] for m in found.get('Mounts',[])];self.receipt['resource_observation']=observed
             if labels.get('astracode.notification.owner')!=self.token or h.get('NanoCpus')!=1000000000 or h.get('Memory')!=536870912 or h.get('MemorySwap')!=536870912 or h.get('PidsLimit')!=128 or h.get('ShmSize')!=67108864 or h.get('Binds') or any(m['Type'] in ('bind','volume') for m in found.get('Mounts',[])) or h.get('Tmpfs',{}).get('/var/lib/postgresql/data')!='rw,nosuid,nodev,size=268435456':raise FixtureFailure('Observed container resources/identity differ from authorization')
             self.docker('start','start',self.name,limit=10)
-            # One bounded readiness command; no fixture restart or automatic retry.
-            self.docker('readiness','exec',self.name,'sh','-ec','for n in $(seq 1 60); do pg_isready -U postgres >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1',limit=20)
+            # Require final TCP server; the official image's temporary init server is Unix-socket-only.
+            # One bounded readiness observation, not a fixture restart or automatic retry.
+            self.docker('readiness','exec',self.name,'sh','-ec','for n in $(seq 1 60); do pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1',limit=20)
             address=self.docker('port','port',self.name,'5432/tcp',limit=5).strip()
             if not address.startswith('127.0.0.1:') or not address.split(':')[-1].isdigit():raise FixtureFailure('Nonloopback fixture port')
             port=address.split(':')[-1]

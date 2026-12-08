@@ -254,3 +254,19 @@ pin and verifies the positive repair only through the owning fixture identity. S
 fixture-only. No SQL fixture was run; new source-specific acceptance/authorization is required before testing
 this supplemental patch. Foundation PR95, its two existing authorizations and the accepted6833a3dc tree stay
 unchanged. The M0-14 host hold is still active until an explicit release is supplied.
+
+## Actual candidate run1 — setup failure, no retry
+
+The authorized900f770f run failed in27.427594s during baseline Goose migration TCP connection establishment,
+before candidate DDL or any candidate test. Limits1CPU/512MiB/tmpfs were observed; container absence and lock
+release were independently verified. See [failed receipt](../../../docs/architecture/notification/evidence/add-notifications-core/candidate-sql-run-1-failed.json).
+No identity, population, fencing or GUC SQL acceptance is claimed. Original server logs were unavailable after
+cleanup, so the exact failure cause is unproved. The old Unix-socket pg_isready can accept the official image's
+temporary initialization server before the final TCP listener starts, consistent with the observed reset.
+
+The minimal harness correction requires loopback TCP readiness before createdb/Goose and captures bounded,
+sanitized owned-container failure logs/state before removal when remaining WORK budget permits. It never
+spends cleanup reserve on optional diagnostics, changes no resource limits, restarts no container and adds
+no fixture retry/runner. Synthetic regression checks TCP target, failure diagnostics and cleanup ownership.
+Foundation's completed source-specific acceptance and currentf437e1b6 Gate2 checkpoint stay unchanged.
+The failed candidate authorization is consumed; a fresh exact-source authorization is needed to run again.
