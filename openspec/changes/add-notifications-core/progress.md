@@ -13,7 +13,7 @@
 - Preserved Go1.25.8 quick/full, A/B/C race probes,206 events and lifecycle/archive/native/OpenSpec evidence.
 - Host cleanup/lock release independently verified. Prior m013 builder/container/state volume remain stopped/preserved.
 - Current develop0855e6b; PR is mergeable but formal protected approval required. Ruleset: one approval including last-push approval, threads resolved, required checks.
-- Existing disabled staging plan remains prepared; no dispatch or resource startup.
+- Adopted exact approved digest clients/ADR0015 from a6f50dc; native hashes/receipts validated, no candidate SQL/helper or schema3 promotion. Existing staging plan remains inactive.
 - Early I03 prerequisite separately authorized: corrected Auth credential checkpoint8bec20c6 (prior6ca46d06/e4da164f superseded); existing Integration progress records tests/scope. No member UI, routes or frozen contract changed.
 
 ## Broken or unverified

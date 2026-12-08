@@ -221,7 +221,7 @@ COMMIT reply recovers on the primary after resolving the in-flight transaction. 
 an already committed effect, never create a missing one. Proven late commit is a visible policy violation for
 owner review, not permission to delete history/retry. Remaining recipients do not become a historical backlog.
 The shared bounded-transaction helper/proof is central; B need not invent a commit-bound guarantee.
-The product direction is approved, while eligibility/queue/native acceptance remains pending. ADR-0015 independently proposes the Auth moderator-directory purpose, not a change to ADR-0007.
+The product direction and exact directory/counts-r2 eligibility/queue/native contracts have owning approval. ADR-0015 is Accepted after independent technical review and explicit human acceptance; ADR-0007 is unchanged. Runtime/source/security acceptance remains separate.
 
 M110-R05: Foundation owns contiguous observed-record partition advancement and native state/response DTOs;
 see persistence.md and contracts README. Supported, unsupported and malformed dispositions remain distinct.
