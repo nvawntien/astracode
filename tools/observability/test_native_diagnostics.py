@@ -35,3 +35,15 @@ class PreviousLogs(unittest.TestCase):
    self.assertTrue(any(row['probe']=='pods' for row in rows))
    self.assertTrue(any(row['probe']=='previous-logs-inventory' for row in rows))
    self.assertFalse(list(out.glob('previous-*.txt')))
+ def test_kubelet_success_with_missing_container_log_is_recorded_unavailable(self):
+  class Cluster:
+   nodes={}
+   def kubectl(self,*args):
+    if args==('get','pods','-A','-o','json'):
+     return json.dumps(dict(items=[dict(metadata=dict(name='victorialogs-test',namespace='astracode-app'),status=dict(containerStatuses=[dict(name='victorialogs',restartCount=1)]))]))
+    if '--previous' in args:return 'unable to retrieve container logs for containerd://956e9dc4b853'
+    return '{}'
+  with tempfile.TemporaryDirectory() as tmp:
+   out=capture(Cluster(),Path(tmp));rows=json.loads((out/'capture.json').read_text())['failures']
+   self.assertIn(dict(probe='previous-victorialogs-test-victorialogs',error_type='RuntimeError'),rows)
+   self.assertFalse((out/'previous-victorialogs-test-victorialogs.txt').exists())

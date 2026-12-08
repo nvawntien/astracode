@@ -27,7 +27,13 @@ def capture(cluster,output):
                 component=container.get('name')
                 if component not in ('alloy','victorialogs','prometheus','grafana') or container.get('restartCount',0)<1:continue
                 probe='previous-'+name+'-'+component
-                try:(output/(probe+'.txt')).write_text(cluster.kubectl('-n','astracode-app','logs','pod/'+name,'-c',component,'--previous','--tail=100')+'\n')
+                try:
+                    previous=cluster.kubectl('-n','astracode-app','logs','pod/'+name,'-c',component,'--previous','--tail=100')
+                    # Kubelet can return this error text with a successful CLI
+                    # exit; it is missing evidence, never a previous log.
+                    if previous.strip().startswith('unable to retrieve container logs for containerd://'):
+                        raise RuntimeError('Previous container log unavailable')
+                    (output/(probe+'.txt')).write_text(previous+'\n')
                 except Exception as error:failures.append(dict(probe=probe,error_type=type(error).__name__))
     except Exception as error:failures.append(dict(probe='previous-logs-inventory',error_type=type(error).__name__))
     try:(output/'traefik-tail.txt').write_text(cluster.kubectl('-n','kube-system','logs','deployment/traefik','--all-containers','--tail=200')+'\n')
