@@ -1,21 +1,22 @@
-# progress.md — add-notification-realtime
+# progress.md ? add-notification-realtime
 
 ## Verified state
-- Branch `feature/add-notification-realtime`; Issue #98 and draft PR #101 authorize bounded C01–C04 Apply. Approved DEV-READY `ba3a36e`, implementation ancestor `b058120`. F-READY remains unpublished.
-- C01 acceptance verified on implementation commit `0377656047d87f59572fd69499873a6e8da7f95a` with Go 1.25.8 in an isolated Ubuntu WSL copy. C02–C06 remain pending.
-- Focused `go test -count=1`, `go test -race -count=1` and `go vet` passed for the ticket use case, HTTP handler and Foundation Realtime probe. OpenSpec strict change/all (21/21), Notification contracts (75 Python tests, 206 event checks and archive probe), and `git diff --check` passed.
+- Branch `feature/add-notification-realtime`; Issue #98 and draft PR #101 authorize bounded C01?C04 Apply. DEV-READY `ba3a36e` and implementation ancestor `b058120` are intact. F-READY remains unpublished.
+- C01 remains complete with implementation `0377656` and evidence `509ed21`. The baseline C01 unit/race probe and lifecycle check passed again before C02.
+- C02 local implementation and deterministic tests are verified with Go 1.25.8 on an isolated Ubuntu WSL copy. C02 remains unchecked and its receipt stays pending.
 
 ## Last session
-- Implemented the Notification ticket use case and isolated REST r1 `POST /api/v1/notifications/events/ticket` adapter using shared Tickets, Actor, Clock, Revocations and ingress verification.
-- `TestTicketIssuePreservesOriginalSessionAndExpiry`, `TestTicketIssueRejectsInvalidActor`, `TestTicketVerifyRejectsInvalidCredentials`, `TestTicketRevocationFailsClosedForIssueAndVerify` and `TestTicketTokenRoleAndOwnerRemainBound` cover UTC expiry, original session/role, wrong credentials and ownership, cutoff and dependency failure.
-- `TestIssueTicketHTTPResponseMatchesRESTR1`, `TestIssueTicketHTTPRejectsCallerOverridesAndUnsafeSessions` and `TestIssueTicketHTTPSanitizesUnexpectedErrors` cover empty POST, owner overrides, trusted ingress, r1 envelopes, no-store and redacted errors. `TestFoundationRealtimeProbe` remains green.
+- Added owning `RevisionReader`, actor-scoped snapshot usecase and a bounded owner-version polling hub. Snapshots use one read-only REPEATABLE READ transaction and the shared owner/digest policy; only version is shared by a polling group.
+- `TestRevision*` covers transaction options, bound visibility, missing-owner 0/0, max int64, error cleanup and bounded read slots. These tests use database doubles.
+- `TestSnapshot*` covers exact decimal JSON, separate Moderator/User counts for the same owner and fresh session authorization across reads. `TestPolling*` covers modeled committed changes and rollback, owner/session isolation, connection/worker/batch limits, coalescing, cancellation, DB outage and shutdown.
+- Focused `go test -count=1`, `go test -race -count=1` and `go vet` passed for both Realtime usecases, the HTTP handler, stream hub, PostgreSQL reader and Foundation Realtime probe. PostgreSQL execution was limited to `^TestRevision` unit tests. Notification contracts (75 Python tests, 206 event tests and archive probe), OpenSpec strict change/all (21/21), and `git diff --check` passed.
 
 ## Broken or unverified
-- Public gateway/listener/certificate wiring, owning SQL, real replicas, p95 and feature activation remain outside the C01 evidence. Full/quick repository checks invoke Docker Compose and were skipped. No resource fixture ran.
-- The M0-14 shared-host hold and Foundation/external-owner, integration and lifecycle gates remain in force.
+- C02 requires actual owning PostgreSQL isolation evidence for coherent version/unread count and commit/rollback visibility. The resource window and central `realtime` feature-selector registration are outstanding. No SQL or replica fixture was run.
+- Full and quick repository targets invoke Docker Compose and were skipped. Foundation lifecycle, integration, managed activation and p95 verification remain separately gated.
 
 ## Next action
-- Stop after C01. C02 can begin only in a subsequent requested session within the recorded scope.
+- Stop after the authorized C02 work. Keep the checkbox and child receipt pending until authorized real SQL verification is recorded. C03 remains untouched.
 
 ## Notes for reviewer
-- Scoped implementation commit precedes the matching C01 checkbox and namespaced receipt. Shared contract/auth/schema pins and central lifecycle records are intact.
+- Hub defaults are 2s, 100 connections per replica, 3 per owner, 4 workers and 100 owners per batch. The shared PostgreSQL reader also bounds initial snapshots and polls to four read slots.
