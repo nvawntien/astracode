@@ -57,17 +57,72 @@ V3 rules for the existing Python policy/catalog implementation, not a parallel s
    Preserve OIDC, immutable source/main workflow pins, human environments, permit/lease fencing, S2/S3
    separation and monitoring readiness/retirement. New main executor/publisher pins require their own protected
    review and transition authorization; this proposal neither supplies a new pin nor activates a flag.
-8. A V3-capable executor continues to validate V1/V2 targets exactly. Before V3-to-legacy rollback, close
-   admission, quiesce Notification, verify zero execution and compatible shared-owner histories, and retain
-   its fourth database/catalog. Old executors cannot certify this transition. No Goose Down, data deletion,
-   fabricated three-owner state or silent monitoring retirement. A missing compatibility proof rejects rollback.
+8. A V3-capable executor continues to validate historical V1/V2 artifacts exactly on their eligible
+   three-owner targets. This does not authorize deploying a three-owner artifact on a four-owner target.
+   V3 uses a separately reviewed **V3 fallback with the same exact four-owner target map**, including the
+   first V3 deployment. Direct mixed-format V2-to-V3 fallback and V3-to-V2/V1 rollback are unsupported and
+   reject before mutation. Recovery to older business behavior must use a newly reviewed V3 release retaining
+   the fourth owner, not relabel an old receipt. The admission/recovery sequence below is mandatory.
 
 | Reader / action | V1 target | V2 target | V3 target |
 |---|---|---|---|
 | Historical V1 executor | Existing eligibility | Existing rejection | Reject before mutation |
 | M0-14 V2 executor/capability | Existing eligibility | Existing exact eligibility | Reject before mutation |
 | Proposed V3 executor with verified capability | Same historical validation | Same monitoring validation | Exact 18-image/four-owner/V3 receipt and admission checks |
-| V3-to-legacy rollback | Requires Notification quiescence and retained-owner compatibility proof | Same, preserving monitoring | Existing same-format rollback/fencing plus schema compatibility |
+| Four-owner V3 target rollback | Reject direct three-owner target | Reject direct three-owner target | Exact four-owner fallback, compatible histories, existing fencing |
+
+### First V3 admission, failure recovery and backward boundary (V3-R01)
+
+The existing activation_record candidate/fallback equality and managed coordinator rollback/target/package
+checks cannot accept a three-owner V2 fallback for four-owner V3. **Keep those equality protections.** The
+smallest compatible transition uses the existing separately reviewed forward-fallback mechanism rather
+than adding synthetic versions, receipt conversion or a permissive mixed-owner branch.
+
+1. Prepare two real immutable V3 releases: candidate and independently reviewed fallback. Both have the
+   full18-image/four-owner inventory, exact own-source CI/provenance and approved executor identity; both
+   keep Notification disabled. The fallback may preserve the prior business behavior but is a new V3
+   build/receipt, never the old V2 bundle with an added field. Its eligibility must come from actual verified
+   history or the existing explicit reviewed_forward_rollback authorization. First-V3 startup must not claim
+   it was previously deployed. Candidate/fallback have identical exact four-owner schema target maps and
+   SQL-file/prefix/catalog bindings. At initial transition the original three owners' versions/bytes remain
+   unchanged; Notification targets actual reviewed schema2. Require the identical migration package where
+   the existing S3 rule requires it; nothing here authorizes S3 deployment.
+2. Before admitting the operation, independently authorize the existing managed bootstrap for notification_db
+   and its owner/runtime/control roles/TLS. Missing database/control state rejects admission; the migration
+   coordinator must not silently provision it. Observe all four real databases, target system identity,
+   advisory locks, role grants, retained markers and prefix/catalog hashes under the existing fencing rules.
+   A new Notification database may report actual empty prefix0 only after its empty catalog/control/history
+   is verified. That observation belongs to the current operation; it is never appended to the V2 release's
+   three-owner map or receipt, and absence is not fabricated as version0 or2.
+3. Bind the operation's candidate target map and rollback map to the two V3 manifests: both equal the four
+   migration-package targets. Keep prior V2 history as immutable prior verification, not an eligible fallback
+   for this operation. The observed pre-migration four-owner map may differ only along verified package
+   prefixes (for example Notification0 to2); all existing marker/source/lease/epoch/deadline checks apply.
+   The serialized coordinator migrates and verifies every owner before any candidate or fallback startup.
+   No migration is deemed complete merely because all three historical services remain healthy.
+4. If admission or preflight fails before mutation, keep the previous verified release/history intact and
+   grant no new startup. If migration outcome is uncertain or Notification is at an intermediate prefix,
+   retain markers and closed admission; reconcile the exact attempt/observed histories under the existing
+   separately authorized recovery action and confirmed old-Job termination. A non-target recovered map
+   remains forward-required. Neither an old V2 startup nor a fabricated four-owner success can clear it.
+   After all four targets/catalogs/grants are verified and migration writers fenced, failed candidate startup
+   may select only the approved same-map V3 fallback through normal rollback admission. The fallback must
+   independently pass current readiness/no-effects/monitoring checks; selection is not success evidence.
+5. After the first successful V3, retain the real fourth database and its history even during rollback or
+   emergency shutdown. Direct V3-to-V2/V1 deployment is denied because its owner map differs; disabling
+   Notification or merely retaining its database does not make a three-owner receipt compatible. Roll back
+   via an eligible same-map V3 fallback, or separately review a new V3 recovery release retaining all owners
+   and backward-compatible shared schemas. No Goose Down/drop, altered historical V1/V2 validation, or
+   automatic legacy fallback. A future genuine cross-owner transition would require separate focused
+   architecture/Platform authorization and is outside this correction.
+
+Required tests in the existing activation_record/coordinator suites: V2 candidate+V2 fallback unchanged;
+first V3 candidate+V2 fallback rejected; two exact V3 maps admitted only with actual fallback review;
+missing Notification database rejected; verified empty prefix0 versus missing/forged history;0-to2 success;
+partial prefix1/uncertain commit retaining forward-required state; failed rollout selecting only the approved
+V3 fallback after complete target verification; V3-to-V2 denial despite a retained database; new same-map V3
+recovery eligibility; changed shared-owner SQL/version/catalog or mismatched fallback rejected. Historical
+V1/V2 receipts remain byte-identical. These are required future tests, not executed acceptance.
 
 ### Single approved executor and monitoring-retirement invariants
 
@@ -112,7 +167,7 @@ version dispatch and existing runner/pipeline; do not patch each feature branch 
 | Obligation | Exact existing files for the focused correction |
 |---|---|
 | Explicit format sets, producer and consumer agreement | `infra/azure/lifecycle/release_profile.py`; `scripts/release/policy.py`, `build.py`; `infra/azure/lifecycle/release_catalog.py` |
-| Catalog/reconciler/delivery/promotion admission | `scripts/release/catalog.py`, `delivery.py`, `promotion.py`, `verify_receipts.py`; `.github/workflows/reconcile-releases.yml`, `release-candidate.yml`, `promotion-eligibility.yml` (update only where immutable execution/receipt dispatch requires it) |
+| Catalog/reconciler/delivery/promotion admission | `scripts/release/catalog.py`, `delivery.py`, `promotion.py`, `verify_receipts.py`; `infra/azure/lifecycle/activation_record.py` (retain exact owner-map/fallback protections); `.github/workflows/reconcile-releases.yml`, `release-candidate.yml`, `promotion-eligibility.yml` (update only where immutable execution/receipt dispatch requires it) |
 | CI source/format and full required check inventory | `.github/workflows/ci.yml`; preserve the independent shared-CI handoff3e16d2f0 and all protected checks |
 | Verified executor package/capability transition | `infra/azure/lifecycle/reader_package.py`, `reader_capabilities.py`, `reader_install.py`, `package-app.sh`, `activation_record.py`, `app_rollout.py` |
 | Monitoring dispatch, retirement and operator boundaries | `infra/azure/lifecycle/telemetry_runtime.py`, `telemetry_retire.py`, `telemetry_storage.py`, `operator_access.py`, `observer_proxy.py`, `node_agent.py`; audit existing logical/physical retirement separately and change only required format dispatch |

@@ -257,3 +257,14 @@ V2/V3 monitoring dispatch must preserve M0-14 core independence, expiring teleme
 authorized physical retirement/detach; no new core drain or emergency dependency. These detailed runtime
 corrections still need focused Platform/release and independent contract review before Apply. Frozen schema2
 and successful historical SQL/image receipts are untouched; no shared runtime conflict is resolved by this draft.
+
+### Focused V3-R01 correction
+
+Independent ChatGPT review of701480ade0c43bb3f07c640913a0149a05388d78 returned REQUEST CHANGES:
+first V3 cannot use a three-owner V2 fallback under existing exact map guards. The revised existing
+[delivery contract](../../../docs/architecture/notification/delivery/README.md#first-v3-admission-failure-recovery-and-backward-boundary-v3-r01)
+requires a genuine separately reviewed V3 forward fallback with the same four-owner target/prefix/catalog
+map; actual separately authorized fourth-owner bootstrap/observations; retained markers/forward recovery
+for incomplete migration; and rejects direct V3-to-legacy rollback. Historical V1/V2 receipts and strict
+equality guards remain unchanged. No new transition framework or fabricated Notification version is added.
+Focused Platform/release-owner and independent re-review remain required before runtime Apply.

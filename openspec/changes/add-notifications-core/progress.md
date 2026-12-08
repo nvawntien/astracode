@@ -26,7 +26,7 @@
 
 ## Next action
 - Publish exact selector/adoption handoffs on PR100/101; owners update their own branches. PR99 own-head89d202af CI21-success/3-skip is verified by its owner. PR101 own-head14fd8568 CI21-success/3-skip is verified; PR100 owner must synchronize current develop.
-- V3 draft now specifies single approved executor/fallback reuse and logical-vs-physical monitoring retirement/core independence. Request focused Platform/release and independent review; common CI/member adoption remains separately owned.
+- V3-R01 actual independent review REQUEST CHANGES recorded: corrected first admission to require a real same-map V3 forward fallback; actual fourth-owner bootstrap/history; retained forward recovery and direct mixed-owner rollback denial. Request focused Platform/release and independent re-review; no runtime Apply.
 - Obtain focused Platform/release and independent review of V3 before runtime reconciliation; keep shared-host hold and all merge/staging/archive/resource/activation gates.
 
 ## Notes for reviewer
