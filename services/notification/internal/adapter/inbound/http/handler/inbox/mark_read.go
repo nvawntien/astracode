@@ -94,11 +94,7 @@ func parseMarkReadBody(c *gin.Context) bool {
 }
 
 func parseStrictMarkReadJSON(raw []byte) bool {
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 {
-		return false
-	}
-	dec := json.NewDecoder(bytes.NewReader(trimmed))
+	dec := json.NewDecoder(bytes.NewReader(raw))
 
 	tok, err := dec.Token()
 	if err != nil || tok != json.Delim('{') {

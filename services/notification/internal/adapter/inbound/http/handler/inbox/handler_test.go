@@ -418,7 +418,7 @@ func TestHandlersPositiveEnvelopesAndAllNotificationKinds(t *testing.T) {
 			t.Fatalf("unexpected first mark read data: %v", d1)
 		}
 
-		rec2 := h.perform(h.newTrustedRequest(http.MethodPatch, path, ` { "is_read" : true } `, owner))
+		rec2 := h.perform(h.newTrustedRequest(http.MethodPatch, path, " \t\r\n"+`{ "is_read" : true }`+"\n\r\t ", owner))
 		if rec2.Code != http.StatusOK {
 			t.Fatalf("retry status = %d, body=%s", rec2.Code, rec2.Body.String())
 		}
@@ -615,6 +615,11 @@ func TestHandlersAuthVisibilityAndStrictParsing(t *testing.T) {
 			`{"is_read":true} trailing`,
 			`{"is_read":true}{}`,
 			`{"is_read":true,}`,
+			"\v" + `{"is_read":true}`,
+			`{"is_read":true}` + "\f",
+			"\u00a0" + `{"is_read":true}`,
+			`{"is_read":true}` + "\u0085",
+			"\u2003" + `{"is_read":true}` + "\u2003",
 			strings.Repeat(" ", 4097) + `{"is_read":true}`,
 		} {
 			rec := h.perform(h.newTrustedRequest(http.MethodPatch, "/api/v1/notifications/"+validID.String()+"/read", badBody, actor))

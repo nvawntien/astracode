@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"sync"
 	"testing"
 	"time"
 
@@ -19,6 +18,8 @@ func TestInboxSnapshotConsistency(t *testing.T) {
 	ctx, pool := invariantPool(t, false)
 
 	t.Run("missing_recipient_state_returns_version_zero_without_write", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
 		userID := uuid.New()
 		actor := auth.Actor{
 			UserID:         userID,
@@ -54,6 +55,8 @@ func TestInboxSnapshotConsistency(t *testing.T) {
 	})
 
 	t.Run("ordering_digest_visibility_and_maxint64_values", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
 		userID := uuid.New()
 		otherUserID := uuid.New()
 		seedRecipientState(ctx, t, pool, userID, math.MaxInt64)
@@ -100,90 +103,107 @@ func TestInboxSnapshotConsistency(t *testing.T) {
 		}
 	})
 
-	t.Run("repeatable_read_blocks_concurrent_insert_and_read_skew", func(t *testing.T) {
-		userID := uuid.New()
-		seedRecipientState(ctx, t, pool, userID, 1)
-		firstID := uuid.New()
-		t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
-		seedModerationItem(ctx, t, pool, userID, firstID, t0, "101", nil)
+	for _, operation := range []string{"list", "count"} {
+		for _, mutation := range []string{"insert", "read"} {
+			t.Run("repeatable_read_"+operation+"_during_"+mutation, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				defer cancel()
+				userID, firstID, secondID := uuid.New(), uuid.New(), uuid.New()
+				seedRecipientState(ctx, t, pool, userID, 1)
+				t0 := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+				seedModerationItem(ctx, t, pool, userID, firstID, t0, "101", nil)
 
-		snapshotStarted := make(chan struct{})
-		writerDone := make(chan struct{})
-		store := &InboxStore{
-			Pool: pool,
-			beginTx: func(ctx context.Context, opts pgx.TxOptions) (readTx, error) {
-				tx, err := pool.BeginTx(ctx, opts)
-				if err != nil {
-					return nil, err
-				}
-				return &pausingReadTx{
-					Tx: tx,
-					onSecondQuery: func() {
+				snapshotStarted, writerDone := make(chan struct{}), make(chan struct{})
+				store := &InboxStore{Pool: pool, beginTx: func(ctx context.Context, opts pgx.TxOptions) (readTx, error) {
+					tx, err := pool.BeginTx(ctx, opts)
+					if err != nil {
+						return nil, err
+					}
+					return &pausingReadTx{Tx: tx, onSecondQuery: func(ctx context.Context) {
 						close(snapshotStarted)
-						<-writerDone
-					},
-				}, nil
-			},
-		}
+						select {
+						case <-writerDone:
+						case <-ctx.Done():
+						}
+					}}, nil
+				}}
+				actor := auth.Actor{UserID: userID, Role: auth.User, SessionIAT: 100, SessionEXP: 1000, TrustedIngress: true}
+				read := func(ctx context.Context, store *InboxStore) (entity.Snapshot, error) {
+					if operation == "count" {
+						return store.CountUnread(ctx, actor)
+					}
+					return store.ListOwned(ctx, actor, 1, 20)
+				}
+				result := startInboxTask(t, ctx, func(ctx context.Context) inboxSnapshotResult {
+					snap, err := read(ctx, store)
+					return inboxSnapshotResult{snap, err}
+				})
+				awaitInboxValue(t, ctx, snapshotStarted)
 
-		actor := auth.Actor{UserID: userID, Role: auth.User, SessionIAT: 100, SessionEXP: 1000, TrustedIngress: true}
-		var snap entity.Snapshot
-		var listErr error
-		var wg sync.WaitGroup
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			snap, listErr = store.ListOwned(ctx, actor, 1, 20)
-		}()
-
-		<-snapshotStarted
-		secondID := uuid.New()
-		seedModerationItem(ctx, t, pool, userID, secondID, t0.Add(time.Second), "102", nil)
-		tx, err := pool.Begin(ctx)
-		if err != nil {
-			t.Fatal(err)
+				// One writer transaction locks the recipient BEFORE inserting/reading,
+				// and commits the item mutation and version increment together.
+				tx, err := pool.Begin(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer rollback(tx)
+				if _, err := lockRecipientState(ctx, tx, userID); err != nil {
+					t.Fatal(err)
+				}
+				wantUnread := int64(0)
+				if mutation == "insert" {
+					seedModerationItemTx(ctx, t, tx, userID, secondID, t0.Add(time.Second), "102", nil)
+					wantUnread = 2
+				} else if _, err := tx.Exec(ctx, `UPDATE inbox_items SET read_at=$1 WHERE id=$2`, t0.Add(2*time.Second), firstID.String()); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := tx.Exec(ctx, `UPDATE recipient_state SET version=version+1 WHERE recipient_id=$1`, userID.String()); err != nil {
+					t.Fatal(err)
+				}
+				if err := tx.Commit(ctx); err != nil {
+					t.Fatal(err)
+				}
+				close(writerDone)
+				got := awaitInboxValue(t, ctx, result)
+				if got.err != nil {
+					t.Fatal(got.err)
+				}
+				if got.snap.Version != 1 || got.snap.UnreadCount != 1 {
+					t.Fatalf("snapshot mixed concurrent writes: %+v", got.snap)
+				}
+				if operation == "list" && (got.snap.Total != 1 || got.snap.Page != 1 || got.snap.Limit != 20 || len(got.snap.Items) != 1 || got.snap.Items[0].ID != firstID || got.snap.Items[0].ReadAt != nil) {
+					t.Fatalf("list mixed concurrent writes: %+v", got.snap)
+				}
+				after, err := read(ctx, NewInboxStore(pool))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if after.Version != 2 || after.UnreadCount != wantUnread {
+					t.Fatalf("post-commit snapshot: %+v", after)
+				}
+				if operation == "list" {
+					if mutation == "insert" && (after.Total != 2 || len(after.Items) != 2 || after.Items[0].ID != secondID) {
+						t.Fatalf("post-insert list: %+v", after)
+					}
+					if mutation == "read" && (after.Total != 1 || len(after.Items) != 1 || after.Items[0].ReadAt == nil || !after.Items[0].ReadAt.Equal(t0.Add(2*time.Second))) {
+						t.Fatalf("post-read list: %+v", after)
+					}
+				}
+			})
 		}
-		if _, err := tx.Exec(ctx, `UPDATE inbox_items SET read_at=$1 WHERE id=$2`, t0.Add(2*time.Second), firstID.String()); err != nil {
-			_ = tx.Rollback(ctx)
-			t.Fatal(err)
-		}
-		if _, err := tx.Exec(ctx, `UPDATE recipient_state SET version=version+2 WHERE recipient_id=$1`, userID.String()); err != nil {
-			_ = tx.Rollback(ctx)
-			t.Fatal(err)
-		}
-		if err := tx.Commit(ctx); err != nil {
-			t.Fatal(err)
-		}
-		close(writerDone)
-		wg.Wait()
-
-		if listErr != nil {
-			t.Fatalf("ListOwned err: %v", listErr)
-		}
-		if snap.Version != 1 || snap.Total != 1 || snap.UnreadCount != 1 || len(snap.Items) != 1 || snap.Items[0].ID != firstID {
-			t.Fatalf("snapshot mixed concurrent writes: %+v", snap)
-		}
-
-		afterSnap, err := NewInboxStore(pool).ListOwned(ctx, actor, 1, 20)
-		if err != nil {
-			t.Fatalf("post-commit ListOwned err: %v", err)
-		}
-		if afterSnap.Version != 3 || afterSnap.Total != 2 || afterSnap.UnreadCount != 1 {
-			t.Fatalf("unexpected post-commit snapshot: %+v", afterSnap)
-		}
-	})
+	}
 }
 
 type pausingReadTx struct {
 	pgx.Tx
 	calls         int
-	onSecondQuery func()
+	onSecondQuery func(context.Context)
 }
 
 func (p *pausingReadTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	p.calls++
 	if p.calls == 2 && p.onSecondQuery != nil {
-		p.onSecondQuery()
+		p.onSecondQuery(ctx)
 	}
 	return p.Tx.QueryRow(ctx, sql, args...)
 }
@@ -203,6 +223,16 @@ func seedModerationItem(ctx context.Context, t *testing.T, pool *pgxpool.Pool, u
 	}
 	defer rollback(tx)
 
+	seedModerationItemTx(ctx, t, tx, userID, inboxID, createdAt, subject, readAt)
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit moderation seed: %v", err)
+	}
+}
+
+// Caller owns the transaction and, for concurrent writes, the recipient lock/version bump.
+func seedModerationItemTx(ctx context.Context, t *testing.T, tx pgx.Tx, userID, inboxID uuid.UUID, createdAt time.Time, subject string, readAt *time.Time) {
+	t.Helper()
+
 	eventID := uuid.New()
 	if _, err := tx.Exec(ctx, `INSERT INTO event_receipts(source,event_id,event_type,subject,known_digest,occurred_at,received_at) VALUES('astracode/problem-service',$1,'astracode.problem.moderation-decided.v1',$2,$3,$4,$4)`, eventID.String(), subject, make([]byte, 32), createdAt); err != nil {
 		t.Fatalf("seed event_receipts: %v", err)
@@ -212,9 +242,6 @@ func seedModerationItem(ctx context.Context, t *testing.T, pool *pgxpool.Pool, u
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO inbox_items(id,recipient_id,kind,effect_key,occurred_at,created_at,read_at,source,event_id,fact_recipient,effect_kind,content_kind,content_id,review_id,decision_id,reason_category) VALUES($1,$2,'moderation_rejected',$3,$4,$4,$5,'astracode/problem-service',$6,$2,'in_app','problem',$7,$8,$9,'quality')`, inboxID.String(), userID.String(), fmt.Sprintf("fact:%s:%s", eventID.String(), inboxID.String()), createdAt, readAt, eventID.String(), subject, uuid.New().String(), uuid.New().String()); err != nil {
 		t.Fatalf("seed moderation inbox_items: %v", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		t.Fatalf("commit moderation seed: %v", err)
 	}
 }
 
@@ -240,4 +267,69 @@ func seedDigestItem(ctx context.Context, t *testing.T, pool *pgxpool.Pool, userI
 	if err := tx.Commit(ctx); err != nil {
 		t.Fatalf("commit digest seed: %v", err)
 	}
+}
+
+type inboxSnapshotResult struct {
+	snap entity.Snapshot
+	err  error
+}
+
+// Every asynchronous operation has cancellation, a buffered result, and a cleanup
+// join registered before the caller can fail. Parent pool cleanup runs afterwards.
+func startInboxTask[T any](t *testing.T, parent context.Context, run func(context.Context) T) <-chan T {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	result, done := make(chan T, 1), make(chan struct{})
+	go func() {
+		defer close(done)
+		result <- run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Error("Inbox worker did not stop during bounded cleanup")
+		}
+	})
+	return result
+}
+
+func awaitInboxValue[T any](t *testing.T, ctx context.Context, values <-chan T) T {
+	t.Helper()
+	select {
+	case value := <-values:
+		return value
+	case <-ctx.Done():
+		t.Fatalf("Inbox synchronization deadline: %v", ctx.Err())
+		var zero T
+		return zero
+	}
+}
+
+func TestInboxWorkerCleanup(t *testing.T) {
+	t.Run("cancel_gate_wait_on_early_return", func(t *testing.T) {
+		stopped := make(chan struct{})
+		t.Run("worker", func(t *testing.T) {
+			startInboxTask(t, context.Background(), func(ctx context.Context) error {
+				defer close(stopped)
+				select {
+				case <-make(chan struct{}): // writer never finishes on this failure path
+				case <-ctx.Done():
+				}
+				return ctx.Err()
+			})
+			// Return without releasing a writer gate or consuming a result.
+		})
+		select {
+		case <-stopped:
+		default:
+			t.Fatal("cleanup left worker waiting on writer gate")
+		}
+	})
+	t.Run("unconsumed_result_does_not_block_join", func(t *testing.T) {
+		t.Run("worker", func(t *testing.T) {
+			startInboxTask(t, context.Background(), func(context.Context) int { return 1 })
+		})
+	})
 }
