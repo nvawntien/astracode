@@ -11,16 +11,16 @@
       "evidence": "smtp.S02.9f7949bc8fd8"
     },
     "S03": {
-      "status": "pending",
-      "evidence": null
+      "status": "complete",
+      "evidence": "smtp.S03.0290bc72c896"
     },
     "S04": {
-      "status": "pending",
-      "evidence": null
+      "status": "complete",
+      "evidence": "smtp.S04.0290bc72c896"
     },
     "S05": {
-      "status": "pending",
-      "evidence": null
+      "status": "complete",
+      "evidence": "smtp.S05.0290bc72c896"
     }
   },
   "evidence": {
@@ -154,6 +154,105 @@
         "m110-smtp-full.log": "69e4c3c19053944b8f91628ecff5886b47457f985505d68054b2024616f7c238"
       },
       "limitations": "No managed relay/mailbox, independent implementation review, controlled staging, archive or Gate2 acceptance supplied",
+      "synthetic": false
+    },
+    "smtp.S03.0290bc72c896": {
+      "kind": "task_acceptance",
+      "task_id": "S03",
+      "change_id": "extract-shared-smtp-transport",
+      "subject_sha": "0290bc72c8969a57631e15a8022594a31ec3ceaa",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7523544033",
+      "verified_by": "Codex4 inspecting actual GitHubActions source/logs and genuine Orchestrator-supplied review decisions",
+      "verified_at": "2026-12-08T16:30:46.114108Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "scope": "Explicit greeting/DATA transient/permanent/indeterminate classification; accepted DATA distinct from QUIT; Auth safe error boundary; sensitive-marker telemetry tests; one attempt and no retry",
+      "commands": [
+        "Go1.25.8 go test ./..., go vet ./..., go test -race ./... (pkg and services/auth hosted module jobs)",
+        "make test-quick (exact HEAD0290bc, hosted acceptance job)",
+        "make test (exact HEAD0290bc, hosted acceptance job)",
+        "Permanent contracts/lifecycle,75 synthetic validator tests,206 event tests and1 archive-independence test (hosted)",
+        "Strict all OpenSpec validation and immutable source/whitespace/scope checks"
+      ],
+      "hosted_ci": "https://github.com/nvawntien/astracode/actions/runs/48105026134",
+      "hosted_acceptance": "https://github.com/nvawntien/astracode/actions/runs/48105026134/job/147614314367",
+      "required_checks_passed": true,
+      "reviewed_runtime_source": "33b29c87855804b17c108e20369b29692afbf445",
+      "technical_review": "PASS supplied/preserved by Orchestrator; no formal GitHub review asserted",
+      "auth_owner_review": "PASS expressly supplied by Orchestrator acting as accountable Auth owner",
+      "review_reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7523013451",
+      "logs_sha256": {
+        "full.log": "ac7be38b2b0de1242be1932e6b81d1cb3c2aba91215162f9d0e61dab178e1f5c",
+        "quick.log": "899706df90340418853c8f4dc273cd722898ca41115c51ce49f531c4f1bc5371",
+        "source.txt": "7bd52e9902cec11ec6fdf526cdefa6a0c221ff0116942919020c9db17d925ef8"
+      },
+      "limitations": "Implementation acceptance only. No human/formal Gate2, Foundation merge, protected merge, controlled staging, archive, postmerge or mailbox/managed/physical delivery proof; un-enrolled SQL skipped. Shared-host resources not executed.",
+      "synthetic": false
+    },
+    "smtp.S04.0290bc72c896": {
+      "kind": "task_acceptance",
+      "task_id": "S04",
+      "change_id": "extract-shared-smtp-transport",
+      "subject_sha": "0290bc72c8969a57631e15a8022594a31ec3ceaa",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7523544033",
+      "verified_by": "Codex4 inspecting actual GitHubActions source/logs and genuine Orchestrator-supplied review decisions",
+      "verified_at": "2026-12-08T16:30:46.114108Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "scope": "All Auth tests/race/vet, actual verification/reset subjects/templates/token links, admission/config/public response and accepted-DATA-then-QUIT failure compatibility; actual quick/full passed",
+      "commands": [
+        "Go1.25.8 go test ./..., go vet ./..., go test -race ./... (pkg and services/auth hosted module jobs)",
+        "make test-quick (exact HEAD0290bc, hosted acceptance job)",
+        "make test (exact HEAD0290bc, hosted acceptance job)",
+        "Permanent contracts/lifecycle,75 synthetic validator tests,206 event tests and1 archive-independence test (hosted)",
+        "Strict all OpenSpec validation and immutable source/whitespace/scope checks"
+      ],
+      "hosted_ci": "https://github.com/nvawntien/astracode/actions/runs/48105026134",
+      "hosted_acceptance": "https://github.com/nvawntien/astracode/actions/runs/48105026134/job/147614314367",
+      "required_checks_passed": true,
+      "reviewed_runtime_source": "33b29c87855804b17c108e20369b29692afbf445",
+      "technical_review": "PASS supplied/preserved by Orchestrator; no formal GitHub review asserted",
+      "auth_owner_review": "PASS expressly supplied by Orchestrator acting as accountable Auth owner",
+      "review_reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7523013451",
+      "logs_sha256": {
+        "full.log": "ac7be38b2b0de1242be1932e6b81d1cb3c2aba91215162f9d0e61dab178e1f5c",
+        "quick.log": "899706df90340418853c8f4dc273cd722898ca41115c51ce49f531c4f1bc5371",
+        "source.txt": "7bd52e9902cec11ec6fdf526cdefa6a0c221ff0116942919020c9db17d925ef8"
+      },
+      "limitations": "Implementation acceptance only. No human/formal Gate2, Foundation merge, protected merge, controlled staging, archive, postmerge or mailbox/managed/physical delivery proof; un-enrolled SQL skipped. Shared-host resources not executed.",
+      "synthetic": false
+    },
+    "smtp.S05.0290bc72c896": {
+      "kind": "task_acceptance",
+      "task_id": "S05",
+      "change_id": "extract-shared-smtp-transport",
+      "subject_sha": "0290bc72c8969a57631e15a8022594a31ec3ceaa",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7523544033",
+      "verified_by": "Codex4 inspecting actual GitHubActions source/logs and genuine Orchestrator-supplied review decisions",
+      "verified_at": "2026-12-08T16:30:46.114108Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "passed",
+      "scope": "Approved pre-merge completion: S01-S04 acceptance, actual independent technical and accountable Auth-owner PASS at unchanged owned source33b29c, source0290bc exact-head22-success/3-skip CI and literal Go1.25.8 quick/full plus complete evidence packet; lifecycle still pending",
+      "commands": [
+        "Go1.25.8 go test ./..., go vet ./..., go test -race ./... (pkg and services/auth hosted module jobs)",
+        "make test-quick (exact HEAD0290bc, hosted acceptance job)",
+        "make test (exact HEAD0290bc, hosted acceptance job)",
+        "Permanent contracts/lifecycle,75 synthetic validator tests,206 event tests and1 archive-independence test (hosted)",
+        "Strict all OpenSpec validation and immutable source/whitespace/scope checks"
+      ],
+      "hosted_ci": "https://github.com/nvawntien/astracode/actions/runs/48105026134",
+      "hosted_acceptance": "https://github.com/nvawntien/astracode/actions/runs/48105026134/job/147614314367",
+      "required_checks_passed": true,
+      "reviewed_runtime_source": "33b29c87855804b17c108e20369b29692afbf445",
+      "technical_review": "PASS supplied/preserved by Orchestrator; no formal GitHub review asserted",
+      "auth_owner_review": "PASS expressly supplied by Orchestrator acting as accountable Auth owner",
+      "review_reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7523013451",
+      "logs_sha256": {
+        "full.log": "ac7be38b2b0de1242be1932e6b81d1cb3c2aba91215162f9d0e61dab178e1f5c",
+        "quick.log": "899706df90340418853c8f4dc273cd722898ca41115c51ce49f531c4f1bc5371",
+        "source.txt": "7bd52e9902cec11ec6fdf526cdefa6a0c221ff0116942919020c9db17d925ef8"
+      },
+      "limitations": "Implementation acceptance only. No human/formal Gate2, Foundation merge, protected merge, controlled staging, archive, postmerge or mailbox/managed/physical delivery proof; un-enrolled SQL skipped. Shared-host resources not executed.",
       "synthetic": false
     }
   }

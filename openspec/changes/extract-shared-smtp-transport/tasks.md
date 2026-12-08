@@ -4,11 +4,11 @@
 
 - [x] 1.2 S02 Bound dial/TLS/I/O/cancellation/cleanup. Verify: Certificate verification, minimum caller/socket deadlines, cancel-close and joined cleanup; no global Auth-policy change. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.3 S03 Classify positive DATA and QUIT/uncertainty separately. Verify: Accepted DATA survives QUIT failure for Notification classification; dropped final reply indeterminate; no raw sensitive errors. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.3 S03 Classify positive DATA and QUIT/uncertainty separately. Verify: Accepted DATA survives QUIT failure for Notification classification; dropped final reply indeterminate; no raw sensitive errors. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.4 S04 Prove Auth adapter regression compatibility. Verify: Existing verification/reset suites plus controlled transcripts pass; any observable Auth policy change needs separate approved scope. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.4 S04 Prove Auth adapter regression compatibility. Verify: Existing verification/reset suites plus controlled transcripts pass; any observable Auth policy change needs separate approved scope. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.5 S05 Publish refactor evidence and normal lifecycle gates. Verify: all S01–S04 criteria, focused correction re-review, pkg/Auth regressions/race/vet/quick/full/exact-head CI, genuine independent technical PASS and Auth-owner implementation acceptance. Gate2/merge/authorized staging/archive/postmerge remain separate mandatory lifecycle receipts. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.5 S05 Publish refactor evidence and normal lifecycle gates. Verify: all S01–S04 criteria, focused correction re-review, pkg/Auth regressions/race/vet/quick/full/exact-head CI, genuine independent technical PASS and Auth-owner implementation acceptance. Gate2/merge/authorized staging/archive/postmerge remain separate mandatory lifecycle receipts. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
 ## Task acceptance evidence
 

@@ -88,13 +88,13 @@ remain applicable. [Actual commands/log hashes](https://github.com/nvawntien/ast
 and [receipt-head checks](https://github.com/nvawntien/astracode/actions/runs/48022779170) distinguish
 executed verification from pending acceptance. Original S01–S04 receipts remain historical evidence. The actual independent ChatGPT and accountable
 Auth-owner reviews returned REQUEST CHANGES for SMTP-R01/R02; S03/S04 current acceptance pointers and
-checkboxes are pending corrected-source verification/re-review. S01/S02 remain accepted; S05 is not complete.
+checkboxes were pending corrected-source verification/re-review until the actual0290bc checkpoint below restored them. S01/S02 acceptance is preserved; S05 is now pre-merge complete only.
 
 A new read-only Claude Code cross-tool review was attempted against an isolated exact-source snapshot.
 The CLI failed authentication before reviewing (`OAuth session expired and could not be refreshed`);
 no cross-tool verdict or approval is inferred from that attempt. The separately supplied ChatGPT review is
-independent source inspection, not Claude Code or a formal GitHub review; Auth implementation acceptance
-remains REQUEST CHANGES pending focused correction review.
+independent source inspection, not Claude Code or a formal GitHub review; the initial Auth implementation REQUEST CHANGES was subsequently superseded by the genuine33b29c
+Auth-owner PASS recorded in the actual pre-merge checkpoint below.
 Prior Gate 1 and Auth-owner Apply approval remain valid and are not requests to repeat proposal review.
 
 At develop `55d867396df0a3d3a1d5d6f961d7ed1f860d9214`, Foundation PR #95 is still unmerged.
@@ -202,3 +202,15 @@ stays indeterminate. The fixture checks connection closure without subsequent co
 Corrected-source tests/race/vet and independent/Auth-owner re-review must pass before S03/S04 acceptance
 is restored. Hosted CI runs the actual package/Auth tests while the shared host remains held. Historical9f
 quick/full and protocol results are retained, not relabeled as verification of modified source.
+
+
+## S05 actual pre-merge acceptance checkpoint
+
+Implementation source0290bc72c8969a57631e15a8022594a31ec3ceaa passed exact-head hosted CI22 jobs
+with3 intentional skips, including literal Go1.25.8 make test-quick and make test. Owned transport/Auth
+source/tests remain byte-identical to independently technically and Auth-owner accepted33b29c. Actual
+commands/log SHA256 and limitations are [recorded in PR102](https://github.com/nvawntien/astracode/pull/102#issuecomment-7523544033).
+S03/S04 acceptance is restored and S05 pre-merge evidence is complete under the approved interpretation;
+checkboxes and namespaced receipts update together. Historical REQUEST_CHANGES and failed job remain.
+This does not self-approve Gate2 or satisfy Foundation integration, eligible human/last-push approval,
+protected merge, controlled staging, official archive/postmerge or Email Delivery's Archived dependency.
