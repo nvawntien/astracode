@@ -1,8 +1,14 @@
 """Supervisor tests use fake commands/clock only: no Docker/container/database is started."""
-import importlib.util,json,subprocess,tempfile,unittest
+import hashlib,importlib.util,json,shutil,subprocess,tempfile,unittest
 from pathlib import Path
 from repository import ROOT
 spec=importlib.util.spec_from_file_location('fixture_supervisor',ROOT/'scripts/notification/postgres_fixture.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+MODERATION_GROUPS=[
+    'TestModerationSQLAtomicity',
+    'TestModerationSQLReplayAndConflict',
+    'TestModerationSQLPrivacy',
+]
+
 class Clock:
     def __init__(self):self.value=0
     def __call__(self):return self.value
@@ -34,12 +40,14 @@ class Fake:
             self.exists=False;return ''
         if '-test.run' in args:
             if self.fail=='test':raise module.CommandFailure(1,'synthetic failed test','')
-            name=args[args.index('-test.run')+1].strip('^$');return '--- PASS: '+name+' (0.01s)\n'
+            name=args[args.index('-test.run')+1].strip('^$')
+            outcome='SKIP' if self.fail=='skip' else 'PASS'
+            return f'--- {outcome}: {name} (0.01s)\n'
         return ''
 class Safety(unittest.TestCase):
-    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False):
+    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,slice_name='foundation',root=ROOT):
         temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain
-        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':'foundation'},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
+        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':slice_name},runner=fake,clock=clock,root=root,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
         code=supervisor.run();return code,supervisor,fake
     def test_success_observes_resources_and_records_elapsed(self):
         code,s,f=self.execute();self.assertEqual(code,0);self.assertEqual(s.receipt['fixture_result'],'passed');self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists);self.assertGreater(s.receipt['elapsed_seconds'],0);self.assertEqual(s.receipt['resource_observation']['Memory'],536870912)
@@ -80,3 +88,67 @@ class Safety(unittest.TestCase):
     def test_generic_wrapper_rejects_mixed_notification_window(self):
         result=subprocess.run(['bash','scripts/test-postgres-integration.sh','TestFoundationSchemaInvariants','OtherSuite'],cwd=ROOT,capture_output=True,text=True,timeout=5)
         self.assertEqual(result.returncode,2);self.assertIn('exclusive bounded invocation',result.stderr)
+
+    def moderation_root(self,groups=MODERATION_GROUPS):
+        temp=tempfile.TemporaryDirectory(prefix='m110-moderation-selector-')
+        self.addCleanup(temp.cleanup)
+        root=Path(temp.name)
+        source=root/module.POSTGRES_PACKAGE/'moderation_live_test.go'
+        source.parent.mkdir(parents=True)
+        source.write_text('package fixture\n'+''.join(f'func {name}(t *testing.T) {{}}\n' for name in groups))
+        fixture_paths=[
+            ROOT/'scripts/notification/postgres_fixture.py',
+            ROOT/'scripts/notification/fixture-roles.sql',
+            *(ROOT/'services/notification/migrations').glob('*.sql'),
+        ]
+        for path in fixture_paths:
+            target=root/path.relative_to(ROOT)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(path,target)
+        return root,source
+
+    def test_moderation_runs_only_the_actual_registered_groups(self):
+        root,source=self.moderation_root()
+        code,s,f=self.execute(slice_name='moderation',root=root)
+        self.assertEqual(code,0)
+        self.assertTrue(s.receipt['cleanup_verified'])
+        names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
+        self.assertEqual(names,['^'+name+'$' for name in MODERATION_GROUPS])
+        self.assertEqual(s.receipt['slice'],'moderation')
+        self.assertEqual(s.receipt['test_groups'],MODERATION_GROUPS)
+        self.assertEqual(
+            s.receipt['artifact_sha256'][source.relative_to(root).as_posix()],
+            hashlib.sha256(source.read_bytes()).hexdigest(),
+        )
+        self.assertFalse(any('down' in args for args,_ in f.calls))
+        self.assertTrue(any(
+            any('pg_isready -h 127.0.0.1' in arg for arg in args) for args,_ in f.calls
+        ))
+
+    def test_missing_moderation_source_never_claims_foundation_coverage(self):
+        for missing in [None,MODERATION_GROUPS[1]]:
+            with self.subTest(missing=missing):
+                root,source=self.moderation_root([name for name in MODERATION_GROUPS if name!=missing])
+                if missing is None:
+                    source.unlink()
+                calls=[]
+                state=root/'state'
+                lock_path=root/'lock'
+                s=module.Supervisor(
+                    {'SLICE':'moderation','NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},
+                    root=root,runner=lambda *a,**k:calls.append(a),state=state,lock_path=lock_path,
+                )
+                with self.assertRaisesRegex(module.FixtureFailure,'Missing actual moderation'):
+                    s.run()
+                self.assertEqual(calls,[])
+                self.assertFalse(state.exists())
+                self.assertFalse(lock_path.exists())
+
+    def test_moderation_skip_is_a_failed_fixture(self):
+        root,_=self.moderation_root()
+        code,s,f=self.execute(fail='skip',slice_name='moderation',root=root)
+        self.assertNotEqual(code,0)
+        self.assertEqual(s.receipt['fixture_result'],'failed')
+        self.assertTrue(s.receipt['cleanup_verified'])
+        names=[args[args.index('-test.run')+1] for args,_ in f.calls if '-test.run' in args]
+        self.assertEqual(names,['^'+MODERATION_GROUPS[0]+'$'])
