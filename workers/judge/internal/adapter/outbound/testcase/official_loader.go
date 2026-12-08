@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	logctx "go-judge-system/pkg/logger"
 	"io"
 	"net/http"
 	"net/url"
@@ -82,7 +83,7 @@ func (l *OfficialLoader) Load(
 			if err == nil && string(cachedVersion) == version {
 				if checksum, valid := l.verifiedCachedChecksum(generation); valid {
 					if bundle, err := l.bundleFromDir(generation, metadata, checksum); err == nil {
-						l.logger.Debug("official testcase cache hit", zap.Int64("problem_id", metadata.ProblemID), zap.Int("version", metadata.Version))
+						logctx.FromContext(ctx, l.logger).Debug("official testcase cache hit", zap.Int64("problem_id", metadata.ProblemID), zap.Int("version", metadata.Version))
 						return bundle, nil
 					}
 				}
@@ -90,7 +91,7 @@ func (l *OfficialLoader) Load(
 		}
 	}
 
-	l.logger.Info("official testcase cache miss, downloading bundle", zap.Int64("problem_id", metadata.ProblemID), zap.Int("version", metadata.Version))
+	logctx.FromContext(ctx, l.logger).Info("official testcase cache miss, downloading bundle", zap.Int64("problem_id", metadata.ProblemID), zap.Int("version", metadata.Version))
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
 		return outbound.OfficialTestCaseBundle{}, fmt.Errorf("create testcase cache directory: %w", err)
 	}
@@ -102,7 +103,7 @@ func (l *OfficialLoader) Load(
 	defer func() {
 		if !published {
 			if err := os.RemoveAll(generation); err != nil {
-				l.logger.Debug("failed to remove testcase staging directory", zap.Error(err))
+				logctx.FromContext(ctx, l.logger).Debug("failed to remove testcase staging directory", zap.Error(err))
 			}
 		}
 	}()

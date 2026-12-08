@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Run during protected node provisioning, before opening any admission parameter.
 set -euo pipefail
+if [[ -e /etc/astracode/reader-capabilities.json || -L /etc/astracode/reader-capabilities.json || -e /etc/astracode/reader-installation.pending || -L /etc/astracode/reader-installation.pending ]]; then
+  echo 'Compatible readers are installed/selectable; use the reviewed hash-bound reader installer.' >&2
+  exit 1
+fi
 source_dir=${1:?reviewed platform artifact directory}
 expected=${2:?approved Linux amd64 launch-guard SHA256}
 [[ "$expected" =~ ^[0-9a-f]{64}$ ]]

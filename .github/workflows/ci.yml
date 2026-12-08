@@ -56,6 +56,14 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: go test -race ./...
 
+      - name: Verify observability fixture wire composition
+        if: matrix.module == 'pkg'
+        working-directory: pkg
+        run: |
+          go test -race -v ../tools/observability/load-fixture/main.go ../tools/observability/load-fixture/main_test.go
+          go vet ../tools/observability/load-fixture/main.go ../tools/observability/load-fixture/main_test.go
+          python3 -B ../tools/observability/check-wire-mutation.py
+
   postgres-integration:
     name: PostgreSQL integration suites
     runs-on: ubuntu-latest
@@ -218,6 +226,12 @@ jobs:
 
       - name: Verify S4 receipt probe regressions
         run: python3 -B scripts/release/test_verify_receipts.py -v
+
+      - name: Verify observability collector and preflight boundaries
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: tools/observability:infra/azure/lifecycle
+        run: python3 -B -m unittest test_native_collector test_native_preflight test_native_archive test_native_phase_c test_native_baseline test_native_references test_native_pair test_native_cleanup test_native_reuse test_native_retained test_native_runner test_native_retirement test_native_permit_renewal test_native_runtime_logs test_native_diagnostics -v
 
       - name: Validate deployment and Kafka initialization scripts
         run: |

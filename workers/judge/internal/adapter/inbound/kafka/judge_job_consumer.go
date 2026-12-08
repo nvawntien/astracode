@@ -8,10 +8,13 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/judge"
+	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/requestctx"
 	"go-judge-system/workers/judge/internal/application/port/inbound"
 
 	"github.com/IBM/sarama"
@@ -24,6 +27,8 @@ const (
 )
 
 type JudgeJobConsumer struct {
+	ready        chan struct{}
+	readyOnce    sync.Once
 	group        sarama.ConsumerGroup
 	topic        string
 	useCase      inbound.ProcessJudgeJobUseCase
@@ -53,6 +58,7 @@ func NewJudgeJobConsumer(
 	}
 
 	return &JudgeJobConsumer{
+		ready:        make(chan struct{}),
 		group:        group,
 		topic:        topic,
 		useCase:      useCase,
@@ -69,6 +75,13 @@ func (c *JudgeJobConsumer) JobSettings() (topic string, poolSize int) {
 
 func (c *JudgeJobConsumer) Run(ctx context.Context) error {
 	handler := &judgeJobHandler{
+		onReady: func() {
+			c.readyOnce.Do(func() {
+				if c.ready != nil {
+					close(c.ready)
+				}
+			})
+		},
 		useCase:      c.useCase,
 		dltPublisher: c.dltPublisher,
 		maxRetries:   c.maxRetries,
@@ -102,6 +115,7 @@ func (c *JudgeJobConsumer) Close() error {
 // -------------------------------------------------------------------
 
 type judgeJobHandler struct {
+	onReady      func()
 	useCase      inbound.ProcessJudgeJobUseCase
 	dltPublisher *DLTPublisher
 	maxRetries   int
@@ -109,7 +123,12 @@ type judgeJobHandler struct {
 	logger       *zap.Logger
 }
 
-func (h *judgeJobHandler) Setup(_ sarama.ConsumerGroupSession) error   { return nil }
+func (h *judgeJobHandler) Setup(_ sarama.ConsumerGroupSession) error {
+	if h.onReady != nil {
+		h.onReady()
+	}
+	return nil
+}
 func (h *judgeJobHandler) Cleanup(_ sarama.ConsumerGroupSession) error { return nil }
 
 func (h *judgeJobHandler) ConsumeClaim(session sarama.ConsumerGroupSession, claim sarama.ConsumerGroupClaim) error {
@@ -162,6 +181,12 @@ func (h *judgeJobHandler) handleMessage(session sarama.ConsumerGroupSession, msg
 		return h.forwardToDLT(session, msg, err, 0, "invalid_payload_dlt")
 	}
 
+	ctx = judge.AttemptContext(ctx, payload.CorrelationID, payload.AttemptID)
+	log := logger.FromAttempt(ctx, h.logger, payload.AttemptID).With(zap.String("topic", msg.Topic), zap.Int32("partition", msg.Partition), zap.Int64("offset", msg.Offset))
+	if id, _ := requestctx.Correlation(ctx); id == "" {
+		log.Warn("Durable correlation unavailable", zap.String("error_type", "invalid_metadata"))
+	}
+
 	// 2. Retry with exponential backoff
 	var lastErr error
 	for attempt := 1; attempt <= h.maxRetries; attempt++ {
@@ -169,9 +194,9 @@ func (h *judgeJobHandler) handleMessage(session sarama.ConsumerGroupSession, msg
 
 		// If context is cancelled (shutdown), stop retrying immediately
 		if ctx.Err() != nil {
-			h.logger.Warn("context cancelled during retry, not committing offset",
+			log.Warn("context cancelled during retry, not committing offset",
 				zap.Int64("submission_id", payload.SubmissionID),
-				zap.Int("attempt", attempt),
+				zap.Int("retry_count", attempt),
 			)
 			return nil
 		}
@@ -180,10 +205,10 @@ func (h *judgeJobHandler) handleMessage(session sarama.ConsumerGroupSession, msg
 			return nil
 		}
 
-		h.logger.Warn("judge job processing failed, retrying",
+		log.Warn("judge job processing failed, retrying",
 			zap.Int64("submission_id", payload.SubmissionID),
 			zap.String("attempt_id", payload.AttemptID),
-			zap.Int("attempt", attempt),
+			zap.Int("retry_count", attempt),
 			zap.Int("max_retries", h.maxRetries),
 			zap.Error(lastErr),
 		)
@@ -199,7 +224,7 @@ func (h *judgeJobHandler) handleMessage(session sarama.ConsumerGroupSession, msg
 	}
 
 	// 3. Max retries exhausted → send to DLT
-	h.logger.Error("judge job exceeded max retries — forwarding to DLT",
+	log.Error("judge job exceeded max retries — forwarding to DLT",
 		zap.Int64("submission_id", payload.SubmissionID),
 		zap.String("attempt_id", payload.AttemptID),
 		zap.Int("max_retries", h.maxRetries),
@@ -239,3 +264,5 @@ func (h *judgeJobHandler) forwardToDLT(session sarama.ConsumerGroupSession, msg 
 	}
 	return nil
 }
+
+func (c *JudgeJobConsumer) Ready() <-chan struct{} { return c.ready }

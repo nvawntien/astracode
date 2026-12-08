@@ -1,5 +1,6 @@
 """Collect counts for retained official work after the guarded processes exit."""
 
+from copy import deepcopy
 import json
 import subprocess
 import time
@@ -19,6 +20,16 @@ def observe(app, judge):
                 {r["job_uid"] for r in view["exited"] if r["workload"] == "migrate"}
             ),
         )
+        # Preserve the original node timestamp, rather than making an old
+        # observation fresh merely because Journal read it again. These are
+        # optional for historical core observations; operator access requires
+        # fresh timestamps and the separate App evidence below.
+        if "reported_at" in view:
+            report[role]["reported_at"] = view["reported_at"]
+        if role == "app":
+            for key in ("telemetry", "operator_proxy"):
+                if key in view:
+                    report[role][key] = deepcopy(view[key])
     return report
 
 
