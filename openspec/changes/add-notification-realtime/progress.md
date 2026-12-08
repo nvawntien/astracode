@@ -23,6 +23,11 @@
 - C04 needs separately authorized two-instance loopback evidence on the owning PostgreSQL fixture: independent listeners/pools/hubs, commit/rollback, reconnect/scope, no additional effects, and verified listener, pool and subscriber cleanup. Real p95 measurement is C06.
 - The central `SLICE=realtime` supervisor currently selects Foundation SQL cases only. Feature-selector registration and source/environment/resource-window approval are outstanding. PostgreSQL, real replica, performance and Docker Compose fixtures were skipped.
 
+## Audit verification
+
+- Rechecked `9696315` on isolated Ubuntu WSL with Go 1.25.8. Race runs passed for Realtime use cases, HTTP handler, stream hub, Foundation Realtime probe and the four `TestRevision*` tests. Focused Go vet, lifecycle and OpenSpec strict passed. Hosted PR checks attached to `9696315` reported 21 passed and 3 skipped.
+
 ## Next action
 
-- Keep C02/C03/C04 pending until the applicable evidence and prerequisites are recorded.
+- Central handoff for C02: `services/notification/internal/adapter/outbound/persistence/postgres/revision.go` contains `(*RevisionReader).Snapshot` and `(*RevisionReader).Versions`. The four existing `TestRevision*` cases in `revision_test.go` use doubles. Realtime owning PostgreSQL test entry points still need to be authored under the applicable authorization and registered by central. Registration must require a named, non-skipped PASS for each feature group.
+- Reassess C03 after C02 acceptance. Keep C04 pending until its prerequisites and real two-instance evidence are recorded. C05 requires F-READY, dependency satisfaction and separate resource approval. C06 requires acceptance of C01 through C05, an approved measurement window, exact-head CI and independent cross-tool/human Gate 2 review.

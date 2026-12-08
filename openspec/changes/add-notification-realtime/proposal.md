@@ -13,7 +13,7 @@ Implement the realtime vertical slice against the reviewed Foundation and perman
 - Verify authorization transition/concurrency acceptance.
 - Publish visibility/resource evidence and Gate 2 packet.
 
-Owner role: Member C — Realtime. Assignments are tracked in the linked GitHub Issue, not architecture documentation. All tasks remain unchecked; independent technical Gate 1 PASS and bounded Apply are recorded against the reviewed proposal head in the PR.
+Owner role: Member C — Realtime. Assignments are tracked in the linked GitHub Issue, not architecture documentation. Current task status is tracked in [tasks.md](tasks.md). The independent technical Gate 1 PASS and bounded Apply are recorded against the reviewed proposal head in the PR.
 
 ## Capabilities
 
