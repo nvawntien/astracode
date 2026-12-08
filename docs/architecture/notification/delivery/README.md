@@ -122,7 +122,10 @@ missing Notification database rejected; verified empty prefix0 versus missing/fo
 partial prefix1/uncertain commit retaining forward-required state; failed rollout selecting only the approved
 V3 fallback after complete target verification; V3-to-V2 denial despite a retained database; new same-map V3
 recovery eligibility; changed shared-owner SQL/version/catalog or mismatched fallback rejected. Historical
-V1/V2 receipts remain byte-identical. These are required future tests, not executed acceptance.
+V1/V2 receipts remain byte-identical. Explicitly test that BOTH a requested legacy candidate and its
+requested legacy fallback can each have matching three-owner maps while the actual retained target has
+four: admission still rejects. Pairwise equality of the requested artifacts cannot replace verification
+of the retained target's owner set/history. These are required future tests, not executed acceptance.
 
 ### Single approved executor and monitoring-retirement invariants
 
@@ -184,6 +187,12 @@ Notification files; preserved monitoring-secret independence; migration-before-s
 role denial; zero-replica/default-disabled render; safe compatible rollback and unsupported backward transition.
 Test historical receipts as immutable fixtures, never regenerate them to fit integrated source. The separate
 Codex1 synthetic-CI fixture correction must preserve its real runtime source guards and historical bindings.
+
+Independent ChatGPT technical contract review **PASS** at33ddf57a50c85560b220e9945e6bebb4836a4e4d,
+supplied by the Orchestrator, resolves V3-R01 within this scope. The explicit legacy-pair/retained-four-owner
+negative case above is required during implementation. This is not a formal GitHub review or Platform
+acceptance. Accountable Codex1 Platform/release-owner review remains mandatory before shared runtime Apply.
+Historical V1/V2 artifact validation/receipts and all execution/managed/lifecycle gates remain unchanged.
 
 ### Focused review and execution boundary
 

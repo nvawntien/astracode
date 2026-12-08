@@ -26,8 +26,8 @@
 
 ## Next action
 - Publish exact selector/adoption handoffs on PR100/101; owners update their own branches. PR99 own-head89d202af CI21-success/3-skip is verified by its owner. PR101 own-head14fd8568 CI21-success/3-skip is verified; PR100 owner must synchronize current develop.
-- V3-R01 actual independent review REQUEST CHANGES recorded: corrected first admission to require a real same-map V3 forward fallback; actual fourth-owner bootstrap/history; retained forward recovery and direct mixed-owner rollback denial. Request focused Platform/release and independent re-review; no runtime Apply.
-- Obtain focused Platform/release and independent review of V3 before runtime reconciliation; keep shared-host hold and all merge/staging/archive/resource/activation gates.
+- Actual independent ChatGPT contract PASS at33ddf57a resolves V3-R01; source review provenance PR95 comment7524615157. Codex1 Platform/release acceptance remains pending; no runtime Apply. Required implementation negative: both requested legacy maps3 versus actual retained owners4 must reject.
+- Obtain focused Codex1 Platform/release review before V3 runtime reconciliation; independent technical PASS is already supplied and not requested again for unchanged source. Preserve shared-host and all lifecycle/resource/activation gates.
 
 ## Notes for reviewer
 - Original00001/00002, RESTr1, frozen ports,14 events/six cohorts and other Accepted ADRs unchanged. Native adoption uses the already Accepted exact ADR0015 bytes.
