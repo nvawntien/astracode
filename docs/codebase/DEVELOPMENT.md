@@ -154,3 +154,21 @@ The [M0-13 evidence map](../evidence/m0-13-phase-a.md) links verification comman
 
 See [DATA.md](DATA.md) for database ownership. Validate gateway
 configuration with `python3 envoy/tests/integration.py`.
+
+## Observability verification (M0-14)
+
+Use the existing module-scoped Go checks and full `make test` for affected source
+and the consolidated handoff. Shared fixture tests are offline unless their
+individual command explicitly requests a separately authorized native fixture:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools/observability:infra/azure/lifecycle \
+  python3 -B -m unittest discover -s tools/observability -p 'test_*.py'
+```
+
+Do not rerun resource campaigns for evidence-only changes. Preserve exact source,
+artifact/configuration identities, original failures and command exits; use the
+[scenario matrix](../evidence/m0-14-scenario-matrix.md) to distinguish unit/actual
+local/native/S2 scope. Native full-stack resource acceptance requires a genuine
+owner-confirmed exclusive window, current host checks and the existing measurement
+lock; the Phase C functional exception does not waive that requirement.

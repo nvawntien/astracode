@@ -6,6 +6,7 @@ import (
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/database"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	minioclient "go-judge-system/pkg/minio"
 	"go-judge-system/pkg/schema"
@@ -39,6 +40,8 @@ var InfrastructureProviderSet = wire.NewSet(
 	ProvideDatabase,
 	cache.ConnectRedis,
 	logger.NewLogger,
+	metrics.Provide,
+	metrics.NewServer,
 	minioclient.NewMinioClient,
 )
 
@@ -84,7 +87,7 @@ var UseCaseProviderSet = wire.NewSet(
 var InboundProviderSet = wire.NewSet(
 	grpchandler.NewResolvePublicUserHandler,
 	authgrpc.NewPublicUserServer,
-	authgrpc.NewServer,
+	authgrpc.NewServerWithMetrics,
 	authhandler.NewRegisterHandler,
 	authhandler.NewVerifyEmailHandler,
 	authhandler.NewResendVerificationHandler,
@@ -108,5 +111,5 @@ var InboundProviderSet = wire.NewSet(
 	handler.NewAuthHandler,
 	handler.NewUserHandler,
 	handler.NewAdminHandler,
-	http.NewRouter,
+	http.NewRouterWithMetrics,
 )

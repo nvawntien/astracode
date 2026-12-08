@@ -35,6 +35,12 @@ class Node:
             r for r in self.view["containers"] if r["workload"] != name
         ]
 
+    def close_monitoring_templates(self):
+        self.events.append(("monitoring-templates-closed",))
+
+    def revoke_monitoring(self):
+        self.events.append(("monitoring-permits-withdrawn",))
+
     def install_config(self, name, environment):
         self.events.append(("config", name))
 
@@ -213,14 +219,14 @@ class RolloutIntegration(unittest.TestCase):
                     with self.assertRaises(RecoveryRequired):rollout.bind_bootstrap_fixture()
                     open_file.assert_not_called()
 
-    def execute(self, failure=None):
+    def execute(self, failure=None, rollback=False):
         events = []
         now = datetime.now(timezone.utc)
         ident = str(uuid.uuid4())
         request = dict(
             id=ident,
             release="release",
-            action="deploy",
+            action="rollback" if rollback else "deploy",
             environment="s3",
             session="session",
             app_epoch="app",
@@ -243,7 +249,7 @@ class RolloutIntegration(unittest.TestCase):
             },
         )
         before = dict(
-            in_flight=None, last_verified=None, submission_uid=None, clean_drain=False
+            in_flight=None, last_verified=None, submission_uid=None, clean_drain=rollback
         )
         state = dict(
             phase="starting",
@@ -253,7 +259,8 @@ class RolloutIntegration(unittest.TestCase):
             heartbeat=now.isoformat(),
             app_seen=now.isoformat(),
             contest=False,
-            verified_releases={},
+            verified_releases={"release":dict(versions=versions)} if rollback else {},
+            operator={"fixture":"old v2 operator session"},
             operation=dict(
                 request=request,
                 phase="approved",
@@ -333,6 +340,19 @@ class RolloutIntegration(unittest.TestCase):
         self.assertLess(
             events.index(("smoke",)), events.index(("activation", "complete"))
         )
+
+    def test_compatible_v1_rollback_uses_core_activation_and_retires_monitoring(self):
+        state,events=self.execute(rollback=True)
+        self.assertEqual(state['operation']['request']['action'],'rollback')
+        self.assertEqual(state['operation']['phase'],'verified')
+        self.assertTrue(state['tester_open'])
+        self.assertIsNone(state['in_flight'])
+        self.assertNotIn('operator',state)
+        self.assertIn(('monitoring-templates-closed',),events)
+        self.assertIn(('monitoring-permits-withdrawn',),events)
+        for name in ['alloy','victorialogs','prometheus','grafana']:
+            self.assertIn(('scale',name,0),events)
+        self.assertLess(events.index(('activation','complete')),events.index(('monitoring-templates-closed',)))
 
     def test_failed_schema_or_smoke_keeps_recovery_record(self):
         for failure in ("schema", "smoke"):

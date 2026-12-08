@@ -12,12 +12,22 @@ FILES = {
     "judge-worker": ("/app/config", ("config.yaml",)),
     "envoy": ("/etc/envoy", ("edge.lua", "envoy.yaml")),
 }
+MONITORING = ("alloy", "victorialogs", "prometheus", "grafana")
+MONITORING_FILES = {
+    "alloy": ("/etc/alloy", ("config.alloy",)),
+    "victorialogs": ("/etc/victorialogs", ("VL_storageDataPath", "VL_retentionPeriod",
+        "VL_retention_maxDiskSpaceUsageBytes", "VL_storage_minFreeDiskSpaceBytes", "VL_memory_allowedBytes")),
+    "prometheus": ("/etc/prometheus", ("prometheus.yml",)),
+    "grafana": ("/etc/astracode/grafana", ("grafana.ini", "datasources.yaml", "dashboards.yaml",
+                                              "system-overview.json", "judging-overview.json")),
+}
+ALL_FILES = FILES | MONITORING_FILES
 
 
 def mounted_config(workload, uid, mounts):
-    if workload not in FILES:
+    if workload not in ALL_FILES:
         return content_digest({})
-    dest, names = FILES[workload]
+    dest, names = ALL_FILES[workload]
     paths = [
         Path(m["hostPath"])
         for m in mounts

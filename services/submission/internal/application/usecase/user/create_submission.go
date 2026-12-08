@@ -8,6 +8,7 @@ import (
 
 	"go-judge-system/pkg/auth"
 	pkgjudge "go-judge-system/pkg/judge"
+	"go-judge-system/pkg/logger"
 	"go-judge-system/pkg/rbac"
 	"go-judge-system/pkg/response"
 	"go-judge-system/services/submission/internal/application/dto"
@@ -15,6 +16,7 @@ import (
 	"go-judge-system/services/submission/internal/application/port/outbound"
 	"go-judge-system/services/submission/internal/domain"
 	"go-judge-system/services/submission/internal/domain/entity"
+	"go.uber.org/zap"
 )
 
 type createSubmissionUseCase struct {
@@ -25,6 +27,7 @@ type createSubmissionUseCase struct {
 	attemptIDs     outbound.AttemptIDGenerator
 	problemReader  outbound.ProblemReader
 	cooldown       outbound.SubmissionCooldown
+	log            *zap.Logger
 }
 
 func NewCreateSubmissionUseCase(
@@ -34,6 +37,7 @@ func NewCreateSubmissionUseCase(
 	attemptIDs outbound.AttemptIDGenerator,
 	problemReader outbound.ProblemReader,
 	cooldown outbound.SubmissionCooldown,
+	log *zap.Logger,
 	attemptRepos ...outbound.SubmissionAttemptRepository,
 ) inbound.CreateSubmissionUseCase {
 	var attemptRepo outbound.SubmissionAttemptRepository
@@ -48,6 +52,7 @@ func NewCreateSubmissionUseCase(
 		attemptIDs:     attemptIDs,
 		problemReader:  problemReader,
 		cooldown:       cooldown,
+		log:            log,
 	}
 }
 
@@ -139,14 +144,15 @@ func (uc *createSubmissionUseCase) Execute(
 		}
 
 		job := pkgjudge.JobMessage{
-			SubmissionID: submission.ID,
-			ProblemID:    submission.ProblemID,
-			ProblemSlug:  problem.Slug,
-			UserID:       submission.UserID,
-			Language:     string(submission.Language),
-			SourceCode:   submission.SourceCode,
-			AttemptID:    submission.CurrentAttemptID,
-			EnqueuedAt:   time.Now().UTC(),
+			SubmissionID:  submission.ID,
+			CorrelationID: pkgjudge.CorrelationID(ctx, submission.CurrentAttemptID),
+			ProblemID:     submission.ProblemID,
+			ProblemSlug:   problem.Slug,
+			UserID:        submission.UserID,
+			Language:      string(submission.Language),
+			SourceCode:    submission.SourceCode,
+			AttemptID:     submission.CurrentAttemptID,
+			EnqueuedAt:    time.Now().UTC(),
 		}
 
 		if err := uc.judgePublisher.Publish(txCtx, job); err != nil {
@@ -159,6 +165,10 @@ func (uc *createSubmissionUseCase) Execute(
 		return dto.CreateSubmissionResponse{}, domain.ErrInternalServer.Wrap(err)
 	}
 
+	logCtx := pkgjudge.AttemptContext(ctx, pkgjudge.CorrelationID(ctx, attemptID), attemptID)
+	if uc.log != nil {
+		logger.FromContext(logCtx, uc.log).Info("Submission created", zap.String("event", "submission.created"), zap.Int64("submission_id", submission.ID), zap.Int64("problem_id", submission.ProblemID), zap.String("attempt_id", attemptID))
+	}
 	return dto.CreateSubmissionResponse{
 		ID:           submission.ID,
 		ProblemID:    submission.ProblemID,

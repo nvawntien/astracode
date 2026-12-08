@@ -9,3 +9,16 @@ Submitted and interactive code must remain confined by the executor's CPU, memor
 Ingress is reachable only over the approved HTTPS path with client certificates and a current tester lease. The smoke route uses its own limited identity and CA. Envoy continues validating application JWTs and forwarding the verified identity. Backing services, the private APIs and the executor have no public service route. Verify the real managed network, identity and routing controls during S3.
 
 The simplified M0-13 candidate separates owner window approval, manual infrastructure power, native GitHub deployment approval and App-local workload authorization. A slot-specific federated workflow identity can invoke Azure Action Run Command on App, which can execute as root on that VM. The GitHub workflow and App host are trusted for that authority. Restrict the subject to the exact repository, protected ref, environment and workflow, and prove VM power, Judge or state access is denied. The emergency deallocate-only identity and S4 publication and receipt scopes remain separate. Live authorization tests are pending. [Accepted ADR-0013](adr/0013-staging-lifecycle-control-plane-and-identity.md) · [Deployment operations](../../infra/azure/README.md#provisioning-privileges)
+
+## Operator observability boundary (M0-14)
+
+Grafana's separately approved route adds authenticated HTTPS functionality behind
+the existing Traefik entrypoint. It requires dedicated operator mTLS/leaf roster,
+source restrictions, a separate expiring release/operation-bound grant and Grafana
+authentication; ordinary tester/smoke access confers no operator authority. Private
+ClusterIP backends and narrow namespace log-reader Roles stay private. Direct
+monitoring ports, public SSH/API access, secret reads and workload mutation remain
+denied. Revocation must be authoritative through a reachable proxy, not inferred
+from backend failure. Live enablement remains separately authorized; see the
+[baseline guide](reliability-observability.md) for the accepted pinned-Traefik
+header-boundary amendment and actual versus pending denial/browser evidence.

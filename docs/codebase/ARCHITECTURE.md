@@ -84,7 +84,7 @@ Problem authoring handlers enforce gateway-derived claims plus role middleware. 
 
 All services load `/app/config/config.yaml` with Viper and environment overrides (`pkg/config/config.go`). Auth and Problem run HTTP and gRPC concurrently; Auth gracefully stops both listeners on a signal. Submission runs HTTP plus signal-driven graceful shutdown and starts two background activities: outbox relay and Kafka result consumer. Judge Worker runs Kafka consumption and gRPC concurrently. Connection/database/producer cleanup is explicit in Submission and Worker `Close`; Auth/Problem resource close behavior is provided through Wire cleanups and needs verification before lifecycle changes.
 
-The Compose deployment is the operational source of truth: `docker-compose.yml` defines dependencies, health checks, profiles and ports. No Kubernetes deployment layer was found.
+Compose defines the complete local development stack, dependencies, health checks, profiles and ports. Managed S2/S3 delivery also has versioned Kustomize templates in `infra/kubernetes/` and protected host/release lifecycle machinery in `infra/azure/lifecycle/` and `scripts/release/`. Their existence does not establish installation or live acceptance. M0-14 adds the private observability baseline through those existing controls; see [baseline operations](../architecture/reliability-observability.md) and its actual evidence boundaries.
 
 ## Content-track containment (M1-03)
 

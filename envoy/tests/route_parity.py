@@ -24,9 +24,15 @@ class LegacyRouteParity(unittest.TestCase):
             config = yaml.safe_load((ROOT / 'envoy' / name).read_text())
             hcm = config['static_resources']['listeners'][0]['filter_chains'][0]['filters'][0]['typed_config']
             routes = hcm['route_config']['virtual_hosts'][0]['routes']
-            actual = {route['name']: route for route in routes if 'name' in route}
+            # Inventory routes carry the original query/header contract metadata.
+            # Edge-local, CORS and catch-all routes now also have fixed diagnostic
+            # names; they are not KrakenD inventory entries.
+            inventory_routes = [route for route in routes if
+                                'query' in route.get('metadata', {}).get('filter_metadata', {}).get('envoy.filters.http.lua', {})]
+            actual = {route['name']: route for route in inventory_routes}
             self.assertEqual(set(actual), set(original), name)
-            self.assertEqual(len(actual), sum('name' in route for route in routes))
+            self.assertEqual(len(actual), len(inventory_routes))
+            self.assertEqual(len(routes), len({route['name'] for route in routes}))
             for key, endpoint in original.items():
                 with self.subTest(config=name, route=key):
                     route = actual[key]
