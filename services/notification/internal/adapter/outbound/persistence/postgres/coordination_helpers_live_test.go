@@ -4,6 +4,7 @@ package postgres
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -391,11 +392,26 @@ func testCandidatePosition(t *testing.T, ctx context.Context, owner, runtime *pg
 	if _, err = store.ApplyFactOnce(ctx, fact, nil, d); !errors.Is(err, domain.ErrConflict) {
 		t.Fatal("attestation without pinned decoder released hold", err)
 	}
-	store.DecoderRevision = revision
-	if _, err = store.ApplyFactOnce(ctx, conflict, nil, d); !errors.Is(err, domain.ErrConflict) {
-		t.Fatal("genuine identity collision bypassed by attestation", err)
+	// A custom session value is user-settable, so it MUST NOT grant recovery authority.
+	bypass, err := runtime.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
-	repaired, err := store.ApplyFactOnce(ctx, fact, nil, d)
+	if _, err = bypass.Exec(ctx, `SELECT set_config('notification.reviewed_decoder_sha256',$1,true)`, hex.EncodeToString(revision[:])); err != nil {
+		t.Fatal(err)
+	}
+	_, err = bypass.Exec(ctx, `INSERT INTO transport_dispositions(topic,partition,offset_value,value_digest,category,seen_at) VALUES($1,0,2,$2,'completed',clock_timestamp())`, pos.Topic, d.Digest[:])
+	expectSQL(t, err, "23514")
+	rollback(bypass)
+	store.DecoderRevision = revision
+	if _, err = store.ApplyFactOnce(ctx, fact, nil, d); !errors.Is(err, domain.ErrConflict) {
+		t.Fatal("ordinary runtime impersonated maintenance authority", err)
+	}
+	maintenance := ConflictHoldingStore{Store: &Store{Pool: owner}, DecoderRevision: revision}
+	if _, err = maintenance.ApplyFactOnce(ctx, conflict, nil, d); !errors.Is(err, domain.ErrConflict) {
+		t.Fatal("genuine identity collision bypassed by owning maintenance", err)
+	}
+	repaired, err := maintenance.ApplyFactOnce(ctx, fact, nil, d)
 	if err != nil || !repaired.Existing {
 		t.Fatal("reviewed decoder did not recover original fact", err)
 	}

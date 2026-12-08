@@ -191,6 +191,7 @@ BEGIN
  AND NOT EXISTS(SELECT 1 FROM event_conflict_recoveries r JOIN event_conflict_incidents i USING(topic,partition,offset_value)
  JOIN event_receipts f ON f.source=r.accepted_source AND f.event_id=r.accepted_event_id
  WHERE r.topic=NEW.topic AND r.partition=NEW.partition AND r.offset_value=NEW.offset_value
+ AND pg_has_role(session_user,(SELECT relowner FROM pg_catalog.pg_class WHERE oid='public.event_conflict_recoveries'::regclass),'MEMBER')
  AND NEW.category='completed' AND NEW.value_digest=i.value_digest AND f.known_digest=i.accepted_known_digest
  AND encode(r.decoder_sha256,'hex')=current_setting('notification.reviewed_decoder_sha256',true)) THEN
   RAISE EXCEPTION 'unresolved conflict cannot become a disposition' USING ERRCODE='23514';

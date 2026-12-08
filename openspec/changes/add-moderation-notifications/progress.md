@@ -6,7 +6,7 @@
 - Normal develop-based branching/lifecycle differs from this explicit limited exception; F-READY unpublished.
 
 ## Last session
-- Focused ab3ea272 review corrections: shared position lock/savepoint; operator-only pinned decoder recovery; atomic directory seal and least-privilege grants; committed actual-helper SQL tests prepared.
+- Supplemental source preflight:6833a3dc custom GUC is forgeable by ordinary runtime after attestation. Prepared owner-session authorization check and explicit negative SQL test on separate patch branch; no fixture run or consumed authorization.
 - Task definitions/scenario tests/commands/acceptance are in tasks.md; no behavior/contract or checkbox changes.
 - Removed personal prompts/duplicate review packets; Issues own assignments and draft PRs own Gate1.
 

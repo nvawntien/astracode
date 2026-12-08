@@ -15,7 +15,8 @@ import (
 // ConflictHoldingStore preserves the frozen port. An incident NEVER makes a record durable for acknowledgement.
 type ConflictHoldingStore struct {
 	Store *Store
-	// Trusted composition pins a reviewed decoder+schema artifact digest. Never populated from broker data.
+	// Owner-authorized maintenance composition pins a reviewed decoder+schema artifact digest.
+	// Ordinary runtime sessions are denied even when this pin/custom GUC matches. Never broker-controlled.
 	// Zero (the default) disables controlled recovery even if an operator attestation exists.
 	DecoderRevision [32]byte
 }
@@ -84,7 +85,7 @@ func (s ConflictHoldingStore) ApplyFactOnce(ctx context.Context, f entity.Fact, 
  JOIN event_receipts original ON original.source=r.accepted_source AND original.event_id=r.accepted_event_id
  WHERE r.topic=$1 AND r.partition=$2 AND r.offset_value=$3 AND r.decoder_sha256=$4
  AND r.accepted_source=$5 AND r.accepted_event_id=$6 AND i.value_digest=$7
- AND i.accepted_known_digest=$8 AND original.known_digest=$8)`, d.Position.Topic, d.Position.Partition, d.Position.Offset, s.DecoderRevision[:], f.Source, f.ID, d.Digest[:], f.Digest[:]).Scan(&authorized); err != nil {
+ AND i.accepted_known_digest=$8 AND original.known_digest=$8 AND pg_has_role(session_user,(SELECT relowner FROM pg_catalog.pg_class WHERE oid='public.event_conflict_recoveries'::regclass),'MEMBER'))`, d.Position.Topic, d.Position.Partition, d.Position.Offset, s.DecoderRevision[:], f.Source, f.ID, d.Digest[:], f.Digest[:]).Scan(&authorized); err != nil {
 			return entity.CommitResult{}, domain.ErrUnavailable
 		}
 		if !authorized {

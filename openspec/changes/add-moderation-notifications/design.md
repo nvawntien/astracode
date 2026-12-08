@@ -232,3 +232,25 @@ failure. Capture source SHA, observed limits, elapsed time, per-test output and 
 image build, original R09/managed rerun, migration promotion or service activation is included. Existing
 Foundation resource authorizations remain distinct and unchanged. Member B06 feature SQL groups still await
 actual member source; this request is central candidate verification only.
+
+## Source preflight: custom setting is not recovery authority
+
+At the authorized6833a3dc source, the disposition guard trusts a user-settable custom GUC after an operator
+attestation exists. An ordinary runtime session can read the approved digest, set that value and attempt a
+completed disposition without using the reviewed fact path. This is a concrete source-level bypass, not a
+reported SQL execution result. The exact6833a3dc authorization remains unconsumed; it does not cover this patch.
+
+The supplemental correction requires authenticated session_user membership in the attestation table's owning
+migration group, in both the wrapper and database trigger, in addition to all existing pin/raw/fact/review
+bindings. It reuses the existing owner-vs-runtime identity boundary; no new role, grant, service or workflow.
+Runtime may not assume that owner group under Foundation's least-privilege checks. Setting a custom value
+cannot change authenticated identity or owner membership. Normal workers remain held; reviewed repair uses
+an explicitly authorized owning maintenance identity with pinned decoder and immutable attestation. This
+neither authorizes such maintenance nor gives normal application composition owner credentials.
+
+The actual-helper test explicitly sets the matching custom value and attempts a direct completed INSERT as
+the ordinary runtime role, requiring rejection. It separately rejects the normal wrapper even with the right
+pin and verifies the positive repair only through the owning fixture identity. Synthetic attestations remain
+fixture-only. No SQL fixture was run; new source-specific acceptance/authorization is required before testing
+this supplemental patch. Foundation PR95, its two existing authorizations and the accepted6833a3dc tree stay
+unchanged. The M0-14 host hold is still active until an explicit release is supplied.
