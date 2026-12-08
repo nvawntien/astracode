@@ -2,7 +2,7 @@
 
 ## Verified state
 - Branch/worktree: feature/add-notification-inbox, astracode-add-notification-inbox; preserves Member2 HEAD5e830784 and approved DEV-READY base ba3a36e152b8cfcfe0026142f94ea280f544c0fb. Latest source:f7566279b26033c7b9473d8c248d1c0eca38b422 (includes correction30aae4e7).
-- Bounded Gate1/Apply retained;0/6 tasks complete. A01–A03 implementation prepared; SQL/owner/lifecycle acceptance remains open, all checkboxes unchanged.
+- Bounded Gate1/Apply retained; standing local feature/test scope now covers assigned A01–A06 (PR95 comment7519537848);0/6 tasks complete. SQL/owner/lifecycle acceptance remains open, all checkboxes unchanged.
 - Orchestrator exception permits only sequential Go1.25.8/GOMAXPROCS=2/go test -p=1 focused Inbox unit tests,60s timeout; M0-14 hold remains for race/full/build/fixture/broad checks.
 - Round2 independent focused technical PASS at979cfd148024e977bc65a46753fd8735ee62f5e9 supplied by Orchestrator; INBOX-01–03 subject to actual SQL, INBOX-04 resolved. PR99 comment7519520475 records scope; no full Gate2 approval.
 - Re-run ordinary commands from services/notification, prefix GOTOOLCHAIN=go1.25.8 GOMAXPROCS=2: go test -p=1 -count=1 -timeout=60s ./internal/application/usecase/inbox ./internal/adapter/inbound/http/handler/inbox → PASS both packages.
@@ -16,13 +16,13 @@
 - Frozen DEV-READY port/entity/Actor/ticket/trust/REST/migration pins retained; git diff --check PASS. No backend source changed after reviewed979cfd14; current session records review/CI/acceptance preparation only.
 
 ## Broken or unverified
-- INBOX-05 BLOCKED: Codex4 owns shared registration/policy; current central committed source f1a58698 has no reviewed Inbox supervisor handoff/standing policy yet. PR95 comment7519521559 carries direct coordination; preserve Foundation/managed behavior, no shared edits.
-- TestInboxSnapshotConsistency and TestReadRetryAfterMutation NOT executed. No Foundation/mock/skipped test counts as Inbox SQL acceptance; final supervisor hash/source and separate exact resource/cleanup-window authorization remain required.
+- INBOX-05 BLOCKED: Codex4 owns registration; no reviewed source-only Inbox supervisor handoff supplied yet. Direct coordination: PR95 comment7519521559. Standing policy7519537848 authorizes registered isolated contributor-machine fixtures, explicitly excludes held M0-14 host.
+- TestInboxSnapshotConsistency and TestReadRetryAfterMutation NOT executed. No Foundation/mock/skipped test counts as Inbox SQL acceptance; final registered supervisor/source pins, applicable resource authority and eligible machine remain required. No invocation or cleanup receipt exists.
 - A04 stays exclusively Member4 on feature/add-notification-inbox-a04-ui; UI/live Auth scope, Problem historical-detail and public integration evidence remain external-owner gates. No UI/AuthProvider/lib/api/router/gateway/migration/central-ledger changes.
 - Reviewed979cfd14 hosted CI48077090270 and OpenSpec48077090386 PASS, including Notification tests/vet/race and contracts. Local race/quick/full/broad checks remain held. Hosted general/ Foundation SQL is not Inbox acceptance; Gate2/F-READY remain open.
 
 ## Next action
-- Adopt Codex4 reviewed two-selector/final-TCP source-only handoff when supplied. Apply standing policy once recorded, retaining shared-host hold; SQL requires applicable source/resource authority and machine eligibility.
+- Adopt reviewed two-selector/final-TCP central handoff only. Under policy7519537848, use1CPU/512MiB/tmpfs/loopback/300s registered fixture on eligible independent machine, source/capacity/lock/opt-in pinned; no redundant ordinary approval. Current shared host is ineligible until release/exception.
 - Member4 exact UI source/commands/results requested in Issue96 comment7519366653; UI remote remains at authorized basee2631dc4, no implementation evidence supplied. Preserve unavailable detail/live scope gates; do not take over UI.
 - M1-03/PR92 suspended, worktree/branch/evidence/gates untouched (observed clean9f0fc34a); no staging/Azure/merge/force-push/deploy/activation/archive authorized.
 
