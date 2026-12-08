@@ -115,6 +115,8 @@ interface RequestOptions {
 
 let sessionVersion = 0;
 let sessionChange: Promise<void> | null = null;
+// Only ordinary Auth/API callers share this wave. Scoped refreshes own their
+// cancellation/admission and must never supply an ordinary caller's result.
 let refreshInFlight: { version: number; response: Promise<boolean> } | null = null;
 
 // One API-owned credential lifecycle; no token, user ID or timestamp is exposed.
@@ -374,12 +376,13 @@ function refreshSession(
       return false;
     } finally {
       // Deduplicate the same 401 wave without clearing a newer session's refresh.
-      setTimeout(() => {
-        if (refreshInFlight?.response === response) refreshInFlight = null;
-      }, 0);
+      if (!scoped)
+        setTimeout(() => {
+          if (refreshInFlight?.response === response) refreshInFlight = null;
+        }, 0);
     }
   })();
-  refreshInFlight = { version, response };
+  if (!scoped) refreshInFlight = { version, response };
   return response;
 }
 

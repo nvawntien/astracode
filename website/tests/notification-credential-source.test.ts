@@ -630,6 +630,44 @@ it('keeps the originating cancellation linked through an admitted refresh withou
   expect(requests('auth/refresh-token')).toHaveLength(1);
 });
 
+it('preserves ordinary 401 refresh/retry deduplication when a pending scoped refresh is cancelled', async () => {
+  const source = await signedIn();
+  const captured = source.capture()!;
+  const controller = new AbortController();
+  const scoped = await start(() =>
+    apiRequest('/api/v1/notifications', {
+      signal: controller.signal,
+      credentialScope: () => source.isCurrent(captured),
+    }),
+  );
+  await reply(requests('notifications')[0], null, 401);
+  const scopedRefresh = requests('auth/refresh-token')[0];
+  expect(scopedRefresh.settled).toBe(false);
+
+  const ordinary = await start(() => apiRequest('/api/v1/problems'));
+  const sameWave = await start(() => apiRequest('/api/v1/tags'));
+  await reply(requests('problems')[0], null, 401);
+  await reply(requests('tags')[0], null, 401);
+  expect(requests('auth/refresh-token')).toHaveLength(1); // ordinary writer waits for the lock
+  await act(async () => controller.abort());
+  await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(scopedRefresh.signal!.aborted).toBe(true);
+  expect(scopedRefresh.settled).toBe(true);
+
+  expect(requests('auth/refresh-token')).toHaveLength(2);
+  const ordinaryRefresh = requests('auth/refresh-token')[1];
+  expect(ordinaryRefresh.signal).toBeUndefined(); // not owned by the scoped controller
+  await reply(ordinaryRefresh);
+  expect(requests('problems')).toHaveLength(2);
+  expect(requests('tags')).toHaveLength(2);
+  await reply(requests('problems')[1], { items: ['ordinary'] });
+  await reply(requests('tags')[1], { items: ['same-wave'] });
+  await expect(ordinary.done).resolves.toEqual({ items: ['ordinary'] });
+  await expect(sameWave.done).resolves.toEqual({ items: ['same-wave'] });
+  expect(requests('auth/refresh-token')).toHaveLength(2); // one ordinary wave, not one per caller
+  expect(requests('notifications')).toHaveLength(1);
+});
+
 it('rejects scoped Auth operations rather than nesting a cookie writer inside its own lock', async () => {
   const source = await signedIn();
   const captured = source.capture()!;
