@@ -32,7 +32,8 @@
     "shared_staging_dependency_interpretation": "GOV-01 approved narrowly for M1-10; no staging/archive waiver",
     "general_staging_exemption": false,
     "gov01_evidence": "policy-GOV-01",
-    "early_I03_credential_scope_authorization": "early-I03-credential-source-authorization"
+    "early_I03_credential_scope_authorization": "early-I03-credential-source-authorization",
+    "early_I03_credential_scope_correction": "early-I03-scoped-request-correction-authorization"
   },
   "children": [
     {
@@ -1260,6 +1261,36 @@
         "npm run build (website)"
       ],
       "scope": "Early I03 shared Auth source only: 644 frontend tests, 76 planning/lifecycle tests, 206 event tests and archive-independence, strict OpenSpec21/21; six existing lint warnings. No real multi-browser, remote, managed or UI feature acceptance. I03 remains incomplete.",
+      "synthetic": false
+    },
+    "early-I03-scoped-request-correction-authorization": {
+      "kind": "correction_authorization",
+      "subject_sha": "6ca46d06af48d056387b900944f2781206e08f2b",
+      "change_id": "integrate-notifications-core",
+      "reference": "https://github.com/nvawntien/astracode/pull/95#issuecomment-7517200228",
+      "verified_by": "Codex4 recording actual Orchestrator-supplied independent verdict and focused continuation",
+      "verified_at": "2026-12-08T12:40:00Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "review_verdict": "REQUEST_CHANGES",
+      "scope": "Narrow shared Auth correction: scoped request COOKIE_LOCK admission/headers, scoped refresh admission revalidation and asymmetric publication-failure evidence/limitation. No reviewer identity or formal GitHub approval supplied. I03 and live/browser activation acceptance remain pending.",
+      "synthetic": false
+    },
+    "early-I03-scoped-request-local-tests": {
+      "kind": "scoped_implementation_verification",
+      "subject_sha": "e4da164f5a67e2170a7814f2ee3e00c1ca68711d",
+      "change_id": "integrate-notifications-core",
+      "reference": "openspec/changes/integrate-notifications-core/progress.md",
+      "verified_by": "Codex4 executing deterministic tests; author, not independent implementation reviewer",
+      "verified_at": "2026-12-08T12:40:00Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "commands": [
+        "npm test -- --run tests/notification-credential-source.test.ts tests/auth-provider.test.ts tests/auth-login-workspace.test.ts tests/api-url.test.ts (website)",
+        "npm run typecheck (website)",
+        "npx eslint src/lib/api.ts src/components/AuthProvider.tsx tests/notification-credential-source.test.ts (website)"
+      ],
+      "scope": "48 passing focused tests, typecheck and changed-source lint. Asymmetric write failure test demonstrates missing global coverage, not safety acceptance. Full builds/integration/resource execution deferred to hosted CI during M0-14 priority window. No real-browser/runtime/lifecycle acceptance.",
       "synthetic": false
     }
   },

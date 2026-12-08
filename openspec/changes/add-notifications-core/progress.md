@@ -14,7 +14,7 @@
 - Host cleanup/lock release independently verified. Prior m013 builder/container/state volume remain stopped/preserved.
 - Current develop0855e6b; PR is mergeable but formal protected approval required. Ruleset: one approval including last-push approval, threads resolved, required checks.
 - Existing disabled staging plan remains prepared; no dispatch or resource startup.
-- Early I03 prerequisite separately authorized: source-only Auth credential handoff6ca46d06; existing Integration progress records tests/scope. No member UI, routes or frozen contract changed.
+- Early I03 prerequisite separately authorized: corrected Auth credential checkpoint e4da164f (original6ca46d06 superseded); existing Integration progress records tests/scope. No member UI, routes or frozen contract changed.
 
 ## Broken or unverified
 - Formal independent GitHub review/last-push approval and cross-tool review provenance remain to be supplied honestly.

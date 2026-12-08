@@ -86,22 +86,52 @@ the marker synchronously, before delayed storage events. Storage changes, blur/p
 and focus/pageshow revalidation retire the old scope; a successful current /me response and committed Auth
 render are required to publish a fresh one. Old render facades cannot capture a later session's scope.
 Logout-all/password revocation paths participate in the same boundary; ordinary Auth retry remains outside
-the writer lock, preventing nested refresh deadlock. Missing Web Locks, inaccessible/malformed storage,
-pending writes, unsupported roles or unavailable identity evidence fail closed for Notification while
-preserving Auth availability. No personal identifier, credential or token is stored in the marker.
+the writer lock, preventing nested refresh deadlock. Locally detected missing Web Locks,
+inaccessible/malformed storage, pending writes, unsupported roles or unavailable identity evidence fail
+closed for that tab's Notification source. This is not a global health assertion about other tabs.
+Auth availability is preserved. No personal identifier, credential or token is stored in the marker.
 
-This is a cooperating same-origin app-tab boundary, not proof of universal cookie-change detection.
+The supported boundary requires every writer to acquire the same lock AND successfully publish markers.
+An asymmetric failure is now explicitly reproduced: one cooperating Auth writer cannot write shared
+storage, but another tab can still read the previous settled marker. The writer's coordinationFault is
+local. After its cookie change finishes, the reader can still accept the old scope, even after acquiring
+COOKIE_LOCK. The lock prevents overlap, not detection of an unannounced completed change. Preserving Auth
+fallback availability therefore cannot also guarantee global fail-closed scope safety in this case with
+the approved marker-only mechanism. Do not classify this tested app-writer failure as covered, or as
+merely an unrelated external cookie replacement. The regression intentionally demonstrates the limitation;
+it is not a successful safety-acceptance case. Live acceptance remains blocked on an explicit policy:
+fail closed for Auth writes when coordination fails (a separately reviewed Auth behavior change), or review
+a stronger authority/coordination mechanism. Neither policy change is silently implemented here.
+
+This is a conditional same-origin app-tab boundary, not proof of universal cookie-change detection.
 Truly unannounced HttpOnly replacement outside this coordination boundary is unobservable to frontend code;
 fresh lifecycle /me reconciliation covers observed return-to-page events, not an unnoticed replacement in
 an already active page. A stronger server-attested binding would need separate review. Deterministic tests
 exercise two API realms and simulated browser events; actual browser/staged acceptance remains separate.
 
-Member4 captures immediately before each feature request, passes signal plus
-canRetry: () => source.isCurrent(captured), and checks isCurrent again before applying success OR error.
-The existing apiRequest checks canRetry before refresh and before replay; no feature-local retry loop or
-generic Auth API behavior change is needed. Refresh retirement makes the old Notification callback false;
-a new-scope UI load after Auth reconciliation replaces the old request rather than replaying it under
-changed credentials. Check before initial dispatch as well; the callback alone does not guard that path.
+Member4 captures immediately before each feature request and opts in with
+credentialScope: () => source.isCurrent(captured), plus signal. A plain canRetry callback or an external
+isCurrent check followed by ordinary fetch does NOT protect dispatch, particularly mutations. The shared
+API acquires the existing exclusive COOKIE_LOCK, revalidates the originating scope AND API epoch inside
+the lock immediately before fetch, and retains it until response headers (or awaited fetch cancellation).
+Cooperating credential writers therefore cannot change cookies between admission and credential attachment.
+Response-body reading happens after releasing the lock; check isCurrent before applying success OR error.
+An admitted server mutation is not rolled back by discarding its response or aborting the client.
+
+Scoped requests have one 10-second bound over lock wait, fetch, refresh and body read; an earlier caller
+cancellation wins. The AbortSignal cancels queued admission and native fetch, and listeners/timers are
+cleaned up on return. Holding a lock ends only when the admitted fetch resolves at headers or rejects,
+not by abandoning an active fetch promise. This bound is an implementation review baseline, not server-side
+rollback or a physical server-transaction deadline. Scoped Auth operations are rejected to avoid nesting
+cookie-write locks; unrelated non-opt-in APIs retain their existing behavior.
+
+After a scoped401 the dispatch lock has already been released. Refresh must acquire the same lock anew,
+revalidate the originating scope/epoch and existing operation/retry predicate at admission, THEN intentionally
+retire it and perform its own bounded cookie write without recursively acquiring the lock. A queued foreign
+transition invalidates that admission even when tab-local sessionVersion is unchanged. No obsolete request
+may refresh a replacement session. Refresh retirement makes the originating Notification guard false;
+a new-scope UI load after Auth reconciliation replaces it rather than replaying under changed credentials.
+No feature-local retry loop is needed. canRetry remains available as an additional operation-ownership guard.
 Subscribe clears rows/count/page/version watermarks, closes streams/tickets and aborts pending work; cleanup
 unsubscribes. Scope/version watermarks use reference identity plus owner/role, never object stringification.
 
@@ -121,7 +151,7 @@ const { notificationCredentials: source } = useAuth();
 const unsubscribe = source.subscribe(invalidateAndAbort);
 const captured = source.capture();
 if (captured && source.isCurrent(captured)) {
-  apiRequest(path, { signal, canRetry: () => source.isCurrent(captured) }).then(
+  apiRequest(path, { signal, credentialScope: () => source.isCurrent(captured) }).then(
     (value) => { if (source.isCurrent(captured)) commitValue(value); },
     (error) => { if (source.isCurrent(captured)) commitError(error); },
   );
@@ -131,6 +161,8 @@ if (captured && source.isCurrent(captured)) {
 
 The source token is ephemeral and compared by reference; never serialize it or synthesize a generation in
 Notification. Existing feature-local NotificationScope can wrap it without changing frozen REST contracts.
+Use the corrected source handoff for focused review and deterministic feature integration. This example
+does not waive the asymmetric-failure policy decision or actual browser/live acceptance gate above.
 
 ### A04 historical moderation detail
 
