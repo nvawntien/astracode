@@ -1,36 +1,26 @@
 # progress.md — add-notification-email-delivery
 
 ## Verified state
-- 0/6 D tasks accepted; all existing task boxes remain unchecked.
-- Independent proposal Gate1 PASS at638d746e remains valid. Orchestrator explicitly authorizes early source-only D02–D04 and deterministic D05 tests; full Apply/lifecycle remains gated.
-- Historical runtime candidate e9194bca implements one winning durable launch transition, sanitized local outcomes, same-primary recovery and fresh-eligibility safe retry against frozen ports.
-- Inherited Foundation/maintenance history unchanged; no R10/member source, active migration, native client or SMTP runtime imported.
+- 0/6 D tasks accepted; every existing checkbox/receipt remains unchanged. Proposal Gate1 PASS638d746e and bounded early D02–D04/D05 authority preserved; full Apply remains gated.
+- Accepted controller, candidate adapter/DDL and existing tests atff007b55 are frozen. Existing source/review/hosted evidence keeps its exact provenance; new campaign source has no SQL PASS claim.
+- No shared-host Go/test/Docker/SQL/SMTP/browser/resource execution. Codex1 priority and member ownership preserved.
 
 ## Last session
-- Added dormant `usecase/email` controller and deterministic concurrent-launch, cancellation, deadline, outcome, eligibility, uncertainty and stale-fence regressions.
-- Added candidate-only `postgres/email_delivery_candidate*` and proposal SQL: owning row locks, monotonic fences, bounded allocation budget, exact typed JSONB evidence, immutable outcomes and atomic state/evidence writes.
-- Candidate tests script SQL boundaries and exact native nanosecond/int64 round trips; they are not actual PostgreSQL acceptance.
-- Actual checks: gofmt; `git diff --cached --check`; `openspec validate add-notification-email-delivery --strict --no-interactive`: PASS.
-- No local Go compilation/tests/race/vet, database, SMTP, container or resource execution; M0-14 host priority preserved. Hosted Notification checks passed as recorded below.
-
-- Hosted source checkpoint f542eeab44366c871bde4c91184eab92907d1788: Notification Go1.25.8 `go test ./...`, `go test -race ./...`, `go vet ./...` PASS (CI48284322619); strict OpenSpec PASS (run48284322587). Overall exact-head results are retained in the PR; no SQL/physical/runtime acceptance is inferred.
+- Prepared additive email-candidate enrollment in the existing owning PostgreSQL supervisor; no second fixture runner, active migration, SMTP library or runtime composition.
+- Reused accepted COORD-DIAG Runner/complete-output retention, replacement UTF8 decoding, sanitization and independent process-cleanup accounting. Kept one container,1CPU,512MiB/512MiB swap,256MiB tmpfs,300s total/30s cleanup reserve.
+- Exactly two real owning SQL groups: existing TestEmailCandidateSQLPostLockDeadline (claim/launch lock-expiry) and new TestEmailCandidateSQLDurableInvariants (restricted runtime, concurrent claims/stale owner, accepted/indeterminate/transient outcomes, immutable replay, atomic projections, exact primary recovery and safe retry).
+- New fixture-only grants permit candidate SELECT/INSERT/UPDATE while denying DELETE/TRUNCATE/DDL/Goose mutation. This is candidate adapter acceptance, not production evidence-DML hardening.
+- New offline fake regressions prepare source/authorization/cache rejection, exact selectors, no schema Down/pull/retry, failure output retention/redaction, timeout partial-UTF8 and separate uncertain process/container cleanup.
+- Actual permitted checks: gofmt, Python AST parsing and whitespace PASS. No new Go or fixture tests executed locally; hosted compilation/unit/race/vet and independent campaign-source review remain pending.
 
 ## Broken or unverified
-- Candidate migration/catalog/roles and actual SQL concurrency/COMMIT recovery remain unpromoted and unverified.
-- Frozen RecoverPrimary has no launch/physical closure proof: missing outcome stays recovering, never permission to resend or take over.
-- Claim cannot discover an unknown committed fence after process loss through the frozen port; it refuses duplicate allocation instead.
-- Schema2 lacks lossless original delivery-start nanoseconds before decision storage; candidate rejects unequal starts rather than rounding. UNKNOWN decisions are not persisted as fabricated schema2 grant/no-grant evidence.
-- Schema2 lacks a NOT_STARTED channel-state projection: exact NOT_STARTED evidence is retained with recovering projection; no automatic retry is exposed for it.
-- Physical sender fencing/cleanup, real remote eligibility, absolute-time authority and capacity isolation remain actual acceptance gates, not proven by doubles.
+- New Email SQL campaign is source preparation only, not execution authority. A separate exact-source GitHub-hosted one-shot grant must cover prefetch/network/toolchain/module/image preparation, compile/test budget and independent cleanup.
+- PostgreSQL15.6 immutable registry index8a8d5534 resolves amd64 manifest96c1413b and configuration555a3df2. Registry metadata inspected without layers or Docker; do not mislabel index as Docker config or reinterpret old receipts.
+- Candidate schema/catalog/grants/start precision and real SQL concurrency/COMMIT recovery remain unpromoted/unverified. Frozen schema2 and00001/00002 bytes are unchanged.
+- RecoverPrimary has no physical closure proof; missing outcome remains recovering. Claim refuses duplicate unknown committed allocation; no scope claims physical SMTP execution fencing/cleanup or remote eligibility/capacity acceptance.
+- Original schema2 start cannot recover pre-decision nanoseconds; unequal starts fail closed. Exact NOT_STARTED evidence remains recovering projection with no automatic retry. No addresses/bodies/raw errors persisted.
+- Foundation F-READY, SMTP Archived, D01 native/security decisions and full Email Apply remain required. No D task or lifecycle completion inferred from source tests.
 
 ## Next action
-- Obtain corrected-source hosted unit/race/vet, exact-head CI and focused EMAIL-R01/R02 re-review; previous passing evidence remains historical for its exact source.
-- Resolve candidate schema/privilege/start-precision and physical-fence boundaries before promotion or execution.
-- Actual Foundation lifecycle/F-READY, SMTP Archived, D01 native/security decisions and full Email Apply remain required. No email, merge, staging/archive or activation authorized here.
-
-## Focused EMAIL-R01/R02 correction
-- After a successful intent CAS, controller rechecks cancellation and the effective exclusive deadline before transport dispatch; non-admission retains recovering intent and cannot authorize replay/replacement.
-- Claim/common CAS acquire owning row locks before a separate database-clock query. New claim/renew/decision/launch/retry admission uses post-lock time; identical decision/outcome replay and primary recovery remain expiry-independent.
-- Prepared deterministic regressions: `TestIntentCommitConsumesAdmissionWithoutTransport`, `TestEmailCandidateAdmissionUsesPostLockDatabaseTime`, `TestEmailCandidateClaimExpiryUsesPostLockClock`, `TestEmailCandidateTerminalEvidenceSurvivesPostLockExpiry`.
-- Prepared `TestEmailCandidateSQLPostLockDeadline`: owning PostgreSQL lock wait across real expiry, compiled normally but guarded by explicit email-candidate/source/loopback enrollment; fixture registration/authorization/execution are pending. No DDL or runner added.
-- Actual correction checks: gofmt, whitespace and strict OpenSpec PASS. Corrected Go/unit/race/vet, actual SQL and independent re-review remain pending; no local build or fixture ran.
+- Commit preparation, then pin source/input hashes in a separate one-shot hosted workflow-only successor. Publish one consolidated exact execution request; never push its campaign branch before actual authority.
+- Existing conditional ad125958/aae00850 fixture worktrees, source pins and unconsumed grants are untouched. No promotion, merge, staging, archive, deployment or activation.
