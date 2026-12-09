@@ -117,18 +117,22 @@ remain unchanged. This is an owner policy decision, not duplicate review of acce
 
 ### Remaining Auth-email and Contest owner decisions
 
-Auth-email remains the exact unapproved candidate c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847
-at docs/architecture/contracts/notification/proto/auth/v1/notification_recipient.proto. Requested Auth decision:
-canonical UUID input; active/verified means existing is_active, non-suspended account; missing/inactive/
-unverified/suspended indistinguishable explicit ineligible result; one validated address only in memory, no
-CR/LF/display-name injection; unavailable/timeout never ineligible; no eligibility derived from browser roles.
-Requested Platform/security decision: certificate-verified Notification-only per-method private access,
-fail-closed identity and sanitized diagnostics,2s maximum call and existing3calls/5s client operation bound.
-Proposed isolated server admission2 (independently bounded from directory, with an aggregate private pool
-budget still requiring capacity review); pressure returns RESOURCE_EXHAUSTED. Neither these proposed settings
-nor the approved directory contract is Auth-email approval. After exact owner decisions, prepare the separate
-Auth adapter/eligibility query scope and approved generation using existing tooling; Email Delivery Apply
-still requires actual Foundation and SMTP Archived lifecycles.
+Auth-owner business semantics and bounded early source are now explicitly Orchestrator-approved for exact
+candidate c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847 at
+`docs/architecture/contracts/notification/proto/auth/v1/notification_recipient.proto`. Source67bbdcc5 adds only
+new Auth domain/emailrecipient, usecase/recipient, outbound/email_recipient port and owning postgres reader/tests.
+Canonical nonzero UUID; existing IsActive activation plus explicit non-suspension; missing/inactive/suspended
+indistinguishable; strict single mailbox validation without stored-value normalization; fail-closed errors,
+2s context bound and2concurrent dormant admissions. Existing verification and approved provisioning both use
+Activate(); no new verification field, role policy or public Auth behavior. The new reader is one SELECT,
+conditionally projects eligible mailbox and silences its own SQL logger, not the public logger or pool.
+
+Platform/security approval is STILL pending: certificate-verified Notification-only method ACL, identity/error
+mapping, aggregate private-pool isolation and actual capacity evidence. Neither source tests nor Auth business
+approval establish those controls. No native promotion/generation, generated-interface adapter, listener,
+certificate provisioning or active pool change is authorized. Actual Auth owning SQL and runtime acceptance
+remain separate; deterministic SQLmock tests are not live conformance. This bounded source exception does
+not grant full Integration or D01–D06 Apply; delivery still requires Foundation and actual SMTP Archived.
 
 Contest candidate5c1cf02c806223102bd6d774dd823e2dfb3f2e5e50f8e6aa4523f3c40e1dc453 and PR110 comment7524083371
 still need actual Contest/Notification/Platform-security decisions on full bindings, durable no-grant revisions,
