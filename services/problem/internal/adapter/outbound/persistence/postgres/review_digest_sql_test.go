@@ -345,6 +345,37 @@ func TestReviewDigestConcurrentCreationSQL(t *testing.T) {
 	if err := f.db.QueryRow(`SELECT count(*) FROM public.review_digest_requests`).Scan(&rows); err != nil || rows != 1 {
 		t.Fatal("duplicate durable request")
 	}
+	// Competing caller bindings for a fresh global identity must not both win.
+	left := f.binding
+	left.RequestID = "77777777-7777-4777-8777-777777777777"
+	right := left
+	right.Caller = "spiffe://fixture/competing-notification"
+	start := make(chan struct{})
+	outcomes := make(chan error, 2)
+	for _, binding := range []digest.Binding{left, right} {
+		go func(b digest.Binding) {
+			<-start
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			_, err := f.repository(f.db).GetOrCreate(ctx, b)
+			outcomes <- err
+		}(binding)
+	}
+	close(start)
+	winners, conflicts := 0, 0
+	for range 2 {
+		switch err := <-outcomes; err {
+		case nil:
+			winners++
+		case digest.ErrFailedPrecondition:
+			conflicts++
+		default:
+			t.Fatalf("binding race failed unexpectedly: %v", err)
+		}
+	}
+	if winners != 1 || conflicts != 1 {
+		t.Fatal("competing immutable caller bindings both won or both failed")
+	}
 }
 
 func TestReviewDigestReplaySQL(t *testing.T) {
