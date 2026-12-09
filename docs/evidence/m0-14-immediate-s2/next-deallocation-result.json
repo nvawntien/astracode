@@ -1,0 +1,10 @@
+{
+  "checked_at": "2026-12-09T15:00:06.063528+00:00",
+  "states": {
+    "app": "PowerState/deallocated",
+    "judge": "PowerState/deallocated"
+  },
+  "new_vm_starts": false,
+  "application_clean_drain": "NOT CONFIRMED",
+  "reason": "guest agents unavailable; no protected delivery opened"
+}

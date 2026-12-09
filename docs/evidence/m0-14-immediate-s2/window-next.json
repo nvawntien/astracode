@@ -1,0 +1,18 @@
+{
+  "prepared_at": "2026-12-09T14:54:04.543601+00:00",
+  "startup_request": "2026-12-09T14:54:47.106778+00:00",
+  "host_start_hhmm": "1456",
+  "native_shutdown": "2026-12-09T16:44:04.543601+00:00",
+  "native_hhmm": "1644",
+  "normal_shutdown_by": "2026-12-09T16:34:04.543601+00:00",
+  "certificate_not_after_max": "2026-12-09T16:44:04.543601+00:00",
+  "hard_cutoff": "2026-12-09T16:54:04.543601+00:00",
+  "maximum_seconds": 7200,
+  "maximum_pair_hours": 2,
+  "usd_ceiling": 1,
+  "off_time_exception": true,
+  "source_plan_sha256": "4bbc94f7e6d125bdd1bf4cff49ee1d5b28404a2abf6f39068a8fb64c1758a0d0",
+  "schedule_only_mutations_since_last_shutdown": [
+    "restore original schedules at13:13Z"
+  ]
+}

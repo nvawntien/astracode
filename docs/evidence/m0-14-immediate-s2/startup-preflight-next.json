@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-12-09T14:54:36.358469+00:00",
+  "status": "PASS WITH EXPLICIT OFF-TIME OVERRIDE",
+  "vm_power": {
+    "app": "deallocated",
+    "judge": "deallocated"
+  },
+  "vm_ids_and_disks": "fresh current VM objects read; immutable identities unchanged from accepted state",
+  "activity_rows": 6,
+  "intervening_vm_start_restart_redeploy_or_write": 0,
+  "approved_schedule_restore_events": true,
+  "off_time_policy": "One-time owner waiver recorded; not evaluated as satisfied",
+  "window": {
+    "prepared_at": "2026-12-09T14:54:04.543601+00:00",
+    "startup_request": "pending",
+    "host_start_hhmm": "1456",
+    "native_shutdown": "2026-12-09T16:44:04.543601+00:00",
+    "native_hhmm": "1644",
+    "normal_shutdown_by": "2026-12-09T16:34:04.543601+00:00",
+    "certificate_not_after_max": "2026-12-09T16:44:04.543601+00:00",
+    "hard_cutoff": "2026-12-09T16:54:04.543601+00:00",
+    "maximum_seconds": 7200,
+    "maximum_pair_hours": 2,
+    "usd_ceiling": 1,
+    "off_time_exception": true,
+    "source_plan_sha256": "4bbc94f7e6d125bdd1bf4cff49ee1d5b28404a2abf6f39068a8fb64c1758a0d0",
+    "schedule_only_mutations_since_last_shutdown": [
+      "restore original schedules at13:13Z"
+    ]
+  }
+}

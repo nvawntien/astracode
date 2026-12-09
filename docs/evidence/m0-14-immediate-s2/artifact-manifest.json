@@ -19,6 +19,10 @@
     "sha256": "df12acd9f985c319b8ba3c4866454a24ebd76196a922bde6ba3fb30cf6db64ac",
     "bytes": 1437
   },
+  "docs/evidence/m0-14-immediate-s2/deterministic-runbook-attempt.json": {
+    "sha256": "f2c755a96e5113f4e8de0ea7f6695281ef817641cb91bc7cbc6fbdb51d9cd9b7",
+    "bytes": 2088
+  },
   "docs/evidence/m0-14-immediate-s2/final-safety.json": {
     "sha256": "e0f754b711a7e62c5682a5257c3037fead55e85c7473647e0c67d28eed47886e",
     "bytes": 2130
@@ -58,6 +62,10 @@
   "docs/evidence/m0-14-immediate-s2/network-summary.json": {
     "sha256": "7042a05e1d8bed5a533b80cae88de68942839aa5cacceffa823867719cb321c2",
     "bytes": 395
+  },
+  "docs/evidence/m0-14-immediate-s2/next-deallocation-result.json": {
+    "sha256": "538a821f2846046625fb99be4836796ed7437f87df4576fa4e3276744263e355",
+    "bytes": 291
   },
   "docs/evidence/m0-14-immediate-s2/normal-os-shutdown.json": {
     "sha256": "52c924d3e1159cd422a91c3d47fe7faf7ee99d956c444af46f742c738a0510c4",
@@ -151,9 +159,17 @@
     "sha256": "b03c1ae25bc0750360e634606effb9c10d2105ea6ded3f6aa21441670788b1b9",
     "bytes": 539
   },
+  "docs/evidence/m0-14-immediate-s2/startup-preflight-next.json": {
+    "sha256": "5cc60775b3fcf050babfe3bfc0c17aac7b73b497102b501bfd70488197fddc31",
+    "bytes": 1212
+  },
   "docs/evidence/m0-14-immediate-s2/startup-preflight.json": {
     "sha256": "5a2826f46b9a70fabf73b202125f182987d64b9b490e2beeace20ddb85ec3acb",
     "bytes": 550
+  },
+  "docs/evidence/m0-14-immediate-s2/startup-requests-next.json": {
+    "sha256": "be85b4322d9a916ce0d9d7d9ee903b0cfd9f8a9003aaec6dc5eeeda3882bca46",
+    "bytes": 413
   },
   "docs/evidence/m0-14-immediate-s2/validation.json": {
     "sha256": "308565f1e8ab8e9fda518703d790064a30cd5db5a96ce381d23cdfbc9cb71838",
@@ -162,6 +178,10 @@
   "docs/evidence/m0-14-immediate-s2/verify_selection.py": {
     "sha256": "39895e3c83eeeb8c3b1547799a735ad76eaa42844300968d44827a97d2f693b0",
     "bytes": 2976
+  },
+  "docs/evidence/m0-14-immediate-s2/window-next.json": {
+    "sha256": "826efb1bc2d3830551e2119596c594cc4e0d027de9099071f6c45c5d72ebbac8",
+    "bytes": 698
   },
   "docs/evidence/m0-14-immediate-s2/window-opened.json": {
     "sha256": "a0fa69c1b0219cbedd7afe88ae1f4b9670a5ff119435d7dc792535d54c3273ab",
@@ -172,11 +192,11 @@
     "bytes": 487
   },
   "docs/evidence/m0-14-immediate-s2.md": {
-    "sha256": "20f65daa1d82ac6169b135243ed2c9605d42b839f864196b24d92e412a763ef4",
-    "bytes": 9683
+    "sha256": "6cc8ab097a57cec02afd124e6e842e1bb70254169e2711b00f2838f43bb2784f",
+    "bytes": 11836
   },
   "openspec/changes/observability-baseline/progress.md": {
-    "sha256": "23dc278a37679cccf8971e85dfbc371c408876b0b4abd3cb04e1a121ca8acdaa",
-    "bytes": 4533
+    "sha256": "b57fa450706ec597e9ffff86f599a52c31db39eaf96d1d168d28d68a294bd605",
+    "bytes": 4748
   }
 }

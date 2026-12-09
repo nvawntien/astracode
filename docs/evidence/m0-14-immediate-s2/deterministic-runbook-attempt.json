@@ -1,0 +1,59 @@
+{
+  "pr117": {
+    "head": "4db65575f94323bf14c9f0265ba4329eaa81429b",
+    "required_checks": 17,
+    "all_required_passed": true,
+    "merged": "9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6"
+  },
+  "restoration_plan_sha256": "ce36777d4c0f8d73c99fcfb6e236bb36d09cd696d9def4b82c5a84607ead5fdf",
+  "window": {
+    "prepared_at": "2026-12-09T14:54:04.543601+00:00",
+    "startup_request": "2026-12-09T14:54:47.106778+00:00",
+    "host_start_hhmm": "1456",
+    "native_shutdown": "2026-12-09T16:44:04.543601+00:00",
+    "native_hhmm": "1644",
+    "normal_shutdown_by": "2026-12-09T16:34:04.543601+00:00",
+    "certificate_not_after_max": "2026-12-09T16:44:04.543601+00:00",
+    "hard_cutoff": "2026-12-09T16:54:04.543601+00:00",
+    "maximum_seconds": 7200,
+    "maximum_pair_hours": 2,
+    "usd_ceiling": 1,
+    "off_time_exception": true,
+    "source_plan_sha256": "4bbc94f7e6d125bdd1bf4cff49ee1d5b28404a2abf6f39068a8fb64c1758a0d0",
+    "schedule_only_mutations_since_last_shutdown": [
+      "restore original schedules at13:13Z"
+    ]
+  },
+  "startup_requests": {
+    "requested_at": "2026-12-09T14:54:47.106778+00:00",
+    "requests": [
+      {
+        "role": "app",
+        "submitted_at": "2026-12-09T14:54:47.106778+00:00",
+        "request_count": 1
+      },
+      {
+        "role": "judge",
+        "submitted_at": "2026-12-09T14:54:48.076457+00:00",
+        "request_count": 1
+      }
+    ],
+    "hard_cutoff": "2026-12-09T16:54:04.543601+00:00",
+    "maximum_pair_hours": 2,
+    "usd_ceiling": 1
+  },
+  "outcome": {
+    "both_vm_power": "deallocated",
+    "guest_agent": "unavailable/not ready",
+    "host_preparation": "no ASTRA_HOST_PREPARED result returned; guest-side completion unknown after Run Command client timeout",
+    "protected_window_opened": false,
+    "staging_workflow_dispatched": false,
+    "release_A_recovery": "not run",
+    "B_or_C_deployment": "not run",
+    "application_clean_drain": "not confirmed",
+    "native_schedules": "restored to original 1100 UTC",
+    "nsg_rule": "not changed",
+    "pipeline_flags": "false; unchanged",
+    "no_retry": true
+  }
+}

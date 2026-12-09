@@ -149,3 +149,36 @@ Task6.2's C submission-to-verdict correlation, HTTP/RPC metrics, dashboards,
 Explore, operator expiry,15-minute observations and clean application shutdown
 are **NOT PASSED**. No8/8 or archive. All accepted7/8 evidence, M0-13 failed/deferred
 obligations and deferred reliability/capacity work remain unchanged.
+
+## Deterministic runbook follow-up — guest agent unavailable
+
+PR117's accepted exact head and all17 required checks were verified before its
+administrative merge. Merge commit:9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6.
+The exact reviewed seven-reference restoration plan hash remained
+ce36777d4c0f8d73c99fcfb6e236bb36d09cd696d9def4b82c5a84607ead5fdf.
+
+Under the owner's new one-session authorization, fresh independent power/activity
+checks showed both VMs deallocated with no intervening VM start/restart/redeploy/write.
+The owner-authorized one-time off-time exception was recorded. Startup was requested
+once per role at14:54:47.106778Z and14:54:48.076457Z; hard cutoff16:54:04.543601Z,
+native shutdown deadline16:44:04Z, normal shutdown target16:34:04Z.
+
+Both Run Command invocations timed out after240 seconds while the Azure guest agent
+reported `ProvisioningState/Unavailable` / “status blob ... not yet populated.”
+Activity records remained Started/Accepted when checked. The host-preparation script
+returned no `ASTRA_HOST_PREPARED` result, so whether its guest-side actions completed
+is **unknown**. No duplicate command or guessed restoration was issued. The
+protected delivery window was never opened; no recovery, deployment or workload
+admission occurred. The NSG rule was not changed; both delivery/publication flags
+remain false. Original daily shutdown schedules were restored and read back.
+
+Both VMs were deallocated through the existing separate emergency principal and
+independently read back at15:00:06.063528Z. This emergency stop does not establish
+application clean drain; `clean_drain` remains unconfirmed and the retained failed
+operation remains the recovery target. No automatic restart, replacement or retry
+was made. See [the recorded attempt](m0-14-immediate-s2/deterministic-runbook-attempt.json).
+
+Task6.2 remains OPEN at7/8. No S2 acceptance or archive is claimed. Guest-side host
+settings, boot/readiness and retained journal state need fresh read-only verification
+before another startup; the owner authorized exactly one session and that session is
+spent. No new session or startup authorization is inferred.
