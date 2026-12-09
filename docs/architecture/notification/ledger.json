@@ -24,7 +24,8 @@
     "topology": "seven single-owner functional changes plus separate SMTP refactor, develop-targeting",
     "shared_staging_dependency_interpretation": "GOV-01 approved narrowly for M1-10; no staging/archive waiver",
     "general_staging_exemption": false,
-    "gov01_evidence": "policy-GOV-01"
+    "gov01_evidence": "policy-GOV-01",
+    "early_I03_A04_AUTH_R01_correction": "early-I03-A04-AUTH-R01-authorization"
   },
   "children": [
     {
@@ -1157,6 +1158,18 @@
         "moderation",
         "realtime"
       ]
+    },
+    "early-I03-A04-AUTH-R01-authorization": {
+      "kind": "scoped_apply_authorization",
+      "subject_sha": "f1a586982ba3138c322e05c67903b5d28108b638",
+      "change_id": "integrate-notifications-core",
+      "reference": "https://github.com/nvawntien/astracode/pull/95#issuecomment-7538459701",
+      "verified_by": "Codex4 recording actual Orchestrator A04-AUTH-R01 implementation directive; not an independent reviewer",
+      "verified_at": "2026-12-09T02:44:06Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Only shared Auth Core scope-invalidation versus hard cancellation correction, deterministic regressions and corrected consumer contract. No Member4 UI/branch/evidence, broader Integration Apply, I03 completion, resource fixture, route/activation/merge/deployment authority.",
+      "synthetic": false
     }
   },
   "adrs": {
