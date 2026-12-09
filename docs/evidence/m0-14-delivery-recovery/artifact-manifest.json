@@ -10,7 +10,7 @@
     "host-fixes-after.log": "20ba445f90d281037b936b524c479bc1afb3617664594347f2b16f0c65887bed",
     "host-fixes-before.log": "7d499313cad740f923e8bed3de664d908bd890a88d38daa2f5efd9a06463239d",
     "host-readers.tar": "79cd19a0d54d553c611828967086ac0fec611f8bdfeab2e4e1fd89fba90f585f",
-    "lifecycle-final.log": "cdf78b203ca020c0a1add47b9070f779828a21b945a289afbcde3e75072b3c8c",
+    "lifecycle-final.log": "eb2047b5924050e717df3612ca7c02482e04a8d9d698bbbaa155273401c04b9e",
     "make-test-final.log": "72811ca3cef90ec056ea6d5b4c5591af98496d920b593b63c5497d7c29f2d51e",
     "observability-final.log": "e7887a1b42ad5b27e3a25822ba8d5576a7317c4b870289c8b84a18a8865890fb",
     "oci-readback.json": "da970cbacd2a9e95d084e698138101607662718907375deee4c240e330ae832d",
@@ -24,7 +24,7 @@
     "scoped-certificate-plan.json": "f57f34c6ed0ae499c6675f32c1a24ed3a5542b3c9088054b043b1b70431c13c0",
     "source-compatibility.json": "1b2c91d568a87c7da6100cc8f9bf12b412cf11d0bbb2aa3eec52d72473df5ef8",
     "staging-helpers-final.log": "4fe577fc867216080f2e25063780b372c0e5cd5f5638817a69cc6b3a3fd540c0",
-    "validation.json": "d6503914e9e83ba3cdec488c788f8f120615bc7e82b118ed51bd255a7e1226a2",
+    "validation.json": "5f7018ae5adec3b2491af543f53d1068323f3b358bbe414683775b109e74bb96",
     "verify_offline.py": "d5f7b8f7bc2f1862b6a3660f0a1b9b22e8131aae7bbdb426c9de4c1c431cc70f",
     "workflow-input-check.json": "95f2dfb225058aa8b7b140413447eec82da5b8c8a43451ccd56965bf1959e43f"
   }

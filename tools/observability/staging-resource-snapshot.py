@@ -6,6 +6,7 @@ No provisioning, process control, identity changes, writes or native fixtures.
 """
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -21,6 +22,16 @@ QUERIES = {
     'rpc': 'sum(astra_grpc_requests_total)',
     'samples': 'sum(prometheus_tsdb_head_samples_appended_total)',
 }
+
+
+def positive_observation(rows):
+    """The fixed aggregate queries must return an actual finite positive value."""
+    if len(rows) != 1:
+        raise ValueError('one aggregate metric observation required')
+    timestamp, value = map(float, rows[0]['value'])
+    if not math.isfinite(timestamp) or not math.isfinite(value) or timestamp <= 0 or value <= 0:
+        raise ValueError('finite positive metric observation required')
+    return rows
 
 
 def snapshot(receipt):
@@ -99,12 +110,12 @@ def snapshot(receipt):
         value = json.loads(http(prometheus, '/api/v1/query?' + urllib.parse.urlencode({'query': expression})))
         if value.get('status') != 'success' or not value['data']['result']:
             raise ValueError('required real Prometheus observation absent: ' + expression)
-        return value['data']['result']
+        return positive_observation(value['data']['result'])
     queries = {name: query(expression) for name, expression in QUERIES.items()}
     ingestion = http('http://' + addresses['victorialogs'] + ':9428', '/metrics')
     rows_ingested = sum(float(line.split()[-1]) for line in ingestion.splitlines()
                         if line.startswith('vl_rows_ingested_total{') or line.startswith('vl_rows_ingested_total '))
-    if rows_ingested <= 0:
+    if not math.isfinite(rows_ingested) or rows_ingested <= 0:
         raise ValueError('actual central log ingestion required')
     identity = storage.verify_mount()
     filesystem = os.statvfs(storage.MOUNT)

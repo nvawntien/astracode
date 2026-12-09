@@ -77,5 +77,6 @@
     "operation": "Remove terminal carriage-return progress markers and trailing whitespace only; original command output retained privately",
     "original_sha256": "120578c944a88b279b1f28fc59b9925418205c57b117b0153eeecfaaba7ccc78",
     "committed_sha256": "72811ca3cef90ec056ea6d5b4c5591af98496d920b593b63c5497d7c29f2d51e"
-  }
+  },
+  "sampler_missing_data_regression": "Actual aggregate parser rejects missing, zero, NaN and infinite observations; 97-test lifecycle suite rerun after final script guard correction. Application implementation covered by unchanged full make test inputs."
 }

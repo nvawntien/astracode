@@ -27,6 +27,12 @@ class PollerObservation(unittest.TestCase):
                                 capture_output=True, text=True, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('--receipt', result.stdout)
+        self.assertEqual(module.positive_observation([{'value': [1796810400, '2']}]),
+                         [{'value': [1796810400, '2']}])
+        for rows in ([], [{'value': [1796810400, 'NaN']}], [{'value': [1796810400, '0']}],
+                     [{'value': ['NaN', '2']}], [{'value': [1796810400, '+Inf']}]):
+            with self.assertRaises(ValueError):
+                module.positive_observation(rows)
 
     def test_additive_get_only_patch_preserves_all_existing_rules_and_subjects(self):
         for namespace in ('astracode-app', 'astracode-judge'):
