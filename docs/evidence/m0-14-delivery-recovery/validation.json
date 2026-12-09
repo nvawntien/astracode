@@ -1,0 +1,75 @@
+{
+  "baseline": {
+    "command": "make test-quick",
+    "source": "93dd209ebc9eef85680711887c3d43d8b678e8b8",
+    "exit": 0
+  },
+  "checks": [
+    {
+      "command": "GOMAXPROCS=2 nice -n 10 make test",
+      "exit": 0,
+      "log": "make-test-final.log",
+      "scope": "all module test/vet/race, JWK, website typecheck/tests/build, Compose, strict OpenSpec; no native runtime"
+    },
+    {
+      "command": "unshare -Ur env PYTHONPATH=infra/azure/lifecycle:infra/postgres/managed:scripts/release python3 -B -m unittest discover -s infra/azure/lifecycle -p 'test_*.py'",
+      "exit": 0,
+      "tests": 97,
+      "skips": 1,
+      "log": "lifecycle-final.log",
+      "scope": "temporary filesystem mirrors in unprivileged root user namespace; no host config mutation"
+    },
+    {
+      "command": "PYTHONPATH=scripts/release:infra/azure/lifecycle python3 -B -m unittest discover -s scripts/release -p 'test_*.py'",
+      "exit": 0,
+      "tests": 40,
+      "log": "release-final.log"
+    },
+    {
+      "command": "maintained 15-module observability collector/preflight boundary suite from CI",
+      "exit": 0,
+      "tests": 113,
+      "log": "observability-final.log",
+      "scope": "offline unit regressions only; no Phase C or native replay"
+    },
+    {
+      "command": "PYTHONPATH=tools/observability:infra/azure/lifecycle python3 -B -m unittest test_staging_browser test_native_browser_completion",
+      "exit": 0,
+      "tests": 2,
+      "log": "staging-helpers-final.log"
+    },
+    {
+      "command": "openspec validate --all --strict --no-interactive",
+      "exit": 0,
+      "passed": 15,
+      "failed": 0,
+      "log": "openspec-final.log"
+    },
+    {
+      "command": "node --check tools/observability/staging-browser.mjs; Python AST parse new helpers; actual helper CLI --help and production delivery.operation",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    }
+  ],
+  "before_fix": {
+    "log": "host-fixes-before.log",
+    "exit": 1,
+    "tests": 2,
+    "failures": 2,
+    "production_defects": [
+      "restrictive umask leaves public reader directory0700",
+      "missing cold-boot runtime parent prevents protected telemetry lock"
+    ]
+  },
+  "after_fix": {
+    "log": "host-fixes-after.log",
+    "exit": 0,
+    "tests": 10,
+    "skips": 1
+  },
+  "runtime": "NOT RUN; no new publication, protected merge, VM startup, guest execution or staging acceptance",
+  "remaining_progress": "7/8; Task6.2 OPEN"
+}
