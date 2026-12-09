@@ -88,12 +88,17 @@ func (s *EmailDeliveryCandidate) Claim(ctx context.Context, id uuid.UUID, now ti
 	var budget int
 	var eligible, expires, dbNow time.Time
 	var recipient uuid.UUID
-	err = tx.QueryRow(ctx, `SELECT state,fence,retry_budget,next_eligible_at,expires_at,recipient_id,clock_timestamp()
- FROM channel_deliveries WHERE id=$1 AND channel='email' FOR UPDATE`, id).Scan(&state, &fence, &budget, &eligible, &expires, &recipient, &dbNow)
+	err = tx.QueryRow(ctx, `SELECT state,fence,retry_budget,next_eligible_at,expires_at,recipient_id
+ FROM channel_deliveries WHERE id=$1 AND channel='email' FOR UPDATE`, id).Scan(&state, &fence, &budget, &eligible, &expires, &recipient)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.Fence{}, domain.ErrNotFound
 	}
 	if err != nil {
+		return entity.Fence{}, domain.ErrUnavailable
+	}
+	// Row-lock waits can consume eligibility. The separate statement below runs
+	// only after FOR UPDATE has returned; a SELECT-list clock can run before it waits.
+	if err = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&dbNow); err != nil {
 		return entity.Fence{}, domain.ErrUnavailable
 	}
 	if state != "pending" || budget <= 0 || eligible.After(dbNow) || !dbNow.Before(expires) || now.After(dbNow) {
@@ -154,15 +159,21 @@ func emailLock(ctx context.Context, tx emailCandidateTx, f entity.Fence) (emailL
 		return row, domain.ErrStaleFence
 	}
 	err := tx.QueryRow(ctx, `SELECT d.state,d.lease_until,d.starts_at,d.contest_id,d.schedule_revision,d.reminder_id,d.recipient_id,
- a.predecessor_id,c.decision,c.outcome,a.launch_intent_at,clock_timestamp()
+ a.predecessor_id,c.decision,c.outcome,a.launch_intent_at
  FROM channel_deliveries d JOIN delivery_attempts a ON a.delivery_id=d.id
  JOIN notification_email_candidate_state c ON c.attempt_id=a.id
  WHERE d.id=$1 AND a.id=$2 AND d.owner_id=$3 AND a.owner_id=$3 AND d.fence=$4 AND a.worker_fence=$4 AND d.channel='email'
- FOR UPDATE OF d,a,c`, f.DeliveryID, f.AttemptID, f.OwnerID, f.Generation).Scan(&row.state, &row.lease, &row.starts, &row.contest, &row.revision, &row.reminder, &row.recipient, &row.predecessor, &row.decisionRaw, &row.outcomeRaw, &row.launch, &row.now)
+ FOR UPDATE OF d,a,c`, f.DeliveryID, f.AttemptID, f.OwnerID, f.Generation).Scan(&row.state, &row.lease, &row.starts, &row.contest, &row.revision, &row.reminder, &row.recipient, &row.predecessor, &row.decisionRaw, &row.outcomeRaw, &row.launch)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, domain.ErrStaleFence
 	}
 	if err != nil {
+		return row, domain.ErrUnavailable
+	}
+	// Fetch database time in a new statement after ALL owning row locks return.
+	// Outcome/recovery reads use the same serialized row without treating expiry as
+	// permission to erase accepted evidence or manufacture absence.
+	if err = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&row.now); err != nil {
 		return row, domain.ErrUnavailable
 	}
 	if len(row.decisionRaw) > 0 {
@@ -206,6 +217,9 @@ func (s *EmailDeliveryCandidate) RenewCAS(ctx context.Context, f entity.Fence, u
 		if r.state != "claimed" || !r.now.Before(r.lease) || !r.now.Before(until) || until.After(r.starts) || until.After(r.now.Add(30*time.Second)) {
 			return domain.ErrDeadline
 		}
+		if r.decision.Grant != nil && (!r.now.Before(r.decision.Grant.NotAfter) || until.After(r.decision.Grant.NotAfter)) {
+			return domain.ErrDeadline
+		}
 		return emailExec(ctx, tx, `UPDATE channel_deliveries SET lease_until=$2 WHERE id=$1`, f.DeliveryID, until)
 	})
 }
@@ -228,6 +242,9 @@ func (s *EmailDeliveryCandidate) StoreDecisionCAS(ctx context.Context, f entity.
 		}
 		if r.state != "claimed" || !r.now.Before(r.lease) {
 			return domain.ErrStaleFence
+		}
+		if !r.now.Before(r.starts) || (d.Grant != nil && !r.now.Before(d.Grant.NotAfter)) {
+			return domain.ErrDeadline
 		}
 		var authID *uuid.UUID
 		var authorized, notAfter *time.Time

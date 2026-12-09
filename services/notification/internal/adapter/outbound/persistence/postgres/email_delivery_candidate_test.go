@@ -20,10 +20,11 @@ import (
 // These script-level adapter regressions are deterministic SQL-boundary evidence,
 // not PostgreSQL acceptance. The candidate is not migrated or active in these tests.
 type emailStep struct {
-	contains string
-	values   []any
-	tag      string
-	err      error
+	contains     string
+	values       []any
+	tag          string
+	err          error
+	postLockTime *time.Time
 }
 type emailScript struct {
 	t          *testing.T
@@ -40,6 +41,13 @@ func (s *emailScript) take(sql string) emailStep {
 	}
 	step := s.steps[0]
 	s.steps = s.steps[1:]
+	if step.postLockTime != nil {
+		if strings.Contains(sql, "clock_timestamp()") {
+			s.t.Fatal("database clock was sampled in the locking query")
+		}
+		// Require an actual subsequent query before any mutation or admission.
+		s.steps = append([]emailStep{{contains: "SELECT clock_timestamp()", values: []any{*step.postLockTime}}}, s.steps...)
+	}
 	if !strings.Contains(sql, step.contains) {
 		s.t.Fatalf("SQL lacks %q: %s", step.contains, sql)
 	}
@@ -103,13 +111,13 @@ func lockStep(t *testing.T, d entity.ReminderDecision, outcome *entity.OutcomeEv
 			t.Fatal(err)
 		}
 	}
-	return emailStep{contains: "FOR UPDATE OF d,a,c", values: []any{state, d.Binding.StartsAt, d.Binding.StartsAt, d.Binding.ContestID, d.Binding.ScheduleRevision, d.Binding.ReminderID, d.Binding.RecipientID, (*uuid.UUID)(nil), raw, outcomeRaw, launch, d.Grant.AuthorizedAt}}
+	return emailStep{contains: "FOR UPDATE OF d,a,c", values: []any{state, d.Binding.StartsAt, d.Binding.StartsAt, d.Binding.ContestID, d.Binding.ScheduleRevision, d.Binding.ReminderID, d.Binding.RecipientID, (*uuid.UUID)(nil), raw, outcomeRaw, launch}, postLockTime: &d.Grant.AuthorizedAt}
 }
 func TestEmailCandidateClaimUsesSingleLockedAllocation(t *testing.T) {
 	d := candidateDecision()
 	now := d.Grant.AuthorizedAt
 	script := &emailScript{t: t, steps: []emailStep{
-		{contains: "channel='email' FOR UPDATE", values: []any{"pending", int64(6), 2, now.Add(-time.Second), d.Binding.StartsAt, d.Binding.RecipientID, now}},
+		{contains: "channel='email' FOR UPDATE", values: []any{"pending", int64(6), 2, now.Add(-time.Second), d.Binding.StartsAt, d.Binding.RecipientID}, postLockTime: &now},
 		{contains: "MAX(ordinal)", values: []any{1}},
 		{contains: "INSERT INTO delivery_attempts", tag: "INSERT 0 1"},
 		{contains: "INSERT INTO notification_email_candidate_state", tag: "INSERT 0 1"},
@@ -127,7 +135,7 @@ func TestEmailCandidateClaimNeverTakesOverLeaseOrTerminalHistory(t *testing.T) {
 		t.Run(state, func(t *testing.T) {
 			d := candidateDecision()
 			now := d.Grant.AuthorizedAt
-			script := &emailScript{t: t, steps: []emailStep{{contains: "FOR UPDATE", values: []any{state, int64(7), 2, now.Add(-time.Hour), d.Binding.StartsAt, d.Binding.RecipientID, now}}}}
+			script := &emailScript{t: t, steps: []emailStep{{contains: "FOR UPDATE", values: []any{state, int64(7), 2, now.Add(-time.Hour), d.Binding.StartsAt, d.Binding.RecipientID}, postLockTime: &now}}}
 			s := &EmailDeliveryCandidate{OwnerID: d.Binding.Fence.OwnerID, db: script}
 			if _, err := s.Claim(context.Background(), d.Binding.Fence.DeliveryID, now); err != domain.ErrConflict || script.committed {
 				t.Fatal(err)
@@ -274,4 +282,91 @@ func TestEmailCandidateCannotGuessLostOriginalStartPrecision(t *testing.T) {
 	}
 	// Source-only limitation: frozen schema2 cannot prove the original start's lost
 	// nanoseconds. Promotion must address this reviewed gap rather than truncate.
+}
+
+func TestEmailCandidateAdmissionUsesPostLockDatabaseTime(t *testing.T) {
+	d := candidateDecision()
+	for _, method := range []string{"launch-grant", "launch-lease", "renew-lease", "renew-grant", "decision-grant", "decision-lease", "retry-start"} {
+		t.Run(method, func(t *testing.T) {
+			decision := d
+			step := lockStep(t, decision, nil, nil, "claimed")
+			after := d.Grant.NotAfter
+			expected := domain.ErrDeadline
+			switch method {
+			case "launch-lease", "renew-lease", "decision-lease":
+				after = d.Binding.StartsAt
+			case "retry-start":
+				e := candidateEvidence(d, entity.TransientNotAccepted)
+				launch := d.Grant.AuthorizedAt
+				step = lockStep(t, d, &e, &launch, "transient_not_accepted")
+				after = d.Binding.StartsAt
+			}
+			if strings.HasPrefix(method, "decision-") {
+				// First authoritative grant storage, not an immutable evidence replay.
+				step.values[8] = []byte(nil)
+				if method == "decision-lease" {
+					expected = domain.ErrStaleFence
+				}
+			}
+			step.postLockTime = &after
+			script := &emailScript{t: t, steps: []emailStep{step}}
+			store := &EmailDeliveryCandidate{db: script}
+			var err error
+			switch {
+			case strings.HasPrefix(method, "launch"):
+				err = store.BeginLaunchCAS(context.Background(), d.Binding.Fence, d.Grant.AuthorizedAt)
+			case strings.HasPrefix(method, "renew"):
+				err = store.RenewCAS(context.Background(), d.Binding.Fence, d.Grant.NotAfter)
+			case strings.HasPrefix(method, "decision"):
+				err = store.StoreDecisionCAS(context.Background(), d.Binding.Fence, d)
+			default:
+				err = store.ScheduleKnownSafeRetry(context.Background(), d.Binding.Fence, d.Binding.StartsAt.Add(-time.Nanosecond))
+			}
+			if err != expected || script.committed {
+				t.Fatalf("post-lock admission err=%v expected=%v committed=%v", err, expected, script.committed)
+			}
+			script.done()
+		})
+	}
+}
+func TestEmailCandidateClaimExpiryUsesPostLockClock(t *testing.T) {
+	d := candidateDecision()
+	after := d.Binding.StartsAt
+	script := &emailScript{t: t, steps: []emailStep{{contains: "FOR UPDATE", values: []any{"pending", int64(6), 2, d.Grant.AuthorizedAt, d.Binding.StartsAt, d.Binding.RecipientID}, postLockTime: &after}}}
+	store := &EmailDeliveryCandidate{OwnerID: d.Binding.Fence.OwnerID, db: script}
+	if _, err := store.Claim(context.Background(), d.Binding.Fence.DeliveryID, d.Grant.AuthorizedAt); err != domain.ErrConflict || script.committed {
+		t.Fatalf("claim after lock expiry: %v", err)
+	}
+	script.done()
+}
+func TestEmailCandidateTerminalEvidenceSurvivesPostLockExpiry(t *testing.T) {
+	d := candidateDecision()
+	e := candidateEvidence(d, entity.RelayAccepted)
+	launch := d.Grant.AuthorizedAt
+	after := d.Binding.StartsAt.Add(time.Hour)
+	for _, operation := range []string{"recover", "record-identical", "decision-identical"} {
+		t.Run(operation, func(t *testing.T) {
+			step := lockStep(t, d, &e, &launch, "relay_accepted")
+			step.postLockTime = &after
+			script := &emailScript{t: t, steps: []emailStep{step}}
+			store := &EmailDeliveryCandidate{db: script}
+			var err error
+			switch operation {
+			case "recover":
+				var recovered entity.AttemptState
+				recovered, err = store.RecoverPrimary(context.Background(), d.Binding.Fence)
+				if err == nil && (recovered.Outcome == nil || recovered.Outcome.ID != e.ID) {
+					t.Fatal("lost terminal evidence")
+				}
+			case "record-identical":
+				err = store.RecordOutcomeCAS(context.Background(), d.Binding.Fence, e)
+			case "decision-identical":
+				err = store.StoreDecisionCAS(context.Background(), d.Binding.Fence, d)
+			}
+			if err != nil || !script.committed {
+				t.Fatalf("expiry erased immutable evidence: %v", err)
+			}
+			script.done()
+		})
+	}
 }

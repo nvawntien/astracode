@@ -25,8 +25,10 @@ type Controller struct {
 	Timeout    time.Duration
 }
 
-// Result carries only safe durable evidence. Recovering means an outcome write was
-// uncertain; it never authorizes another launch. Addresses and templates are not returned.
+// Result carries only safe evidence. Recovering includes a committed intent whose
+// transport admission was denied, or a launch without a conclusive durable outcome.
+// Durable refers to outcome evidence only, never permission for another launch.
+// Addresses and templates are not returned.
 type Result struct {
 	Evidence   entity.OutcomeEvidence
 	Durable    bool
@@ -72,6 +74,13 @@ func (c Controller) Send(ctx context.Context, decision entity.ReminderDecision, 
 	}
 	if err := c.Store.BeginLaunchCAS(operation, decision.Binding.Fence, c.Clock.Now()); err != nil {
 		return Result{}, safe(err)
+	}
+	// The intent commit may itself consume the remaining deadline or observe
+	// cancellation. Revalidate at the transport admission boundary; this is still
+	// not physical-fence proof. Retain committed intent on non-admission so neither
+	// this worker nor recovery can relabel it NOT_STARTED or launch a replacement.
+	if operation.Err() != nil || ctx.Err() != nil || !c.Clock.Now().Before(deadline) {
+		return Result{Recovering: true}, domain.ErrDeadline
 	}
 	// After this commit, cancellation and missing replies cannot establish NOT_STARTED.
 	transport, transportErr := c.Transport.SendBounded(operation, decision.Binding.Fence, outbound.TransientMessage{To: recipient.Address, Subject: subject, Body: body})

@@ -3,7 +3,7 @@
 ## Verified state
 - 0/6 D tasks accepted; all existing task boxes remain unchecked.
 - Independent proposal Gate1 PASS at638d746e remains valid. Orchestrator explicitly authorizes early source-only D02–D04 and deterministic D05 tests; full Apply/lifecycle remains gated.
-- Runtime candidate e9194bca implements one winning durable launch transition, sanitized local outcomes, same-primary recovery and fresh-eligibility safe retry against frozen ports.
+- Historical runtime candidate e9194bca implements one winning durable launch transition, sanitized local outcomes, same-primary recovery and fresh-eligibility safe retry against frozen ports.
 - Inherited Foundation/maintenance history unchanged; no R10/member source, active migration, native client or SMTP runtime imported.
 
 ## Last session
@@ -24,6 +24,13 @@
 - Physical sender fencing/cleanup, real remote eligibility, absolute-time authority and capacity isolation remain actual acceptance gates, not proven by doubles.
 
 ## Next action
-- Complete remaining exact-head repository CI; obtain focused independent implementation review of this bounded candidate.
+- Obtain corrected-source hosted unit/race/vet, exact-head CI and focused EMAIL-R01/R02 re-review; previous passing evidence remains historical for its exact source.
 - Resolve candidate schema/privilege/start-precision and physical-fence boundaries before promotion or execution.
 - Actual Foundation lifecycle/F-READY, SMTP Archived, D01 native/security decisions and full Email Apply remain required. No email, merge, staging/archive or activation authorized here.
+
+## Focused EMAIL-R01/R02 correction
+- After a successful intent CAS, controller rechecks cancellation and the effective exclusive deadline before transport dispatch; non-admission retains recovering intent and cannot authorize replay/replacement.
+- Claim/common CAS acquire owning row locks before a separate database-clock query. New claim/renew/decision/launch/retry admission uses post-lock time; identical decision/outcome replay and primary recovery remain expiry-independent.
+- Prepared deterministic regressions: `TestIntentCommitConsumesAdmissionWithoutTransport`, `TestEmailCandidateAdmissionUsesPostLockDatabaseTime`, `TestEmailCandidateClaimExpiryUsesPostLockClock`, `TestEmailCandidateTerminalEvidenceSurvivesPostLockExpiry`.
+- Prepared `TestEmailCandidateSQLPostLockDeadline`: owning PostgreSQL lock wait across real expiry, compiled normally but guarded by explicit email-candidate/source/loopback enrollment; fixture registration/authorization/execution are pending. No DDL or runner added.
+- Actual correction checks: gofmt, whitespace and strict OpenSpec PASS. Corrected Go/unit/race/vet, actual SQL and independent re-review remain pending; no local build or fixture ran.

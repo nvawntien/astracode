@@ -24,13 +24,14 @@ func grantAt(now time.Time) entity.ReminderDecision {
 }
 
 type memoryStore struct {
-	mu         sync.Mutex
-	decision   entity.ReminderDecision
-	outcome    *entity.OutcomeEvidence
-	launched   bool
-	stale      bool
-	scheduled  int
-	loseCommit bool
+	mu          sync.Mutex
+	decision    entity.ReminderDecision
+	outcome     *entity.OutcomeEvidence
+	launched    bool
+	stale       bool
+	scheduled   int
+	loseCommit  bool
+	afterIntent func()
 }
 
 func (*memoryStore) Claim(context.Context, uuid.UUID, time.Time) (entity.Fence, error) {
@@ -61,6 +62,9 @@ func (s *memoryStore) BeginLaunchCAS(ctx context.Context, f entity.Fence, _ time
 		return domain.ErrConflict
 	}
 	s.launched = true
+	if s.afterIntent != nil {
+		s.afterIntent()
+	}
 	return nil
 }
 func (s *memoryStore) RecordOutcomeCAS(ctx context.Context, f entity.Fence, e entity.OutcomeEvidence) error {
@@ -383,3 +387,46 @@ func TestGrantBeforeAuthoritativeTriggerIsRejected(t *testing.T) {
 		t.Fatalf("grant before trigger: %v", err)
 	}
 }
+
+func TestIntentCommitConsumesAdmissionWithoutTransport(t *testing.T) {
+	for _, mode := range []string{"caller-cancelled", "exclusive-deadline", "configured-deadline"} {
+		t.Run(mode, func(t *testing.T) {
+			now := time.Now()
+			c, s, calls := controller(now, entity.RelayAccepted, true, nil)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			// Controller is copied at call admission, so use a shared deterministic clock
+			// to model advancement during the successful intent CAS.
+			clock := &intentClock{now: now}
+			c.Clock = clock
+			s.afterIntent = func() {
+				if mode == "caller-cancelled" {
+					cancel()
+				} else if mode == "exclusive-deadline" {
+					clock.now = s.decision.Grant.NotAfter
+				} else {
+					clock.now = now.Add(c.Timeout)
+				}
+			}
+			result, err := c.Send(ctx, s.decision, "synthetic", "body")
+			if err != domain.ErrDeadline || !result.Recovering || result.Durable || result.Evidence.ID != uuid.Nil || calls.Load() != 0 || !s.launched || s.outcome != nil {
+				t.Fatalf("result=%+v err=%v sends=%d intent=%v", result, err, calls.Load(), s.launched)
+			}
+			// A new caller with a fresh local context/clock still cannot replay the same
+			// committed intent. No NOT_STARTED tombstone or replacement was manufactured.
+			clock.now = now
+			s.afterIntent = nil
+			if _, err = c.Send(context.Background(), s.decision, "synthetic", "body"); err == nil || calls.Load() != 0 {
+				t.Fatalf("same-attempt replay sent: err=%v calls=%d", err, calls.Load())
+			}
+			recovered, recoveryErr := c.Recover(context.Background(), s.decision)
+			if recoveryErr != domain.ErrUnavailable || !recovered.Recovering || recovered.Durable {
+				t.Fatalf("recovery=%+v %v", recovered, recoveryErr)
+			}
+		})
+	}
+}
+
+type intentClock struct{ now time.Time }
+
+func (c *intentClock) Now() time.Time { return c.now }
