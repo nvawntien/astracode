@@ -151,16 +151,27 @@ func timestamp(t time.Time) bool { return !t.IsZero() && t.Year() >= 1 && t.Year
 func terminal(c entity.DecisionClass) bool {
 	return c == entity.DecisionGranted || c == entity.DecisionDenied || c == entity.DecisionClosed
 }
-func validCategory(c entity.DecisionCategory) bool {
-	switch c {
-	case entity.Eligible, entity.ObsoleteRevision, entity.StartReached, entity.RegistrationIneligible, entity.ScheduleUnconfirmed, entity.PredecessorUnresolved, entity.Sealed, entity.RecoveryUnknown:
-		return true
+
+// Category is part of the authoritative assessment, not an independent label.
+// In particular uncertain categories cannot certify terminal no-grant evidence.
+func validDecisionCategory(decision entity.DecisionClass, category entity.DecisionCategory) bool {
+	switch decision {
+	case entity.DecisionGranted:
+		return category == entity.Eligible
+	case entity.DecisionDenied:
+		return category == entity.ObsoleteRevision || category == entity.StartReached || category == entity.RegistrationIneligible
+	case entity.DecisionDeferred:
+		return category == entity.ScheduleUnconfirmed || category == entity.PredecessorUnresolved
+	case entity.DecisionClosed:
+		return category == entity.Sealed
+	case entity.DecisionUnknown:
+		return category == entity.RecoveryUnknown
 	}
 	return false
 }
 func validateState(b entity.ReminderBinding, s entity.AttemptState, remote bool) error {
 	d := s.Decision
-	if !sameBinding(b, d.Binding) || !validCategory(d.Category) {
+	if !sameBinding(b, d.Binding) || !validDecisionCategory(d.Decision, d.Category) {
 		return domain.ErrConflict
 	}
 	switch d.Decision {
@@ -184,7 +195,9 @@ func validateState(b entity.ReminderBinding, s entity.AttemptState, remote bool)
 		if g.StartsAt.Before(end) {
 			end = g.StartsAt
 		}
-		if !timestamp(g.NotAfter) || !g.NotAfter.After(g.AuthorizedAt) || g.NotAfter.After(end) {
+		// A shorter caller/transport deadline limits local work; it must never
+		// rewrite or legitimize a different authoritative grant deadline.
+		if !timestamp(g.NotAfter) || !g.NotAfter.Equal(end) {
 			return domain.ErrConflict
 		}
 	} else if d.Grant != nil {

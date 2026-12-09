@@ -394,3 +394,94 @@ func TestAttemptConcurrentCallersDoNotShareMutableEvidence(t *testing.T) {
 		t.Fatal("shared evidence mutated")
 	}
 }
+
+func TestAttemptDecisionCategoryMatrix(t *testing.T) {
+	classes := []entity.DecisionClass{entity.DecisionGranted, entity.DecisionDenied, entity.DecisionDeferred, entity.DecisionClosed, entity.DecisionUnknown, "unsupported"}
+	categories := []entity.DecisionCategory{entity.Eligible, entity.ObsoleteRevision, entity.StartReached, entity.RegistrationIneligible, entity.ScheduleUnconfirmed, entity.PredecessorUnresolved, entity.Sealed, entity.RecoveryUnknown, "unsupported", ""}
+	// Explicit expected protocol combinations, independent of the validator.
+	allowed := map[entity.DecisionClass]map[entity.DecisionCategory]bool{
+		entity.DecisionGranted:  {entity.Eligible: true},
+		entity.DecisionDenied:   {entity.ObsoleteRevision: true, entity.StartReached: true, entity.RegistrationIneligible: true},
+		entity.DecisionDeferred: {entity.ScheduleUnconfirmed: true, entity.PredecessorUnresolved: true},
+		entity.DecisionClosed:   {entity.Sealed: true},
+		entity.DecisionUnknown:  {entity.RecoveryUnknown: true},
+	}
+	for _, class := range classes {
+		for _, category := range categories {
+			t.Run(string(class)+"/"+string(category), func(t *testing.T) {
+				b := binding()
+				next := deferred(b, 1)
+				if class == entity.DecisionGranted {
+					next = granted(b, 1)
+				}
+				if class == entity.DecisionUnknown {
+					next = unknown(b)
+				}
+				next.Decision.Decision = class
+				next.Decision.Category = category
+				got, err := observe(t, b, next).Resolve(context.Background(), b, unknown(b), false)
+				if allowed[class][category] {
+					if err != nil || !sameDecision(got.Decision, next.Decision) {
+						t.Fatalf("valid assessment rejected: %v", err)
+					}
+				} else {
+					expectError(t, err, domain.ErrConflict)
+					// Reject corrupt stored evidence before cached terminal shortcuts or any RPC.
+					_, err = NewAttemptRecovery(authorityDouble{}).Authorize(context.Background(), b, next)
+					expectError(t, err, domain.ErrConflict)
+				}
+			})
+		}
+	}
+}
+
+func TestAttemptAuthoritativeGrantDeadlineFormula(t *testing.T) {
+	for _, beforeStart := range []time.Duration{time.Minute, 30 * time.Second, 10 * time.Second} {
+		t.Run(beforeStart.String(), func(t *testing.T) {
+			b := binding()
+			valid := granted(b, 1)
+			g := valid.Decision.Grant
+			g.AuthorizedAt = b.StartsAt.Add(-beforeStart)
+			expected := g.AuthorizedAt.Add(30 * time.Second)
+			if b.StartsAt.Before(expected) {
+				expected = b.StartsAt
+			}
+			g.NotAfter = expected
+			got, err := observe(t, b, valid).Resolve(context.Background(), b, unknown(b), false)
+			if err != nil || !sameGrant(got.Decision.Grant, g) {
+				t.Fatalf("exact formula rejected: %v", err)
+			}
+			for _, offset := range []time.Duration{-time.Nanosecond, time.Nanosecond, -time.Second, time.Second} {
+				t.Run(offset.String(), func(t *testing.T) {
+					invalid := clone(valid)
+					invalid.Decision.Grant.NotAfter = expected.Add(offset)
+					_, err := observe(t, b, invalid).Resolve(context.Background(), b, unknown(b), false)
+					expectError(t, err, domain.ErrConflict)
+					// The same invalid window must not bypass checks as cached primary evidence.
+					_, err = NewAttemptRecovery(authorityDouble{}).Authorize(context.Background(), b, invalid)
+					expectError(t, err, domain.ErrConflict)
+				})
+			}
+		})
+	}
+}
+
+func TestAttemptLocalCallDeadlineDoesNotChangeAuthoritativeGrant(t *testing.T) {
+	b := binding()
+	b.StartsAt = time.Now().Add(time.Hour).UTC()
+	valid := granted(b, 1)
+	r := NewAttemptRecovery(authorityDouble{authorize: func(ctx context.Context, got entity.ReminderBinding) (entity.AttemptState, error) {
+		deadline, ok := ctx.Deadline()
+		if !ok || !deadline.Before(valid.Decision.Grant.NotAfter) {
+			t.Fatal("missing shorter local operation deadline")
+		}
+		if !sameBinding(got, b) {
+			t.Fatal("binding changed")
+		}
+		return valid, nil
+	}})
+	got, err := r.Authorize(context.Background(), b, unknown(b))
+	if err != nil || !sameGrant(got.Decision.Grant, valid.Decision.Grant) {
+		t.Fatalf("local deadline rewrote immutable grant: %v", err)
+	}
+}
