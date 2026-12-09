@@ -145,7 +145,12 @@ class Supervisor:
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
             if email and (image_id!='sha256:555a3df232f5944f0ba21fe76ed49c731e34fd8510325d0c4cb41d3c965685fe' or image.get('Architecture')!='amd64' or image.get('Os')!='linux'):raise FixtureFailure('Pinned linux/amd64 PostgreSQL 15.6 configuration differs')
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
-            self.command('compile',['go','test','-race','-c','-o',str(self.state/'tests'),'./services/notification/internal/adapter/outbound/persistence/postgres'],limit=120)
+            compile_args=['go','test','-race','-c','-o',str(self.state/'tests'),'./services/notification/internal/adapter/outbound/persistence/postgres']
+            if email:
+                self.env['GOWORK']='off'
+                compile_args=['go','-C','services/notification','test','-mod=readonly','-race','-c','-o',str(self.state/'tests'),'./internal/adapter/outbound/persistence/postgres']
+                self.receipt['compilation_scope']='owning_notification_module_readonly'
+            self.command('compile',compile_args,limit=120)
             # No inherited libpq target/options can redirect this fixture or its tests.
             self.env={k:v for k,v in self.env.items() if not k.startswith('PG') and not k.startswith('NOTIFICATION_TEST_')}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)

@@ -32,6 +32,8 @@ class EmailFixtureSafety(unittest.TestCase):
         self.assertEqual(s.receipt['artifact_sha256']['scripts/notification/postgres_fixture.py'],hashlib.sha256((ROOT/'scripts/notification/postgres_fixture.py').read_bytes()).hexdigest())
         self.assertFalse(any('down' in args for args,_ in f.calls));self.assertFalse(any('pull' in args for args,_ in f.calls))
         self.assertEqual(sum(args[:4]==['docker','--context','default','create'] for args,_ in f.calls),1)
+        compile_args=next(args for args,_ in f.calls if args[:3]==['go','-C','services/notification'])
+        self.assertIn('-mod=readonly',compile_args);self.assertEqual(s.env['GOWORK'],'off')
         catalog=next(args for args,_ in f.calls if args[:4]==['docker','--context','default','exec'] and any('count(*)=12' in str(x) for x in args))
         self.assertTrue(catalog)
     def test_email_authorization_is_not_inherited_from_another_slice(self):
