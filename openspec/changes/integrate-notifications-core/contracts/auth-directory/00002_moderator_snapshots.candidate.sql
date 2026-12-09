@@ -15,7 +15,7 @@ CREATE TABLE auth_moderator_snapshots (
  CHECK((due_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::time=time '09:00'),
  CHECK(expires_at=due_at+interval '15 minutes'),
  CHECK(due_at<=observed_at AND observed_at<expires_at),
- CHECK(cardinality(member_ids)<=10000),
+ CHECK(cardinality(member_ids)<=100*page_size),
  CHECK(array_position(member_ids,NULL) IS NULL)
 );
 CREATE INDEX auth_moderator_snapshots_capacity ON auth_moderator_snapshots(caller,due_at);

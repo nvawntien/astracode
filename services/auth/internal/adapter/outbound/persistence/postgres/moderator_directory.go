@@ -38,6 +38,13 @@ type directoryRow struct {
 }
 
 func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, create bool) (result d.Snapshot, err error) {
+	if b.PageSize == 0 {
+		b.PageSize = 100
+	}
+	limit := d.PopulationLimit(b.PageSize)
+	if limit == 0 {
+		return d.Snapshot{}, d.ErrInvalid
+	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// READ COMMITTED is deliberate: after waiting for the dedicated directory
 		// lock, later statements must see another committed request/capacity claim.
@@ -76,14 +83,14 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 				ObservedAt time.Time
 				MemberJSON string
 			}
-			if e := tx.Raw(`SELECT statement_timestamp() AS observed_at,coalesce(json_agg(id ORDER BY id),'[]'::json)::text AS member_json FROM (SELECT id FROM users WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN ('moderator','admin') ORDER BY id LIMIT 10001) eligible`).Scan(&population).Error; e != nil {
+			if e := tx.Raw(`SELECT statement_timestamp() AS observed_at,coalesce(json_agg(id ORDER BY id),'[]'::json)::text AS member_json FROM (SELECT id FROM users WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN ('moderator','admin') ORDER BY id LIMIT ?) eligible`, limit+1).Scan(&population).Error; e != nil {
 				return e
 			}
 			var members []uuid.UUID
 			if e := json.Unmarshal([]byte(population.MemberJSON), &members); e != nil {
 				return d.ErrUnavailable
 			}
-			if len(members) > d.MaxRecipients {
+			if len(members) > limit {
 				return d.ErrCapacity
 			}
 			row = directoryRow{RequestID: b.RequestID, SnapshotID: uuid.New(), Caller: b.Caller, DueAt: b.DueAt, PageSize: b.PageSize, ObservedAt: population.ObservedAt, ExpiresAt: b.DueAt.Add(15 * time.Minute), MemberJSON: population.MemberJSON}
@@ -97,6 +104,9 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 		var members []uuid.UUID
 		if e := json.Unmarshal([]byte(row.MemberJSON), &members); e != nil {
 			return d.ErrUnavailable
+		}
+		if len(members) > limit {
+			return d.ErrCapacity
 		}
 		result = d.Snapshot{ID: row.SnapshotID, Binding: b, ObservedAt: row.ObservedAt, ExpiresAt: row.ExpiresAt, Members: members}
 		return nil

@@ -119,7 +119,10 @@ func (u *ListDigestRecipients) Execute(ctx context.Context, caller string, req d
 	if ctx.Err() != nil {
 		return page, ctx.Err()
 	}
-	if !u.now().Before(expires) || snapshot.ID == uuid.Nil || snapshot.Binding.Caller != binding.Caller || snapshot.Binding.RequestID != binding.RequestID || snapshot.Binding.PageSize != binding.PageSize || !snapshot.Binding.DueAt.Equal(binding.DueAt) || snapshot.ObservedAt.Before(binding.DueAt) || !snapshot.ObservedAt.Before(expires) || !snapshot.ExpiresAt.Equal(expires) || len(snapshot.Members) > d.MaxRecipients || (req.SnapshotID != nil && snapshot.ID != snapshotID) {
+	if len(snapshot.Members) > d.PopulationLimit(size) {
+		return page, d.ErrCapacity
+	}
+	if !u.now().Before(expires) || snapshot.ID == uuid.Nil || snapshot.Binding.Caller != binding.Caller || snapshot.Binding.RequestID != binding.RequestID || snapshot.Binding.PageSize != binding.PageSize || !snapshot.Binding.DueAt.Equal(binding.DueAt) || snapshot.ObservedAt.Before(binding.DueAt) || !snapshot.ObservedAt.Before(expires) || !snapshot.ExpiresAt.Equal(expires) || (req.SnapshotID != nil && snapshot.ID != snapshotID) {
 		return page, d.ErrBinding
 	}
 	for i, id := range snapshot.Members {

@@ -120,6 +120,55 @@ func TestDirectoryEmptyPopulationIsAuthoritative(t *testing.T) {
 		t.Fatal("empty authoritative snapshot not complete")
 	}
 }
+
+func TestDirectoryPageSizeBoundsAndStableReplay(t *testing.T) {
+	for _, tc := range []struct {
+		size  uint32
+		count int
+		ok    bool
+	}{{1, 100, true}, {1, 101, false}, {50, 5000, true}, {50, 5001, false}, {0, 10000, true}} {
+		t.Run(fmt.Sprintf("size%d_count%d", tc.size, tc.count), func(t *testing.T) {
+			u, _, r := directoryFixture(t, tc.count)
+			r.PageSize = tc.size
+			page, err := u.Execute(context.Background(), directoryCaller, r)
+			if !tc.ok {
+				if !errors.Is(err, d.ErrCapacity) || page.SnapshotID != uuid.Nil || page.NextPageToken != "" {
+					t.Fatal("oversize population returned false completeness")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			effective := int(tc.size)
+			if effective == 0 {
+				effective = 100
+			}
+			if len(page.UserIDs) != effective {
+				t.Fatal("requested page size changed")
+			}
+			replay, err := u.Execute(context.Background(), directoryCaller, r)
+			if err != nil || replay.SnapshotID != page.SnapshotID || replay.NextPageToken != page.NextPageToken || fmt.Sprint(replay.UserIDs) != fmt.Sprint(page.UserIDs) {
+				t.Fatal("immutable replay changed")
+			}
+		})
+	}
+}
+
+func TestDirectoryRecoveredPopulationMustFitEffectivePageSize(t *testing.T) {
+	u, s, r := directoryFixture(t, 101)
+	if _, err := u.Execute(context.Background(), directoryCaller, r); err != nil {
+		t.Fatal(err)
+	}
+	key := uuid.MustParse(r.RequestID)
+	row := s.rows[key]
+	row.Binding.PageSize = 1
+	s.rows[key] = row
+	r.PageSize = 1
+	if _, err := u.Execute(context.Background(), directoryCaller, r); !errors.Is(err, d.ErrCapacity) {
+		t.Fatal("recovered population exceeded100pages", err)
+	}
+}
 func TestDirectoryInputBindingAndExpiry(t *testing.T) {
 	u, s, r := directoryFixture(t, 101)
 	first, e := u.Execute(context.Background(), directoryCaller, r)

@@ -15,7 +15,20 @@ var (
 	ErrUnavailable = errors.New("directory unavailable")
 )
 
-const MaxRecipients = 10000
+const MaxPages = 100
+const MaxRecipients = MaxPages * 100
+
+// PopulationLimit preserves the contract's100-page bound at every page size.
+// Zero is the wire default100, never permission to truncate a population.
+func PopulationLimit(size int) int {
+	if size == 0 {
+		size = 100
+	}
+	if size < 1 || size > 100 {
+		return 0
+	}
+	return MaxPages * size
+}
 
 type Request struct {
 	RequestID  string

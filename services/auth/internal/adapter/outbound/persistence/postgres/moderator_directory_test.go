@@ -2,7 +2,9 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"testing"
 	"time"
@@ -45,7 +47,7 @@ func TestAuthDirectoryCandidateAtomicallyFreezesEligiblePopulation(t *testing.T)
 	m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots$").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots WHERE").WithArgs(b.Caller, b.DueAt).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	// The actual production query must own eligibility, ordering and overflow detection.
-	m.ExpectQuery("SELECT statement_timestamp.*WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN \\('moderator','admin'\\) ORDER BY id LIMIT 10001").WillReturnRows(sqlmock.NewRows([]string{"observed_at", "member_json"}).AddRow(now, `["11111111-1111-4111-8111-111111111111"]`))
+	m.ExpectQuery("SELECT statement_timestamp.*WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN \\('moderator','admin'\\) ORDER BY id LIMIT \\$1").WithArgs(10001).WillReturnRows(sqlmock.NewRows([]string{"observed_at", "member_json"}).AddRow(now, `["11111111-1111-4111-8111-111111111111"]`))
 	m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `["11111111-1111-4111-8111-111111111111"]`).WillReturnResult(sqlmock.NewResult(0, 1))
 	m.ExpectCommit()
 	snapshot, e := s.Snapshot(context.Background(), b, true)
@@ -54,6 +56,63 @@ func TestAuthDirectoryCandidateAtomicallyFreezesEligiblePopulation(t *testing.T)
 	}
 	if e := m.ExpectationsWereMet(); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func directoryPopulationJSON(n int) string {
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("00000000-0000-4000-8000-%012d", i+1)
+	}
+	data, _ := json.Marshal(ids)
+	return string(data)
+}
+
+func TestAuthDirectoryPopulationBoundPreventsInvalidCommit(t *testing.T) {
+	for _, tc := range []struct {
+		size, count int
+		ok          bool
+	}{{1, 100, true}, {1, 101, false}, {50, 5000, true}, {50, 5001, false}, {0, 10000, true}} {
+		t.Run(fmt.Sprintf("size%d_count%d", tc.size, tc.count), func(t *testing.T) {
+			s, m, b, now := directorySQLFixture(t)
+			b.PageSize = tc.size
+			effective := tc.size
+			if effective == 0 {
+				effective = 100
+			}
+			directorySQLBegin(m, b, now, sqlmock.NewRows([]string{"request_id"}))
+			m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots$").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+			m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots WHERE").WithArgs(b.Caller, b.DueAt).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+			population := directoryPopulationJSON(tc.count)
+			m.ExpectQuery("SELECT statement_timestamp.*LIMIT \\$1").WithArgs(100*effective + 1).WillReturnRows(sqlmock.NewRows([]string{"observed_at", "member_json"}).AddRow(now, population))
+			if tc.ok {
+				m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, effective, now, b.DueAt.Add(15*time.Minute), population).WillReturnResult(sqlmock.NewResult(0, 1))
+				m.ExpectCommit()
+			} else {
+				m.ExpectRollback()
+			}
+			_, err := s.Snapshot(context.Background(), b, true)
+			if (tc.ok && err != nil) || (!tc.ok && !errors.Is(err, d.ErrCapacity)) {
+				t.Fatal("population bound differs", err)
+			}
+			if err := m.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestAuthDirectoryRecoveredOversizePopulationIsRejected(t *testing.T) {
+	s, m, b, now := directorySQLFixture(t)
+	b.PageSize = 1
+	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json"}).AddRow(b.RequestID, uuid.New(), b.Caller, b.DueAt, 1, now, b.DueAt.Add(15*time.Minute), directoryPopulationJSON(101))
+	directorySQLBegin(m, b, now, rows)
+	m.ExpectRollback()
+	if _, err := s.Snapshot(context.Background(), b, true); !errors.Is(err, d.ErrCapacity) {
+		t.Fatal("malformed recovered population accepted", err)
+	}
+	if err := m.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }
 func TestAuthDirectoryReplayNeverRequeriesCurrentEligibility(t *testing.T) {
