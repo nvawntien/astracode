@@ -198,6 +198,34 @@ it('retires synchronously before same-user login and publishes a distinct scope'
   unsubscribe();
 });
 
+it('A04-AUTH-R01 keeps an admitted refresh alive when the documented subscriber aborts retired work', async () => {
+  const source = await signedIn();
+  const old = source.capture()!;
+  const controller = new AbortController();
+  const unsubscribe = source.subscribe(() => {
+    if (!source.isCurrent(old)) controller.abort();
+  });
+  try {
+    const result = await start(() =>
+      apiRequest('/api/v1/notifications', {
+        signal: controller.signal,
+        credentialScope: () => source.isCurrent(old),
+      }),
+    );
+    await reply(requests('notifications')[0], null, 401);
+    expect(source.isCurrent(old)).toBe(false);
+    const refresh = requests('auth/refresh-token')[0];
+    expect(refresh).toBeDefined();
+    expect(refresh.signal?.aborted).toBe(false);
+    expect(refresh.settled).toBe(false);
+    await reply(refresh);
+    await expect(result.done).rejects.toMatchObject({ name: 'AbortError' });
+    expect(requests('notifications')).toHaveLength(1);
+  } finally {
+    unsubscribe();
+  }
+});
+
 it('does not replay a Notification request through its own cookie refresh', async () => {
   const source = await signedIn(),
     old = source.capture()!;
