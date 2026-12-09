@@ -1,26 +1,27 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- 0/7 tasks, I03 unchecked. Full Integration Apply remains unapproved; actual technical proposal Gate1 PASS ata4ad5097 is preserved separately.
-- Existing early-I03 shared Auth authority plus actual A04-AUTH-R01 correction directive applies only to Core/Auth source/tests; no member UI, route or feature activation.
-- Actual scoped authorization record: PR95 comment7538459701; no formal review or full Apply receipt fabricated.
-- Approved I06/I07 accounting and actual staged-before-canonical/before-archive ordering unchanged.
+- 0/7 tasks; I02/I03 unchecked. Full Integration Apply remains unapproved; proposal technical Gate1 PASS a4ad5097 preserved.
+- Actual bounded early-I02 Auth-owner source authorization: PR112 comment7540161525. Directory server only; no listener/migration promotion/activation or lifecycle exception.
+- Existing early-I03 shared Core acceptance at22155be3/812d4b9d with hosted13647798 remains preserved; no frontend changes this session.
+- Approved I06/I07 accounting, staged-before-canonical publication and all owner/lifecycle gates remain.
 
 ## Last session
-- Actual red regression at1d0d6ab2 reproduces own-refresh cancellation by the documented aborting subscriber.
-- Core correction22155be3 adds typed scope invalidation; business admission/body/replay cancel immediately while admitted refresh retains hard caller/10s bound.
-- Ordinary refresh slot, COOKIE_LOCK, sessionVersion/cookie serialization and AuthProvider lifecycle remain unchanged.
-- Local focused4files/61tests PASS (41 credential tests); typecheck, targeted lint and formatting PASS. No build/SQL/container/managed fixture executed.
-- Exact shared handoff812d4b9d contains only AuthProvider/api/test, including unchanged accepted AuthProvider prerequisite; no Foundation/R10/member source or whole ledger imported.
-- Existing scoped authorization evidence and corrected generic consumer example updated; no implementation task accepted.
+- Ownership preflight: current remote assignments, PRs and Auth source inspected; no competing directory implementation found. No member worktree/implementation changed.
+- Dependency eb0cc3a3 adopts exact already-approved digest r2 native/ADR source and seven selected provenance receipts, not a whole Foundation ledger or new generation.
+- I02 source a97d1409 implements ListDigestRecipients application/store ports, deterministic paged immutable UUID snapshots, bounded admission, safe error/telemetry and generated-interface private handler.
+- Candidate owning SQL is under this change contracts/auth-directory, not active Auth migrations. Existing users eligibility remains authoritative; no duplicate identity directory or cross-service access.
+- Auth public handlers, SMTP, provider wiring, schema version/startup, active migrations and all Platform files remain unchanged. New handler/store are dormant.
+- Prepared deterministic use-case, query/transaction SQLmock and private identity/conformance tests. Shared-host Go compilation/test/SQL/fixture execution prohibited and not performed; hosted verification pending.
+- Lightweight gofmt, scope and whitespace checks pass; permanent contract/lifecycle checks passed after approved native adoption. No runtime acceptance or task completion inferred.
 
 ## Broken or unverified
-- Focused independent Core correction review and exact-head hosted CI pending; real-browser/live acceptance and asymmetric writer-only coordination limitation remain gated.
-- Actual Foundation/feature/SMTP lifecycles, external owner/security/capacity and normal Gate2/merge/staging/archive/activation requirements remain.
+- New-source hosted compilation/tests/race/vet, independent implementation review and real candidate SQL acceptance pending.
+- Candidate migration promotion, actual version/catalog/grants, bounded private DB pool, index/capacity/retention review and secure private listener/certificate/network acceptance remain separately gated.
+- Auth-email c436abbb and Contest5c1cf02c owner/security decisions remain pending; no unapproved generation or D/E Apply.
+- Foundation/SMTP/feature lifecycles, real browser acceptance and acknowledged asymmetric writer-only coordination limitation remain intact.
 
 ## Next action
-- Verify current exact-head hosted CI; publish immutable source-only correction and consumer usage on Issue96 for independent review and owner adoption.
-- Member owners preserve their implementations/receipts. No broader Apply, member branch edits or protected lifecycle operations.
-
-## Notes for reviewer
-- Passing deterministic tests do not constitute independent review, mailbox/server/browser/managed acceptance or I03 completion.
+- Verify exact-head hosted CI; fix only concrete owned-source defects without shared-host execution. Request focused review of substantive I02 source/candidate SQL once compilation evidence exists.
+- Obtain exact Auth-email/Contest owner decisions through existing PR108/110. Do not interrupt Codex1 or request V3/host resources while M0-14 has priority.
+- I02 stays unchecked until all actual secure listener/snapshot/eligibility/privacy/isolated-capacity acceptance criteria pass; all seven Integration tasks remain unchecked.

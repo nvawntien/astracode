@@ -10,6 +10,68 @@ Accountable role: Central integration owner. Prerequisites: inbox, moderation, r
 
 ## Decisions
 
+### Bounded early I02 — Auth moderator directory source
+
+The Orchestrator acting as accountable Auth owner explicitly authorizes early source implementation only
+([actual scope record](https://github.com/nvawntien/astracode/pull/112#issuecomment-7540161525)). Reuse exact
+directory-r2 SHA2566e7ba2f37e40c150c4ebed91557930c37084c30c87737e7b8b59f7d141274257, Accepted ADR0015 and
+already generated a6f50dc native bytes. No new generation, public RPC mutation, listener registration or
+full Integration Apply. I02 remains unchecked. Existing Auth assignments were inspected before source edits.
+
+The new application port/use case in services/auth/internal/application/usecase/directory owns validation,
+exclusive09:15 expiry, max100-ID pages/10000 IDs, request/caller/due/page-size binding, HMAC continuation
+tokens and fixed-label telemetry. Inject a stable >=32byte token-signing key, authoritative clock and bounded
+admission count (constructor permits1–16; proposed deployment setting2, not measured capacity). First-page
+retry recovers the same snapshot; later pages cannot create missing evidence. Changed page size is a binding
+failure. Expired request identities cannot create replacement populations. Storage outages never mean empty.
+
+The dormant Auth GORM store uses only auth_db. A dedicated transaction advisory lock serializes snapshot
+creation and retained/daily capacity checks. READ COMMITTED ensures a waiter sees the previous writer after
+acquiring that lock; one ordered users query captures eligibility plus observation time from a single statement
+snapshot. Eligibility is is_active IS TRUE, is_suspended IS FALSE, role Moderator/Admin; NULL/unknown roles
+fail closed. LIMIT10001 detects overflow rather than falsely completing10000 recipients. Complete UUID-only
+membership commits atomically with request/snapshot metadata; retries after uncertain COMMIT recover that row.
+SQL logging is disabled for this adapter session, and application/RPC errors retain no private SQL cause.
+
+Candidate [Auth migration](contracts/auth-directory/00002_moderator_snapshots.candidate.sql) remains OUTSIDE
+services/auth/migrations. It freezes the entire ordered unique UUID array, forbids UPDATE/DELETE, retains
+request tombstones and provides capacity indexing. Constructor-enforced caps permit1–16 snapshots/day and
+at most4096 retained snapshots; proposed review settings4/day and1024 retained. Exhaustion returns
+RESOURCE_EXHAUSTED. No eviction or cleanup worker is implemented; eventual UUID-population minimization and
+retained-request policy require owning review without reusing expired request identities.
+
+Before promotion: independently review SQL constraints/concurrency/recovery, allocate the next actual Auth
+Goose version, update Auth expected version/catalog and exact SELECT/INSERT-only runtime grants, approve a
+dedicated bounded private-query pool and indexes/capacity evidence, then authorize source-pinned real SQL
+acceptance separately. Frozen Auth00001 and Notification00001/00002 remain untouched. No runtime DDL.
+
+The private generated-interface handler requires verified TLS>=1.2 chains and an exact configured SPIFFE
+URI; caller metadata/CN or missing/unverified identity provides no authority. Wrong workload is denied before
+the use case. It is deliberately not registered on PublicUserService or any listener. Actual private listener,
+certificate/identity provisioning, network policy, reserved Auth core capacity and security acceptance remain
+Platform/owning gates. Source-level conformance tests use deterministic TLS contexts, not real certificate or
+managed security evidence. Candidate SQLmock tests are query/transaction regressions, not PostgreSQL proof.
+
+### Remaining Auth-email and Contest owner decisions
+
+Auth-email remains the exact unapproved candidate c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847
+at docs/architecture/contracts/notification/proto/auth/v1/notification_recipient.proto. Requested Auth decision:
+canonical UUID input; active/verified means existing is_active, non-suspended account; missing/inactive/
+unverified/suspended indistinguishable explicit ineligible result; one validated address only in memory, no
+CR/LF/display-name injection; unavailable/timeout never ineligible; no eligibility derived from browser roles.
+Requested Platform/security decision: certificate-verified Notification-only per-method private access,
+fail-closed identity and sanitized diagnostics,2s maximum call and existing3calls/5s client operation bound.
+Proposed isolated server admission2 (independently bounded from directory, with an aggregate private pool
+budget still requiring capacity review); pressure returns RESOURCE_EXHAUSTED. Neither these proposed settings
+nor the approved directory contract is Auth-email approval. After exact owner decisions, prepare the separate
+Auth adapter/eligibility query scope and approved generation using existing tooling; Email Delivery Apply
+still requires actual Foundation and SMTP Archived lifecycles.
+
+Contest candidate5c1cf02c806223102bd6d774dd823e2dfb3f2e5e50f8e6aa4523f3c40e1dc453 and PR110 comment7524083371
+still need actual Contest/Notification/Platform-security decisions on full bindings, durable no-grant revisions,
+grant/deadline/Resolve/report semantics and capacity. ADR0014 remains authoritative. No Contest server source,
+unapproved generation, physical execution or joint runtime evidence is included in this I02 prerequisite.
+
 **I01 — Assemble reviewed features without deferring Foundation tooling.** Own `container/providers; cmd/server; config`. Acceptance: Module CI/migration/harness and necessary generated clients already exist in Foundation/approved child tasks; only assembly/shared compatibility reconciliation here.
 
 **I02 — Implement reviewed Auth private servers under Auth ownership review.** Own `Auth eligible-email/directory inbound adapters and owning approved migrations`. Acceptance: Separate secure method-scoped listener, original public RPC unchanged, complete snapshot/eligibility/privacy/isolated-capacity tests; generated schema already approved.
