@@ -1,0 +1,104 @@
+## Context
+
+See [proposal.md](proposal.md). Refreshed develop is `93dd209ebc9eef85680711887c3d43d8b678e8b8`. ADR-0007 assigns both kinds and moderation to Problem/`problem_db`; no distributed snapshot is needed. Existing `Problem.IsHidden`, migrations 00001/00002 and CM-13 provide draft/publication visibility, not review authority. There is no Quiz store or Problem outbox. M1-07 and M1-08 change folders did not exist at baseline; this uses the established M1-07 identity, without creating a Notification tracker or claiming full M1-08 implementation.
+
+The exact contract and owning/security semantics are approved in PR104 comments [7511774502](https://github.com/nvawntien/astracode/pull/104#issuecomment-7511774502) and [7511844810](https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810). The latter explicitly excludes server implementation. Notification's standing member Apply covers its children, not this new owning source. The single bounded request is [authorization-request.md](authorization-request.md).
+
+## Goals / Non-Goals
+
+**Goals:** executable owning request/snapshot persistence and dormant adapter; explicit complete-coverage port; deterministic verification and actual PostgreSQL test implementations; byte-preserving native adoption. A fail-closed partial source checkpoint is an eligible first handoff, clearly labeled unavailable for real counts.
+
+**Non-Goals:** full contribution/Quiz product, eligibility acquisition, sandbox pre-check execution, public lifecycle APIs, event producers, relay, historical detail, entitlement implementation, listener/pool/network provisioning, schema promotion or runtime activation. No changes to another owner's evidence.
+
+## Decisions
+
+### 1. Concrete source boundary
+
+Add namespaced files only:
+
+| Area | Permitted paths after bounded Apply approval |
+| --- | --- |
+| Domain | `services/problem/internal/domain/reviewdigest/*.go` |
+| Application | `services/problem/internal/application/usecase/reviewdigest/*.go`; `services/problem/internal/application/port/outbound/review_digest.go` |
+| Persistence | `services/problem/internal/adapter/outbound/persistence/postgres/review_digest*.go` |
+| Private adapter | `services/problem/internal/adapter/inbound/grpc/review_digest*.go` |
+| Native | `proto/problem/v1/review_digest.proto`; `pkg/pb/problem/v1/review_digest.pb.go`; `pkg/pb/problem/v1/review_digest_grpc.pb.go` |
+| Candidates/evidence | This change folder, including `contracts/00003_review_digest.sql`, prerequisite model documentation, evidence and provenance |
+| Required test dependency only | `services/problem/go.mod`, `services/problem/go.sum`, only if SQLmock is not already present |
+
+No existing composition roots, `grpc/server.go`, active migrations or schema pins change. Tests live alongside the namespaced source. Documentation impact stays in this change until implementation evidence exists; future promotion must update DATA/ARCHITECTURE/FLOWS/DEVELOPMENT through its own authorized scope.
+
+### 2. Durable binding before materialization
+
+Use a globally unique request ID key, never a `(day, request)` key. Commit a small immutable binding row before observation: authenticated caller, counts purpose, exact due seconds/nanoseconds and recovery date. Insert conflicts load and compare the existing binding. Rows survive expiry and payload eviction indefinitely; no runtime delete/rebind/recreation operation is exposed. Store capacity/retention acceptance remains a promotion gate; memory admission does not establish reserved database capacity.
+
+Materialization takes that row's transaction lock on the primary, checks binding/state/expiry, and returns already committed evidence before reading queues. A prepared row can materialize only while today's recovery window remains valid. The row lock serializes first creators and blocks behind an unresolved earlier transaction. After a commit error return sanitized unavailable; a later same-ID call reacquires the lock and reads the primary outcome. There is no server retry loop and no new request ID or replacement observation on uncertainty. A definitive rollback leaves no durable observation; unresolved storage never permits an assumption of absence.
+
+Persist snapshot UUID and all count/time evidence atomically with the request becoming ready. Evidence eviction marks a terminal tombstone and removes only optional payload; binding and terminal identity remain. Expiry is checked again against trusted time before returning success. Early valid evidence that commits in a cancellation race remains recoverable with the same identity, never replaced; successful reply still requires a live call/window.
+
+### 3. Observation time and precision
+
+The clock is injectable at the application policy boundary. Validate native timestamps before conversion, reject noncanonical/zero UUIDs, and require due exactly at today's 09:00 in Asia/Ho_Chi_Minh. Native evidence is represented and persisted as integer seconds plus nanoseconds; PostgreSQL `timestamptz` is not the sole serialization of native evidence. New database-derived observations can naturally have database precision; recovered evidence must never be silently rounded.
+
+After the request lock, obtain both counts in one owning SQL statement under READ COMMITTED. That statement's MVCC snapshot supplies both aggregates; sample authoritative database time inside the statement and retain the snapshot token internally for SQL evidence. The defined observation is that statement's acquired MVCC snapshot, with its in-statement server-time sample, not request entry, transaction start, commit time or a later recovery clock. Tests must use interleaving barriers to establish exactly which committed queue version was visible. Database time must satisfy `due <= observed < expires`, and the application must reject clock/window disagreement. No pre-COMMIT timestamp is labeled commit time.
+
+Both aggregates must use exact integer results and independently reject values above 9007199254740991. Unit doubles exercise maximum/overflow without allocating enormous queues.
+
+### 4. Authoritative lifecycle prerequisite and fail-closed first slice
+
+Implement a coverage-aware owning queue port whose baseline PostgreSQL implementation returns coverage unavailable. Do not invent an authoritative table from visibility flags or attach a success-capable synthetic query to production composition. Actual snapshot persistence must be testable with a transaction-bound fixture queue source while the baseline path remains unavailable.
+
+Before replacing this unavailable path, the reviewed M1-07/M1-08 model must provide:
+
+- Problem and Quiz content identity, mandatory owning track and deletion status; Quiz persistence is not optional.
+- Stable review-cycle identity and current-cycle reference; explicit Draft, pre-check, Pending, claimed-undecided and final-decision states.
+- Successful pre-check evidence before actual Pending admission; Pending time is distinct from submission time.
+- Current eligibility/admission evidence: verified account, five distinct accepted problems, three-pending-item limit, track access; M1-04 prerequisites and M1-03 DSA-only invariant remain enforced.
+- Claim/decision/current-cycle/deletion mutations serialized atomically with authoritative queue membership; decided or superseded cycles cannot remain waiting. No copied queue without all mutation paths participating.
+- Explicit authoritative completeness for both kinds, established by reviewed migration/backfill and transition coverage; missing objects/version/support always fails unavailable. A boolean toggled by a caller is not coverage proof.
+
+The first slice may define domain predicates and candidate model constraints for these prerequisites and test them, but does not activate or assert them. No public business transition or synthetic success queue is authorized by approving snapshot/adapter source. A functioning query requires the actual model/transition approval and SQL evidence. This is the precise remaining owning business gate, independent of Foundation completion.
+
+### 5. Dormant private adapter and native adoption
+
+Implement the generated server interface without registering it in the existing server. Require TLS peer authentication information with a verified client chain and an exact certificate URI SAN matched against a trusted injected Notification workload allowlist for this method. Do not use arbitrary metadata/CN/string context values as authentication. Validate the verified leaf identity, client certificate validity and method authorization; trust roots, hostname/certificate policy/rotation and actual allowlist remain Platform/owner activation gates. Test direct adapter calls separately from real private transport conformance.
+
+Use a fixed positive constructor admission bound, nonblocking acquisition, deferred release and a derived context deadline no later than two seconds or the caller's earlier deadline. Propagate that context into binding, lock, query and commit operations. Reject cancellation before returning success. No consumer retry budget is implemented here. Returned status messages and any telemetry use bounded classes only; never log raw errors, IDs, content, certificates or metadata.
+
+| Failure | Native status |
+| --- | --- |
+| Malformed UUID/native time | INVALID_ARGUMENT |
+| Window/expiry/changed binding/terminal eviction | FAILED_PRECONDITION |
+| Exact integer overflow | OUT_OF_RANGE |
+| Admission saturation | RESOURCE_EXHAUSTED |
+| No verified identity / no method access | UNAUTHENTICATED / PERMISSION_DENIED |
+| Storage, uncertain outcome, unavailable coverage | UNAVAILABLE |
+| Caller cancellation / deadline | CANCELED / DEADLINE_EXCEEDED |
+
+Adopt only immutable handoff `a6f50dc24622d594d88d6e888241de7d50aa265f`, with Codex4 narrow-source coordination. **NON-BREAKING**, no field/comment edits or local generation. Expected SHA256:
+
+| File | SHA256 |
+| --- | --- |
+| `proto/problem/v1/review_digest.proto` | `f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e` |
+| `pkg/pb/problem/v1/review_digest.pb.go` | `4b719ff1ebd4484c0f4e1f5d1710721b137c4fa64fb3cbba27142c67bc9eee4e` |
+| `pkg/pb/problem/v1/review_digest_grpc.pb.go` | `f190ae97210446fd039cfa98b4edd25913324d868762c80cc06dc89db4fa5b3a` |
+
+Read existing registry/approval evidence but do not copy or overwrite shared registries/ledgers. Record handoff/provenance/hashes locally in this change. No whole PR104/112/Foundation adoption.
+
+### 6. Verification and separate acceptance levels
+
+[verification.md](verification.md) maps all 15 required groups to concrete planned test names. Hosted Go1.25.8 Problem tests/race/vet verify domain/application/SQLmock/adapter source; permanent event checks, strict OpenSpec and whitespace/scope checks remain required. Real PostgreSQL tests must compile but stay explicitly unexecuted until their own exact resource authority; no SQLmock/in-memory result satisfies SQL acceptance. Private-server conformance needs separately authorized test transport/fixture and later real workload/certificate acceptance.
+
+The standard `make test-quick`/`make test` invoke prohibited local Go/Compose work under the shared-host hold, so they are intentionally not run. Lightweight OpenSpec/hash/scope checks and hosted CI supply allowed evidence. Do not modify runners/workflows to obtain a wider grant.
+
+## Risks / Trade-offs
+
+- [Missing lifecycle/Quiz authority] → first source checkpoint fails unavailable; do not claim a functioning Notification dependency.
+- [Uncertain commit/lock wait] → primary row-lock recovery, caller deadline, same immutable identity; no success inferred from timeout.
+- [Timestamp precision] → integer seconds/nanoseconds and exact round-trip tests.
+- [Persistent tombstone growth] → never silently evict identity; storage quota/retention and reserved capacity require promotion review.
+- [Certificate evidence from unit doubles] → separately label private-server and actual integration evidence; no listener activation.
+
+## Migration Plan
+
+Prepare only `contracts/00003_review_digest.sql` after Apply approval. It is a candidate, not an active Goose migration. Preserve released 00001 SHA256 `af5a27fa4937f70bfe3e991f3ede5146211575e4a19f2fa494d130c6e32e9edf` and 00002 SHA256 `bd85a98f68abbf40dd8c5dfe52c18d155b803ba591ff7c66dc89e1241aef5ae2`. Do not execute DDL, change active expected versions, add startup DDL or invoke a migrator. Future promotion selects the then-current unused version under ADR-0006/0011; this candidate reserves no released number. There is no activation or rollback operation in this slice.
