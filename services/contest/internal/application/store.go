@@ -12,6 +12,9 @@ var (
 	ErrInvalid     = errors.New("invalid contest request")
 	ErrConflict    = errors.New("contest evidence conflict")
 	ErrUnavailable = errors.New("contest authority unavailable")
+	// ErrEligibilityUncertain requires a positively observed unresolved owning
+	// state. Missing rows and database failures have separate meanings.
+	ErrEligibilityUncertain = errors.New("contest registration eligibility uncertain")
 )
 
 // Store serializes on a stable contest identity, including before its creation.
@@ -29,6 +32,7 @@ type Tx interface {
 	SaveContest(domain.Contest) error
 	Schedule(revision int64) (*domain.Schedule, error)
 	InsertSchedule(domain.Schedule) error
+	// Registration may return ErrEligibilityUncertain for known unresolved owning evidence.
 	Registration(userID string) (*domain.Registration, error)
 	InsertRegistration(domain.Registration) error
 	PublishRegistration(domain.RegistrationPublication) error
