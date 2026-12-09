@@ -20,10 +20,17 @@
 - Current Contest revision cannot be derived from event ordering; existing ReminderAuthority assessment owns obsolete-revision rejection. No event alone authorizes either channel.
 - DeadlineBarrier.Admit returns duration only: it cannot certify physical commit-before-cutoff or bounded transaction/fence recovery. Real execution stays disabled until a reviewed enforceable adapter/proof exists.
 - RecoverPrimary must enforce current owner/fence and return atomic primary outcome evidence; absence is never rollback proof. Deterministic doubles do not establish actual SQL/physical guarantees.
-- E01 frozen decision categories still lack the previously reported temporary-eligibility-unknown mapping. Native5c1cf02c remains unapproved/ungenerated; no shared interface was changed.
+- E01 revised r2 candidate now represents distinct eligibility uncertainty/trigger-pending/retry-blocked assessments and immutable binding start. Historical native5c1cf02c and frozen runtime remain unchanged; exact-artifact owner/security review, typed adoption, promotion/generation remain pending.
 - Foundation F-READY, full Apply, real SQL/clock/fencing, Contest/security and joint acceptance remain mandatory; email independently requires SMTP Archived. No task/lifecycle receipt marked complete.
 
 ## Next action
-- Complete remaining exact-head repository CI, then request one coherent independent implementation review. Preserve all accepted source and all six unchecked tasks.
+- Preserve accepted runtime f2437072 and actual independent PASS recorded in PR110 comment7548834793. Complete exact-artifact r2 owner/security review before typed adoption, promotion or generation; all six tasks remain unchecked.
 - Resolve only the precise owning alias/deadline/native boundaries before runtime wiring; do not infer execution readiness from deterministic test results.
 - No member branches/source, frozen migrations, registries, shared ports or conditional SQL candidates changed. Codex1 priority and shared-host hold preserved.
+
+## Focused E01 candidate preparation
+- Prepared one child-scoped r2 proto and64 explicit in-app/email conformance vectors; original enum/field numbers preserved, new category9/10/11 and binding starts_at field11 only.
+- Strict-exclusive retry-hint disposition follows actual Orchestrator PR110 comment7550800517. Candidate semantics preserve immutable grant/terminal/outcome recovery and independent revisions; no generation/runtime/registry change.
+- Historical candidate SHA2565c1cf02c806223102bd6d774dd823e2dfb3f2e5e50f8e6aa4523f3c40e1dc453 remains identical. Revised artifact SHA25608309cdfcc07e4959ccb30bda488a685155a23143a4a947029f096047c23a383 is bound in the conformance JSON and PR110 review request.
+- Static append-only number/presence, exact timestamp/hint vectors, JSON syntax, strict OpenSpec and whitespace checks are recorded at this source; actual wire/client/server conformance is not claimed.
+- Codex5 earlier semantic concurrence7548891763 is preserved; exact revised-artifact concurrence remains pending until an actual reply. Platform/security and promotion/generation decisions remain pending. All six task checkboxes remain unchanged.

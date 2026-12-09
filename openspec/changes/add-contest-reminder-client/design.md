@@ -80,3 +80,33 @@ Go1.25.8 race/vet and repository quick/full; then actual committed SQL/clock/fen
 existing supervisor with separate resource authority. Finally joint Contest server serialization/security
 and channel-specific real recovery. Unit fixtures never establish physical commit-before-deadline proof.
 Workers stay off when any applicable bound cannot be established. No resource or remote execution now.
+
+
+### Focused E01 r2 candidate — complete immutable binding
+
+The historical native candidate remains byte-identical at SHA256
+`5c1cf02c806223102bd6d774dd823e2dfb3f2e5e50f8e6aa4523f3c40e1dc453`.
+The single revised artifact is [reminder-authorization-r2.candidate.proto](contracts/reminder-authorization-r2.candidate.proto),
+with [exact conformance vectors](contracts/reminder-authorization-r2.conformance.json). It is not the active
+registry source, a promoted contract, generated client or runtime mapping. All original field/enum numbers
+are preserved; candidate categories9/10/11 distinguish EligibilityUncertain, TriggerPending and RetryBlocked,
+legal only with DEFERRED_NO_GRANT. They never certify registration denial, no effect or replacement authority.
+
+Binding field11 carries required-by-validation immutable starts_at through every request, no-grant/UNKNOWN
+recovery, decision and outcome. Preserve native nanoseconds. Missing/invalid or one-nanosecond changed start
+conflicts; no adapter reconstructs it from the current schedule or grant-only fields. Historical binding,
+terminal decision, grant and outcome recover unchanged after reschedule/expiry. Grants still require exact
+not_after=min(authorized_at+30s,binding.starts_at), with decision/outcome revisions independent.
+
+The Orchestrator strict-exclusive disposition is recorded in PR110 comment7550800517: derive an advisory
+retry_after from observed_at plus a positive domain duration exactly, then publish only when
+observed_at<retry_after<binding.starts_at. Zero/absent duration or a derived value at/after start means no hint;
+UNKNOWN/GRANTED/DENIED/CLOSED omit hints. Never fabricate start-minus-one-nanosecond or extend a call,
+execution or replacement budget. A stale deferral cannot overwrite a newer immutable grant/terminal decision.
+
+Binary additions are NON-BREAKING for existing deployed APIs because this remains an unpromoted private
+candidate. This does not claim semantic adapter compatibility with historical incomplete candidate bindings:
+those cannot execute through an r2 validator. Frozen Notification categories/validators still reject the three
+new assessments; reviewed typed adoption, exact Contest/Notification and Platform/security decisions,
+promotion and pinned generation are separate prerequisites. Accepted runtime is unchanged. The vectors are
+prepared contract cases, not executed generated-client/server or physical-deadline acceptance.
