@@ -583,3 +583,36 @@ func TestAuthoritySanitizesFailuresAndRejectsForeignBinding(t *testing.T) {
 		t.Fatal("cross-channel binding recovered or mutated evidence")
 	}
 }
+
+func TestAuthorityReplacementThroughSealedRetryRequiresSafeGrantOutcome(t *testing.T) {
+	a, _, first := newAuthorityTest()
+	grant := mustAuthorize(t, a, first, domain.Granted)
+	second := first
+	second.AttemptID, second.PredecessorAttemptID = authorityTestID(8), first.AttemptID
+	mustResolve(t, a, second, domain.SealNoGrant, domain.ClosedNoGrant)
+	third := second
+	third.AttemptID, third.PredecessorAttemptID = authorityTestID(9), second.AttemptID
+	waiting := mustAuthorize(t, a, third, domain.DeferredNoGrant)
+	if waiting.Decision.Reason != domain.PredecessorUnresolved {
+		t.Fatal("seal incorrectly resolved an earlier physical grant")
+	}
+	if _, err := a.RecordReminderAttemptOutcome(context.Background(), NotificationReminderCaller, first, reportFor(grant, domain.NotStarted)); err != nil {
+		t.Fatal(err)
+	}
+	granted := mustAuthorize(t, a, third, domain.Granted)
+	if granted.Decision.Revision != 2 {
+		t.Fatal("did not recover the same waiting attempt")
+	}
+}
+
+func TestAuthorityDeferredRetryCanonicalizesRevisionStart(t *testing.T) {
+	a, s, b := newAuthorityTest()
+	s.state.registerErr = ErrEligibilityUncertain
+	mustAuthorize(t, a, b, domain.DeferredNoGrant)
+	s.state.registerErr = nil
+	b.StartsAt = b.StartsAt.In(time.FixedZone("offset", 3600))
+	result := mustAuthorize(t, a, b, domain.Granted)
+	if result.Binding.StartsAt.Location() != time.UTC || result.Decision.Revision != 2 {
+		t.Fatal("same revision instant did not recover its canonical binding")
+	}
+}

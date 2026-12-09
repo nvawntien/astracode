@@ -185,54 +185,65 @@ func assessPredecessor(tx Tx, b domain.Binding, slot *domain.Slot) (domain.Reaso
 		}
 		return "", nil
 	}
-	predecessor, err := tx.Attempt(b.PredecessorAttemptID)
-	if err != nil {
-		return "", ErrUnavailable
-	}
-	if predecessor == nil {
-		if slot != nil && slot.LastGrantedAttemptID != b.PredecessorAttemptID {
+	seen := map[string]bool{b.AttemptID: true}
+	for id := b.PredecessorAttemptID; id != ""; {
+		if seen[id] {
 			return "", ErrConflict
 		}
-		return domain.PredecessorUnresolved, nil
-	}
-	p := predecessor.Binding
-	if p.AttemptID != b.PredecessorAttemptID || p.ContestID != b.ContestID || p.Revision != b.Revision ||
-		!p.StartsAt.Equal(b.StartsAt) || p.UserID != b.UserID || p.ReminderID != b.ReminderID ||
-		p.Channel != b.Channel || p.DeliveryID != b.DeliveryID {
-		return "", ErrConflict
-	}
-	switch predecessor.Decision.Class {
-	case domain.DeniedIneligible, domain.ClosedNoGrant:
-		// Terminal no-grant evidence does not clear an existing grant history.
-		if slot != nil {
-			return domain.RetryBlocked, nil
-		}
-		return "", nil
-	case domain.DeferredNoGrant:
-		if slot != nil {
-			return domain.RetryBlocked, nil
-		}
-		return domain.PredecessorUnresolved, nil
-	case domain.Granted:
-		if slot == nil || slot.LastGrantedAttemptID != p.AttemptID {
+		seen[id] = true
+		predecessor, err := tx.Attempt(id)
+		if errors.Is(err, ErrConflict) {
 			return "", ErrConflict
 		}
-		if predecessor.Outcome == nil {
-			return domain.PredecessorUnresolved, nil
-		}
-		if predecessor.Decision.Grant == nil || predecessor.Outcome.Report.AuthorizationID != predecessor.Decision.Grant.ID ||
-			!validOutcomeFor(b.Channel, predecessor.Outcome.Report.Kind) {
+		if err != nil {
 			return "", ErrUnavailable
 		}
-		if predecessor.Outcome.Report.Kind == domain.NotStarted ||
-			(b.Channel == domain.Email && predecessor.Outcome.Report.Kind == domain.TransientNotAccepted) ||
-			(b.Channel == domain.InApp && predecessor.Outcome.Report.Kind == domain.EffectNotCommitted) {
-			return "", nil
+		if predecessor == nil {
+			return domain.PredecessorUnresolved, nil
 		}
-		return domain.RetryBlocked, nil
-	default:
+		p := predecessor.Binding
+		if p.AttemptID != id || p.ContestID != b.ContestID || p.Revision != b.Revision ||
+			!p.StartsAt.Equal(b.StartsAt) || p.UserID != b.UserID || p.ReminderID != b.ReminderID ||
+			p.Channel != b.Channel || p.DeliveryID != b.DeliveryID {
+			return "", ErrConflict
+		}
+		switch predecessor.Decision.Class {
+		case domain.DeniedIneligible, domain.ClosedNoGrant:
+			if slot == nil {
+				return "", nil
+			}
+			// A seal clears that proposed attempt only. Follow its bound
+			// predecessor to recover the last physical grant's safe outcome.
+			id = p.PredecessorAttemptID
+		case domain.DeferredNoGrant:
+			return domain.PredecessorUnresolved, nil
+		case domain.Granted:
+			return assessGrantedPredecessor(b.Channel, slot, predecessor)
+		default:
+			return "", ErrUnavailable
+		}
+	}
+	return domain.RetryBlocked, nil
+}
+
+func assessGrantedPredecessor(channel domain.Channel, slot *domain.Slot, predecessor *domain.Attempt) (domain.Reason, error) {
+	if slot == nil || slot.LastGrantedAttemptID != predecessor.Binding.AttemptID {
+		return "", ErrConflict
+	}
+	if predecessor.Outcome == nil {
+		return domain.PredecessorUnresolved, nil
+	}
+	report := predecessor.Outcome.Report
+	if predecessor.Decision.Grant == nil || report.AuthorizationID != predecessor.Decision.Grant.ID ||
+		!validOutcomeFor(channel, report.Kind) {
 		return "", ErrUnavailable
 	}
+	if report.Kind == domain.NotStarted ||
+		(channel == domain.Email && report.Kind == domain.TransientNotAccepted) ||
+		(channel == domain.InApp && report.Kind == domain.EffectNotCommitted) {
+		return "", nil
+	}
+	return domain.RetryBlocked, nil
 }
 
 func (a *ReminderAuthority) ResolveReminderAttempt(ctx context.Context, caller ReminderCaller, b domain.Binding, mode domain.ResolveMode) (domain.Attempt, error) {
