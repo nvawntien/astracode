@@ -7,6 +7,8 @@
 - Standing local policy for all19 member tasks is actual Orchestrator authority in PR95 comment7519537848, not lifecycle acceptance.
 
 ## Last session
+- Central C06 source-only6c43607d registers realtime-performance/TestRealtimePerformanceAcceptance and fixture wrapper calling Member1's actual helper2f1872a20. Two independent loopback/pool meters; exact20commit/60sample seed, default2s poll, proposed32MiB heap sentinel and separate process RSS. Member feature/tasks/evidence untouched.
+- Existing300s supervisor partitions40prepare/225test/5post/30cleanup;210s wrapper/220s Go watchdog preserve ten15s rounds plus35s lifecycle. Missing F-READY/C05/measurement grant/helper/image refuses. No C04/C05 replay.31 fake safety tests PASS0.239s, permanent contract/lifecycle and strict OpenSpec21/21 PASS; no actual C06 compile/SQL/benchmark/resource execution. Owning-source compilation and independent wrapper review remain pending.
 - Shared CI3e16d2f0 preserves both M0-14 jobs; common source689c46e1 has independent ChatGPT PASS and is merged in develop93dd209e. Own SMTP/common-baseline proposals have exact reviewed blobs; PR95/104 await V3-compatible reconciliation, not blind import.
 - Unique-key YAML and semantic comparison PASS: Notification matrix/contracts, upstream pkg-only scope, all existing checks/pins/permissions/release gates preserved. No local runtime/resource execution.
 - Adopted exact approved digest r2 clients/ADR0015 from a6f50dc in source-only central commit fce85594; selected seven native receipts only, no whole candidate ledger or schema/helper import.
@@ -26,6 +28,7 @@
 - PR95/104 retain ten Platform/release conflicts: provisional Notification V2 collides with merged monitoring V2. Orchestrator approves V3 preparation only; exact contract/inventory/matrix in existing delivery README, runtime Apply awaits focused reviews. F-READY unpublished.
 
 ## Next action
+- Member1 reviews/adopts only6c43607d Central source hunks, compiles with actual owning helper on an eligible machine and supplies immutable integrated candidate. Separate measurement authorization follows genuine F-READY/C01–C05 acceptance, exact source/image/hash and capacity/lock preflight. Backend SSE evidence is not browser NFR-P05. Central published request must not claim a future execution SHA or grant.
 - Publish exact selector/adoption handoffs on PR100/101; owners update their own branches. PR99 own-head89d202af CI21-success/3-skip is verified by its owner. PR101 own-head14fd8568 CI21-success/3-skip is verified; PR100 owner must synchronize current develop.
 - Actual independent ChatGPT contract PASS at33ddf57a resolves V3-R01; source review provenance PR95 comment7524615157. Codex1 Platform/release acceptance remains pending; no runtime Apply. Required implementation negative: both requested legacy maps3 versus actual retained owners4 must reject.
 - Obtain focused Codex1 Platform/release review before V3 runtime reconciliation; independent technical PASS is already supplied and not requested again for unchanged source. Preserve shared-host and all lifecycle/resource/activation gates.

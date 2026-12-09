@@ -268,3 +268,45 @@ map; actual separately authorized fourth-owner bootstrap/observations; retained 
 for incomplete migration; and rejects direct V3-to-legacy rollback. Historical V1/V2 receipts and strict
 equality guards remain unchanged. No new transition framework or fabricated Notification version is added.
 Focused Platform/release-owner and independent re-review remain required before runtime Apply.
+
+### F07 follow-up — isolated C06 performance enrollment
+
+Central registers only `SLICE=realtime-performance` / `TestRealtimePerformanceAcceptance` in the existing
+supervisor and a fixture-tagged `central_performance_fixture_test.go`. Member1 retains the actual
+`runC06OwningRealtimePerformanceFixture` implementation at Realtime source2f1872a20c09f0b35ba115ba26c605669715b27d.
+No C04/C05 rerun, feature implementation, member receipt edit or alternate runner is part of this handoff.
+Missing helper/source, unpublished F-READY, unaccepted C05 or absent separate measurement authority fails
+before Docker. The existing full lifecycle validator and ready-commit ancestry check run before enrollment;
+the accountable owner must still verify actual approvals rather than infer them from status strings.
+
+The proposed 80s wrapper cannot cover ten15s round ceilings plus lifecycle assertions. The same300s supervisor
+budget is partitioned into40s preparation (including compilation/migration),225s test envelope,5s postchecks
+and30s cleanup. The Go watchdog is220s; wrapper210s includes a20s setup ceiling,150s round ceilings,35s member
+lifecycle checks and5s margin. If preparation cannot leave the complete measurement allowance, fail without
+starting measurement; never clip rounds, drop missing samples or retry. Use warm Go1.25.8/module caches and
+an already local PostgreSQL15.6 image. Official checksum-pinned Goose preparation stays inside that40s phase.
+The C06 image identity is `sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec`
+(the member's recorded existing fixture image); a different local tag identity fails without pull/build fallback.
+
+Central allocates two distinct loopback HTTP listeners and two independently traced pools (maximum4 each).
+UUIDv5 seeds use namespaceOID and `astracode:c06:owner:<0|1>` / `astracode:c06:owner:<0|1>:item:<ordinal>`;
+initial versions100/1000,12/10 unread ordinary items. Default2s polling and3tabs/owner/replica remain unchanged.
+Ten rounds produce20 confirmed owner-round commits and60 matching replica-B samples. Logs preserve commit
+ack separately; supervisor recomputes nearest-rank57/60 p95<=10s and rejects missing/failed/cut-short samples,
+wrong versions, duplicate identities and incomplete node evidence. Report per-node poll/query/batch/pool costs.
+
+The proposed32MiB sampled load HeapAlloc growth threshold is a local regression sentinel requiring measurement
+review, not a proven leak bound or product memory NFR. Keep the helper's boundary samples; additionally record
+baseline/load/drain process heap,100ms sampled RSS and Linux process VmHWM. PostgreSQL alone has the existing
+1CPU/512MiB memory-and-swap cap and256MiB tmpfs; the race-instrumented Go process/compilation runs on the host,
+so report its RSS separately and confirm host capacity. Do not describe the whole experiment as512MiB-capped.
+The wrapper checks joined sampler, closed listeners and zero pool/query resources; supervisor independently
+checks process exit/listener refusal and owned container absence. The executor separately verifies DB socket
+and released shared lock after completion, preserving failures and cleanup diagnostics without automatic retry.
+
+This measures COMMIT-call-to-Go-SSE-frame backend latency only. It does not accept full NFR-P05 synthetic
+event-to-browser item/badge visibility; consumer-lag/commit/SSE/refetch/browser milestones remain Integration
+and Inbox/UI acceptance. Actual C06 execution needs genuine Foundation publication, C01–C05 acceptance and a
+separate source/image/artifact-pinned one-shot authorization. Preparation is not execution permission. The
+actual integrated execution SHA must be recorded after Member1 independently adopts the reviewed Central
+hunks and genuine F-READY receipts; never invent that future SHA or import the complete Foundation/R10 tree.
