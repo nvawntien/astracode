@@ -273,7 +273,7 @@ func runAuthorityRace(t *testing.T, s *authorityTestStore, first, second func() 
 	<-arrived
 	close(release)
 	left, right := <-finishedFirst, <-finishedSecond
-	s.arrived, s.beforeCommit, s.holdCommit = nil, nil
+	s.arrived, s.beforeCommit, s.holdCommit = nil, nil, nil
 	if left.err != nil || right.err != nil {
 		t.Fatalf("race transactions failed: %v, %v", left.err, right.err)
 	}
