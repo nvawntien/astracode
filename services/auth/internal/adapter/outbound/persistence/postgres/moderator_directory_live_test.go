@@ -294,12 +294,20 @@ func TestAuthDirectoryCandidateSQLPrivilegeAndMinimization(t *testing.T) {
 			t.Fatal("private runtime privilege escaped")
 		}
 	}
-	if err := f.app.Exec("SELECT set_config('astracode.directory_maintenance','true',false)").Error; err != nil {
+	// Pin the forged setting and attempted call to the SAME runtime connection.
+	forged := f.app.Begin()
+	if forged.Error != nil {
+		t.Fatal(forged.Error)
+	}
+	if err := forged.Exec("SELECT set_config('astracode.directory_maintenance','true',true)").Error; err != nil {
+		forged.Rollback()
 		t.Fatal(err)
 	}
-	if err := f.app.Exec("SELECT auth_directory_minimize_expired(10)").Error; err == nil {
+	if err := forged.Exec("SELECT auth_directory_minimize_expired(10)").Error; err == nil {
+		forged.Rollback()
 		t.Fatal("GUC granted maintenance authority")
 	}
+	forged.Rollback()
 	// Only expired populations may be minimized; immutable request metadata survives.
 	if err := f.owner.Exec("TRUNCATE auth_moderator_snapshots").Error; err != nil {
 		t.Fatal(err)
