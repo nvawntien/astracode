@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """One invocation, one lock/deadline/container. No enrollment env or recursive worker entry point."""
+from decimal import Decimal
 import contextlib,datetime,fcntl,hashlib,json,os,re,signal,subprocess,sys,tempfile,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 TOTAL_SECONDS=300
 CLEANUP_SECONDS=30
+C06_PREP_SECONDS=40
+C06_TEST_SECONDS=225
+C06_POST_SECONDS=5
+C06_HEAP_BYTES=32*1024*1024
+C06_POSTGRES_IMAGE_ID='sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec'
 class FixtureFailure(Exception):pass
 class CommandFailure(FixtureFailure):
     def __init__(self,code,out,err):super().__init__('command exited '+str(code));self.code=code;self.out=out;self.err=err
@@ -28,6 +34,8 @@ PLANS={
   'TestRevisionLiveCommittedPolling':'revision_acceptance_live_test.go',
   'TestRevisionLiveVisibilityAndAuthorization':'revision_acceptance_live_test.go',
   'TestRevisionLiveCanceledSnapshotReleasesConnection':'revision_acceptance_live_test.go'}),
+ 'realtime-performance':(REALTIME_PACKAGE,['-tags=notification_fixture'],{
+  'TestRealtimePerformanceAcceptance':'central_performance_fixture_test.go'}),
  'realtime':(REALTIME_PACKAGE,['-tags=notification_fixture'],{
   'TestRealtimeReplicaAcceptance':'central_live_fixture_test.go'}),
 }
@@ -44,13 +52,97 @@ def resolve_plan(root, name):
         if not helper.is_file() or 'func runC04OwningReplicaFixture(' not in helper.read_text():raise FixtureFailure('Missing actual member C04 helper; adopt registration on the owning Realtime branch')
         files.extend([helper,root/package/'replica_live_transport_test.go'])
         if not all(p.is_file() for p in files):raise FixtureFailure('Incomplete Realtime fixture sources')
+    if name=='realtime-performance':
+        for filename,function in [('performance_live_fixture_test.go','runC06OwningRealtimePerformanceFixture'),('performance_measurement_test.go','summarizeC06'),('replica_live_fixture_test.go','validateC04Enrollment'),('replica_live_transport_test.go','startC04HTTP')]:
+            path=root/package/filename
+            if not path.is_file() or not re.search(r'^func '+function+r'\(',path.read_text(),re.M):raise FixtureFailure('Missing actual C06 member helper: '+filename)
+            files.append(path)
     return package,flags,list(groups),files
+
+def c06_enrollment(root, env):
+    auth=env.get('NOTIFICATION_C06_MEASUREMENT_AUTH_REF')
+    if env.get('NOTIFICATION_C06_MEASUREMENT_ALLOW')!='1' or not auth or auth!=env.get('NOTIFICATION_RESOURCE_AUTH_REF'):
+        raise FixtureFailure('C06 needs separate explicit measurement authority, not standing fixture permission')
+    ledger=json.loads((root/'docs/architecture/notification/ledger.json').read_text())
+    foundation=ledger['foundation']
+    child=json.loads((root/'docs/architecture/notification/children/add-notification-realtime.json').read_text())
+    c05=child['tasks']['C05']
+    if foundation.get('published') is not True or not re.fullmatch('[0-9a-f]{40}',foundation.get('ready_commit') or ''):
+        raise FixtureFailure('C06 execution requires genuine published F-READY')
+    if c05.get('status')!='complete' or not c05.get('evidence'):
+        raise FixtureFailure('C06 execution requires actual accepted C05 evidence')
+    # Full receipt/dependency/approval consistency is checked by existing validate-lifecycle.py
+    # before Docker; these booleans alone never establish remote approval or readiness.
+    return foundation['ready_commit']
+
+def go_duration_ns(value):
+    parts=re.findall(r'(\d+(?:\.\d+)?)(ns|us|µs|μs|ms|s|m|h)',value)
+    if not parts or ''.join(a+b for a,b in parts)!=value:raise FixtureFailure('Invalid C06 duration evidence')
+    scale={'ns':1,'us':1000,'µs':1000,'μs':1000,'ms':1000000,'s':1000000000,'m':60000000000,'h':3600000000000}
+    result=sum((Decimal(a)*scale[b] for a,b in parts),Decimal(0))
+    if result!=int(result):raise FixtureFailure('Nonintegral C06 nanosecond evidence')
+    return int(result)
+
+def c06_observations(log):
+    rows=re.findall(r'C06 sample owner=(\d+) tab=(\d+) round=(\d+) version=(\d+) status=(\S+) latency=(\S+) commit_ack=(\S+)',log)
+    expected={(o,t,r) for o in range(2) for t in range(3) for r in range(10)}
+    seen=set();latencies=[];acks={}
+    for o,t,r,v,status,latency,ack in rows:
+        o,t,r,v=map(int,(o,t,r,v));identity=(o,t,r)
+        if identity not in expected or identity in seen or status!='received' or v!=[100,1000][o]+r+1:raise FixtureFailure('C06 missing/conflicting/nonmatching sample')
+        seen.add(identity);latencies.append(go_duration_ns(latency));a=go_duration_ns(ack)
+        if (o,r) in acks and acks[o,r]!=a:raise FixtureFailure('C06 owner/round commit evidence differs across tabs')
+        acks[o,r]=a
+    if seen!=expected or len(acks)!=20:raise FixtureFailure('C06 requires all60 samples/20 owner-round commits')
+    p95=sorted(latencies)[56]
+    summaries=re.findall(r'C06 nearest-rank expected=60 received=60 timed_out=0 round_cut_short=0 missing=0 failed=0 over_target=(\d+) p95=(\S+) max_observed=(\S+)',log)
+    if len(summaries)!=1 or int(summaries[0][0])!=sum(n>10000000000 for n in latencies) or go_duration_ns(summaries[0][1])!=p95 or p95>10000000000 or go_duration_ns(summaries[0][2])!=max(latencies):raise FixtureFailure('C06 latency evidence incomplete or above p95 bound')
+    polls=[]
+    pattern=r'C06 node=(\d+) owners=2 tabs_per_owner=3 duration=(\S+) polls=(\d+) pgx_queries=(\d+) poll_duration_total=(\S+) max_batch=(\d+) peak_poll_reads=(\d+) peak_query_connections=(\d+) pool_total=(\d+) pool_acquired=(\d+)'
+    for row in re.findall(pattern,log):
+        node,duration,count,queries,total,batch,reads,peak,connections,acquired=row
+        node,count,queries,batch,reads,peak,connections,acquired=map(int,(node,count,queries,batch,reads,peak,connections,acquired))
+        ns=go_duration_ns(duration);poll_ns=go_duration_ns(total)
+        if node not in (0,1) or ns<=0 or count<1 or queries<1 or count>ns//2000000000+2 or batch>2 or reads>1 or peak>4 or connections>4 or acquired>connections:raise FixtureFailure('C06 polling/pool evidence exceeds default bounds')
+        polls.append({'node':node,'polls':count,'pgx_queries':queries,'elapsed_ns':ns,'polls_per_second':count*1000000000/ns,'poll_total_ns':poll_ns,'poll_mean_ns':poll_ns/count,'max_batch':batch,'peak_poll_reads':reads,'peak_query_connections':peak,'pool_total':connections,'pool_acquired':acquired})
+    if len(polls)!=2 or {p['node'] for p in polls}!={0,1}:raise FixtureFailure('C06 needs separate evidence for both replicas')
+    heaps=re.findall(r'C06 in-process Go heap sampled at load boundaries: baseline=(\d+) peak=(\d+) growth=(\d+) budget=(\d+)',log)
+    if len(heaps)!=1:raise FixtureFailure('C06 load heap evidence missing')
+    baseline,peak,growth,budget=map(int,heaps[0])
+    if budget!=C06_HEAP_BYTES or growth!=max(peak,baseline)-baseline or growth>budget:raise FixtureFailure('C06 sampled heap threshold failed')
+    memory=re.findall(r'C06 process_memory heap_baseline=(\d+) heap_peak_sampled=(\d+) heap_drain=(\d+) rss_baseline=(\d+) rss_peak_sampled=(\d+) rss_kernel_hwm=(\d+) sampler_interval=100ms',log)
+    if len(memory)!=1:raise FixtureFailure('C06 process RSS/drain evidence missing')
+    hb,hp,hd,rb,rp,rh=map(int,memory[0])
+    if hp<hb or rb<=0 or rp<rb or rh<rp:raise FixtureFailure('C06 process memory evidence inconsistent')
+    if 'C06 wrapper_cleanup_checked=true backend_segment_only=true browser_nfr_p05_accepted=false' not in log:raise FixtureFailure('C06 wrapper cleanup/measurement boundary evidence missing')
+    process=re.findall(r'C06 process pid=(\d+)',log)
+    listeners=re.findall(r'C06 listener node=([01]) address=127\.0\.0\.1:(\d+)',log)
+    if len(process)!=1 or int(process[0])<=0 or len(listeners)!=2 or {int(n) for n,p in listeners}!={0,1} or len({p for n,p in listeners})!=2 or any(not 0<int(p)<65536 for n,p in listeners):raise FixtureFailure('C06 process/listener identity evidence incomplete')
+    return {'process_pid':int(process[0]),'listener_ports':{n:int(p) for n,p in listeners},'backend_segment_only':True,'browser_nfr_p05_accepted':False,'samples':60,'owner_round_commits':20,'p95_ns':p95,'maximum_ns':max(latencies),'polling':polls,'load_heap_baseline':baseline,'load_heap_peak':peak,'load_heap_growth':growth,'load_heap_budget':budget,'process_heap_baseline':hb,'process_heap_peak_sampled':hp,'process_heap_drain':hd,'process_rss_baseline':rb,'process_rss_peak_sampled':rp,'process_rss_kernel_hwm':rh}
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
 class Runner:
     def __call__(self,args,*,timeout,env,cwd,input=None):
-        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
-        try:out,err=process.communicate(input,timeout=timeout)
+        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',errors='replace',start_new_session=True)
+        # Termination/drain/join share the supplied command envelope; they never
+        # consume an extra timeout beyond the supervisor's cleanup reservation.
+        drain_budget=min(2,timeout/10);join_budget=min(1,timeout/10)
+        try:out,err=process.communicate(input,timeout=timeout-drain_budget-join_budget)
+        except subprocess.TimeoutExpired as initial:
+            with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
+            # Drain both pipes and join the killed process. communicate returns the
+            # entire captured stream, including the prefix from the timed-out call.
+            # An escaped descendant retaining a pipe cannot consume cleanup time.
+            try:out,err=process.communicate(timeout=drain_budget)
+            except subprocess.TimeoutExpired as drained:
+                out=drained.output if drained.output is not None else initial.output
+                err=drained.stderr if drained.stderr is not None else initial.stderr
+                process.stdout.close();process.stderr.close()
+                try:process.wait(timeout=join_budget)
+                except subprocess.TimeoutExpired:
+                    # Keep available evidence even if the killed leader failed to join.
+                    raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
+            raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
         except BaseException:
             with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
             process.wait();raise
@@ -60,10 +152,24 @@ class Runner:
 class Supervisor:
     def __init__(self,env,*,runner=None,clock=time.monotonic,root=ROOT,state=None,lock_path=None):
         self.env=dict(env);self.runner=runner or Runner();self.clock=clock;self.root=root;self.state=state;self.lock_path=lock_path or Path(tempfile.gettempdir())/'astracode-owning-postgres-fixtures.lock'
-        self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
+        self.performance=False;self.phase='prepare';self.post_deadline=None;self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
         self.receipt={'fixture_name':self.name,'owner_token':self.token,'fixture_result':'not_started','cleanup_verified':None,'resource_observation':None,'commands':[]}
+    def retain_diagnostics(self,label,row,out,err,env,reason):
+        # Keep ALL available bounded-command output, not just its tail. A timeout
+        # is incomplete measurement evidence even if all60 sample lines arrived.
+        def text(value):return value.decode('utf-8',errors='replace') if isinstance(value,bytes) else (value or '')
+        details='--- stdout ---\n'+text(out)+'\n--- stderr ---\n'+text(err)
+        secrets=sorted({v for k,v in env.items() if v and any(part in k.upper() for part in ('PASSWORD','SECRET','TOKEN'))},key=len,reverse=True)
+        for value in secrets:details=details.replace(value,'[redacted]')
+        path=self.state/(label+'.'+reason+'.log');data=details.encode('utf-8');path.write_bytes(data)
+        row['diagnostics']={'path':path.name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'capture':'all_available_output','stdout_available':out is not None,'stderr_available':err is not None}
+        if self.performance and label=='TestRealtimePerformanceAcceptance':
+            self.receipt['c06_measurement_evidence']={'status':'incomplete','reason':reason,'diagnostics':row['diagnostics'],'captured_sample_records':len(re.findall(r'C06 sample owner=',details))}
     def command(self,label,args,*,env=None,input=None,cleanup=False,limit=60):
         end=self.deadline if cleanup else self.deadline-CLEANUP_SECONDS
+        if self.performance and not cleanup:
+            if self.phase=='prepare':end=min(end,self.started+C06_PREP_SECONDS)
+            elif self.phase=='post':end=min(end,self.post_deadline)
         remaining=end-self.clock()
         if remaining<=0:raise FixtureTimeout('no '+('cleanup' if cleanup else 'work')+' budget remains')
         start=self.clock();row={'stage':label,'result':'running'};self.receipt['commands'].append(row)
@@ -72,13 +178,12 @@ class Supervisor:
             row['result']='passed';return value
         except CommandFailure as err:
             row.update(result='failed',exit_code=err.code)
-            details=(err.out+'\n'+err.err)[-16384:]
-            for key,value in (env or self.env).items():
-                if 'PASSWORD' in key and value:details=details.replace(value,'[redacted]')
-            (self.state/(label+'.failure.log')).write_text(details)
+            self.retain_diagnostics(label,row,err.out,err.err,env or self.env,'failure')
             raise
         except subprocess.TimeoutExpired as err:
-            row['result']='timed_out';raise FixtureTimeout(label+' timed out') from err
+            row['result']='timed_out'
+            self.retain_diagnostics(label,row,err.output,err.stderr,env or self.env,'timeout')
+            raise FixtureTimeout(label+' timed out') from err
         except BaseException:
             row['result']='failed';raise
         finally:row['elapsed_seconds']=round(self.clock()-start,6)
@@ -105,25 +210,37 @@ class Supervisor:
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
         selected=self.env.get('SLICE') or 'foundation'
+        self.performance=selected=='realtime-performance'
+        if self.performance:self.receipt.update(cleanup_scope='container_only',c06_process_listener_cleanup_verified=None)
         package,flags,tests,files=resolve_plan(self.root,selected)
+        ready=c06_enrollment(self.root,self.env) if self.performance else None
         if self.env.get('DOCKER_HOST') or self.env.get('DOCKER_TLS_VERIFY'):raise FixtureFailure('Only the local default Docker engine is allowed')
         self.env['GOTOOLCHAIN']='go1.25.8'
         self.started=self.clock();self.deadline=self.started+TOTAL_SECONDS
         self.state=self.state or Path(tempfile.mkdtemp(prefix='astracode-notification-pg.'));self.state.mkdir(parents=True,exist_ok=True)
         self.receipt.update(started_at=utc(),resource_authorization=self.env['NOTIFICATION_RESOURCE_AUTH_REF'],authorized_seconds=TOTAL_SECONDS,cleanup_reserve_seconds=CLEANUP_SECONDS,requested_resources={'containers':1,'cpus':1,'memory_bytes':536870912,'data':'tmpfs_only'})
-        artifacts=files+[self.root/'scripts/notification/postgres_fixture.py',self.root/'scripts/notification/fixture-roles.sql',*sorted((self.root/'services/notification/migrations').glob('*.sql'))]
+        artifacts=files+[self.root/'scripts/notification/postgres_fixture.py']
+        if self.performance:artifacts.extend([self.root/'docs/architecture/notification/ledger.json',self.root/'docs/architecture/notification/children/add-notification-realtime.json',self.root/'docs/architecture/contracts/notification/checks/validate-lifecycle.py'])
+        artifacts.extend([self.root/'scripts/notification/fixture-roles.sql',*sorted((self.root/'services/notification/migrations').glob('*.sql'))])
         self.receipt.update(slice=selected,test_groups=tests,artifact_sha256={str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
         lock=None;result=1
         try:
             lock=open(self.lock_path,'w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            if self.performance:
+                venv=Path(self.env.get('NOTIFICATION_CHECK_VENV',str(Path(tempfile.gettempdir())/'astracode-notification-checks')))
+                self.command('c06_lifecycle',[str(venv/'bin/python'),'docs/architecture/contracts/notification/checks/validate-lifecycle.py'],limit=5)
+                self.command('c06_ready_ancestor',['git','merge-base','--is-ancestor',ready,'HEAD'],limit=5)
+                self.receipt.update(measurement_authorization=self.env['NOTIFICATION_C06_MEASUREMENT_AUTH_REF'],f_ready_ancestor=ready,c06_budget_seconds={'preparation':40,'test_envelope':225,'postchecks':5,'cleanup':30,'wrapper':210,'go_test':220,'round':15,'rounds':10,'member_lifecycle':35})
             endpoint=self.command('docker_context',['docker','context','inspect','default','--format','{{.Endpoints.docker.Host}}'],limit=5).strip()
             if endpoint!='unix:///var/run/docker.sock':raise FixtureFailure('Nonlocal Docker endpoint')
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
-            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed'],limit=5)
+            source_paths=[] if self.performance else ['--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed']
+            dirty=self.command('source_clean',['git','status','--porcelain',*source_paths],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
+            if self.performance and image_id!=C06_POSTGRES_IMAGE_ID:raise FixtureFailure('C06 local PostgreSQL15.6 image differs from reviewed measurement pin; no pull/build fallback')
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
             self.command('compile',['go','test',*flags,'-race','-c','-o',str(self.state/'tests'),package],limit=120)
             # No inherited libpq target/options can redirect this fixture or its tests.
@@ -164,11 +281,25 @@ class Supervisor:
                 definition=(self.root/'infra/postgres/managed/owner.sql').read_text()
                 self.docker('managed_control','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','owner=notification_owner','-v','runtime=notification_runtime',input=definition,limit=10)
                 self.docker('managed_grants','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','SELECT astra_control.allow_runtime()',limit=5)
+            if self.performance:
+                if self.deadline-CLEANUP_SECONDS-self.clock()<C06_TEST_SECONDS+C06_POST_SECONDS:raise FixtureTimeout('C06 preparation left insufficient full measurement/postcheck budget')
+                self.phase='measurement'
+                self.receipt['c06_measurement_evidence']={'status':'incomplete','reason':'measurement_not_validated'}
             self.receipt['fixture_result']='running'
             for name in tests:
-                text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
+                text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout='+('220s' if self.performance else '90s')],env=test_env,limit=C06_TEST_SECONDS if self.performance else 95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning SQL test skipped or did not pass')
+                if self.performance:
+                    self.receipt['c06_observations']=c06_observations(text)
+                    self.receipt['c06_measurement_evidence']={'status':'complete','reason':'all_samples_and_assertions_passed'}
+            if self.performance:self.phase='post';self.post_deadline=self.clock()+C06_POST_SECONDS
+            if self.performance:
+                observed=self.receipt['c06_observations']
+                # Independent supervisor check after the test process was joined; not its own log assertion.
+                probe="import os,socket,sys\npid=int(sys.argv[1])\ntry: os.kill(pid,0)\nexcept ProcessLookupError: pass\nelse: raise SystemExit('C06 test process still exists')\nfor port in map(int,sys.argv[2:]):\n s=socket.socket();s.settimeout(.1)\n try:\n  if s.connect_ex(('127.0.0.1',port))==0: raise SystemExit('C06 listener still accepts connections')\n finally: s.close()\n"
+                self.command('c06_process_listener_cleanup',[sys.executable,'-c',probe,str(observed['process_pid']),*[str(p) for p in observed['listener_ports'].values()]],limit=1)
+                self.receipt['c06_process_listener_cleanup_verified']=True
             for version in ((3,2) if selected=='foundation' else ()):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
                 if version==3:
@@ -184,6 +315,8 @@ class Supervisor:
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)
         finally:
             self.cleanup()
+            if self.performance:
+                self.receipt['c06_process_listener_cleanup_status']='verified' if self.receipt['c06_process_listener_cleanup_verified'] is True else 'unconfirmed_no_retry_until_independently_verified'
             self.receipt.update(finished_at=utc(),elapsed_seconds=round(self.clock()-self.started,6),within_authorized_window=self.clock()-self.started<=TOTAL_SECONDS)
             if not self.receipt['cleanup_verified'] or not self.receipt['within_authorized_window']:result=1
             self.receipt['result']='passed' if result==0 else 'failed'
