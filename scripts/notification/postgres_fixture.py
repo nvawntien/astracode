@@ -138,7 +138,25 @@ def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat().replac
 class Runner:
     def __call__(self,args,*,timeout,env,cwd,input=None):
         process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
-        try:out,err=process.communicate(input,timeout=timeout)
+        # Termination/drain/join share the supplied command envelope; they never
+        # consume an extra timeout beyond the supervisor's cleanup reservation.
+        drain_budget=min(2,timeout/10);join_budget=min(1,timeout/10)
+        try:out,err=process.communicate(input,timeout=timeout-drain_budget-join_budget)
+        except subprocess.TimeoutExpired as initial:
+            with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
+            # Drain both pipes and join the killed process. communicate returns the
+            # entire captured stream, including the prefix from the timed-out call.
+            # An escaped descendant retaining a pipe cannot consume cleanup time.
+            try:out,err=process.communicate(timeout=drain_budget)
+            except subprocess.TimeoutExpired as drained:
+                out=drained.output if drained.output is not None else initial.output
+                err=drained.stderr if drained.stderr is not None else initial.stderr
+                process.stdout.close();process.stderr.close()
+                try:process.wait(timeout=join_budget)
+                except subprocess.TimeoutExpired:
+                    # Keep available evidence even if the killed leader failed to join.
+                    raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
+            raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
         except BaseException:
             with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
             process.wait();raise
@@ -150,6 +168,17 @@ class Supervisor:
         self.env=dict(env);self.runner=runner or Runner();self.clock=clock;self.root=root;self.state=state;self.lock_path=lock_path or Path(tempfile.gettempdir())/'astracode-owning-postgres-fixtures.lock'
         self.performance=False;self.phase='prepare';self.post_deadline=None;self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
         self.receipt={'fixture_name':self.name,'owner_token':self.token,'fixture_result':'not_started','cleanup_verified':None,'resource_observation':None,'commands':[]}
+    def retain_diagnostics(self,label,row,out,err,env,reason):
+        # Keep ALL available bounded-command output, not just its tail. A timeout
+        # is incomplete measurement evidence even if all60 sample lines arrived.
+        def text(value):return value.decode('utf-8',errors='replace') if isinstance(value,bytes) else (value or '')
+        details='--- stdout ---\n'+text(out)+'\n--- stderr ---\n'+text(err)
+        secrets=sorted({v for k,v in env.items() if v and any(part in k.upper() for part in ('PASSWORD','SECRET','TOKEN'))},key=len,reverse=True)
+        for value in secrets:details=details.replace(value,'[redacted]')
+        path=self.state/(label+'.'+reason+'.log');data=details.encode('utf-8');path.write_bytes(data)
+        row['diagnostics']={'path':path.name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'capture':'all_available_output','stdout_available':out is not None,'stderr_available':err is not None}
+        if self.performance and label=='TestRealtimePerformanceAcceptance':
+            self.receipt['c06_measurement_evidence']={'status':'incomplete','reason':reason,'diagnostics':row['diagnostics'],'captured_sample_records':len(re.findall(r'C06 sample owner=',details))}
     def command(self,label,args,*,env=None,input=None,cleanup=False,limit=60):
         end=self.deadline if cleanup else self.deadline-CLEANUP_SECONDS
         if self.performance and not cleanup:
@@ -163,13 +192,12 @@ class Supervisor:
             row['result']='passed';return value
         except CommandFailure as err:
             row.update(result='failed',exit_code=err.code)
-            details=(err.out+'\n'+err.err)[-16384:]
-            for key,value in (env or self.env).items():
-                if 'PASSWORD' in key and value:details=details.replace(value,'[redacted]')
-            (self.state/(label+'.failure.log')).write_text(details)
+            self.retain_diagnostics(label,row,err.out,err.err,env or self.env,'failure')
             raise
         except subprocess.TimeoutExpired as err:
-            row['result']='timed_out';raise FixtureTimeout(label+' timed out') from err
+            row['result']='timed_out'
+            self.retain_diagnostics(label,row,err.output,err.stderr,env or self.env,'timeout')
+            raise FixtureTimeout(label+' timed out') from err
         except BaseException:
             row['result']='failed';raise
         finally:row['elapsed_seconds']=round(self.clock()-start,6)
@@ -300,12 +328,15 @@ class Supervisor:
             if self.performance:
                 if self.deadline-CLEANUP_SECONDS-self.clock()<C06_TEST_SECONDS+C06_POST_SECONDS:raise FixtureTimeout('C06 preparation left insufficient full measurement/postcheck budget')
                 self.phase='measurement'
+                self.receipt['c06_measurement_evidence']={'status':'incomplete','reason':'measurement_not_validated'}
             self.receipt['fixture_result']='running'
             for name in tests:
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout='+('220s' if self.performance else '90s')],env=test_env,limit=C06_TEST_SECONDS if self.performance else 95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning integration test skipped or did not pass')
-                if self.performance:self.receipt['c06_observations']=c06_observations(text)
+                if self.performance:
+                    self.receipt['c06_observations']=c06_observations(text)
+                    self.receipt['c06_measurement_evidence']={'status':'complete','reason':'all_samples_and_assertions_passed'}
             if self.performance:self.phase='post';self.post_deadline=self.clock()+C06_POST_SECONDS
             if self.performance:
                 observed=self.receipt['c06_observations']

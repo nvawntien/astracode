@@ -48,6 +48,15 @@ class Fake:
             self.exists=False;return ''
         if '-test.run' in args:
             self.test_envs.append(dict(env))
+            if self.fail in ('diagnostics_failure','diagnostics_timeout','timeout_no_output'):
+                # Earlier sample records must survive a >16KiB diagnostic tail.
+                out=synthetic_c06_log()+'diagnostic-start\n'+'x'*20000+'\nlast-output\u03bc '+env['NOTIFICATION_TEST_PASSWORD']
+                err='stderr-start\n'+'y'*17000+'\nlast-error '+env['POSTGRES_PASSWORD']
+                self.diagnostic_streams=(out,err)
+                if self.fail=='diagnostics_failure':raise module.CommandFailure(1,out,err)
+                self.clock.value+=timeout
+                if self.fail=='timeout_no_output':raise subprocess.TimeoutExpired(args,timeout)
+                raise subprocess.TimeoutExpired(args,timeout,output=out.encode(),stderr=err.encode())
             if self.fail=='test':raise module.CommandFailure(1,'synthetic failed test','')
             name=args[args.index('-test.run')+1].strip('^$')
             if self.fail=='skip':return '--- SKIP: '+name+' (0.01s)\n'
@@ -272,6 +281,65 @@ class Safety(unittest.TestCase):
         self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
         self.assertEqual(sum(a[:4]==['docker','--context','default','create'] for a,_ in f.calls),1)
         self.assertLessEqual(s.receipt['elapsed_seconds'],300)
+
+    def assert_c06_failure_diagnostics(self,mode):
+        root=self.feature_root('realtime-performance');code,s,f=self.execute(plan='realtime-performance',root=root,fail=mode)
+        self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
+        evidence=s.receipt['c06_measurement_evidence'];self.assertEqual(evidence['status'],'incomplete')
+        self.assertNotIn('c06_observations',s.receipt) # Never manufacture acceptance from partial/failed output.
+        diagnostic=evidence['diagnostics'];data=(s.state/diagnostic['path']).read_bytes();log=data.decode()
+        self.assertEqual(diagnostic['capture'],'all_available_output')
+        self.assertEqual(diagnostic['sha256'],hashlib.sha256(data).hexdigest());self.assertEqual(diagnostic['bytes'],len(data))
+        tests=[(a,limit) for a,limit in f.calls if '-test.run' in a];self.assertEqual(len(tests),1);self.assertEqual(tests[0][1],225)
+        self.assertEqual(sum(a[:4]==['docker','--context','default','create'] for a,_ in f.calls),1)
+        self.assertLessEqual(s.receipt['elapsed_seconds'],300)
+        if mode=='timeout_no_output':
+            self.assertEqual(evidence['captured_sample_records'],0)
+            self.assertFalse(diagnostic['stdout_available']);self.assertFalse(diagnostic['stderr_available'])
+        else:
+            self.assertGreater(len(data),32768);self.assertEqual(evidence['captured_sample_records'],60)
+            self.assertIn('C06 sample owner=0 tab=0 round=0',log);self.assertIn('C06 sample owner=1 tab=2 round=9',log)
+            self.assertIn('diagnostic-start\n'+'x'*20000,log);self.assertIn('last-output\u03bc [redacted]',log)
+            self.assertIn('stderr-start\n'+'y'*17000,log);self.assertIn('last-error [redacted]',log)
+            for key in ('POSTGRES_PASSWORD','NOTIFICATION_TEST_PASSWORD'):self.assertNotIn(f.test_envs[-1][key],log)
+            self.assertTrue(diagnostic['stdout_available']);self.assertTrue(diagnostic['stderr_available'])
+
+    def test_c06_nonzero_exit_keeps_all_samples_and_sanitized_diagnostics(self):
+        self.assert_c06_failure_diagnostics('diagnostics_failure')
+
+    def test_c06_timeout_keeps_all_available_byte_streams_and_incomplete_status(self):
+        self.assert_c06_failure_diagnostics('diagnostics_timeout')
+
+    def test_c06_timeout_without_output_explicitly_records_unavailable_streams(self):
+        self.assert_c06_failure_diagnostics('timeout_no_output')
+
+    def test_runner_timeout_kills_drains_and_joins_without_duplicate_prefix(self):
+        process=mock.Mock(pid=12345)
+        process.communicate.side_effect=[subprocess.TimeoutExpired(['synthetic'],225,output=b'prefix'),('prefix\nfinal-sample','stderr-final')]
+        with mock.patch.object(module.subprocess,'Popen',return_value=process),mock.patch.object(module.os,'killpg') as kill:
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()(['synthetic'],timeout=225,env={},cwd=ROOT)
+        self.assertEqual(caught.exception.output,'prefix\nfinal-sample');self.assertEqual(caught.exception.stderr,'stderr-final')
+        kill.assert_called_once_with(12345,module.signal.SIGKILL)
+        self.assertEqual(process.communicate.call_args_list,[mock.call(None,timeout=222),mock.call(timeout=2)])
+        self.assertEqual(222+2+1,225) # Drain/join do not borrow from the30s cleanup reserve.
+        process.stdout.close.assert_not_called();process.stderr.close.assert_not_called()
+
+    def test_runner_drain_deadline_keeps_available_output_and_closes_inherited_pipes(self):
+        process=mock.Mock(pid=12345)
+        process.communicate.side_effect=[subprocess.TimeoutExpired(['synthetic'],225),subprocess.TimeoutExpired(['synthetic'],2,output=b'prefix\nlast-sample',stderr=b'last-error')]
+        with mock.patch.object(module.subprocess,'Popen',return_value=process),mock.patch.object(module.os,'killpg') as kill:
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()(['synthetic'],timeout=225,env={},cwd=ROOT)
+        self.assertEqual(caught.exception.output,b'prefix\nlast-sample');self.assertEqual(caught.exception.stderr,b'last-error')
+        process.stdout.close.assert_called_once();process.stderr.close.assert_called_once();process.wait.assert_called_once_with(timeout=1)
+        kill.assert_called_once_with(12345,module.signal.SIGKILL);self.assertEqual(process.communicate.call_count,2)
+
+    def test_runner_drain_without_new_output_preserves_initial_capture(self):
+        process=mock.Mock(pid=12345)
+        process.communicate.side_effect=[subprocess.TimeoutExpired(['synthetic'],225,output=b'initial-sample',stderr=b'initial-error'),subprocess.TimeoutExpired(['synthetic'],2)]
+        with mock.patch.object(module.subprocess,'Popen',return_value=process),mock.patch.object(module.os,'killpg'):
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()(['synthetic'],timeout=225,env={},cwd=ROOT)
+        self.assertEqual(caught.exception.output,b'initial-sample');self.assertEqual(caught.exception.stderr,b'initial-error')
+        process.wait.assert_called_once_with(timeout=1)
 
     def test_c06_evidence_rejects_missing_duplicate_wrong_version_or_cut_short_samples(self):
         log=synthetic_c06_log()
