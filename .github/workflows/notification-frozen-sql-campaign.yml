@@ -1,0 +1,240 @@
+name: Frozen Notification candidate SQL campaigns
+
+on:
+  push:
+    branches:
+      - campaign/notification-coordination-ad125958-once
+      - campaign/notification-directory-aae00850-once
+
+permissions:
+  contents: read
+  issues: read
+  actions: read
+
+concurrency:
+  group: notification-frozen-sql-candidates
+  cancel-in-progress: false
+
+jobs:
+  campaign:
+    name: Unchanged owning candidate PostgreSQL acceptance
+    if: >-
+      github.repository == 'nvawntien/astracode' &&
+      (github.ref == 'refs/heads/campaign/notification-coordination-ad125958-once' ||
+       github.ref == 'refs/heads/campaign/notification-directory-aae00850-once') &&
+      github.event.created == true && github.event.deleted == false &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SOURCE_SHA: ${{ github.ref_name == 'campaign/notification-coordination-ad125958-once' && 'ad1259589eebe443fd6405c6d4d68b44ffafaae5' || 'aae00850ccc897f1bd4e698d7bfc9d21af62826e' }}
+      INPUT_MANIFEST_SHA256: ${{ github.ref_name == 'campaign/notification-coordination-ad125958-once' && '6e76943f2e337b3e8e9350fb71fe60059effcb0744f6979eb52147f1f8f7ab2a' || 'e104ca4a50d32fb32e83dbface14ef138e62348e57d7e62930ca84c7a6c6e3af' }}
+      GOMAXPROCS: '1'
+      GOMEMLIMIT: '256MiB'
+      GOFLAGS: '-p=1'
+      GOWORK: ${{ github.workspace }}/go.work
+      SLICE: ${{ github.ref_name == 'campaign/notification-coordination-ad125958-once' && 'coordination-candidate' || 'auth-directory-candidate' }}
+      TARGET_MODULE: ${{ github.ref_name == 'campaign/notification-coordination-ad125958-once' && 'notification' || 'auth' }}
+    steps:
+      - name: Check out frozen SQL candidate
+        timeout-minutes: 1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+
+      - name: Verify exact inputs and actual recorded approval before prefetch
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CREATION_MESSAGE: ${{ github.event.head_commit.message }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          test "$(df --output=avail -B1 . | tail -1)" -ge 4294967296
+          test "$(awk '/MemAvailable/ {print $2}' /proc/meminfo)" -ge 3145728
+          if [[ "$SLICE" == coordination-candidate ]]; then
+          cat > "$RUNNER_TEMP/frozen-inputs.sha256" <<'HASHES'
+          ec3b527e2e0890de68ced6853e3706594b79a7a01ef744bc2c69c81425d1bb34  scripts/notification/postgres_fixture.py
+          dfb401b9f263abf963b8cf9611109ba46518a7f71ba22f11ce1c15287d26c7cc  scripts/notification/prepare-goose.py
+          056b22b66c834e9a50f0fcbf612ab099750c862d316c3acd2b3f0835b7071304  scripts/notification/fixture-roles.sql
+          e8129b378aadc48d6f7e960ad646d4e5526033ea14884967b167941337d0ea4a  services/notification/migrations/00001_initial_schema.sql
+          c724c3e7ef0a3df34e23d6f3a5c6ce37cc4b23ba3c7dbf8f062eedbac49d534e  services/notification/migrations/00002_enforce_authoritative_bindings.sql
+          98d359bda089e61317e998cfcb727c548e391190fe61ca34299b2784bbbf6343  openspec/changes/add-moderation-notifications/contracts/00003_digest_coordination.sql
+          6580e03f4de14e26df15dae33eae3299f811908e11ac952ffe3fc44ea5ad1f0d  openspec/changes/add-moderation-notifications/contracts/coordination-runtime-grants.sql
+          6a164a699f3b31de2e5002ebfdd1383f7f828fd8f25921d685337510ba98fb9c  services/notification/internal/adapter/outbound/persistence/postgres/digest_candidate.go
+          a45c2e03400427f078b02bdda1395053a817db2dfe1e6cc09f2ab05e58da7401  services/notification/internal/adapter/outbound/persistence/postgres/digest_candidate_test.go
+          48d17edeae59e864d0fa056edce98632c5b20e81d33805b8037ea0aa2ece135b  services/notification/internal/adapter/outbound/persistence/postgres/conflict_candidate.go
+          3198b759d09d3552f85adb3f392a766eb22bb231c7dbedc83d2a874c409617d1  services/notification/internal/adapter/outbound/persistence/postgres/coordination_candidate_live_test.go
+          6dd924585cb89ec5db1a9fa13fab4d277c1444ab1885a8e3b90385c4c9fd5ac4  services/notification/internal/adapter/outbound/persistence/postgres/coordination_helpers_live_test.go
+          d285411e77b7d1bf27bc8f44b26049063c8ef5092b5e1041fe9a0aaf940ed19a  go.work
+          7d3752b5ca97ae88191a08d28d400231cfd347b793ae15442948ab39e1843550  go.work.sum
+          cf2d833ffe575957fe16457e37f0934e747c07cf19ed95c63fd8b5fc56f6843c  services/notification/go.mod
+          d60c00ef1a2dd5d5fb64ec47376e64116ee1108c7df2b20c23a58946ec4c83d7  services/notification/go.sum
+          HASHES
+          else
+          cat > "$RUNNER_TEMP/frozen-inputs.sha256" <<'HASHES'
+          896f716edd8c7bf25a1428c95a3b9b72d09df2b39a2c60e70fffdd6e9bed2d31  scripts/notification/postgres_fixture.py
+          dfb401b9f263abf963b8cf9611109ba46518a7f71ba22f11ce1c15287d26c7cc  scripts/notification/prepare-goose.py
+          797bd66775e92df0f7d13340e86418d5f8ebbf0cc1cfda1e1cf4779f87d2d638  services/auth/migrations/00001_initial_schema.sql
+          0b51e01f7f77e493f6625c8a3435d0fc264249f2c6d40efe11e8dbb3c57ec749  openspec/changes/integrate-notifications-core/contracts/auth-directory/00002_moderator_snapshots.candidate.sql
+          57af93d1c1e1ebe35c282e7e3c5ff878cd477b0b2cdc8d8dd6d5f673124345e4  openspec/changes/integrate-notifications-core/contracts/auth-directory/fixture-grants.candidate.sql
+          db9482f015cdd5144c55dc6435b565a0a86cead735a90e4e3b9b2834bd305f21  services/auth/internal/adapter/outbound/persistence/postgres/moderator_directory.go
+          78d092fc97bfd348d8b0140a80f9fa330f9c8b26a2fad04fac3433ee9f7a5c94  services/auth/internal/adapter/outbound/persistence/postgres/moderator_directory_live_test.go
+          57a991090297a75f158e75985c62bcfd65993e9f50d63e5c445973f3504e2341  services/auth/internal/adapter/outbound/persistence/postgres/moderator_directory_test.go
+          d285411e77b7d1bf27bc8f44b26049063c8ef5092b5e1041fe9a0aaf940ed19a  go.work
+          0ef10572fd290ec65144c7d3c683f203e7dab4b9e54d3390543a85393be8dcff  go.work.sum
+          f356361261a3f15bdebae9cbe6f110ee71510fb6ed315da24b922e4d666243b6  services/auth/go.mod
+          208c6961de397fba02f467afa37c42bdf282edc23dc05e9324f7f153cc2fd047  services/auth/go.sum
+          HASHES
+          fi
+          sha256sum --check "$RUNNER_TEMP/frozen-inputs.sha256"
+          test "$(sha256sum "$RUNNER_TEMP/frozen-inputs.sha256" | cut -d' ' -f1)" = "$INPUT_MANIFEST_SHA256"
+          python3 - <<'PYCODE'
+          import os,re
+          from pathlib import Path
+          matches=re.findall(r'^Notification-Frozen-SQL-Authorization: (https://github[.]com/nvawntien/astracode/pull/104#issuecomment-([0-9]+))$',os.environ['CREATION_MESSAGE'],re.MULTILINE)
+          if len(matches)!=1:raise SystemExit('Exactly one actual PR104 replacement authorization trailer is required')
+          Path(os.environ['RUNNER_TEMP'],'frozen-auth-ref').write_text(matches[0][0])
+          Path(os.environ['RUNNER_TEMP'],'frozen-auth-id').write_text(matches[0][1])
+          PYCODE
+          gh api "repos/nvawntien/astracode/issues/comments/$(cat "$RUNNER_TEMP/frozen-auth-id")" > "$RUNNER_TEMP/frozen-approval.json"
+          gh api "repos/nvawntien/astracode/contents/.github/workflows/notification-frozen-sql-campaign.yml?ref=$WORKFLOW_SHA" --jq .content | base64 --decode > "$RUNNER_TEMP/frozen-reviewed-workflow.yml"
+          python3 - <<'PYCODE'
+          import hashlib,json,os
+          from pathlib import Path
+          folder=Path(os.environ['RUNNER_TEMP']);approval=json.loads((folder/'frozen-approval.json').read_text())
+          workflow_hash=hashlib.sha256((folder/'frozen-reviewed-workflow.yml').read_bytes()).hexdigest()
+          required=['NOTIFICATION_FROZEN_SQL_REPLACEMENT_APPROVED','source='+os.environ['SOURCE_SHA'],'workflow_sha256='+workflow_hash,'input_manifest_sha256='+os.environ['INPUT_MANIFEST_SHA256']]
+          if approval['html_url']!=(folder/'frozen-auth-ref').read_text() or approval['user']['login']!='nvawntien' or approval.get('author_association')!='OWNER':raise SystemExit('Actual accountable owner approval record is required')
+          if any(value not in approval['body'] for value in required):raise SystemExit('Approval does not bind the exact source/workflow/input manifest')
+          # A Directory campaign is never chained automatically. Its separate
+          # creation requires actual successful coordination evidence first.
+          if os.environ['SLICE']=='auth-directory-candidate':
+              import re,subprocess
+              match=re.search(r'^coordination_evidence=https://github[.]com/nvawntien/astracode/actions/runs/([0-9]+)$',approval['body'],re.MULTILINE)
+              if not match:raise SystemExit('Actual coordination evidence must precede Directory execution')
+              run=json.loads(subprocess.check_output(['gh','api','repos/nvawntien/astracode/actions/runs/'+match[1]],text=True))
+              if run.get('conclusion')!='success' or run.get('head_branch')!='campaign/notification-coordination-ad125958-once' or run.get('run_attempt')!=1 or run.get('path')!='.github/workflows/notification-frozen-sql-campaign.yml':raise SystemExit('Coordination predecessor is not the successful exact campaign')
+              import base64
+              previous=json.loads(subprocess.check_output(['gh','api','repos/nvawntien/astracode/contents/.github/workflows/notification-frozen-sql-campaign.yml?ref='+run['head_sha']],text=True))
+              if hashlib.sha256(base64.b64decode(previous['content'])).hexdigest()!=workflow_hash:raise SystemExit('Coordination predecessor used different controller bytes')
+          with open(os.environ['GITHUB_ENV'],'a') as stream:stream.write('NOTIFICATION_RESOURCE_AUTH_REF='+approval['html_url']+'\n')
+          print('Exact source/workflow/inputs bound to actual owner approval; no runtime readiness inferred')
+          PYCODE
+
+      - name: Prefetch approved Go toolchain
+        timeout-minutes: 2
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.25.8'
+          cache: false
+
+      - name: Prefetch pinned artifacts and dependencies without compiling
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 55s bash -euo pipefail <<'PREFETCH'
+          mkdir -m 700 "$RUNNER_TEMP/frozen-fixture"
+          curl --fail --silent --show-error --retry 0 --connect-timeout 10 --max-time 25             https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64             -o "$RUNNER_TEMP/frozen-fixture/goose"
+          printf '%s  %s\n' cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548 "$RUNNER_TEMP/frozen-fixture/goose" | sha256sum --check
+          chmod 700 "$RUNNER_TEMP/frozen-fixture/goose"
+          test "$(go env GOVERSION)" = go1.25.8
+          (cd "services/$TARGET_MODULE"; GOTOOLCHAIN=local go mod download)
+          test -z "$(git status --porcelain)"
+          docker --context default pull --platform linux/amd64 postgres@sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec
+          docker --context default tag postgres@sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec postgres:15.6-alpine
+          docker --context default image inspect postgres:15.6-alpine > "$RUNNER_TEMP/frozen-image.json"
+          python3 - <<'PYCODE'
+          import json,os
+          from pathlib import Path
+          image=json.loads(Path(os.environ['RUNNER_TEMP'],'frozen-image.json').read_text())[0]
+          if image['Id']!='sha256:555a3df232f5944f0ba21fe76ed49c731e34fd8510325d0c4cb41d3c965685fe' or image['Architecture']!='amd64' or image['Os']!='linux':raise SystemExit('Pinned PostgreSQL platform/config differs')
+          PYCODE
+          PREFETCH
+
+      - name: Execute exactly once and independently verify cleanup
+        timeout-minutes: 5
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: go1.25.8
+          NOTIFICATION_FIXTURE_ALLOW: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$SLICE" == auth-directory-candidate ]]; then
+            export AUTH_DIRECTORY_FIXTURE_ALLOW=1
+            export AUTH_DIRECTORY_RESOURCE_AUTH_REF="$NOTIFICATION_RESOURCE_AUTH_REF"
+          fi
+          started=$SECONDS
+          cleanup_check() {
+            local stage=$1
+            timeout 8s python3 - "$stage" <<'PYCODE'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          raw=subprocess.check_output(['docker','--context','default','ps','--all','--quiet','--filter','label=astracode.notification.fixture='+os.environ['SOURCE_SHA']],text=True,timeout=4)
+          evidence=Path(os.environ['RUNNER_TEMP'],'frozen-fixture')
+          rows=subprocess.check_output(['ps','-eo','pid=,stat=,comm=,args='],text=True,timeout=2).splitlines()
+          processes=[row for row in rows if len(row.split(None,3))==4 and not row.split(None,3)[1].startswith('Z') and (row.split(None,3)[2] in ('go','tests','goose') and (str(evidence) in row.split(None,3)[3] or './services/'+os.environ['TARGET_MODULE']+'/internal/adapter/outbound/persistence/postgres' in row.split(None,3)[3]))]
+          status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':len(processes)}
+          print(json.dumps(status));(Path(os.environ['RUNNER_TEMP'])/('frozen-'+sys.argv[1]+'-cleanup.json')).write_text(json.dumps(status,indent=2)+'\n')
+          if raw.strip() or processes:raise SystemExit('Independent process/container cleanup not verified')
+          PYCODE
+          }
+          cleanup_check preflight
+          set +e
+          /usr/bin/time -v -o "$RUNNER_TEMP/frozen-process-usage.txt"             setsid timeout --signal=TERM --kill-after=25s 250s python3 - <<'PYCODE' > "$RUNNER_TEMP/frozen-campaign.log" 2>&1
+          import importlib.util,os,signal,sys
+          from pathlib import Path
+          path=Path('scripts/notification/postgres_fixture.py').resolve()
+          spec=importlib.util.spec_from_file_location('frozen_fixture',path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          def stop(signum,frame):raise KeyboardInterrupt()
+          signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
+          supervisor=module.Supervisor(os.environ,state=Path(os.environ['RUNNER_TEMP'],'frozen-fixture'))
+          raise SystemExit(supervisor.run())
+          PYCODE
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/frozen-campaign.log"
+          cleanup_check postflight || result=1
+          elapsed=$((SECONDS-started))
+          printf 'Frozen candidate fixture elapsed_seconds=%s result=%s\n' "$elapsed" "$result"
+          test "$elapsed" -le 300 || result=1
+          python3 - <<'PYCODE' || result=1
+          import json,os
+          from pathlib import Path
+          state=Path(os.environ['RUNNER_TEMP'],'frozen-fixture')
+          receipt=json.loads((state/'receipt.json').read_text())
+          required={name:[] for name in (['TestDigestCandidateNativeTimestampPrecision','TestDigestCandidateRequestBudgetSQL','TestConflictCandidateImmutableSQL','TestDigestCandidateGenerationBindingSQL','TestCoordinationCandidateHelpersSQL'] if os.environ['SLICE']=='coordination-candidate' else ['TestAuthDirectoryCandidateSQLPopulationBounds','TestAuthDirectoryCandidateSQLConcurrentRecovery','TestAuthDirectoryCandidateSQLPrivilegeAndMinimization','TestAuthDirectoryCandidateSQLExpiryCapacityAndSigning','TestAuthDirectoryCandidateSQLCancellationAndCatalog'])}
+          if receipt.get('result')!='passed' or receipt.get('cleanup_verified') is not True or receipt.get('process_cleanup_verified') is False:raise SystemExit('Incomplete fixture or cleanup evidence')
+          for name,subtests in required.items():
+              text=(state/(name+'.log')).read_text()
+              if '--- SKIP:' in text or any('--- PASS: '+item+' (' not in text for item in [name,*[name+'/'+sub for sub in subtests]]):raise SystemExit('Missing real non-skipped SQL acceptance')
+          print('All five required owning groups passed without skips; candidate SQL acceptance only')
+          PYCODE
+          exit "$result"
+
+      - name: Retain complete available sanitized campaign evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: notification-frozen-sql-${{ env.SOURCE_SHA }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/frozen-inputs.sha256
+            ${{ runner.temp }}/frozen-image.json
+            ${{ runner.temp }}/frozen-reviewed-workflow.yml
+            ${{ runner.temp }}/frozen-approval.json
+            ${{ runner.temp }}/frozen-preflight-cleanup.json
+            ${{ runner.temp }}/frozen-postflight-cleanup.json
+            ${{ runner.temp }}/frozen-process-usage.txt
+            ${{ runner.temp }}/frozen-campaign.log
+            ${{ runner.temp }}/frozen-fixture/receipt.json
+            ${{ runner.temp }}/frozen-fixture/intent.json
+            ${{ runner.temp }}/frozen-fixture/*.log
+          if-no-files-found: warn
