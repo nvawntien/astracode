@@ -13,11 +13,38 @@ class FixtureTimeout(FixtureFailure):pass
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
 class Runner:
     def __call__(self,args,*,timeout,env,cwd,input=None):
-        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
-        try:out,err=process.communicate(input,timeout=timeout)
-        except BaseException:
+        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',errors='replace',start_new_session=True)
+        # Termination/drain/join share the supplied command envelope; they never
+        # consume an extra timeout beyond the supervisor's cleanup reservation.
+        drain_budget=min(2,timeout/10);join_budget=min(1,timeout/10)
+        try:out,err=process.communicate(input,timeout=timeout-drain_budget-join_budget)
+        except subprocess.TimeoutExpired as initial:
             with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
-            process.wait();raise
+            # Drain both pipes and join the killed process. communicate returns the
+            # entire captured stream, including the prefix from the timed-out call.
+            # An escaped descendant retaining a pipe cannot consume cleanup time.
+            confirmed=True
+            try:out,err=process.communicate(timeout=drain_budget)
+            except subprocess.TimeoutExpired as drained:
+                confirmed=False
+                out=drained.output if drained.output is not None else initial.output
+                err=drained.stderr if drained.stderr is not None else initial.stderr
+                process.stdout.close();process.stderr.close()
+                try:process.wait(timeout=join_budget)
+                except subprocess.TimeoutExpired:
+                    failure=subprocess.TimeoutExpired(args,timeout,output=out,stderr=err)
+                    failure.process_cleanup_verified=False
+                    raise failure from None
+            failure=subprocess.TimeoutExpired(args,timeout,output=out,stderr=err)
+            failure.process_cleanup_verified=confirmed
+            raise failure from None
+        except BaseException as failure:
+            with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
+            failure.process_cleanup_verified=False # Interrupted capture cannot prove descendants drained.
+            try:
+                with contextlib.suppress(subprocess.TimeoutExpired):process.wait(timeout=join_budget)
+            finally:process.stdout.close();process.stderr.close()
+            raise
         if process.returncode:raise CommandFailure(process.returncode,out,err)
         return out
 
@@ -27,6 +54,21 @@ class Supervisor:
         self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
         self.redactions=[]
         self.receipt={'fixture_name':self.name,'owner_token':self.token,'fixture_result':'not_started','cleanup_verified':None,'resource_observation':None,'commands':[]}
+    def sanitize(self,value,env):
+        text=value.decode('utf-8',errors='replace') if isinstance(value,bytes) else (value or '')
+        # Preserve candidate-specific generated role passwords, including those
+        # absent from the host environment, as well as caller-provided secrets.
+        secrets=set(self.redactions)|{v for k,v in env.items() if v and any(part in k.upper() for part in ('PASSWORD','SECRET','TOKEN'))}
+        for value in sorted(secrets,key=len,reverse=True):
+            if value:text=text.replace(value,'[redacted]')
+        return text
+    def retain_diagnostics(self,label,row,out,err,env,reason):
+        details='--- stdout ---\n'+self.sanitize(out,env)+'\n--- stderr ---\n'+self.sanitize(err,env)
+        path=self.state/(label+'.'+reason+'.log');data=details.encode('utf-8');path.write_bytes(data)
+        row['diagnostics']={'path':path.name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'capture':'all_available_output','stdout_available':out is not None,'stderr_available':err is not None,'evidence_status':'incomplete'}
+    def process_cleanup(self,row,verified):
+        row['process_cleanup_verified']=verified
+        self.receipt['process_cleanup_verified']=self.receipt.get('process_cleanup_verified',True) and verified
     def command(self,label,args,*,env=None,input=None,cleanup=False,limit=60):
         end=self.deadline if cleanup else self.deadline-CLEANUP_SECONDS
         remaining=end-self.clock()
@@ -37,16 +79,18 @@ class Supervisor:
             row['result']='passed';return value
         except CommandFailure as err:
             row.update(result='failed',exit_code=err.code)
-            details=(err.out+'\n'+err.err)[-16384:]
-            for value in self.redactions:details=details.replace(value,'[redacted]')
-            for key,value in (env or self.env).items():
-                if 'PASSWORD' in key and value:details=details.replace(value,'[redacted]')
-            (self.state/(label+'.failure.log')).write_text(details)
+            self.retain_diagnostics(label,row,err.out,err.err,env or self.env,'failure')
+            self.process_cleanup(row,True) # communicate joined this nonzero process.
             raise
         except subprocess.TimeoutExpired as err:
-            row['result']='timed_out';raise FixtureTimeout(label+' timed out') from err
-        except BaseException:
-            row['result']='failed';raise
+            row['result']='timed_out'
+            self.retain_diagnostics(label,row,err.output,err.stderr,env or self.env,'timeout')
+            self.process_cleanup(row,getattr(err,'process_cleanup_verified',False))
+            raise FixtureTimeout(label+' timed out') from err
+        except BaseException as err:
+            row['result']='failed'
+            self.process_cleanup(row,getattr(err,'process_cleanup_verified',False))
+            raise
         finally:row['elapsed_seconds']=round(self.clock()-start,6)
     def docker(self,label,*args,**kwargs):return self.command(label,['docker','--context','default',*args],**kwargs)
     def inspect(self,label,*,cleanup=False):
@@ -69,8 +113,7 @@ class Supervisor:
                 try:
                     # Never spend the reserved cleanup budget on optional logs.
                     diagnostics=self.docker('failure_container_logs','logs','--tail','100',self.name,limit=3)
-                    for value in self.redactions:diagnostics=diagnostics.replace(value,'[redacted]')
-                    (self.state/'container-failure.log').write_text(diagnostics[-16384:])
+                    (self.state/'container-failure.log').write_text(self.sanitize(diagnostics,self.env))
                     self.receipt['failure_logs_collected']=True
                 except BaseException as err:self.receipt['failure_logs_collected']=False;self.receipt['failure_log_error']=type(err).__name__
             self.docker('cleanup_remove','rm','-f',self.name,cleanup=True,limit=10)
@@ -171,7 +214,7 @@ class Supervisor:
         finally:
             self.cleanup()
             self.receipt.update(finished_at=utc(),elapsed_seconds=round(self.clock()-self.started,6),within_authorized_window=self.clock()-self.started<=TOTAL_SECONDS)
-            if not self.receipt['cleanup_verified'] or not self.receipt['within_authorized_window']:result=1
+            if not self.receipt['cleanup_verified'] or not self.receipt['within_authorized_window'] or self.receipt.get('process_cleanup_verified') is False:result=1
             self.receipt['result']='passed' if result==0 else 'failed'
             (self.state/'receipt.json').write_text(json.dumps(self.receipt,indent=2)+'\n')
             if lock:lock.close()

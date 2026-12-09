@@ -1,5 +1,6 @@
 """Supervisor tests use fake commands/clock only: no Docker/container/database is started."""
-import importlib.util,json,subprocess,tempfile,unittest
+import hashlib,importlib.util,json,subprocess,tempfile,unittest
+from unittest import mock
 from pathlib import Path
 from repository import ROOT
 spec=importlib.util.spec_from_file_location('fixture_supervisor',ROOT/'scripts/notification/postgres_fixture.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -106,3 +107,77 @@ class Safety(unittest.TestCase):
         self.assertTrue((s.state/'container-failure.log').is_file())
         self.assertTrue(s.receipt['cleanup_verified'])
         self.assertEqual(sum(c[:4]==['docker','--context','default','create'] for c,_ in f.calls),1)
+
+
+class DiagnosticFake(Fake):
+    def __init__(self,clock,mode):super().__init__(clock);self.mode=mode
+    def __call__(self,args,*,timeout,env,cwd,input=None):
+        if '-test.run' in args:
+            self.calls.append((args,timeout))
+            secret=self.supervisor.redactions[0]
+            out='first-sample\n'+'x'*22000+'\nlast-sample μ '+secret+' '+env['DIAGNOSTIC_SECRET']
+            err='stderr-prefix '+self.supervisor.redactions[1]
+            if self.mode=='failure':raise module.CommandFailure(1,out,err)
+            if self.mode=='empty-timeout':raise subprocess.TimeoutExpired(args,timeout)
+            failure=subprocess.TimeoutExpired(args,timeout,output=out.encode()+b'\xe2\x82',stderr=err.encode()+b'\xf0\x9f')
+            failure.process_cleanup_verified=self.mode=='joined-timeout'
+            raise failure
+        return super().__call__(args,timeout=timeout,env=env,cwd=cwd,input=input)
+
+class CandidateDiagnostics(unittest.TestCase):
+    def execute(self,mode):
+        temp=tempfile.TemporaryDirectory(prefix='m110-candidate-diagnostics-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=DiagnosticFake(clock,mode)
+        s=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-only','SLICE':'coordination-candidate','DIAGNOSTIC_SECRET':'external-secret-marker'},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=s
+        return s.run(),s,fake
+    def test_complete_failure_output_and_candidate_secret_redaction(self):
+        code,s,f=self.execute('failure');self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertTrue(s.receipt['process_cleanup_verified']);self.assertFalse(f.exists)
+        row=next(r for r in s.receipt['commands'] if r['result']=='failed');d=row['diagnostics'];data=(s.state/d['path']).read_bytes();text=data.decode()
+        self.assertIn('first-sample\n'+'x'*22000,text);self.assertIn('last-sample μ [redacted] [redacted]',text);self.assertIn('stderr-prefix [redacted]',text)
+        for secret in [*s.redactions,'external-secret-marker']:self.assertNotIn(secret,text)
+        self.assertEqual(d['sha256'],hashlib.sha256(data).hexdigest());self.assertEqual(d['bytes'],len(data));self.assertEqual(d['capture'],'all_available_output');self.assertEqual(d['evidence_status'],'incomplete')
+        self.assertEqual(sum('-test.run' in args for args,_ in f.calls),1)
+    def test_timeout_capture_replaces_partial_utf8_and_preserves_cleanup_distinction(self):
+        for mode in ['joined-timeout','uncertain-timeout','empty-timeout']:
+            with self.subTest(mode=mode):
+                code,s,f=self.execute(mode);self.assertNotEqual(code,0);self.assertEqual(s.receipt['fixture_result'],'timed_out');self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
+                self.assertEqual(s.receipt['process_cleanup_verified'],mode=='joined-timeout')
+                row=next(r for r in s.receipt['commands'] if r['result']=='timed_out');d=row['diagnostics'];text=(s.state/d['path']).read_text()
+                self.assertEqual(d['evidence_status'],'incomplete');self.assertEqual(d['stdout_available'],mode!='empty-timeout');self.assertEqual(d['stderr_available'],mode!='empty-timeout')
+                if mode!='empty-timeout':self.assertIn('first-sample\n'+'x'*22000,text);self.assertIn('last-sample μ [redacted] [redacted]�',text);self.assertIn('stderr-prefix [redacted]�',text)
+                for secret in [*s.redactions,'external-secret-marker']:self.assertNotIn(secret,text)
+                self.assertEqual(sum('-test.run' in args for args,_ in f.calls),1)
+                self.assertEqual(sum(args[:4]==['docker','--context','default','create'] for args,_ in f.calls),1)
+
+class CandidateRunner(unittest.TestCase):
+    def test_timeout_drain_joins_once_without_duplicate_output(self):
+        process=mock.Mock(pid=12345);process.communicate.side_effect=[subprocess.TimeoutExpired(['synthetic'],95,output=b'prefix'),('prefix final','error-final')]
+        with mock.patch.object(module.subprocess,'Popen',return_value=process) as spawn,mock.patch.object(module.os,'killpg') as kill:
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()(['synthetic'],timeout=95,env={},cwd=ROOT)
+        self.assertEqual(caught.exception.output,'prefix final');self.assertTrue(caught.exception.process_cleanup_verified);self.assertEqual(process.communicate.call_args_list,[mock.call(None,timeout=92),mock.call(timeout=2)])
+        kill.assert_called_once_with(12345,module.signal.SIGKILL);self.assertEqual(spawn.call_count,1);self.assertEqual(spawn.call_args.kwargs['encoding'],'utf-8');self.assertEqual(spawn.call_args.kwargs['errors'],'replace')
+    def test_bounded_drain_join_and_uncertain_termination_keep_available_prefix(self):
+        for join_fails in [False,True]:
+            with self.subTest(join_fails=join_fails):
+                process=mock.Mock(pid=12345);process.communicate.side_effect=[subprocess.TimeoutExpired(['synthetic'],95,output=b'initial',stderr=b'initial-error'),subprocess.TimeoutExpired(['synthetic'],2)]
+                if join_fails:process.wait.side_effect=subprocess.TimeoutExpired(['synthetic'],1)
+                with mock.patch.object(module.subprocess,'Popen',return_value=process),mock.patch.object(module.os,'killpg'):
+                    with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()(['synthetic'],timeout=95,env={},cwd=ROOT)
+                self.assertEqual(caught.exception.output,b'initial');self.assertEqual(caught.exception.stderr,b'initial-error');self.assertFalse(caught.exception.process_cleanup_verified)
+                process.wait.assert_called_once_with(timeout=1);process.stdout.close.assert_called_once();process.stderr.close.assert_called_once();self.assertEqual(process.communicate.call_count,2)
+    def test_interruption_uses_bounded_join_and_does_not_claim_complete_process_cleanup(self):
+        process=mock.Mock(pid=12345);process.communicate.side_effect=KeyboardInterrupt();process.wait.side_effect=subprocess.TimeoutExpired(['synthetic'],1)
+        with mock.patch.object(module.subprocess,'Popen',return_value=process),mock.patch.object(module.os,'killpg'):
+            with self.assertRaises(KeyboardInterrupt) as caught:module.Runner()(['synthetic'],timeout=95,env={},cwd=ROOT)
+        self.assertFalse(caught.exception.process_cleanup_verified);process.wait.assert_called_once_with(timeout=1);process.stdout.close.assert_called_once();process.stderr.close.assert_called_once()
+
+class CandidateRunnerPipe(unittest.TestCase):
+    def test_incomplete_utf8_timeout_drains_actual_python_pipe(self):
+        # Short isolated decoder test for hosted CI, not a SQL/container fixture.
+        import os,sys
+        script="import os,signal; os.write(1,b'first-sample\\n\\xe2\\x82'); os.write(2,b'stderr-prefix\\n\\xf0\\x9f'); signal.pause()"
+        real_popen=subprocess.Popen;children=[]
+        def spawn(*args,**kwargs):
+            child=real_popen(*args,**kwargs);children.append(child);return child
+        with mock.patch.object(module.subprocess,'Popen',side_effect=spawn):
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()([sys.executable,'-c',script],timeout=2,env=dict(os.environ),cwd=ROOT)
+        self.assertEqual(caught.exception.output,'first-sample\n�');self.assertEqual(caught.exception.stderr,'stderr-prefix\n�');self.assertTrue(caught.exception.process_cleanup_verified);self.assertEqual(children[0].returncode,-module.signal.SIGKILL);self.assertEqual(len(children),1)
