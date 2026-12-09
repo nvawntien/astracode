@@ -637,3 +637,126 @@ func TestAuthorityDelayedCommitPreservesExpiredGrantEvidence(t *testing.T) {
 		t.Fatal("delayed durable grant was renewed or sealed instead of recovered")
 	}
 }
+
+func TestAuthoritySealedPredecessorKeepsEarlierUncertainty(t *testing.T) {
+	for _, hasDeferral := range []bool{false, true} {
+		t.Run(fmt.Sprintf("earlier deferral %t", hasDeferral), func(t *testing.T) {
+			authority, store, first := newAuthorityTest()
+			if hasDeferral {
+				store.state.registerErr = ErrEligibilityUncertain
+				mustAuthorize(t, authority, first, domain.DeferredNoGrant)
+				store.state.registerErr = nil
+			} else {
+				mustResolve(t, authority, first, domain.Observe, domain.Unknown)
+			}
+			second := first
+			second.AttemptID = authorityTestID(8)
+			second.PredecessorAttemptID = first.AttemptID
+			mustResolve(t, authority, second, domain.SealNoGrant, domain.ClosedNoGrant)
+
+			third := second
+			third.AttemptID = authorityTestID(9)
+			third.PredecessorAttemptID = second.AttemptID
+			waiting := mustAuthorize(t, authority, third, domain.DeferredNoGrant)
+			if waiting.Decision.Reason != domain.PredecessorUnresolved || waiting.Decision.Revision != 1 ||
+				waiting.Decision.Grant != nil || len(store.state.slots) != 0 {
+				t.Fatalf("seal erased earlier uncertainty: %#v", waiting.Decision)
+			}
+
+			mustResolve(t, authority, first, domain.SealNoGrant, domain.ClosedNoGrant)
+			grant := mustAuthorize(t, authority, third, domain.Granted)
+			if grant.Decision.Revision != 2 || grant.Decision.Grant == nil {
+				t.Fatalf("same attempt did not recover after terminal predecessor evidence: %#v", grant.Decision)
+			}
+		})
+	}
+}
+
+func TestAuthoritySlotlessPredecessorRejectsForeignAndCyclicChains(t *testing.T) {
+	for _, cycle := range []bool{false, true} {
+		t.Run(fmt.Sprintf("cycle %t", cycle), func(t *testing.T) {
+			authority, store, first := newAuthorityTest()
+			second := first
+			second.AttemptID = authorityTestID(8)
+			second.PredecessorAttemptID = first.AttemptID
+			if cycle {
+				first.PredecessorAttemptID = second.AttemptID
+			} else {
+				first.DeliveryID = authorityTestID(80)
+			}
+			mustResolve(t, authority, first, domain.SealNoGrant, domain.ClosedNoGrant)
+			mustResolve(t, authority, second, domain.SealNoGrant, domain.ClosedNoGrant)
+			third := second
+			third.AttemptID = authorityTestID(9)
+			third.PredecessorAttemptID = second.AttemptID
+			state, err := authority.AuthorizeReminderAttempt(context.Background(), NotificationReminderCaller, third)
+			if err != ErrConflict || state != (domain.Attempt{}) || len(store.state.slots) != 0 {
+				t.Fatalf("invalid predecessor chain supplied authority: %#v, %v", state, err)
+			}
+			mustResolve(t, authority, third, domain.Observe, domain.Unknown)
+		})
+	}
+}
+
+func TestAuthoritySlotlessPredecessorWalkHasBound(t *testing.T) {
+	authority, store, b := newAuthorityTest()
+	var predecessor string
+	for i := 0; i <= maxPredecessorDepth; i++ {
+		link := b
+		link.AttemptID = authorityTestID(200 + i)
+		link.PredecessorAttemptID = predecessor
+		mustResolve(t, authority, link, domain.SealNoGrant, domain.ClosedNoGrant)
+		predecessor = link.AttemptID
+	}
+	b.PredecessorAttemptID = predecessor
+	state, err := authority.AuthorizeReminderAttempt(context.Background(), NotificationReminderCaller, b)
+	if err != ErrUnavailable || state != (domain.Attempt{}) || len(store.state.slots) != 0 {
+		t.Fatalf("over-budget predecessor chain supplied authority: %#v, %v", state, err)
+	}
+	mustResolve(t, authority, b, domain.Observe, domain.Unknown)
+	b.PredecessorAttemptID = authorityTestID(200 + maxPredecessorDepth - 1)
+	mustAuthorize(t, authority, b, domain.Granted)
+}
+
+type cancelingPredecessorStore struct {
+	Store
+	attemptID string
+	cancel    context.CancelFunc
+}
+
+func (s cancelingPredecessorStore) Transact(ctx context.Context, contestID string, fn func(Tx) error) error {
+	return s.Store.Transact(ctx, contestID, func(tx Tx) error {
+		return fn(cancelingPredecessorTx{Tx: tx, attemptID: s.attemptID, cancel: s.cancel})
+	})
+}
+
+type cancelingPredecessorTx struct {
+	Tx
+	attemptID string
+	cancel    context.CancelFunc
+}
+
+func (tx cancelingPredecessorTx) Attempt(id string) (*domain.Attempt, error) {
+	prior, err := tx.Tx.Attempt(id)
+	if id == tx.attemptID {
+		tx.cancel()
+	}
+	return prior, err
+}
+
+func TestAuthorityCancellationDuringPredecessorWalkWithholdsEvidence(t *testing.T) {
+	authority, store, first := newAuthorityTest()
+	mustResolve(t, authority, first, domain.SealNoGrant, domain.ClosedNoGrant)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	authority.store = cancelingPredecessorStore{Store: store, attemptID: first.AttemptID, cancel: cancel}
+	second := first
+	second.AttemptID = authorityTestID(8)
+	second.PredecessorAttemptID = first.AttemptID
+	state, err := authority.AuthorizeReminderAttempt(ctx, NotificationReminderCaller, second)
+	if ctx.Err() == nil || err != ErrUnavailable || state != (domain.Attempt{}) || len(store.state.slots) != 0 {
+		t.Fatalf("canceled predecessor walk supplied authority: %#v, %v", state, err)
+	}
+	mustResolve(t, authority, second, domain.Observe, domain.Unknown)
+}

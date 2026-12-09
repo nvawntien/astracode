@@ -15,6 +15,7 @@ const (
 	reminderLead        = 30 * time.Minute
 	maxReminderGrant    = 30 * time.Second
 	maxWorkerFenceBytes = 256
+	maxPredecessorDepth = 64
 )
 
 var ErrReminderCaller = errors.New("contest reminder authority forbidden")
@@ -58,7 +59,7 @@ func (a *ReminderAuthority) AuthorizeReminderAttempt(ctx context.Context, caller
 			decision.Class = domain.DeferredNoGrant
 			decision.Reason = domain.ScheduleUnconfirmed
 		default:
-			decision, err = a.assessCurrent(tx, b, now)
+			decision, err = a.assessCurrent(ctx, tx, b, now)
 			if err != nil {
 				return domain.Attempt{}, err
 			}
@@ -104,7 +105,7 @@ func scheduleForBinding(tx Tx, b domain.Binding) (*domain.Contest, bool, error) 
 	return contest, confirmed, nil
 }
 
-func (a *ReminderAuthority) assessCurrent(tx Tx, b domain.Binding, now time.Time) (domain.Decision, error) {
+func (a *ReminderAuthority) assessCurrent(ctx context.Context, tx Tx, b domain.Binding, now time.Time) (domain.Decision, error) {
 	decision := domain.Decision{Class: domain.DeferredNoGrant, ObservedAt: now}
 	registration, err := tx.Registration(b.UserID)
 	eligibilityUncertain := errors.Is(err, ErrEligibilityUncertain)
@@ -139,7 +140,7 @@ func (a *ReminderAuthority) assessCurrent(tx Tx, b domain.Binding, now time.Time
 	if err != nil {
 		return domain.Decision{}, ErrUnavailable
 	}
-	decision.Reason, err = assessPredecessor(tx, b, slot)
+	decision.Reason, err = assessPredecessor(ctx, tx, b, slot)
 	if err != nil || decision.Reason != "" {
 		return decision, err
 	}
@@ -175,23 +176,30 @@ func (a *ReminderAuthority) assessCurrent(tx Tx, b domain.Binding, now time.Time
 	return decision, nil
 }
 
-func assessPredecessor(tx Tx, b domain.Binding, slot *domain.Slot) (domain.Reason, error) {
+func assessPredecessor(ctx context.Context, tx Tx, b domain.Binding, slot *domain.Slot) (domain.Reason, error) {
 	if slot != nil && slot.DeliveryID != b.DeliveryID {
 		return "", ErrConflict
 	}
-	if b.PredecessorAttemptID == "" {
-		if slot != nil {
-			return domain.RetryBlocked, nil
-		}
-		return "", nil
+	if ctx.Err() != nil {
+		return "", ErrUnavailable
 	}
+	// A chain may contain several proposed attempts that never received
+	// grants. Bound work under the Contest lock and validate each link until
+	// reaching a prior grant or the root of a no-grant history.
 	seen := map[string]bool{b.AttemptID: true}
-	for id := b.PredecessorAttemptID; id != ""; {
-		if seen[id] {
+	id := b.PredecessorAttemptID
+	for depth := 0; id != ""; depth++ {
+		if seen[id] || !domain.IsCanonicalUUID(id) {
 			return "", ErrConflict
+		}
+		if depth >= maxPredecessorDepth || ctx.Err() != nil {
+			return "", ErrUnavailable
 		}
 		seen[id] = true
 		predecessor, err := tx.Attempt(id)
+		if ctx.Err() != nil {
+			return "", ErrUnavailable
+		}
 		if errors.Is(err, ErrConflict) {
 			return "", ErrConflict
 		}
@@ -209,11 +217,8 @@ func assessPredecessor(tx Tx, b domain.Binding, slot *domain.Slot) (domain.Reaso
 		}
 		switch predecessor.Decision.Class {
 		case domain.DeniedIneligible, domain.ClosedNoGrant:
-			if slot == nil {
-				return "", nil
-			}
-			// A seal clears that proposed attempt only. Follow its bound
-			// predecessor to recover the last physical grant's safe outcome.
+			// A seal clears that proposed attempt only. Earlier attempts
+			// still need their own authoritative terminal evidence.
 			id = p.PredecessorAttemptID
 		case domain.DeferredNoGrant:
 			return domain.PredecessorUnresolved, nil
@@ -223,7 +228,10 @@ func assessPredecessor(tx Tx, b domain.Binding, slot *domain.Slot) (domain.Reaso
 			return "", ErrUnavailable
 		}
 	}
-	return domain.RetryBlocked, nil
+	if slot != nil {
+		return domain.RetryBlocked, nil
+	}
+	return "", nil
 }
 
 func assessGrantedPredecessor(channel domain.Channel, slot *domain.Slot, predecessor *domain.Attempt) (domain.Reason, error) {
