@@ -1,26 +1,27 @@
 # progress.md — add-notification-email-delivery
 
 ## Verified state
-- Propose only;0/6 D tasks complete; exclusive requirements NC-05/NC-07. Own Gate1/Apply pending.
-- Orchestrator approves proposal-only DEV-READY ancestry ba3a36e152b8cfcfe0026142f94ea280f544c0fb; no Apply extension.
-- Maintenance base 06cd615e8dee0a5a31d4b7be674aff8e7f4a1c5d: reviewed develop55d86739 plus shared CI3e16d2f0/689c46e1; no R10/member feature import.
-- Own planning/contracts imported from ac3026d7517d551c493c491a499d15dba9a226d6; other child tasks/evidence preserved.
+- 0/6 D tasks accepted; all existing task boxes remain unchecked.
+- Independent proposal Gate1 PASS at638d746e remains valid. Orchestrator explicitly authorizes early source-only D02–D04 and deterministic D05 tests; full Apply/lifecycle remains gated.
+- Runtime candidate e9194bca implements one winning durable launch transition, sanitized local outcomes, same-primary recovery and fresh-eligibility safe retry against frozen ports.
+- Inherited Foundation/maintenance history unchanged; no R10/member source, active migration, native client or SMTP runtime imported.
 
 ## Last session
-- Refined exact implementation sequence, frozen interface handoffs, owner/dependency gates and positive/negative/concurrency evidence in existing design.
-- Prepared separate single-owner develop-targeting draft PR scope; no duplicate contract or documentation framework.
-- Historical shared source references describe available handoffs, not implementation present on this proposal branch.
+- Added dormant `usecase/email` controller and deterministic concurrent-launch, cancellation, deadline, outcome, eligibility, uncertainty and stale-fence regressions.
+- Added candidate-only `postgres/email_delivery_candidate*` and proposal SQL: owning row locks, monotonic fences, bounded allocation budget, exact typed JSONB evidence, immutable outcomes and atomic state/evidence writes.
+- Candidate tests script SQL boundaries and exact native nanosecond/int64 round trips; they are not actual PostgreSQL acceptance.
+- Actual checks: gofmt; `git diff --cached --check`; `openspec validate add-notification-email-delivery --strict --no-interactive`: PASS.
+- No local Go compilation/tests/race/vet, database, SMTP, container or resource execution; M0-14 host priority preserved. Hosted verification is pending.
 
 ## Broken or unverified
-- Foundation actual F-READY/lifecycle remains pending. SMTP must actually be Archived before Email Delivery Apply.
-- Applicable native/security/physical-fence/deadline/live server and managed readiness gates remain selective and explicit.
-- No child implementation, runtime fixture, staging, merge/archive or activation evidence supplied.
+- Candidate migration/catalog/roles and actual SQL concurrency/COMMIT recovery remain unpromoted and unverified.
+- Frozen RecoverPrimary has no launch/physical closure proof: missing outcome stays recovering, never permission to resend or take over.
+- Claim cannot discover an unknown committed fence after process loss through the frozen port; it refuses duplicate allocation instead.
+- Schema2 lacks lossless original delivery-start nanoseconds before decision storage; candidate rejects unequal starts rather than rounding. UNKNOWN decisions are not persisted as fabricated schema2 grant/no-grant evidence.
+- Schema2 lacks a NOT_STARTED channel-state projection: exact NOT_STARTED evidence is retained with recovering projection; no automatic retry is exposed for it.
+- Physical sender fencing/cleanup, real remote eligibility, absolute-time authority and capacity isolation remain actual acceptance gates, not proven by doubles.
 
 ## Next action
-- Verify proposal validators/strict specs/scope and exact-head hosted CI; record actual results in PR.
-- Request own independent Gate1; do not start Apply or generate unapproved external clients.
-- Preserve shared-host restrictions. Ordinary owner preparation is authorized; resource-sensitive execution is separate.
-
-## Notes for reviewer
-- Existing8 changes/52 stable IDs, accepted events/ADRs/schema2/RESTr1 and all member records unchanged.
-- Inherited Foundation/merged upstream maintenance are disclosed; scope review to this child's proposal directory.
+- Hosted focused Notification unit/race/vet and existing exact-head CI; focused independent implementation review of this bounded candidate.
+- Resolve candidate schema/privilege/start-precision and physical-fence boundaries before promotion or execution.
+- Actual Foundation lifecycle/F-READY, SMTP Archived, D01 native/security decisions and full Email Apply remain required. No email, merge, staging/archive or activation authorized here.
