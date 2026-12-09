@@ -2,25 +2,21 @@
 
 ## Verified state
 
-- Branch `feature/add-contests` in the dedicated Codex5 worktree, from `93dd209ebc9eef85680711887c3d43d8b678e8b8`.
-- Independent Gate 1 PASS for `0395dfe1d8c040129695fa20069cc61a0aa3ebb1` and bounded Apply for tasks 1.1–1.5 are [recorded on PR116](https://github.com/nvawntien/astracode/pull/116#issuecomment-7548446246).
-- Strict local OpenSpec 16 passed, zero failed. Go formatting inspection, candidate fixture `bash -n` and diff whitespace checks passed.
-- Hosted [OpenSpec](https://github.com/nvawntien/astracode/actions/runs/48284978970) and [existing CI](https://github.com/nvawntien/astracode/actions/runs/48284979017) passed at `5ae590d273ac492ad0f75f825b38677d29432378`. Existing hosted Go/SQL jobs do not include Contest.
-- No implementation task ticked. Go and SQL test sources are present and await applicable verification.
+- Independent Gate 1 PASS and early Apply tasks 1.1–1.5 remain scoped to PR116. The later review accepted Core and requested CONTEST-R01 for Authority.
+- Hosted Contest test, race, vet and tagged compile/list passed at PR head `a52f277a6be56d0174990927a42b1fd4e9dc04b7`, tested merge `713c73b83ef498ae9694e4025568d6abd0a2081e`. [Contest run](https://github.com/nvawntien/astracode/actions/runs/48287926248)
+- Tasks 1.1–1.3 verified by the hosted application and adapter package checks. SQL execution and exact-source acceptance tasks 1.4–1.5 remain open.
+- Strict OpenSpec passed at the same head. [OpenSpec run](https://github.com/nvawntien/astracode/actions/runs/48287926157)
+- Initial hosted runs caught a race-fixture teardown typo, a pending-schedule alias in the test double, and timezone normalization applied outside the callback. All three were corrected before the successful run. Accepted Core production source was unchanged.
 
 ## Last session
 
-- Contest Core implemented complete matching reservation evidence, recoverable intent, immutable revisions and atomic registration through a required publication port (`d6d99dae`).
-- Reminder Authority implemented Authorize, Resolve and RecordOutcome over the owning transaction (`107c021d)). Deterministic tests include both race orders, ExactExclusiveGrantDeadline, DelayedCommitPreservesExpiredGrantEvidence, same-attempt deferral and LostOutcomeAndSamePredecessorReevaluation.
-- PostgreSQL adapter, candidate DDL and fixture enforce serialized authority with post-lock time and immutable evidence (`cf0178a7`, `69cf8249`). Cross-review corrected signed-int64 writes, canonical binding evidence, predecessor recovery through seals and candidate terminal outcome constraints.
-- Added opt-in `TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal` plus raw SQL storage and lock-wait fixtures. The composed fixture covers primary recovery after lost commit responses and terminal seal recovery. Both race orders are covered by deterministic application tests.
+- CONTEST-R01 walks the complete relevant predecessor chain through terminal no-grant decisions with cycle, binding, context and depth checks. Tests cover unresolved and absent predecessors, same-attempt recovery after authoritative sealing, safe prior grant outcomes, foreign bindings and cycles, cancellation and the 64-link bound.
+- Enrolled the standalone Go 1.25.8 module and pgx v5.6.0 in a Contest-only read-only PR workflow. It runs unit/race/vet and compiles and lists tagged SQL tests without running them. The root workspace and legacy workflows are unchanged.
+- Prepared composed PostgreSQL tests that queue real application calls on the Contest lock for both commit orders of grant/seal, competing grants, predecessor outcome/reevaluation, and rescheduling. Grant-first rescheduling queues the intent before confirmation. The reverse order queues authorization behind confirmation. The R01 chain and lost commit response cases use typed evidence.
+- Prepared a pinned isolated disposable PostgreSQL campaign. The older `verify.sql` is a storage-only fixture and is outside the campaign.
 
 ## Broken or unverified
 
-- Pending approved Contest module and hosted test/race/vet enrollment. Opt-in source uses the repo's pgx v5 driver and needs its module dependency, disposable SQL authority and fixture execution. Composed SQL race coverage for both Authorize/reschedule and Authorize/seal orders remains open.
-- Post-lock observations and commit recovery do not establish physical commit cutoff, clock skew, workload identity or managed readiness.
-- PR110 native mapping and owner acceptance, Codex2 exact relay pin, follow-on scheduler/producer and all activation remain separately gated.
-
-## Next action
-
-- Obtain focused independent source review and actual Contest-hosted verification before task accounting and accepted handoff. Keep M1-03 and M1-10 as full M2-01 prerequisites.
+- Requires exact-source SQL execution authorization, actual PostgreSQL results and proof of cleanup. Owning roles, protection from application bypass, physical cutoff enforcement and managed readiness remain separate.
+- Native joint owner/security acceptance and Codex2's reviewed outbox pin are pending. Registration publication remains a required transaction-bound seam.
+- Full M2-01 continues to require M1-03 and M1-10.

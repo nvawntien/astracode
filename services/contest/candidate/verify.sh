@@ -34,6 +34,8 @@ cleanup() {
     exit "$result"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 mkdir "$socket"
 # The database user can create its socket inside the bind mount. The
@@ -102,7 +104,7 @@ if [[ $(env -i PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local GOWORK=off go env GOV
     printf '%s\n' 'The Contest campaign requires Go 1.25.8.' >&2
     exit 2
 fi
-env -i PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local GOWORK=off \
+timeout --kill-after=10s 6m env -i PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local GOWORK=off \
     CONTEST_DISPOSABLE_SQL_FIXTURE=1 CONTEST_SQL_SOCKET="$socket" \
     go test -mod=readonly -race -count=1 -timeout=5m -v -tags contest_sql \
     -run '^TestAuthorityPostgreSQL' ./internal/adapter/outbound/postgres
