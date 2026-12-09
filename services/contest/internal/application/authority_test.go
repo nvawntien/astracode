@@ -112,6 +112,7 @@ type authorityTestStore struct {
 	arrived      chan<- struct{}
 	beforeCommit chan<- struct{}
 	holdCommit   <-chan struct{}
+	commitNow    time.Time
 }
 
 func (s *authorityTestStore) Transact(_ context.Context, _ string, fn func(Tx) error) error {
@@ -136,6 +137,10 @@ func (s *authorityTestStore) Transact(_ context.Context, _ string, fn func(Tx) e
 	if s.rollback {
 		s.rollback = false
 		return errors.New("private rollback diagnostic")
+	}
+	if !s.commitNow.IsZero() {
+		tx.now = s.commitNow
+		s.commitNow = time.Time{}
 	}
 	s.state = tx
 	if s.loseResponse {
@@ -614,5 +619,21 @@ func TestAuthorityDeferredRetryCanonicalizesRevisionStart(t *testing.T) {
 	result := mustAuthorize(t, a, b, domain.Granted)
 	if result.Binding.StartsAt.Location() != time.UTC || result.Decision.Revision != 2 {
 		t.Fatal("same revision instant did not recover its canonical binding")
+	}
+}
+
+func TestAuthorityDelayedCommitPreservesExpiredGrantEvidence(t *testing.T) {
+	a, s, binding := newAuthorityTest()
+	s.state.now = binding.StartsAt.Add(-time.Nanosecond)
+	s.commitNow = binding.StartsAt.Add(time.Second)
+	s.loseResponse = true
+	result, err := a.AuthorizeReminderAttempt(context.Background(), NotificationReminderCaller, binding)
+	if result != (domain.Attempt{}) || err != ErrUnavailable {
+		t.Fatalf("ambiguous commit returned evidence: %v, %v", result.Decision.Class, err)
+	}
+	recovered := mustResolve(t, a, binding, domain.SealNoGrant, domain.Granted)
+	grant := recovered.Decision.Grant
+	if grant == nil || !grant.NotAfter.Equal(binding.StartsAt) || !s.state.now.After(grant.NotAfter) {
+		t.Fatal("delayed durable grant was renewed or sealed instead of recovered")
 	}
 }
