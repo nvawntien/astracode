@@ -18,6 +18,8 @@ type ReservationEvidence struct {
 	OperationID         string
 	ContestID           string
 	Revision            int64
+	StartsAt            time.Time
+	EndsAt              time.Time
 	ConfirmedProblemIDs []string
 }
 
