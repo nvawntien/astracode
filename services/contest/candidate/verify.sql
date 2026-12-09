@@ -76,8 +76,10 @@ INSERT INTO contest_reminder_attempts VALUES
      '00000000-0000-4000-8000-000000000004', 'email', '{"WorkerFence":"test-fence"}'),
     ('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000001',
      '00000000-0000-4000-8000-000000000099', 'in_app', '{}');
+INSERT INTO contest_reminder_decisions VALUES (
+    '00000000-0000-4000-8000-000000000006', 1, '{"Class":"deferred_no_grant"}'
+);
 INSERT INTO contest_reminder_decisions VALUES
-    ('00000000-0000-4000-8000-000000000006', 1, '{"Class":"deferred_no_grant"}'),
     ('00000000-0000-4000-8000-000000000006', 2,
      '{"Class":"granted","Grant":{"NotAfter":"2030-01-01T12:00:00.123456789Z"}}'),
     ('00000000-0000-4000-8000-000000000007', 1, '{"Class":"closed_no_grant"}');
