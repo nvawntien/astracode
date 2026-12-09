@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -52,6 +53,7 @@ func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {
 
 	fixtureConfig := config.Copy()
 	fixtureConfig.RuntimeParams["search_path"] = schema
+	fixtureConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	db := stdlib.OpenDB(*fixtureConfig)
 	t.Cleanup(func() { _ = db.Close() })
 	ddl, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "candidate", "schema.sql"))
@@ -65,7 +67,7 @@ func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {
 	const idPrefix = "b7e97d4c-88dc-4c50-9cd0-0000000000"
 	reminder := domain.Reminder{
 		ID: idPrefix + "01", FactID: idPrefix + "02", ContestID: idPrefix + "03",
-		Revision: 1, UserID: idPrefix + "04",
+		Revision: 1 << 32, UserID: idPrefix + "04",
 	}
 	var startsAt time.Time
 	store := New(db, nil)
@@ -79,7 +81,7 @@ func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {
 			return err
 		}
 		if err := tx.InsertSchedule(domain.Schedule{
-			Revision: reminder.Revision, StartsAt: startsAt, EndsAt: startsAt.Add(time.Hour),
+			Revision: reminder.Revision, StartsAt: startsAt, EndsAt: startsAt.Add(90 * time.Minute),
 		}); err != nil {
 			return err
 		}
@@ -102,15 +104,16 @@ func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {
 
 	const caller = application.NotificationReminderCaller
 	const authorizationID = idPrefix + "06"
-	authority := application.NewReminderAuthority(store, func() (string, error) { return authorizationID, nil })
+	lost := &discardedCommit{Store: store, next: true}
+	authority := application.NewReminderAuthority(lost, func() (string, error) { return authorizationID, nil })
 	recovery := application.NewReminderAuthority(New(db, nil), nil)
 	binding := domain.Binding{
 		ContestID: reminder.ContestID, Revision: reminder.Revision, StartsAt: startsAt, UserID: reminder.UserID,
 		ReminderID: reminder.ID, DeliveryID: idPrefix + "07", Channel: domain.Email,
 		AttemptID: idPrefix + "08", WorkerFence: "email-fixture",
 	}
-	if _, err := authority.AuthorizeReminderAttempt(ctx, caller, binding); err != nil {
-		t.Fatalf("commit grant: %v", err)
+	if state, err := authority.AuthorizeReminderAttempt(ctx, caller, binding); !errors.Is(err, application.ErrUnavailable) || state.Decision.Grant != nil {
+		t.Fatalf("lost grant response: %v", err)
 	}
 	recovered, err := recovery.ResolveReminderAttempt(ctx, caller, binding, domain.Observe)
 	grant := recovered.Decision.Grant
@@ -123,8 +126,9 @@ func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {
 		AuthorizationID: authorizationID, Kind: domain.NotStarted,
 		EvidenceID: idPrefix + "09", RecordedAt: grant.AuthorizedAt.Add(789 * time.Nanosecond),
 	}
-	if _, err := authority.RecordReminderAttemptOutcome(ctx, caller, binding, report); err != nil {
-		t.Fatalf("commit outcome: %v", err)
+	lost.next = true
+	if state, err := authority.RecordReminderAttemptOutcome(ctx, caller, binding, report); !errors.Is(err, application.ErrUnavailable) || state.Outcome != nil {
+		t.Fatalf("lost outcome response: %v", err)
 	}
 	observed, err := recovery.ResolveReminderAttempt(ctx, caller, binding, domain.Observe)
 	if err != nil || observed.Outcome == nil || observed.Outcome.Revision != 1 ||
@@ -153,4 +157,18 @@ func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(authorizedAfterSeal.Decision, sealed.Decision) {
 		t.Fatalf("recover terminal seal from delayed authorize: %+v, %v", authorizedAfterSeal.Decision, err)
 	}
+}
+
+type discardedCommit struct {
+	application.Store
+	next bool
+}
+
+func (s *discardedCommit) Transact(ctx context.Context, contestID string, fn func(application.Tx) error) error {
+	err := s.Store.Transact(ctx, contestID, fn)
+	if err == nil && s.next {
+		s.next = false
+		return application.ErrUnavailable
+	}
+	return err
 }
