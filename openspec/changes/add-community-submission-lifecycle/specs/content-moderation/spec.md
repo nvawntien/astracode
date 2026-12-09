@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: CM-25 Authoritative aggregate review observations
-The system SHALL supply separate exact Problem and Quiz waiting-review counts only when both kinds have complete authoritative lifecycle coverage. It SHALL count only undeleted eligible Pending and claimed-undecided items, exclude Draft, failed Automatic pre-check and decided items, and observe both counts consistently despite concurrent transitions. Each count SHALL be between zero and 9007199254740991 inclusive. Missing coverage or storage failure SHALL fail closed; neither SHALL become a successful zero.
+The system SHALL supply separate exact Problem and Quiz waiting-review counts only when both kinds have complete authoritative lifecycle coverage. It SHALL count only undeleted Pending and claimed-undecided items, exclude Draft, failed Automatic pre-check and decided items, and observe both counts consistently despite concurrent transitions. Admission eligibility SHALL NOT be reapplied as a digest-time author entitlement or activity filter. Each count SHALL be between zero and 9007199254740991 inclusive. Missing coverage or storage failure SHALL fail closed; neither SHALL become a successful zero.
 
 #### Scenario: Both kinds contain mixed review states
 - **WHEN** an authorized observation encounters Pending, claimed-undecided, Draft, failed-precheck, decided, deleted and otherwise ineligible items of both kinds
-- **THEN** each count includes only eligible undeleted Pending and claimed-undecided items of its kind
+- **THEN** each count includes only undeleted Pending and claimed-undecided items of its kind without rechecking the author's current entitlement or activity
 
 #### Scenario: Authoritative queues are empty
 - **WHEN** complete authoritative coverage exists for both kinds and neither has waiting items
@@ -41,6 +41,10 @@ The system SHALL accept a canonical nonzero request UUID bound immutably to its 
 #### Scenario: Due and expiry boundaries
 - **WHEN** a request arrives before today's 09:00, at today's 09:00, at 09:15, or for an earlier day
 - **THEN** only a request in today's inclusive 09:00 to exclusive 09:15 interval can create an observation
+
+#### Scenario: SQL statement starts outside the window
+- **WHEN** a consistent observation statement begins before the recovery window but samples time inside it, or starts inside it and crosses the exclusive cutoff
+- **THEN** the system refuses that observation rather than relabeling its snapshot with a later timestamp
 
 #### Scenario: Evidence eviction retains request identity
 - **WHEN** evidence has expired or been evicted and the request UUID is retried, including on a later day

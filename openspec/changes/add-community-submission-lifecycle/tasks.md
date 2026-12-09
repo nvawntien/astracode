@@ -1,7 +1,7 @@
 ## 1. Bounded source preparation
 
-- [ ] 1.1 Record applicable bounded Apply approval and Codex4 narrow native-adoption coordination; adopt only the three frozen counts-r2 files. Verify exact hashes and provenance listed in design.md, with no shared ledger changes.
-- [ ] 1.2 Define digest domain values, exact native time validation, immutable binding and review eligibility predicates; define the required M1-07/M1-08 authority model without activating business transitions. Verify `TestReviewDigestQueueEligibility`, `TestReviewDigestValidation`, `TestReviewDigestWindow`, `TestReviewDigestCountBounds` and `TestReviewDigestNativePrecision` in hosted Problem tests.
+- [x] 1.1 Record applicable bounded Apply approval and Codex4 narrow native-adoption coordination; adopt only the three frozen counts-r2 files. Verify exact hashes and provenance listed in design.md, with no shared ledger changes.
+- [ ] 1.2 Define digest domain values, exact native time validation, immutable binding and review membership predicates; define the required M1-07/M1-08 authority model without activating business transitions. Verify `TestReviewDigestQueueEligibility`, `TestReviewDigestValidation`, `TestReviewDigestWindow`, `TestReviewDigestCountBounds` and `TestReviewDigestNativePrecision` in hosted Problem tests.
 
 ## 2. Owning application and persistence
 
@@ -20,4 +20,4 @@
 - [ ] 4.1 Run applicable hosted Go1.25.8 Problem tests/race/vet, permanent event contract checks, strict OpenSpec and whitespace/scope checks. Record exact tested head/merge, URLs, selected tests, outcomes and intentional resource skips in progress/evidence.
 - [ ] 4.2 Commit the source checkpoint and send Issue94/PR100 the exact branch/PR/base/head, changed inventory, hashes, consumer adoption instructions and separate readiness levels; request focused independent coordinator review without marking B04/B05 or lifecycle complete.
 
-Only the bounded P0 source in design.md is proposed for Apply. A success-capable authoritative production queue query is blocked on the reviewed lifecycle/Quiz model and all mutation-path coverage; the first handoff must explicitly retain unavailable coverage if those prerequisites remain absent. P1 event producers and historical detail are not included in this checklist or authorization.
+Only the bounded P0 source in design.md is approved for Apply by P0-COUNTS-01 at c9768061, with P0-R01/P0-R02. A success-capable authoritative production queue query is blocked on the reviewed lifecycle/Quiz model and all mutation-path coverage; the first handoff must explicitly retain unavailable coverage if those prerequisites remain absent. P1 event producers and historical detail are not included in this checklist or authorization.

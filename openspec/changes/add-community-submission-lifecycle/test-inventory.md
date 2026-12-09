@@ -1,0 +1,65 @@
+# Executable test inventory
+
+All names below are actual source functions. Hosted `go test ./...` and race select the ordinary unit groups; SQL/private fixtures require separate explicit execution authority. Compilation and a skip are not SQL/private acceptance.
+
+| Source | Test | Selection |
+| --- | --- | --- |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_private_test.go` | `TestReviewDigestPrivateServerConformance` | Private TLS fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerConfiguration` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerAuthentication` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerValidation` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerNativePrecision` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerExactMaximum` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerExclusiveCutoff` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerAdmission` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerDeadline` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerCancellation` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerBudgetExpires` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerPrivacy` | Hosted unit selection |
+| `services/problem/internal/adapter/inbound/grpc/review_digest_test.go` | `TestReviewDigestServerRejectsInvalidEvidence` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestQueueFilteringSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestAuthoritativeEmptySQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestSnapshotConsistencySQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestConcurrentCreationSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestReplaySQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestNativePrecisionSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestUncertainCommitSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestBindingCommitUncertainSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestStorageOutageSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestAtomicitySQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestBindingConflictSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestTombstoneSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestImmutableEvidenceSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestDatabaseClockDisagreementSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go` | `TestReviewDigestStatementTimingSQL` | SQL fixture: prepared, opt-in, unexecuted |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestCoverageUnavailable` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageUnavailable` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageReplayPrecision` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageBindingConflict` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestDatabaseClockDisagreement` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStatementTiming` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageCommitUncertain` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageCutoffRace` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageTombstone` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageCancellation` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestStorageErrorsSanitized` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestBindingCommitUncertain` | Hosted unit selection |
+| `services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go` | `TestReviewDigestPostCommitCutoff` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestReplay` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestLostResponse` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestBindingConflict` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestAuthoritativeEmpty` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestApplicationCountBounds` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestCoverageUnavailable` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestStorageUnavailable` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestClockDisagreement` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestCutoffDuringStorage` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestApplicationValidation` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestApplicationCancellation` | Hosted unit selection |
+| `services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go` | `TestReviewDigestApplicationFailClosedConfiguration` | Hosted unit selection |
+| `services/problem/internal/domain/reviewdigest/queue_test.go` | `TestReviewDigestQueueEligibility` | Hosted unit selection |
+| `services/problem/internal/domain/reviewdigest/queue_test.go` | `TestReviewDigestQueueExclusions` | Hosted unit selection |
+| `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestValidation` | Hosted unit selection |
+| `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestWindow` | Hosted unit selection |
+| `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestCountBounds` | Hosted unit selection |
+| `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestNativePrecision` | Hosted unit selection |

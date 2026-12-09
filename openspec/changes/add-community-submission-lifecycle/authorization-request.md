@@ -1,6 +1,11 @@
 # P0-COUNTS-01 — consolidated bounded Apply request
 
-Status: **REQUESTED; NOT APPROVED. No implementation source edited.**
+Status: **APPROVED — bounded source Apply**, by the Orchestrator on 2026-12-09 for exact planning head `c97680613e085b6b59e83872f925067f6f8b08c7`, base `93dd209ebc9eef85680711887c3d43d8b678e8b8`, PR114. Independent ChatGPT coordinator technical Gate 1 review: PASS. This records the user's actual decision, not a fabricated formal GitHub review. All exclusions remain binding.
+
+Mandatory implementation clarifications supplied with approval:
+
+- **P0-R01:** admission eligibility is not a digest-time author eligibility filter. Later author entitlement/activity changes do not remove an otherwise valid Pending or claimed-undecided item.
+- **P0-R02:** observation time must be bound to the consistent SQL observation. A statement/snapshot begun before the window cannot be relabeled using a later clock sample. Verify application/database clock disagreement, statement timing and exclusive cutoff races.
 
 Owner: Codex3, sole active Problem/Quiz implementation session. Existing worktree: `/home/vantien/Projects/go/astracode-problem-review-digest`; branch `feature/add-community-submission-lifecycle`; base `93dd209ebc9eef85680711887c3d43d8b678e8b8`. This is M1-07's existing delivery-plan identity; M1-08 remains `add-quizzes`. No duplicate Notification change, shared ledger or implementation assignment is created.
 
@@ -8,7 +13,7 @@ Owner: Codex3, sole active Problem/Quiz implementation session. Existing worktre
 
 Approve bounded Apply of tasks 1.1–4.2 in [tasks.md](tasks.md), limited to the paths and behavior below, including ordinary in-scope corrections and hosted verification. This does not request reapproval of the accepted counts-r2 wire/semantics and does not grant the full M1-07/M1-08 roadmap.
 
-The assignment directs obtaining approval for uncovered source. Repository AGENTS.md limits work to the current approved tasks; workflow Gate 1 precedes Apply. The actual [PR104 owner approval](https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810) says “No server implementation”; [Notification standing member authority](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848) covers Notification's three already-reviewed children, not this owning server. No applicable server Apply grant was found in refreshed coordination records.
+The assignment directs obtaining approval for uncovered source. Repository AGENTS.md limits work to the current approved tasks; workflow Gate 1 precedes Apply. The actual [PR104 owner approval](https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810) says “No server implementation”; [Notification standing member authority](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848) covers Notification's three already-reviewed children, not this owning server. Before the decision recorded above, no applicable server Apply grant was found in refreshed coordination records.
 
 ## Authorized source proposed
 

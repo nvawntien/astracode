@@ -1,0 +1,40 @@
+# P0 counts dormant source handoff
+
+Authority: actual Orchestrator P0-COUNTS-01 bounded source Apply for planning head `c97680613e085b6b59e83872f925067f6f8b08c7`, independent ChatGPT coordinator Gate 1 PASS, with P0-R01/P0-R02. Base `93dd209ebc9eef85680711887c3d43d8b678e8b8`; branch `feature/add-community-submission-lifecycle`; draft [PR114](https://github.com/nvawntien/astracode/pull/114). Exact committed source and hosted results are recorded in the verification evidence supplied with this handoff.
+
+## Implemented source
+
+- Domain/application: canonical nonzero UUIDs, exact native seconds/nanoseconds, current recovery-day09:00/exclusive09:15 policy, fixed counts purpose and authenticated caller binding, exact0..9007199254740991 counts, immutable evidence validation, injectable clock and no retry loop. Waiting-item predicates have no current author eligibility/activity/entitlement filter (P0-R01).
+- PostgreSQL: globally keyed immutable binding committed before materialization; primary row locking before any first observation/replay; snapshot UUID/count/time/MVCC evidence atomically materialized; raw storage errors sanitized; uncertain binding/materialization commits return unavailable and later same-ID primary recovery reads the outcome. Permanent identity tombstones survive evidence eviction and day changes. Seconds/nanoseconds are integer columns, never a lossy timestamp round trip.
+- Observation boundary: statement-start lower boundary and in-statement observation time must both fit the recovery window; no pre-window snapshot can be relabeled with a later time (P0-R02). Database and application clock checks surround materialization; precommit and postcommit cutoff races refuse successful responses. No time sample is represented as commit time.
+- Dormant gRPC: exact approved generated interface, verified client certificate chain/leaf/URI and operation access, finite1..64 admission, maximum2s child deadline/earlier caller deadline, cancellation, wire validation and bounded error messages. No logger/telemetry export. No runtime registration/listener/config change.
+
+`NewReviewDigestRepository(primary, clock)` deliberately installs only unavailable queue coverage. Success-capable queue injection is unexported and used only by package-local tests. The baseline lacks authoritative moderation/Quiz business persistence. Candidate snapshot SQL is not active, and this source **is not a functioning counts dependency**.
+
+## Native provenance and migration candidate
+
+Only these approved files were copied byte-for-byte from immutable `a6f50dc24622d594d88d6e888241de7d50aa265f`, coordinated through existing Issue94. No generator, field/comment edit, registry/ledger overwrite or whole Central import was used. Classification: **NON-BREAKING**.
+
+| Artifact | SHA256 |
+| --- | --- |
+| `proto/problem/v1/review_digest.proto` | `f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e` |
+| `pkg/pb/problem/v1/review_digest.pb.go` | `4b719ff1ebd4484c0f4e1f5d1710721b137c4fa64fb3cbba27142c67bc9eee4e` |
+| `pkg/pb/problem/v1/review_digest_grpc.pb.go` | `f190ae97210446fd039cfa98b4edd25913324d868762c80cc06dc89db4fa5b3a` |
+
+Snapshot candidate: `contracts/00003_review_digest.sql`, not in the active migration directory; no version is reserved/promoted/executed. Full source/candidate hashes are in `source-sha256.txt`. Released migrations remain `af5a27fa4937f70bfe3e991f3ede5146211575e4a19f2fa494d130c6e32e9edf` (00001) and `bd85a98f68abbf40dd8c5dfe52c18d155b803ba591ff7c66dc89e1241aef5ae2` (00002). Expected versions are unchanged.
+
+## Consumer adoption
+
+Member3 keeps the accepted counts-r2 client and its source/restart retry budgets; no B04/B05 task is completed here. Codex4 can inspect/adopt the three exact native files through the existing narrow provenance-preserving path; they are the original approved bytes, not a new contract revision. Do not import this branch's ledgers over member records or merge whole PR104/112/Foundation.
+
+For source review only, composition would connect the owning primary `*sql.DB` to `postgres.NewReviewDigestRepository`, then `application/usecase/reviewdigest.New`, then `grpc.NewReviewDigestServer` with trusted certificate workload URI/admission/clock configuration. Nothing in this handoff authorizes registering that adapter or calling it through the current public/internal listener. Continue approved client/double work until an actual private endpoint and authoritative lifecycle coverage are independently accepted.
+
+## Remaining gates
+
+1. Accept and implement the minimum concrete [lifecycle/Quiz scope](lifecycle-quiz-scope.md): real reviewable Quiz revisions, pre-check/reference-solution authority, admission and all Problem/Quiz claim/decision/delete/current-cycle mutation paths. Then replace unavailable coverage with the reviewed one-statement query and invariant checks. This follow-up scope is proposed, not approved.
+2. Review/promote the candidate through owning migration policy and establish retained tombstone capacity/operational bounds. No active migration or capacity claim follows from source tests.
+3. Execute prepared PostgreSQL and private-TLS conformance fixtures under their own exact resource authority. Controlled fixture clocks and synthetic queue tables prove persistence/SQL mechanics only, not complete production lifecycle coverage.
+4. Establish real private mTLS trust/hostname/rotation/workload identity/method ACL and independent database/admission capacity; obtain actual remote/security integration acceptance before listener activation.
+5. Obtain focused independent source review and the normal protected lifecycle gates. No deployment, merge, activation, staging or archive is authorized here.
+
+P1 moderation producers must reuse permanent M1-06 `content-review` and Codex2's M1-13 relay; no producer/relay is implemented here. Historical detail still requires acceptance of its existing proposed owning contract. PR99, Member4 A04 and all member evidence remain unchanged.
