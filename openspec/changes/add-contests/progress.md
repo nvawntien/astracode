@@ -2,21 +2,13 @@
 
 ## Verified state
 
-- Independent Gate 1 PASS and early Apply tasks 1.1–1.5 remain scoped to PR116. The later review accepted Core and requested CONTEST-R01 for Authority.
-- Hosted Contest test, race, vet and tagged compile/list passed at PR head `a52f277a6be56d0174990927a42b1fd4e9dc04b7`, tested merge `713c73b83ef498ae9694e4025568d6abd0a2081e`. [Contest run](https://github.com/nvawntien/astracode/actions/runs/48287926248)
-- Tasks 1.1–1.3 verified by the hosted application and adapter package checks. SQL execution and exact-source acceptance tasks 1.4–1.5 remain open.
-- Strict OpenSpec passed at the same head. [OpenSpec run](https://github.com/nvawntien/astracode/actions/runs/48287926157)
-- Initial hosted runs caught a race-fixture teardown typo, a pending-schedule alias in the test double, and timezone normalization applied outside the callback. All three were corrected before the successful run. Accepted Core production source was unchanged.
+- Contest Core and CONTEST-R01 independently accepted at `a474532d2cd888725319d4119f692ae74157caf0`, tested merge `f42d0a2bb0361db80215bbf00378804b17ed6dd4`. Hosted unit/race/vet and tagged enumeration passed, strict OpenSpec 16/16, and overall checks 20 successes and 3 intentional skips. [Acceptance](https://github.com/nvawntien/astracode/pull/116#issuecomment-7550713131)
+- The one approved PostgreSQL invocation on the same immutable source passed. All four input hashes matched. The three composed test suites and 12 subtests passed without skips. Elapsed 31 seconds, exit 0. The pinned PostgreSQL 15.6 digest matched on the networkless runner container with TCP disabled. Independent postflight found zero processes, containers and scratch paths. The recipe confirmed socket cleanup. [Run attempt 1](https://github.com/nvawntien/astracode/actions/runs/48301057515/job/148293150881)
+- Task 1.5 completed with the exact source review, hosted verification and immutable handoffs to [PR110](https://github.com/nvawntien/astracode/pull/110#issuecomment-7550903846) and [Issue94](https://github.com/nvawntien/astracode/issues/94#issuecomment-7550904328). Tasks 1.1–1.3 remain checked.
 
-## Last session
+## Remaining evidence and dependencies
 
-- CONTEST-R01 walks the complete relevant predecessor chain through terminal no-grant decisions with cycle, binding, context and depth checks. Tests cover unresolved and absent predecessors, same-attempt recovery after authoritative sealing, safe prior grant outcomes, foreign bindings and cycles, cancellation and the 64-link bound.
-- Enrolled the standalone Go 1.25.8 module and pgx v5.6.0 in a Contest-only read-only PR workflow. It runs unit/race/vet and compiles and lists tagged SQL tests without running them. The root workspace and legacy workflows are unchanged.
-- Prepared composed PostgreSQL tests that queue real application calls on the Contest lock for both commit orders of grant/seal, competing grants, predecessor outcome/reevaluation, and rescheduling. Grant-first rescheduling queues the intent before confirmation. The reverse order queues authorization behind confirmation. The R01 chain and lost commit response cases use typed evidence.
-- Prepared a pinned isolated disposable PostgreSQL campaign. The older `verify.sql` is a storage-only fixture and is outside the campaign.
-
-## Broken or unverified
-
-- Requires exact-source SQL execution authorization, actual PostgreSQL results and proof of cleanup. Owning roles, protection from application bypass, physical cutoff enforcement and managed readiness remain separate.
-- Native joint owner/security acceptance and Codex2's reviewed outbox pin are pending. Registration publication remains a required transaction-bound seam.
-- Full M2-01 continues to require M1-03 and M1-10.
+- Task 1.4 remains unchecked. Composed lock-wait crossing start and repeated grant/outcome rollback and recovery test source exists on separate commit `a6f7bc36bfc265e570c65ac8f8d69c9eabd772f8`. It was excluded from the approved campaign and has no execution evidence. Its run requires separate exact-source authority. Physical cutoff, production DB role safeguards and managed readiness remain separate.
+- Task 2.1 requires Codex2's explicit reviewed outbox package adoption pin and Contest registration/starting-soon stream, subject and partition mapping, then bounded Apply. The requested slice is the owning scheduler, logical reminder deduplication and registration/reminder publications on the same business transaction. No additional relay. [Coordination](https://github.com/nvawntien/astracode/issues/94#issuecomment-7550854814)
+- Native exact-artifact concurrence awaits Codex4's single revision and SHA256. Contest acknowledged the strictly exclusive retry hint and omission at or after start. Joint owner/security acceptance and generation remain pending. [Native decision](https://github.com/nvawntien/astracode/pull/110#issuecomment-7550901422)
+- M1-03 and M1-10 remain full M2-01 prerequisites. The accepted Core/Authority and frozen campaign inputs were preserved.
