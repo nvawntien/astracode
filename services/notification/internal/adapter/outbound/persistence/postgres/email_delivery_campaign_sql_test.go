@@ -110,7 +110,15 @@ func TestEmailCandidateSQLDurableInvariants(t *testing.T) {
 			if err = store.RecordOutcomeCAS(ctx, fence, evidence); err != nil {
 				t.Fatalf("identical replay: %v", err)
 			}
-			recoveredStore := &EmailDeliveryCandidate{Primary: runtime, OwnerID: fence.OwnerID}
+			freshConfig := runtime.Config().Copy()
+			freshConfig.MaxConns = 1
+			freshConfig.MinConns = 0
+			freshPool, err := pgxpool.NewWithConfig(ctx, freshConfig)
+			if err != nil {
+				t.Fatal("fresh primary recovery pool unavailable")
+			}
+			defer freshPool.Close()
+			recoveredStore := &EmailDeliveryCandidate{Primary: freshPool, OwnerID: fence.OwnerID}
 			state, err := recoveredStore.RecoverPrimary(ctx, fence)
 			if err != nil || state.Outcome == nil || state.Outcome.ID != evidence.ID || !state.Outcome.RecordedAt.Equal(evidence.RecordedAt) || !state.Decision.Binding.StartsAt.Equal(decision.Binding.StartsAt) {
 				t.Fatalf("exact primary evidence recovery: %v", err)
@@ -129,7 +137,7 @@ func TestEmailCandidateSQLDurableInvariants(t *testing.T) {
 			if err = owner.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&dbNow); err != nil {
 				t.Fatal("owning database time unavailable")
 			}
-			retryAt := dbNow.Add(10 * time.Millisecond)
+			retryAt := dbNow.Add(time.Second)
 			err = store.ScheduleKnownSafeRetry(ctx, fence, retryAt)
 			if value != entity.TransientNotAccepted {
 				if !errors.Is(err, domain.ErrConflict) {
@@ -140,7 +148,7 @@ func TestEmailCandidateSQLDurableInvariants(t *testing.T) {
 			if err != nil {
 				t.Fatalf("safe retry coordination: %v", err)
 			}
-			if _, err = owner.Exec(ctx, `SELECT pg_sleep(0.02)`); err != nil {
+			if _, err = owner.Exec(ctx, `SELECT pg_sleep(GREATEST(EXTRACT(EPOCH FROM ($1::timestamptz-clock_timestamp())),0))`, retryAt.Add(time.Millisecond)); err != nil {
 				t.Fatal("bounded fixture delay failed")
 			}
 			next, err := store.Claim(ctx, fence.DeliveryID, dbNow)
