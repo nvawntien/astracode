@@ -1170,15 +1170,158 @@
       "result": "approved",
       "scope": "Only shared Auth Core scope-invalidation versus hard cancellation correction, deterministic regressions and corrected consumer contract. No Member4 UI/branch/evidence, broader Integration Apply, I03 completion, resource fixture, route/activation/merge/deployment authority.",
       "synthetic": false
+    },
+    "adr15-architecture-r2": {
+      "kind": "architecture_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Accepted copy of the identical reviewed decision semantics; source review hash recorded separately, no formal GitHub or runtime approval",
+      "synthetic": false,
+      "artifact_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de",
+      "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda",
+      "author": "Codex4",
+      "reviewer": "ChatGPT (independent cross-tool technical reviewer, supplied by Orchestrator)"
+    },
+    "adr15-auth-owner-r2": {
+      "kind": "auth_owner_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Accepted copy of the identical reviewed decision semantics; source review hash recorded separately, no formal GitHub or runtime approval",
+      "synthetic": false,
+      "artifact_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de",
+      "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda",
+      "author": "Codex4",
+      "reviewer": "Orchestrator acting as accountable Auth owner"
+    },
+    "adr15-human-acceptance-r2": {
+      "kind": "adr_acceptance",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Explicit Orchestrator human architecture acceptance only; runtime/managed/lifecycle gates preserved",
+      "synthetic": false,
+      "artifact_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de",
+      "reviewed_source_sha256": "1d445132c3ab1046826a5816c81f8ed4aeec68fd482f0c7105329345e9ac2cda"
+    },
+    "digest-directory-r2-owner-review": {
+      "kind": "native_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511774502",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Exact r2 source owner/security contract approval and reported independent technical PASS; no generated/server/runtime acceptance",
+      "synthetic": false,
+      "artifact_hashes": {
+        "@repo:proto/auth/v1/moderator_directory.proto": "6e7ba2f37e40c150c4ebed91557930c37084c30c87737e7b8b59f7d141274257"
+      },
+      "approved_original_source": "docs/architecture/contracts/notification/proto/auth/v1/moderator_directory.proto",
+      "author": "Codex4",
+      "reviewer": "Orchestrator acting as accountable Auth/architecture/Platform-security owner"
+    },
+    "digest-counts-r2-owner-review": {
+      "kind": "native_review",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511774502",
+      "verified_by": "Codex4 recording supplied Orchestrator review/owner instruction",
+      "verified_at": "2026-12-08T09:07:48.652980Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Exact r2 source owner/security contract approval and reported independent technical PASS; no generated/server/runtime acceptance",
+      "synthetic": false,
+      "artifact_hashes": {
+        "@repo:proto/problem/v1/review_digest.proto": "f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e"
+      },
+      "approved_original_source": "docs/architecture/contracts/notification/proto/problem/v1/review_digest.proto",
+      "author": "Codex4",
+      "reviewer": "Orchestrator acting as accountable Problem-Quiz/Platform-security owner"
+    },
+    "digest-directory-r2-generation": {
+      "kind": "native_generation",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 executing existing pinned generation command on approved source bytes",
+      "verified_at": "2026-12-08T09:08:22.023760Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Approved r2 generated client/stub: initial generation, deterministic --check regeneration and Go1.25.8 compilation/race/in-memory wire probes/vet PASS; no owning server, method ACL/TLS, capacity or managed readiness evidence",
+      "source_hashes": {
+        "@repo:proto/auth/v1/moderator_directory.proto": "6e7ba2f37e40c150c4ebed91557930c37084c30c87737e7b8b59f7d141274257"
+      },
+      "commands": [
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-directory",
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-directory --check",
+        "GOTOOLCHAIN=go1.25.8 go test -race -count=1 ./pkg/pb/...",
+        "GOTOOLCHAIN=go1.25.8 go vet ./pkg/pb/..."
+      ],
+      "synthetic": false,
+      "generated_sha256": {
+        "pkg/pb/auth/v1/moderator_directory_grpc.pb.go": "ee47322281d294983afc245e8a8be9f5895d88cb4d47ce67e93d7fc4661a0efb",
+        "pkg/pb/auth/v1/moderator_directory.pb.go": "b6577b8e590ebbcb6b34692d3927d537ea673fab02992fe3f3615ef3eabcb353"
+      },
+      "toolchain": {
+        "protoc": "36.1",
+        "protoc_zip_sha256": "c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4",
+        "protoc-gen-go": "v1.36.11",
+        "protoc-gen-go-grpc": "1.6.2",
+        "go": "1.25.8"
+      },
+      "wire_probe_sha256": "16ec9dcf1403453bc56172bf81afeeaa84e13069f79ee9364f1c290b4235b800",
+      "test_log_sha256": "b73c679c8cb30ef57fac8169bc818a47c84e52a9ba85f864edbd0604b23a4605"
+    },
+    "digest-counts-r2-generation": {
+      "kind": "native_generation",
+      "subject_sha": "ac49e47d13bb2d7e094f019df9e9f6e60cbf1270",
+      "reference": "https://github.com/nvawntien/astracode/pull/104#issuecomment-7511844810",
+      "verified_by": "Codex4 executing existing pinned generation command on approved source bytes",
+      "verified_at": "2026-12-08T09:08:22.023760Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Approved r2 generated client/stub: initial generation, deterministic --check regeneration and Go1.25.8 compilation/race/in-memory wire probes/vet PASS; no owning server, method ACL/TLS, capacity or managed readiness evidence",
+      "source_hashes": {
+        "@repo:proto/problem/v1/review_digest.proto": "f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e"
+      },
+      "commands": [
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-counts",
+        "PATH=<verified protoc36.1>/bin:$PATH python scripts/notification/generate-contracts.py --set digest-counts --check",
+        "GOTOOLCHAIN=go1.25.8 go test -race -count=1 ./pkg/pb/...",
+        "GOTOOLCHAIN=go1.25.8 go vet ./pkg/pb/..."
+      ],
+      "synthetic": false,
+      "generated_sha256": {
+        "pkg/pb/problem/v1/review_digest_grpc.pb.go": "f190ae97210446fd039cfa98b4edd25913324d868762c80cc06dc89db4fa5b3a",
+        "pkg/pb/problem/v1/review_digest.pb.go": "4b719ff1ebd4484c0f4e1f5d1710721b137c4fa64fb3cbba27142c67bc9eee4e"
+      },
+      "toolchain": {
+        "protoc": "36.1",
+        "protoc_zip_sha256": "c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4",
+        "protoc-gen-go": "v1.36.11",
+        "protoc-gen-go-grpc": "1.6.2",
+        "go": "1.25.8"
+      },
+      "wire_probe_sha256": "16ec9dcf1403453bc56172bf81afeeaa84e13069f79ee9364f1c290b4235b800",
+      "test_log_sha256": "b73c679c8cb30ef57fac8169bc818a47c84e52a9ba85f864edbd0604b23a4605"
     }
   },
   "adrs": {
     "ADR-0015": {
-      "status": "Proposed",
-      "architecture_review": null,
-      "auth_owner_review": null,
-      "acceptance_evidence": null,
-      "accepted_sha256": null
+      "status": "Accepted",
+      "architecture_review": "adr15-architecture-r2",
+      "auth_owner_review": "adr15-auth-owner-r2",
+      "acceptance_evidence": "adr15-human-acceptance-r2",
+      "accepted_sha256": "6ee710cfb3412329ddf30f4ce549c5a520f1c025fe230047dcf7599e41a4f7de"
     }
   }
 }
