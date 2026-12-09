@@ -1,8 +1,8 @@
 # P0 executable verification plan
 
-These are planned test names and assertions, not executed tests or acceptance evidence. Every name must be reconciled to actual source before any result is credited. Hosted unit checks and private-server/SQL acceptance are separate.
+The required-group mapping below is now implemented; test-inventory.md supplies the exact 59 source function names and verification-results.md records actual outcomes. Hosted unit verification and private-server/SQL acceptance remain separate. The SQL/private groups are compiled but unexecuted.
 
-| Required group | Planned executable tests | Evidence boundary |
+| Required group | Executable test mapping | Evidence boundary |
 | --- | --- | --- |
 | 1. Both kinds, correct states | `TestReviewDigestQueueEligibility` | Domain predicates for Problem/Quiz; production queue still unavailable until actual lifecycle authority |
 | 2. Deleted/Draft/precheck/decided exclusions | `TestReviewDigestQueueExclusions` | Include superseded/current-cycle and ineligible cases, not just a status string |
@@ -17,7 +17,7 @@ These are planned test names and assertions, not executed tests or acceptance ev
 | 11. Exact maximum/overflow | `TestReviewDigestCountBounds` | 9007199254740991 exact; either count above bound fails; no huge queue fixture |
 | 12. Native precision/stable UUID | `TestReviewDigestNativePrecision`, `TestReviewDigestNativePrecisionSQL` | Submicrosecond round trip, exact response times and canonical nonzero snapshot UUID |
 | 13. Invalid UUID/time/access | `TestReviewDigestValidation`, `TestReviewDigestServerAuthentication` | Nil/out-of-range seconds/nanos; zero/noncanonical UUID; no metadata identity bypass |
-| 14. Admission/cancel/deadline | `TestReviewDigestServerAdmission`, `TestReviewDigestServerCancellation`, `TestReviewDigestServerDeadline` | Saturation releases permits; all repository steps get context; earlier deadlines and maximum2s; no late success |
+| 14. Admission/cancel/deadline | `TestReviewDigestServerAdmission`, `TestReviewDigestServerCancellation`, `TestReviewDigestServerDeadline`, `TestReviewDigestServerBudgetExpires` | Saturation releases permits; all repository steps get context; earlier deadlines and maximum2s; no late success |
 | 15. Privacy | `TestReviewDigestServerPrivacy`, `TestReviewDigestStorageErrorsSanitized` | Inject sensitive error text and metadata; assert only bounded statuses/telemetry |
 
 SQLmock tests must verify real SQL transaction and rollback paths, binding/evidence scan errors, row-lock ordering and context propagation. They do not satisfy any `SQL` acceptance row. Actual SQL source is opt-in and must explicitly skip when no authorized fixture exists; record that skip, never count it as PASS acceptance.
