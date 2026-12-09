@@ -83,5 +83,8 @@
   "previous_source": "8967a88503a02024f7542b260008d4e4d37ca8d3",
   "previous_package_sha256": "796f1f6267799f88d7cc1cb09f89431a0f2253800a8fd72f00e270ebc767da24",
   "deterministic_rebuild": true,
-  "exact_decode": true
+  "exact_decode": true,
+  "archive_transport_commit": "46de835ca4656e63fb2a96685db09dd7f609a117",
+  "archive_transport_path": "docs/evidence/m0-14-delivery-recovery/host-readers.tar",
+  "transport_note": "Transport commit contains the archive; manifest source identifies exact code inputs. Both identities are immutable and independently hash verified."
 }

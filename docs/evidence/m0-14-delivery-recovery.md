@@ -1,7 +1,8 @@
 # M0-14 delivery recovery — offline checkpoint
 
-**7/8. Task6.2 OPEN.** No new publication, protected merge, VM startup, deployment
-or archive occurred. Accepted V2 source55d867396df0a3d3a1d5d6f961d7ed1f860d9214,
+**7/8. Task6.2 OPEN.** After the initial offline checkpoint, the owner explicitly
+authorized one exact-source V1 publication, now completed below. No protected
+merge, VM startup, guest execution, NSG mutation, deployment or archive occurred. Accepted V2 source55d867396df0a3d3a1d5d6f961d7ed1f860d9214,
 its bundle21ed38e2…, the accepted rebaseline and native evidence are frozen.
 This checkpoint prepares the remaining delivery dependencies; it is not staging
 acceptance or an owner approval of the corrections.
@@ -27,7 +28,7 @@ Earliest possible startup is **16:48:53.359347UTC**, subject to continuous
 Current flags arefalse. Existing owner/startup and independent emergency
 profiles remain separate; no scope expansion was performed.
 
-## Compatible fallback resolved as far as currently authorized
+## Initial inventory and source proof (before the authorized publication)
 
 [Release inventory](m0-14-delivery-recovery/release-inventory.json) distinguishes
 workflow success from actual publication. Only a72fb5ba…(V1/schema1/1/1) and
@@ -60,12 +61,52 @@ and [reproduction](m0-14-delivery-recovery/verify_offline.py) establish:
 - New fallback bundle, receipt and built application image digests remain
   **UNKNOWN/PUBLICATION_REQUIRED**. They are not inferred from matching SQL.
 
+## Actual compatible V1 publication — dependency resolved
+
+Owner response **“Approve this exact publication scope”** authorized one all-jobs
+rerun of47650595178. Actual attempt2 used compatible main ec92d937…; its21 jobs
+succeeded with two intentional skips. Actual owner-delegated canonical-publication
+Environment approval was recorded, not an independent technical review. A local
+observer initially rejected those intentional skips, restored both flagsfalse,
+and was corrected to continue the same pending attempt without a second workflow
+invocation. The original observer failure remains recorded.
+
+Actual B source: `0855e6bb8cf66af1484294952048c0170c427dc7`; bundle
+`sha256:b79f0f041eb1a6d86015d546371cdd552c5c381e4a2ea63bfd9b040fecd3ad78`;
+receipt-body SHA256 `828a29223ad0b12dd8d6e671588f49796ca9958cc0602b4d2dec8eefaf997955`
+(509392bytes). Actual V1 has13 images/eight controlled workloads, versions1/2/1.
+Its complete SQL/version/catalog package matches C byte-for-byte; historical A
+initial SQL and catalog prefixes also match, with only Problem target1→2.
+The frozen historical V1 policy **and host reader** accept this actual receipt.
+Executor203df472… is reused; canonical C remains unchanged.
+
+[Verification](m0-14-delivery-recovery/bridge-publication-verification.json),
+[frozen-reader result](m0-14-delivery-recovery/bridge-legacy-reader-verification.json),
+[actual publisher/main/source provenance](m0-14-delivery-recovery/publisher-provenance.json),
+and [independent anonymous OCI readback](m0-14-delivery-recovery/bridge-oci-readback.json).
+The publisher verified every image and acknowledged conditional S4 receipt
+creation. A **separate post-write S4 GET is not claimed**; existing publisher
+code uses PUT acknowledgment on new creation. Local S4 data-read authority remains
+restricted, and actual App managed-reader receipt retrieval is a genuine live
+pre-admission requirement, as for C. No new IAM or token scope was introduced.
+
+Both flagsfalse were read back10:40:22UTC. Both VMs remain deallocated by fresh
+read-only ARM inspection10:46:40UTC. B is canonically published and compatible;
+it is **not runtime verified** until its future real staging operation passes.
+Initial source-proof null fields above are historical, not the current receipt.
+
 ## Forward, recovery and rollback sequence — proposed for focused review
 
 Name A=actual a72fb5ba…/7c6b2602… V1(1/1/1), B=actual0855 canonical V1(1/2/1)
 after publication verification, C=accepted55d V2/21ed38e2…(1/2/1).
 
-1. Quiet-host reader maintenance precedes opening a new Journal window, while
+1. Once exact B is independently reviewed, preload only its actual digest into
+   `/etc/astracode/activation.json` → `reviewed_forward_rollback` during the quiet
+   maintenance, **before starting activation or opening the window**. Preserve
+   other entries/fields and original private bytes/modes. `host_services.py` loads
+   settings once at process startup; do not edit/restart activation between A/B/C.
+   Restore the original file only after stopping activation during final cleanup.
+   Quiet-host reader maintenance also precedes opening a new Journal window, while
    retained `in_flight` is stillnull. Preserve all bytes of the old journal.
    A false clean marker does not authorize restart or journal clearing.
 2. Before recovery, install only the named poller observation GET rule below;
@@ -77,9 +118,8 @@ after publication verification, C=accepted55d V2/21ed38e2…(1/2/1).
    histories. Expected result is verified A; if actual histories/markers differ,
    stop and inspect. An actual sealed forward-required result requires its own
    separate exact-A forward step on those epochs; do not invent it in advance.
-3. After B is actually published and independently reviewed, explicitly authorize
-   adding **only its actual digest** to existing protected
-   `reviewed_forward_rollback`. This records reviewed forward eligibility,
+3. Use the exact B binding preloaded under owner authority in step1.
+   This records reviewed forward eligibility,
    **not successful runtime history**. Dispatch protected **deploy B, fallback B**.
    Existing Journal supports this same-digest source binding and rejects
    unreviewed B or fallback A. The owning coordinator advances only Problem1→2
@@ -131,7 +171,7 @@ archive stays byte-identical; no host installation is claimed.
 | Prerequisite | Offline status / evidence | Before workload admission or acceptance |
 | --- | --- | --- |
 | Candidate | PASS real V2 receipt validation and OCI readback; original receipt body hash5aa2a9c0… | Read same receipt and exact images using existing authorized App identity/registry credential; no scope widening. |
-| Compatible fallback | SOURCE PASS; publication **PENDING OWNER APPROVAL** | Freeze real B receipt/bundle/images/catalogs before any startup request. |
+| Compatible fallback | **PASS actual publication** B/b79f0f04…; strict V1/frozen readers, complete SQL/catalog/config/executor and OCI verification above | Independent exact-B review; actual App receipt/private-image credential check before admission. |
 | Migration/rollback | PASS byte-for-byte SQL/build inputs, retained catalogs and production admission regression; proposed B-first sequence | Independent exact-B review and explicit reviewed-forward digest binding; actual DB histories/fences/system ID/recovery point. |
 | Host package | PASS installer/storage regressions; deterministic archive/provenance separately retained | Approved quiet-host install; same App/Judge capability, no pending marker, public traversal. |
 | Storage / boot graph | Reuse successful actual S2 graph and UUID evidence from PR113; no S3 assumption | Fresh identity/unchanged fragment checks and corrected cold storage start, no allocation/fallback. |
@@ -166,9 +206,9 @@ is `Submission verdict persisted`, not the native synthetic message. Start the
 grant only after current C monitoring/observations/roster/proxy checks pass.
 Do not run original dated dispatch/CSR scripts with stale deadlines/operationIDs.
 
-## Next bounded operational request — not submitted or authorized
+## Next bounded operational request — prepared, not authorized
 
-Once B and host correction pass review, propose **December9 17:00–19:00UTC**
+The actual B identities are frozen. Once B and host correction pass review, propose **December9 17:00–19:00UTC**
 (December10 00:00–02:00 Vietnam), maximum two pair-hours/USD1 incremental ceiling,
 subject to owner choice and fresh rates/current prerequisites. No startup before
 16:48:53.359347UTC. Plan: first25min quiet maintenance, up to45min across three
@@ -176,7 +216,8 @@ protected recovery/B/C deliveries,25min actual browser/resource/expiry observati
 and final25min normal shutdown/independent cleanup. Stop new deliveries if≥15min
 observations plus20min cleanup no longer fit. No automatic replacement session.
 
-The consolidated request must include actual B/C receipts/images, exact new
+[Concrete consolidated request](m0-14-delivery-recovery/s2-authorization-request.md)
+now includes actual B/C receipts/images, exact new
 reader archive, narrow RBAC patch, five certificate deadline/subjects, current
 source-restricted443 plan, old operation/history binding, protected Environment
 delegation, bounded operator session, temporary schedules/window, normal drain
@@ -195,3 +236,15 @@ outputs/exit statuses, final source-bound package and exact-head hosted results
 are retained alongside this report. Runtime/native/container/cloud tests were
 not run. Scope does not close Task6.2 or any historical M0-13 failed/deferred
 obligation. No archive until genuine canonical S2 acceptance and required review.
+
+Exact-source implementation checkpoint46de835ca4656e63fb2a96685db09dd7f609a117 has19
+hosted successes/three intentional skips and17/17 required passes. Actual checkout
+log confirms tested merge3f1c5dcd5dfb577dd006b37d20499caaac08dcca. Subsequent
+publication evidence/operating-request reconciliation changes documentation only;
+current exact-head hosted status is separately recorded in the PR.
+
+Original0855 attempt1 CI artifact ID15988067016 returnedHTTP404 when read after
+the explicitly approved all-jobs rerun. Its original metadata/hash remain retained;
+no original ZIP-byte backup or guaranteed GitHub artifact preservation is claimed.
+No manual artifact deletion occurred. Current attempt2 provenance is preserved
+separately; all committed accepted native/PR113/reader evidence remains intact.

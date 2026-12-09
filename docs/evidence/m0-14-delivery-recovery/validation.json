@@ -78,5 +78,12 @@
     "original_sha256": "120578c944a88b279b1f28fc59b9925418205c57b117b0153eeecfaaba7ccc78",
     "committed_sha256": "72811ca3cef90ec056ea6d5b4c5591af98496d920b593b63c5497d7c29f2d51e"
   },
-  "sampler_missing_data_regression": "Actual aggregate parser rejects missing, zero, NaN and infinite observations; 97-test lifecycle suite rerun after final script guard correction. Application implementation covered by unchanged full make test inputs."
+  "sampler_missing_data_regression": "Actual aggregate parser rejects missing, zero, NaN and infinite observations; 97-test lifecycle suite rerun after final script guard correction. Application implementation covered by unchanged full make test inputs.",
+  "publication_reconciliation": {
+    "code_delta_from": "46de835ca4656e63fb2a96685db09dd7f609a117",
+    "scope": "Documentation and actual release evidence only; runtime code/reader archive unchanged",
+    "openspec_all_strict_exit": 0,
+    "artifact_checks": "All JSON parses, exact package rebuilt from Git source and transported archive blob compared, full cumulative whitespace check",
+    "actual_new_B": "Frozen historical policy and host reader accept the real B receipt; actual SQL/catalog/version package equals C; independent OCI readback passed"
+  }
 }

@@ -1,6 +1,7 @@
-# Exact-source fallback publication decision — PREPARED, NOT AUTHORIZED
+# Exact-source fallback publication — owner authorized and executed once
 
-Approve **one** adopt-or-publish execution for canonical V1 source
+Historical request, explicitly approved by the owner and completed as attempt2:
+**one** adopt-or-publish execution for canonical V1 source
 `0855e6bb8cf66af1484294952048c0170c427dc7`, the actual develop merge of PR93.
 No VM startup, staging dispatch, host installation or deployment is included.
 
@@ -58,3 +59,14 @@ After actual publication verification, freeze those real identities for a
 focused independent review of the forward-fallback binding and the **single**
 consolidated S2 operating request. Do not start the pair while this dependency is
 unresolved. No authority to merge the new host correction is inferred here.
+
+## Actual disposition
+
+Executed once; run47650595178/attempt2 PASS (21 successes/two intentional skips).
+Actual bundle `sha256:b79f0f041eb1a6d86015d546371cdd552c5c381e4a2ea63bfd9b040fecd3ad78`;
+receipt SHA256 `828a29223ad0b12dd8d6e671588f49796ca9958cc0602b4d2dec8eefaf997955`.
+See publisher-provenance.json and bridge-publication-verification.json. The
+publisher acknowledged conditional S4 creation; independent post-write S4 GET
+was not performed by the existing workflow and is not claimed. Actual App
+managed-reader retrieval remains live pre-admission. Both flagsfalse verified.
+No further publication or startup is authorized by this historical approval.
