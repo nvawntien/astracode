@@ -318,3 +318,6 @@ Timeout kills the process group, drains the captured cumulative streams without 
 and joins; bounded drain/join share the existing command envelope (for225s,222s execution+2s drain+1s join).
 An inherited pipe cannot consume the30s cleanup reserve. Independent container cleanup still runs once;
 failed evidence is preserved without retry. These are diagnostic safeguards, not actual C06 measurements.
+Subprocess decoding explicitly uses UTF-8 replacement so a killed partial codepoint cannot discard earlier
+samples. C06 receipts label `cleanup_verified` as container-only; process/listener cleanup remains separately
+null/unconfirmed until independently checked. Container removal does not authorize retry while it is uncertain.
