@@ -235,6 +235,7 @@ class Safety(unittest.TestCase):
         self.assertFalse(s.receipt['c06_observations']['browser_nfr_p05_accepted'])
         self.assertTrue(s.receipt['c06_process_listener_cleanup_verified'])
         self.assertLess(stages.index('c06_process_listener_cleanup'),stages.index('cleanup_remove'))
+        self.assertIn(['git','status','--porcelain'],[a for a,_ in f.calls]) # Including lifecycle receipts, not only runtime source.
 
     def test_c06_live_process_or_listener_fails_independently_of_passing_measurement(self):
         root=self.feature_root('realtime-performance');code,s,f=self.execute(plan='realtime-performance',root=root,fail='c06_cleanup')

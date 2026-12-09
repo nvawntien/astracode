@@ -223,7 +223,8 @@ class Supervisor:
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
-            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-notification-kafka.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed'],limit=5)
+            source_paths=[] if self.performance else ['--','services/notification','scripts/test-notification-postgres.sh','scripts/test-notification-kafka.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed']
+            dirty=self.command('source_clean',['git','status','--porcelain',*source_paths],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
             image=json.loads(self.docker('image','image','inspect',KAFKA_IMAGE if broker else 'postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
             if self.performance and image_id!=C06_POSTGRES_IMAGE_ID:raise FixtureFailure('C06 local PostgreSQL15.6 image differs from reviewed measurement pin; no pull/build fallback')
