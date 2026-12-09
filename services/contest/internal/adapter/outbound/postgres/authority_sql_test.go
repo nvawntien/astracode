@@ -417,22 +417,36 @@ func runAuthoritySQLRace(t *testing.T, ctx context.Context, db *sql.DB, first, s
 	ready, release := make(chan struct{}), make(chan struct{})
 	var released sync.Once
 	commit := func() { released.Do(func() { close(release) }) }
-	defer commit()
+	raceCtx, cancelRace := context.WithTimeout(ctx, 8*time.Second)
+	var workers sync.WaitGroup
+	defer func() {
+		cancelRace()
+		commit()
+		workers.Wait()
+	}()
 
-	base := New(db, nil)
+	base := &scopedSQLStore{Store: New(db, nil), ctx: raceCtx}
 	winner := &heldCommit{Store: base, ready: ready, release: release}
 	firstDone, secondDone := make(chan error, 1), make(chan error, 1)
-	go func() { firstDone <- first(winner) }()
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		firstDone <- first(winner)
+	}()
 	select {
 	case <-ready:
 	case err := <-firstDone:
 		t.Fatalf("first operation returned before staging writes: %v", err)
-	case <-ctx.Done():
+	case <-raceCtx.Done():
 		t.Fatal("first operation did not stage writes")
 	}
-	go func() { secondDone <- second(base) }()
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		secondDone <- second(base)
+	}()
 
-	waitCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	waitCtx, cancel := context.WithTimeout(raceCtx, 4*time.Second)
 	defer cancel()
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()
@@ -457,12 +471,25 @@ func runAuthoritySQLRace(t *testing.T, ctx context.Context, db *sql.DB, first, s
 		}
 	}
 	commit()
-	if err := <-firstDone; err != nil {
-		t.Fatalf("first operation did not commit: %v", err)
+	for _, done := range []<-chan error{firstDone, secondDone} {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("competing operation did not commit: %v", err)
+			}
+		case <-raceCtx.Done():
+			t.Fatal("competing operation did not return")
+		}
 	}
-	if err := <-secondDone; err != nil {
-		t.Fatalf("second operation did not commit: %v", err)
-	}
+}
+
+type scopedSQLStore struct {
+	application.Store
+	ctx context.Context
+}
+
+func (s *scopedSQLStore) Transact(_ context.Context, contestID string, fn func(application.Tx) error) error {
+	return s.Store.Transact(s.ctx, contestID, fn)
 }
 
 type heldCommit struct {
