@@ -1,26 +1,24 @@
 # progress.md — add-contest-reminder-client
 
 ## Verified state
-- Propose only;0/6 E tasks complete; exclusive requirements NC-08. Own Gate1/Apply pending.
-- Orchestrator approves proposal-only DEV-READY ancestry ba3a36e152b8cfcfe0026142f94ea280f544c0fb; no Apply extension.
-- Maintenance base 06cd615e8dee0a5a31d4b7be674aff8e7f4a1c5d: reviewed develop55d86739 plus shared CI3e16d2f0/689c46e1; no R10/member feature import.
-- Own planning/contracts imported from ac3026d7517d551c493c491a499d15dba9a226d6; other child tasks/evidence preserved.
+- 0/6 tasks, all six checkboxes unchanged. Independent ChatGPT proposal Gate1 PASS at30a47883 preserved; full Reminder Apply/dependencies remain gated.
+- Actual Orchestrator bounded source approval: PR110 request7541730915 approved in this session, limited to attempt_recovery.go and its tests. It permits no native generation/SQL/physical execution.
+- Approved immutable DEV-READY ancestry and disclosed inherited Foundation/maintenance base06cd615e remain; no R10/member import or readiness claim.
 
 ## Last session
-- Refined exact implementation sequence, frozen interface handoffs, owner/dependency gates and positive/negative/concurrency evidence in existing design.
-- Prepared separate single-owner develop-targeting draft PR scope; no duplicate contract or documentation framework.
-- Historical shared source references describe available handoffs, not implementation present on this proposal branch.
+- Added stateless same-attempt Authorize/Resolve/Report reconciliation using frozen ReminderAuthority/DTOs. Caller supplies already durable owning-primary binding/local outcome and must CAS-persist returned evidence before use.
+- Lost Authorize/report uses one same-binding observation; no resend/new attempt/seal guessing. Complete binding, immutable grant/window, stale/conflicting decision history and independent outcome revisions fail closed.
+- Report requires matching durable local evidence, then exact authoritative outcome/recovery. Missing report evidence stays uncertain; expired recovered grants are audit evidence, not execution permission.
+- Tests cover binding fields/1ns mismatch, malformed grants, seal race, out-of-order decisions, recovered outcome replay/conflicts, both channel outcome matrices, sanitized errors, cancellation/deadline admission and concurrent nonaliasing.
+- gofmt and whitespace PASS; no shared-host Go compilation/test/race/vet or resource execution. Actual Go evidence must come from hosted CI; source tests are not yet claimed PASS.
+- Existing shared domain types/ports, ADR0014, native candidate, schemas/migrations and member branches unchanged. No task or lifecycle receipt marked complete.
 
 ## Broken or unverified
-- Foundation actual F-READY/lifecycle remains pending. SMTP must actually be Archived before Email Delivery Apply.
-- Applicable native/security/physical-fence/deadline/live server and managed readiness gates remain selective and explicit.
-- No child implementation, runtime fixture, staging, merge/archive or activation evidence supplied.
+- Bounded source needs independent review and exact-head hosted tests/race/vet. This stateless slice does not implement durable admission/history/CAS storage or prove distributed serialization.
+- Existing DeliveryStore must enforce current-fence/highest-evidence persistence before future wiring; no guarantee is inferred from deterministic authority doubles.
+- E01 contract5c1cf02c remains unapproved/ungenerated. Foundation F-READY, full Apply, actual SQL/clock/fencing, remote Contest/security and joint acceptance remain mandatory.
+- M2-01 owns every Contest server/scheduler/producer. Email still independently requires SMTP Archived; no D Apply.
 
 ## Next action
-- Verify proposal validators/strict specs/scope and exact-head hosted CI; record actual results in PR.
-- Request own independent Gate1; do not start Apply or generate unapproved external clients.
-- Preserve shared-host restrictions. Ordinary owner preparation is authorized; resource-sensitive execution is separate.
-
-## Notes for reviewer
-- Existing8 changes/52 stable IDs, accepted events/ADRs/schema2/RESTr1 and all member records unchanged.
-- Inherited Foundation/merged upstream maintenance are disclosed; scope review to this child's proposal directory.
+- Record actual decision/source in PR110 and obtain hosted verification/focused implementation review. Preserve all six unchecked tasks and normal lifecycle ordering.
+- Continue only authorized Central source work. No member source, new attempt allocation, listener/route/worker activation or shared-host resource use.
