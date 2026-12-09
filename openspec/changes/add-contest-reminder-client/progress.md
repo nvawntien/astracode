@@ -1,24 +1,27 @@
 # progress.md — add-contest-reminder-client
 
 ## Verified state
-- 0/6 tasks, all six checkboxes unchanged. Independent ChatGPT proposal Gate1 PASS at30a47883 preserved; full Reminder Apply/dependencies remain gated.
-- Actual Orchestrator bounded source approval: PR110 request7541730915 approved in this session, limited to attempt_recovery.go and its tests. It permits no native generation/SQL/physical execution.
-- Approved immutable DEV-READY ancestry and disclosed inherited Foundation/maintenance base06cd615e remain; no R10/member import or readiness claim.
+- Branch feature/add-contest-reminder-client; 0/6 tasks, all six checkboxes unchanged. Independent proposal Gate1 PASS at30a47883 and bounded early E02/E03/E04/E05 authority preserved; full Apply remains gated.
+- Accepted E02/E05 sourced07bf16d and independent REM-R01 PASS preserved byte-for-byte. Earlier exact-head hosted unit/race/vet PASS remains historical evidence for that accepted source, not new files.
+- New bounded E03/E04/E05 runtime/test source: f2437072. Strict OpenSpec and git diff --check PASS; four new Go files gofmt-clean. No local Go compilation/test/vet or resource execution; new-source hosted verification pending.
 
 ## Last session
-- Added stateless same-attempt Authorize/Resolve/Report reconciliation using frozen ReminderAuthority/DTOs. Caller supplies already durable owning-primary binding/local outcome and must CAS-persist returned evidence before use.
-- Lost Authorize/report uses one same-binding observation; no resend/new attempt/seal guessing. Complete binding, immutable grant/window, stale/conflicting decision history and independent outcome revisions fail closed.
-- Report requires matching durable local evidence, then exact authoritative outcome/recovery. Missing report evidence stays uncertain; expired recovered grants are audit evidence, not execution permission.
-- Tests cover binding fields/1ns mismatch, malformed grants, seal race, out-of-order decisions, recovered outcome replay/conflicts, both channel outcome matrices, sanitized errors, cancellation/deadline admission and concurrent nonaliasing.
-- Source953b97d1, hosted headddff8fef: Go1.25.8 go test ./..., go vet ./..., go test -race ./... PASS; owning package0.004s/race1.017s. CI48247177810 actual merge8db1749e into develop93dd209e:21successes/3intentional skips; OpenSpec48247177708 PASS. No shared-host Go/resource execution.
-- Existing shared domain types/ports, ADR0014, native candidate, schemas/migrations and member branches unchanged. No task or lifecycle receipt marked complete.
+- Added typed logical normal/catch-up plans with the same contest/revision/recipient/kind/channel identities, independent durable obligation targets, exclusive expiry and complete known-field validation.
+- Commit helper delegates fact/effects/disposition atomically to existing EffectUnitOfWork; errors/cancellation never advertise durable success. Tests compose the actual base Frontier only after UOW success and hold unresolved observed offsets/revoked generations.
+- Added fenced owning-primary in-app recovery and same-attempt reporting. Missing outcomes remain RECOVERING; exact committed/known-rollback evidence can be recovered read-only after expiry. Full binding, immutable grant and outcome conflicts fail closed.
+- ExecuteInApp deliberately returns unapproved even after a positive DeadlineBarrier duration. No physical executor invocation, launch intent, fresh attempt allocation, SQL, native adapter, scheduler or network activation.
+- Prepared deterministic concurrent aliases, identical/conflicting replay, lost COMMIT response, frontier gaps, channel outcome validation, stale fences, exact timestamps, report recovery, deadline/cancellation and defensive-copy regressions. These tests are not yet executed.
 
 ## Broken or unverified
-- Bounded source needs independent implementation review; corrected-source hosted tests/race/vet PASS. This stateless slice does not implement durable admission/history/CAS storage or prove distributed serialization.
-- Existing DeliveryStore must enforce current-fence/highest-evidence persistence before future wiring; no guarantee is inferred from deterministic authority doubles.
-- E01 contract5c1cf02c remains unapproved/ungenerated. Foundation F-READY, full Apply, actual SQL/clock/fencing, remote Contest/security and joint acceptance remain mandatory.
-- M2-01 owns every Contest server/scheduler/producer. Email still independently requires SMTP Archived; no D Apply.
+- E03 SQL alias mapping remains unwired: Effect lacks ReminderID and source/event identity; current EffectWriter receives only Effect. A reviewed per-fact owning adapter must retain that binding without repurposing unrelated fields or changing frozen ports.
+- EffectUnitOfWork does not expose claim-generation fencing; inbound claim cancellation/join and existing frontier remain required. No real broker or SQL serialization proof is claimed.
+- Current Contest revision cannot be derived from event ordering; existing ReminderAuthority assessment owns obsolete-revision rejection. No event alone authorizes either channel.
+- DeadlineBarrier.Admit returns duration only: it cannot certify physical commit-before-cutoff or bounded transaction/fence recovery. Real execution stays disabled until a reviewed enforceable adapter/proof exists.
+- RecoverPrimary must enforce current owner/fence and return atomic primary outcome evidence; absence is never rollback proof. Deterministic doubles do not establish actual SQL/physical guarantees.
+- E01 frozen decision categories still lack the previously reported temporary-eligibility-unknown mapping. Native5c1cf02c remains unapproved/ungenerated; no shared interface was changed.
+- Foundation F-READY, full Apply, real SQL/clock/fencing, Contest/security and joint acceptance remain mandatory; email independently requires SMTP Archived. No task/lifecycle receipt marked complete.
 
 ## Next action
-- Record actual decision/source and final metadata-head CI in PR110; request focused new-source implementation review. Preserve all six unchecked tasks and normal lifecycle ordering.
-- Continue only authorized Central source work. No member source, new attempt allocation, listener/route/worker activation or shared-host resource use.
+- Run focused/new-source hosted unit/race/vet and repository CI, then request one coherent independent implementation review. Preserve all accepted source and all six unchecked tasks.
+- Resolve only the precise owning alias/deadline/native boundaries before runtime wiring; do not infer execution readiness from deterministic test results.
+- No member branches/source, frozen migrations, registries, shared ports or conditional SQL candidates changed. Codex1 priority and shared-host hold preserved.
