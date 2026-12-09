@@ -193,7 +193,10 @@ func (r *ReviewDigestRepository) GetOrCreate(ctx context.Context, b digest.Bindi
 		observation := reviewDigestObservation{StatementStarted: digest.Instant{Seconds: row.startS.Int64, Nanos: int32(row.startN.Int64)},
 			ObservedAt: snapshot.ObservedAt, ProblemCount: snapshot.ProblemCount, QuizCount: snapshot.QuizCount, MVCCSnapshot: row.mvcc.String}
 		if err = validateReviewDigestObservation(b, expires, observation); err != nil {
-			return zero, err
+			if errors.Is(err, digest.ErrOutOfRange) {
+				return zero, err
+			}
+			return zero, digest.ErrUnavailable // Corrupt stored evidence is not a caller precondition.
 		}
 	case "prepared":
 		observation, observeErr := r.observe(ctx, tx, b)
