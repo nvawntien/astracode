@@ -13,7 +13,7 @@ import (
 	"go-judge-system/services/contest/internal/domain"
 )
 
-const coreContestID = "contest-1"
+const coreContestID = "a0000000-0000-4000-8000-000000000001"
 
 func TestCoreRecoversIntentAndRequiresCompleteProblemEvidence(t *testing.T) {
 	ctx := context.Background()
@@ -27,7 +27,7 @@ func TestCoreRecoversIntentAndRequiresCompleteProblemEvidence(t *testing.T) {
 	draft.ProblemIDs[0] = "caller-mutated"
 	intent.Schedule.ProblemIDs[0] = "response-mutated"
 	intent, err = core.BeginSchedule(ctx, coreContestID, 0, coreDraft(store.now.Add(time.Hour)))
-	if err != nil || intent.OperationID != "allocated-1" || intent.Schedule.ProblemIDs[0] != "p1" {
+	if err != nil || intent.OperationID != "d0000000-0000-4000-8000-000000000001" || intent.Schedule.ProblemIDs[0] != "b0000000-0000-4000-8000-000000000001" {
 		t.Fatalf("recovered intent = %+v, %v", intent, err)
 	}
 
@@ -39,9 +39,9 @@ func TestCoreRecoversIntentAndRequiresCompleteProblemEvidence(t *testing.T) {
 	duplicate := coreEvidence(intent)
 	duplicate.ConfirmedProblemIDs[0] = duplicate.ConfirmedProblemIDs[1]
 	stale := coreEvidence(intent)
-	stale.OperationID = "stale-operation"
+	stale.OperationID = "d0000000-0000-4000-8000-000000000090"
 	foreign := coreEvidence(intent)
-	foreign.ContestID = "another-contest"
+	foreign.ContestID = "a0000000-0000-4000-8000-000000000002"
 	wrongStart := coreEvidence(intent)
 	wrongStart.StartsAt = wrongStart.StartsAt.Add(time.Minute)
 	wrongEnd := coreEvidence(intent)
@@ -54,7 +54,7 @@ func TestCoreRecoversIntentAndRequiresCompleteProblemEvidence(t *testing.T) {
 	if store.state.contest.CurrentRevision != 0 || len(store.state.schedules) != 0 || store.state.contest.Pending == nil {
 		t.Fatal("unmatched evidence changed the authoritative revision")
 	}
-	if _, err := core.Register(ctx, coreContestID, "u1"); !errors.Is(err, ErrConflict) {
+	if _, err := core.Register(ctx, coreContestID, "c0000000-0000-4000-8000-000000000001"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("unconfirmed schedule allowed registration: %v", err)
 	}
 
@@ -85,7 +85,7 @@ func TestCoreReschedulePreservesHistoryAndRejectsClosedOrStaleTransitions(t *tes
 	}
 
 	replacement := coreDraft(start.Add(15 * time.Minute))
-	replacement.ProblemIDs[0] = "different"
+	replacement.ProblemIDs[0] = "b0000000-0000-4000-8000-000000000005"
 	if _, err := core.BeginSchedule(ctx, coreContestID, 1, replacement); !errors.Is(err, ErrConflict) {
 		t.Fatalf("changed reservation set returned %v", err)
 	}
@@ -137,7 +137,7 @@ func TestCoreRegistrationIsAtomicAndIdempotentAcrossConcurrentRequests(t *testin
 	confirmCoreDraft(t, core, 0, draft)
 	store.now = draft.StartsAt.Add(time.Minute)
 	store.publishErr = errors.New("fixture internal publication details")
-	registration, err := core.Register(ctx, coreContestID, "u1")
+	registration, err := core.Register(ctx, coreContestID, "c0000000-0000-4000-8000-000000000001")
 	if err != ErrUnavailable || registration != (domain.Registration{}) ||
 		len(store.state.registrations) != 0 || len(store.state.publications) != 0 {
 		t.Fatalf("failed atomic registration = %+v, %v", registration, err)
@@ -153,7 +153,7 @@ func TestCoreRegistrationIsAtomicAndIdempotentAcrossConcurrentRequests(t *testin
 	for range 2 {
 		go func() {
 			<-begin
-			registration, err := core.Register(ctx, coreContestID, "u1")
+			registration, err := core.Register(ctx, coreContestID, "c0000000-0000-4000-8000-000000000001")
 			results <- response{registration, err}
 		}()
 	}
@@ -172,10 +172,10 @@ func TestCoreRegistrationIsAtomicAndIdempotentAcrossConcurrentRequests(t *testin
 	}
 
 	store.now = draft.EndsAt
-	if _, err := core.Register(ctx, coreContestID, "u2"); !errors.Is(err, ErrConflict) {
+	if _, err := core.Register(ctx, coreContestID, "c0000000-0000-4000-8000-000000000002"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("new registration at exclusive end returned %v", err)
 	}
-	got, err := core.Register(ctx, coreContestID, "u1")
+	got, err := core.Register(ctx, coreContestID, "c0000000-0000-4000-8000-000000000001")
 	if err != nil || got != first.registration || len(store.state.publications) != 1 {
 		t.Fatalf("existing registration recovery after end = %+v, %v", got, err)
 	}
@@ -194,7 +194,7 @@ func confirmCoreDraft(t *testing.T, core *Core, expectedRevision int64, schedule
 }
 
 func coreDraft(start time.Time) domain.Schedule {
-	return domain.Schedule{StartsAt: start, EndsAt: start.Add(90 * time.Minute), ProblemIDs: []string{"p1", "p2", "p3", "p4"}}
+	return domain.Schedule{StartsAt: start, EndsAt: start.Add(90 * time.Minute), ProblemIDs: []string{"b0000000-0000-4000-8000-000000000001", "b0000000-0000-4000-8000-000000000002", "b0000000-0000-4000-8000-000000000003", "b0000000-0000-4000-8000-000000000004"}}
 }
 
 func coreEvidence(intent domain.Intent) domain.ReservationEvidence {
@@ -215,7 +215,7 @@ func newCoreFixture() (*Core, *coreStore) {
 	var allocated int
 	return NewCore(store, func() (string, error) {
 		allocated++
-		return fmt.Sprintf("allocated-%d", allocated), nil
+		return fmt.Sprintf("d0000000-0000-4000-8000-%012x", allocated), nil
 	}), store
 }
 

@@ -23,7 +23,7 @@ func NewCore(store Store, newID NewID) *Core {
 // BeginSchedule records a recoverable operation before Problem is contacted.
 // The proposed revision is assigned here from the caller's expected current revision.
 func (c *Core) BeginSchedule(ctx context.Context, contestID string, expectedRevision int64, proposed domain.Schedule) (domain.Intent, error) {
-	if contestID == "" || expectedRevision < 0 || expectedRevision == math.MaxInt64 ||
+	if !domain.IsCanonicalUUID(contestID) || expectedRevision < 0 || expectedRevision == math.MaxInt64 ||
 		proposed.Revision != 0 || !validSchedule(proposed) {
 		return domain.Intent{}, ErrInvalid
 	}
@@ -65,7 +65,7 @@ func (c *Core) BeginSchedule(ctx context.Context, contestID string, expectedRevi
 			return err
 		}
 		operationID, err := c.newID()
-		if err != nil || operationID == "" {
+		if err != nil || !domain.IsCanonicalUUID(operationID) {
 			return ErrUnavailable
 		}
 		result = domain.Intent{OperationID: operationID, Schedule: proposed}
@@ -83,7 +83,7 @@ func (c *Core) BeginSchedule(ctx context.Context, contestID string, expectedRevi
 // boundary. That boundary must authenticate Problem and reconcile each reservation
 // for this operation and revision before passing a complete evidence set here.
 func (c *Core) ConfirmSchedule(ctx context.Context, evidence domain.ReservationEvidence) (domain.Schedule, error) {
-	if evidence.ContestID == "" || evidence.OperationID == "" || evidence.Revision <= 0 {
+	if !domain.IsCanonicalUUID(evidence.ContestID) || !domain.IsCanonicalUUID(evidence.OperationID) || evidence.Revision <= 0 {
 		return domain.Schedule{}, ErrInvalid
 	}
 
@@ -136,7 +136,7 @@ func (c *Core) ConfirmSchedule(ctx context.Context, evidence domain.ReservationE
 // Register stores one committed registration and its required publication.
 // Its participant identity must come from the trusted caller boundary.
 func (c *Core) Register(ctx context.Context, contestID, userID string) (domain.Registration, error) {
-	if contestID == "" || userID == "" {
+	if !domain.IsCanonicalUUID(contestID) || !domain.IsCanonicalUUID(userID) {
 		return domain.Registration{}, ErrInvalid
 	}
 
@@ -172,7 +172,7 @@ func (c *Core) Register(ctx context.Context, contestID, userID string) (domain.R
 			return ErrConflict
 		}
 		registrationID, err := c.newID()
-		if err != nil || registrationID == "" {
+		if err != nil || !domain.IsCanonicalUUID(registrationID) {
 			return ErrUnavailable
 		}
 		result = domain.Registration{ID: registrationID, UserID: userID}
@@ -226,7 +226,7 @@ func validSchedule(schedule domain.Schedule) bool {
 	}
 	seen := make(map[string]struct{}, len(schedule.ProblemIDs))
 	for _, id := range schedule.ProblemIDs {
-		if id == "" {
+		if !domain.IsCanonicalUUID(id) {
 			return false
 		}
 		seen[id] = struct{}{}

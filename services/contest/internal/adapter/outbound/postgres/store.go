@@ -29,6 +29,9 @@ func New(db *sql.DB, publishRegistration RegistrationPublisher) *Store {
 var _ application.Store = (*Store)(nil)
 
 func (s *Store) Transact(ctx context.Context, contestID string, fn func(application.Tx) error) error {
+	if !domain.IsCanonicalUUID(contestID) {
+		return application.ErrInvalid
+	}
 	dbtx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return application.ErrUnavailable
