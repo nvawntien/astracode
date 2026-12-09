@@ -3,8 +3,10 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,6 +21,9 @@ import (
 type ModeratorDirectoryStore struct {
 	db              *gorm.DB
 	daily, retained int
+	// Constructor-fixed DB clock expressions. Only same-package disposable SQL
+	// tests replace them; no request/config/session/GUC clock override exists.
+	nowExpr, observedExpr string
 }
 
 func NewModeratorDirectoryStore(db *gorm.DB, daily, retained int) (*ModeratorDirectoryStore, error) {
@@ -26,7 +31,7 @@ func NewModeratorDirectoryStore(db *gorm.DB, daily, retained int) (*ModeratorDir
 		return nil, d.ErrInvalid
 	}
 	// Scoped SQL logging is disabled: query bindings include private UUID populations.
-	return &ModeratorDirectoryStore{db: db.Session(&gorm.Session{Logger: logger.Discard}), daily: daily, retained: retained}, nil
+	return &ModeratorDirectoryStore{db: db.Session(&gorm.Session{Logger: logger.Discard}), daily: daily, retained: retained, nowExpr: "clock_timestamp()", observedExpr: "statement_timestamp()"}, nil
 }
 
 type directoryRow struct {
@@ -35,6 +40,7 @@ type directoryRow struct {
 	DueAt, ObservedAt, ExpiresAt time.Time
 	PageSize                     int
 	MemberJSON                   string
+	SigningKeyID                 string
 }
 
 func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, create bool) (result d.Snapshot, err error) {
@@ -45,6 +51,9 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 	if limit == 0 {
 		return d.Snapshot{}, d.ErrInvalid
 	}
+	if decoded, e := hex.DecodeString(b.SigningKeyID); e != nil || len(decoded) != 32 {
+		return d.Snapshot{}, d.ErrInvalid
+	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// READ COMMITTED is deliberate: after waiting for the dedicated directory
 		// lock, later statements must see another committed request/capacity claim.
@@ -53,16 +62,16 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 			return e
 		}
 		var row directoryRow
-		found := tx.Raw(`SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json(member_ids)::text AS member_json FROM auth_moderator_snapshots WHERE request_id=?`, b.RequestID).Scan(&row)
+		found := tx.Raw(`SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json(member_ids)::text AS member_json,signing_key_id FROM auth_moderator_snapshots WHERE request_id=?`, b.RequestID).Scan(&row)
 		if found.Error != nil {
 			return found.Error
 		}
 		var now time.Time
-		if e := tx.Raw("SELECT clock_timestamp()").Scan(&now).Error; e != nil {
+		if e := tx.Raw("SELECT " + s.nowExpr).Scan(&now).Error; e != nil {
 			return e
 		}
 		if found.RowsAffected > 0 {
-			if row.Caller != b.Caller || row.PageSize != b.PageSize || !row.DueAt.Equal(b.DueAt) || !now.Before(row.ExpiresAt) {
+			if row.Caller != b.Caller || row.PageSize != b.PageSize || row.SigningKeyID != b.SigningKeyID || !row.DueAt.Equal(b.DueAt) || !now.Before(row.ExpiresAt) {
 				return d.ErrBinding
 			}
 		} else {
@@ -83,7 +92,7 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 				ObservedAt time.Time
 				MemberJSON string
 			}
-			if e := tx.Raw(`SELECT statement_timestamp() AS observed_at,coalesce(json_agg(id ORDER BY id),'[]'::json)::text AS member_json FROM (SELECT id FROM users WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN ('moderator','admin') ORDER BY id LIMIT ?) eligible`, limit+1).Scan(&population).Error; e != nil {
+			if e := tx.Raw(fmt.Sprintf(`SELECT %s AS observed_at,coalesce(json_agg(id ORDER BY id),'[]'::json)::text AS member_json FROM (SELECT id FROM users WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN ('moderator','admin') ORDER BY id LIMIT ?) eligible`, s.observedExpr), limit+1).Scan(&population).Error; e != nil {
 				return e
 			}
 			var members []uuid.UUID
@@ -93,11 +102,11 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 			if len(members) > limit {
 				return d.ErrCapacity
 			}
-			row = directoryRow{RequestID: b.RequestID, SnapshotID: uuid.New(), Caller: b.Caller, DueAt: b.DueAt, PageSize: b.PageSize, ObservedAt: population.ObservedAt, ExpiresAt: b.DueAt.Add(15 * time.Minute), MemberJSON: population.MemberJSON}
+			row = directoryRow{RequestID: b.RequestID, SnapshotID: uuid.New(), Caller: b.Caller, DueAt: b.DueAt, PageSize: b.PageSize, SigningKeyID: b.SigningKeyID, ObservedAt: population.ObservedAt, ExpiresAt: b.DueAt.Add(15 * time.Minute), MemberJSON: population.MemberJSON}
 			if row.ObservedAt.Before(b.DueAt) || !row.ObservedAt.Before(row.ExpiresAt) {
 				return d.ErrBinding
 			}
-			if e := tx.Exec(`INSERT INTO auth_moderator_snapshots(request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,member_ids) VALUES(?,?,?,?,?,?,?,ARRAY(SELECT jsonb_array_elements_text(?::jsonb)::uuid))`, row.RequestID, row.SnapshotID, row.Caller, row.DueAt, row.PageSize, row.ObservedAt, row.ExpiresAt, row.MemberJSON).Error; e != nil {
+			if e := tx.Exec(`INSERT INTO auth_moderator_snapshots(request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,signing_key_id,recipient_count,member_ids) VALUES(?,?,?,?,?,?,?,?,?,ARRAY(SELECT jsonb_array_elements_text(?::jsonb)::uuid))`, row.RequestID, row.SnapshotID, row.Caller, row.DueAt, row.PageSize, row.ObservedAt, row.ExpiresAt, row.SigningKeyID, len(members), row.MemberJSON).Error; e != nil {
 				return e
 			}
 		}

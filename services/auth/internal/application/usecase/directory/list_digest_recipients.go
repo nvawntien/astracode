@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -22,6 +23,7 @@ type ListDigestRecipients struct {
 	store   outbound.ModeratorDirectoryStore
 	now     func() time.Time
 	key     []byte
+	keyID   string
 	slots   chan struct{}
 	observe func(string) // Fixed result labels only; no IDs, addresses, tokens or raw errors.
 }
@@ -30,7 +32,8 @@ func NewListDigestRecipients(store outbound.ModeratorDirectoryStore, now func() 
 	if store == nil || now == nil || len(key) < 32 || concurrent < 1 || concurrent > 16 {
 		return nil, d.ErrInvalid
 	}
-	return &ListDigestRecipients{store: store, now: now, key: append([]byte(nil), key...), slots: make(chan struct{}, concurrent), observe: observe}, nil
+	id := sha256.Sum256(key)
+	return &ListDigestRecipients{store: store, now: now, key: append([]byte(nil), key...), keyID: hex.EncodeToString(id[:]), slots: make(chan struct{}, concurrent), observe: observe}, nil
 }
 
 func (u *ListDigestRecipients) Execute(ctx context.Context, caller string, req d.Request) (page d.Page, err error) {
@@ -75,7 +78,7 @@ func (u *ListDigestRecipients) Execute(ctx context.Context, caller string, req d
 	if now.Before(req.DueAt) || !now.Before(expires) {
 		return page, d.ErrBinding
 	}
-	binding := d.Binding{Caller: caller, RequestID: id, DueAt: req.DueAt.UTC(), PageSize: size}
+	binding := d.Binding{Caller: caller, RequestID: id, DueAt: req.DueAt.UTC(), PageSize: size, SigningKeyID: u.keyID}
 	offset := 0
 	if (req.SnapshotID == nil) != (req.PageToken == "") {
 		return page, d.ErrInvalid
@@ -122,7 +125,7 @@ func (u *ListDigestRecipients) Execute(ctx context.Context, caller string, req d
 	if len(snapshot.Members) > d.PopulationLimit(size) {
 		return page, d.ErrCapacity
 	}
-	if !u.now().Before(expires) || snapshot.ID == uuid.Nil || snapshot.Binding.Caller != binding.Caller || snapshot.Binding.RequestID != binding.RequestID || snapshot.Binding.PageSize != binding.PageSize || !snapshot.Binding.DueAt.Equal(binding.DueAt) || snapshot.ObservedAt.Before(binding.DueAt) || !snapshot.ObservedAt.Before(expires) || !snapshot.ExpiresAt.Equal(expires) || (req.SnapshotID != nil && snapshot.ID != snapshotID) {
+	if !u.now().Before(expires) || snapshot.ID == uuid.Nil || snapshot.Binding.Caller != binding.Caller || snapshot.Binding.RequestID != binding.RequestID || snapshot.Binding.PageSize != binding.PageSize || snapshot.Binding.SigningKeyID != binding.SigningKeyID || !snapshot.Binding.DueAt.Equal(binding.DueAt) || snapshot.ObservedAt.Before(binding.DueAt) || !snapshot.ObservedAt.Before(expires) || !snapshot.ExpiresAt.Equal(expires) || (req.SnapshotID != nil && snapshot.ID != snapshotID) {
 		return page, d.ErrBinding
 	}
 	for i, id := range snapshot.Members {

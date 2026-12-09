@@ -39,10 +39,11 @@ type Request struct {
 }
 
 type Binding struct {
-	Caller    string
-	RequestID uuid.UUID
-	DueAt     time.Time
-	PageSize  int
+	Caller       string
+	RequestID    uuid.UUID
+	DueAt        time.Time
+	PageSize     int
+	SigningKeyID string // Stable signing-authority SHA256 identity; never the secret.
 }
 
 type Snapshot struct {

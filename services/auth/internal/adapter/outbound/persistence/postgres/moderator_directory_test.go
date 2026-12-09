@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,7 +34,7 @@ func directorySQLFixture(t *testing.T) (*ModeratorDirectoryStore, sqlmock.Sqlmoc
 		t.Fatal(e)
 	}
 	due := time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC)
-	return s, m, d.Binding{Caller: "spiffe://astracode/service/notification", RequestID: uuid.New(), DueAt: due, PageSize: 100}, due.Add(time.Minute)
+	return s, m, d.Binding{Caller: "spiffe://astracode/service/notification", RequestID: uuid.New(), DueAt: due, PageSize: 100, SigningKeyID: strings.Repeat("a", 64)}, due.Add(time.Minute)
 }
 func directorySQLBegin(m sqlmock.Sqlmock, b d.Binding, now time.Time, rows *sqlmock.Rows) {
 	m.ExpectBegin()
@@ -48,7 +49,7 @@ func TestAuthDirectoryCandidateAtomicallyFreezesEligiblePopulation(t *testing.T)
 	m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots WHERE").WithArgs(b.Caller, b.DueAt).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	// The actual production query must own eligibility, ordering and overflow detection.
 	m.ExpectQuery("SELECT statement_timestamp.*WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN \\('moderator','admin'\\) ORDER BY id LIMIT \\$1").WithArgs(10001).WillReturnRows(sqlmock.NewRows([]string{"observed_at", "member_json"}).AddRow(now, `["11111111-1111-4111-8111-111111111111"]`))
-	m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `["11111111-1111-4111-8111-111111111111"]`).WillReturnResult(sqlmock.NewResult(0, 1))
+	m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), b.SigningKeyID, 1, `["11111111-1111-4111-8111-111111111111"]`).WillReturnResult(sqlmock.NewResult(0, 1))
 	m.ExpectCommit()
 	snapshot, e := s.Snapshot(context.Background(), b, true)
 	if e != nil || len(snapshot.Members) != 1 || !snapshot.ObservedAt.Equal(now) {
@@ -86,7 +87,7 @@ func TestAuthDirectoryPopulationBoundPreventsInvalidCommit(t *testing.T) {
 			population := directoryPopulationJSON(tc.count)
 			m.ExpectQuery("SELECT statement_timestamp.*LIMIT \\$1").WithArgs(100*effective + 1).WillReturnRows(sqlmock.NewRows([]string{"observed_at", "member_json"}).AddRow(now, population))
 			if tc.ok {
-				m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, effective, now, b.DueAt.Add(15*time.Minute), population).WillReturnResult(sqlmock.NewResult(0, 1))
+				m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, effective, now, b.DueAt.Add(15*time.Minute), b.SigningKeyID, tc.count, population).WillReturnResult(sqlmock.NewResult(0, 1))
 				m.ExpectCommit()
 			} else {
 				m.ExpectRollback()
@@ -105,7 +106,7 @@ func TestAuthDirectoryPopulationBoundPreventsInvalidCommit(t *testing.T) {
 func TestAuthDirectoryRecoveredOversizePopulationIsRejected(t *testing.T) {
 	s, m, b, now := directorySQLFixture(t)
 	b.PageSize = 1
-	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json"}).AddRow(b.RequestID, uuid.New(), b.Caller, b.DueAt, 1, now, b.DueAt.Add(15*time.Minute), directoryPopulationJSON(101))
+	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id"}).AddRow(b.RequestID, uuid.New(), b.Caller, b.DueAt, 1, now, b.DueAt.Add(15*time.Minute), directoryPopulationJSON(101), b.SigningKeyID)
 	directorySQLBegin(m, b, now, rows)
 	m.ExpectRollback()
 	if _, err := s.Snapshot(context.Background(), b, true); !errors.Is(err, d.ErrCapacity) {
@@ -118,7 +119,7 @@ func TestAuthDirectoryRecoveredOversizePopulationIsRejected(t *testing.T) {
 func TestAuthDirectoryReplayNeverRequeriesCurrentEligibility(t *testing.T) {
 	s, m, b, now := directorySQLFixture(t)
 	id := uuid.New()
-	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json"}).AddRow(b.RequestID, id, b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `[]`)
+	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id"}).AddRow(b.RequestID, id, b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `[]`, b.SigningKeyID)
 	directorySQLBegin(m, b, now, rows)
 	m.ExpectCommit()
 	snapshot, e := s.Snapshot(context.Background(), b, true)

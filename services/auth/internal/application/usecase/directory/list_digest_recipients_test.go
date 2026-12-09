@@ -121,6 +121,31 @@ func TestDirectoryEmptyPopulationIsAuthoritative(t *testing.T) {
 	}
 }
 
+func TestDirectorySigningAuthorityIsFrozenAcrossRestart(t *testing.T) {
+	u, s, r := directoryFixture(t, 101)
+	first, err := u.Execute(context.Background(), directoryCaller, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotated := make([]byte, 32)
+	rotated[0] = 1
+	other, err := NewListDigestRecipients(s, u.now, rotated, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.Execute(context.Background(), directoryCaller, r); !errors.Is(err, d.ErrBinding) {
+		t.Fatal("key change silently reissued page tokens", err)
+	}
+	unchanged, err := NewListDigestRecipients(s, u.now, make([]byte, 32), 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay, err := unchanged.Execute(context.Background(), directoryCaller, r)
+	if err != nil || replay.NextPageToken != first.NextPageToken || replay.SnapshotID != first.SnapshotID {
+		t.Fatal("stable signing authority did not recover identical page")
+	}
+}
+
 func TestDirectoryPageSizeBoundsAndStableReplay(t *testing.T) {
 	for _, tc := range []struct {
 		size  uint32
