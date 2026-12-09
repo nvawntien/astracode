@@ -32,6 +32,10 @@ type digestTestClock struct{ now time.Time }
 
 func (c digestTestClock) Now() time.Time { return c.now }
 
+type digestClockFunc func() time.Time
+
+func (f digestClockFunc) Now() time.Time { return f() }
+
 type digestUseCaseFunc func(context.Context, string, reviewdigest.Instant, string) (reviewdigest.Snapshot, error)
 
 func (f digestUseCaseFunc) Execute(ctx context.Context, request string, due reviewdigest.Instant, caller string) (reviewdigest.Snapshot, error) {
@@ -321,6 +325,69 @@ func TestReviewDigestServerBudgetExpires(t *testing.T) {
 	}
 	if len(server.admission) != 0 {
 		t.Fatal("expired call retained admission")
+	}
+}
+
+func TestReviewDigestServerFinalValidationCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	clockCalls, usecaseCalls := 0, 0
+	clock := digestClockFunc(func() time.Time {
+		clockCalls++
+		if clockCalls == 2 {
+			// Authentication sampled the first clock value; the application
+			// already returned valid evidence before this final clock read.
+			cancel()
+		}
+		return digestTestNow
+	})
+	server, err := NewReviewDigestServer(digestUseCaseFunc(func(context.Context, string, reviewdigest.Instant, string) (reviewdigest.Snapshot, error) {
+		usecaseCalls++
+		return digestTestSnapshot(), nil
+	}), digestTestIdentity, 1, clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := server.GetWaitingReviewCounts(digestTestTLSContext(ctx, digestTestIdentity), digestTestRequest())
+	requireDigestCode(t, err, codes.Canceled)
+	if response != nil || clockCalls != 2 || usecaseCalls != 1 {
+		t.Fatal("final cancellation returned evidence or missed its intended boundary")
+	}
+	if len(server.admission) != 0 {
+		t.Fatal("final cancellation retained admission permit")
+	}
+}
+
+func TestReviewDigestServerFinalValidationDeadline(t *testing.T) {
+	var callContext context.Context
+	clockCalls, usecaseCalls := 0, 0
+	clock := digestClockFunc(func() time.Time {
+		clockCalls++
+		if clockCalls == 2 {
+			if callContext == nil {
+				t.Fatal("final clock read preceded the application call")
+			}
+			// Synchronize with the real child deadline during final validation,
+			// rather than depending on a sleep racing against an earlier check.
+			<-callContext.Done()
+		}
+		return digestTestNow
+	})
+	server, err := NewReviewDigestServer(digestUseCaseFunc(func(ctx context.Context, _ string, _ reviewdigest.Instant, _ string) (reviewdigest.Snapshot, error) {
+		usecaseCalls++
+		callContext = ctx
+		return digestTestSnapshot(), nil
+	}), digestTestIdentity, 1, clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := server.GetWaitingReviewCounts(digestTestTLSContext(context.Background(), digestTestIdentity), digestTestRequest())
+	requireDigestCode(t, err, codes.DeadlineExceeded)
+	if response != nil || clockCalls != 2 || usecaseCalls != 1 {
+		t.Fatal("final deadline returned evidence or missed its intended boundary")
+	}
+	if len(server.admission) != 0 {
+		t.Fatal("final deadline retained admission permit")
 	}
 }
 

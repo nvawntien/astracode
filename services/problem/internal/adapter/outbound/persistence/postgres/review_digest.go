@@ -100,8 +100,12 @@ type reviewDigestQuerier interface {
 }
 
 func (r *ReviewDigestRepository) databaseNow(ctx context.Context, q reviewDigestQuerier) (time.Time, error) {
+	return reviewDigestReadClock(ctx, q, r.nowQuery)
+}
+
+func reviewDigestReadClock(ctx context.Context, q reviewDigestQuerier, query string) (time.Time, error) {
 	var stamp digest.Instant
-	if err := q.QueryRowContext(ctx, r.nowQuery).Scan(&stamp.Seconds, &stamp.Nanos); err != nil {
+	if err := q.QueryRowContext(ctx, query).Scan(&stamp.Seconds, &stamp.Nanos); err != nil {
 		return time.Time{}, reviewDigestStorageError(ctx, err)
 	}
 	if stamp.Validate() != nil {
@@ -255,8 +259,11 @@ func validateReviewDigestObservation(b digest.Binding, expires digest.Instant, o
 	return nil
 }
 
-// EvictExpired removes payload only after the exclusive cutoff. Request binding
-// and snapshot identity remain globally reserved; no cleanup/delete is exposed.
+// EvictExpired removes payload only after the real database clock reaches the
+// exclusive cutoff. It deliberately ignores the window-test nowQuery override;
+// the candidate database trigger independently enforces the same authority.
+// Request binding and snapshot identity remain globally reserved; no
+// cleanup/delete is exposed.
 // This dormant maintenance operation has no scheduler or runtime registration.
 func (r *ReviewDigestRepository) EvictExpired(ctx context.Context, requestID string) error {
 	if err := digest.ValidateUUID(requestID); err != nil {
@@ -280,7 +287,7 @@ func (r *ReviewDigestRepository) EvictExpired(ctx context.Context, requestID str
 	if state == "evicted" {
 		return nil
 	}
-	now, err := r.databaseNow(ctx, tx)
+	now, err := reviewDigestReadClock(ctx, tx, reviewDigestNowSQL)
 	if err != nil {
 		return err
 	}

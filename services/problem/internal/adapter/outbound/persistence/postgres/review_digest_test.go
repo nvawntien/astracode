@@ -287,3 +287,46 @@ func TestReviewDigestPostCommitCutoff(t *testing.T) {
 		t.Fatalf("post-commit cutoff returned success: %v", err)
 	}
 }
+
+// This verifies repository query selection and policy only. The real SQL
+// retention tests separately exercise the trigger's database wall-clock guard.
+func TestReviewDigestEvictionUsesTrustedDatabaseClock(t *testing.T) {
+	r, m, c := reviewDigestMock(t)
+	b := reviewDigestTestBinding()
+	expiry := digest.NewInstant(b.Due.Time().Add(15 * time.Minute))
+	r.nowQuery = `SELECT caller_controlled_seconds, caller_controlled_nanos`
+	c.at = expiry.Time().Add(24 * time.Hour)
+	m.ExpectBegin()
+	m.ExpectQuery(regexp.QuoteMeta(`SELECT expires_seconds, expires_nanos, state FROM public.review_digest_requests WHERE request_id=$1 FOR UPDATE`)).
+		WithArgs(b.RequestID).WillReturnRows(sqlmock.NewRows([]string{"expires_seconds", "expires_nanos", "state"}).AddRow(expiry.Seconds, expiry.Nanos, "ready"))
+	reviewDigestExpectNow(m, b.Due.Time().Add(5*time.Minute))
+	m.ExpectRollback()
+	if err := r.EvictExpired(context.Background(), b.RequestID); err != digest.ErrFailedPrecondition {
+		t.Fatalf("window/app clock override authorized early eviction: %v", err)
+	}
+}
+
+func TestReviewDigestEvictionAtCutoffAndCommitUncertainty(t *testing.T) {
+	for _, uncertain := range []bool{false, true} {
+		t.Run(map[bool]string{false: "exclusive cutoff reached", true: "uncertain commit"}[uncertain], func(t *testing.T) {
+			r, m, _ := reviewDigestMock(t)
+			b := reviewDigestTestBinding()
+			expiry := digest.NewInstant(b.Due.Time().Add(15 * time.Minute))
+			m.ExpectBegin()
+			m.ExpectQuery(regexp.QuoteMeta(`SELECT expires_seconds, expires_nanos, state FROM public.review_digest_requests WHERE request_id=$1 FOR UPDATE`)).
+				WithArgs(b.RequestID).WillReturnRows(sqlmock.NewRows([]string{"expires_seconds", "expires_nanos", "state"}).AddRow(expiry.Seconds, expiry.Nanos, "ready"))
+			reviewDigestExpectNow(m, expiry.Time())
+			m.ExpectExec(regexp.QuoteMeta(`UPDATE public.review_digest_requests SET state='evicted', problem_count=NULL, quiz_count=NULL WHERE request_id=$1`)).
+				WithArgs(b.RequestID).WillReturnResult(sqlmock.NewResult(0, 1))
+			commit := m.ExpectCommit()
+			var want error
+			if uncertain {
+				commit.WillReturnError(errors.New("response lost after retention COMMIT"))
+				want = digest.ErrUnavailable
+			}
+			if err := r.EvictExpired(context.Background(), b.RequestID); err != want {
+				t.Fatalf("retention outcome = %v, want %v", err, want)
+			}
+		})
+	}
+}

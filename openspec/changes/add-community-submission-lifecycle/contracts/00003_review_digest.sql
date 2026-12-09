@@ -35,14 +35,21 @@ CREATE TABLE public.review_digest_requests (
       OR (state = 'ready' AND snapshot_id IS NOT NULL AND statement_seconds IS NOT NULL AND statement_nanos IS NOT NULL
        AND observed_seconds IS NOT NULL AND observed_nanos IS NOT NULL AND problem_count IS NOT NULL AND quiz_count IS NOT NULL
        AND mvcc_snapshot IS NOT NULL AND length(mvcc_snapshot) BETWEEN 1 AND 4096)
-      OR (state = 'evicted' AND problem_count IS NULL AND quiz_count IS NULL)
+      OR (state = 'evicted' AND problem_count IS NULL AND quiz_count IS NULL AND (
+        (snapshot_id IS NULL AND statement_seconds IS NULL AND statement_nanos IS NULL
+         AND observed_seconds IS NULL AND observed_nanos IS NULL AND mvcc_snapshot IS NULL)
+        OR (snapshot_id IS NOT NULL AND statement_seconds IS NOT NULL AND statement_nanos IS NOT NULL
+         AND observed_seconds IS NOT NULL AND observed_nanos IS NOT NULL AND mvcc_snapshot IS NOT NULL
+         AND length(mvcc_snapshot) BETWEEN 1 AND 4096)
+      ))
     )
 );
 
 -- +goose StatementBegin
-CREATE FUNCTION public.guard_review_digest_request() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION public.guard_review_digest_request() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog AS $$
 BEGIN
-    IF TG_OP = 'DELETE' THEN
+    IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
         RAISE EXCEPTION 'review digest identity is retained';
     END IF;
     IF TG_OP = 'INSERT' THEN
@@ -59,11 +66,25 @@ BEGIN
     IF OLD.state = 'evicted' OR NEW.state = 'prepared' THEN
         RAISE EXCEPTION 'review digest cannot be recreated';
     END IF;
+    IF NEW.state = 'evicted' THEN
+        -- Retention authority is the actual database wall clock. Neither the
+        -- caller's timestamps, a custom GUC nor the repository's test clock can
+        -- shorten the immutable recovery window. Integer native evidence stays
+        -- exact; no timestamptz/double-precision round trip is involved.
+        IF EXTRACT(EPOCH FROM pg_catalog.clock_timestamp()) <
+           OLD.expires_seconds::numeric + OLD.expires_nanos::numeric / 1000000000 THEN
+            RAISE EXCEPTION 'review digest evidence is retained until expiry';
+        END IF;
+        IF (NEW.snapshot_id, NEW.statement_seconds, NEW.statement_nanos,
+            NEW.observed_seconds, NEW.observed_nanos, NEW.mvcc_snapshot)
+           IS DISTINCT FROM
+           (OLD.snapshot_id, OLD.statement_seconds, OLD.statement_nanos,
+            OLD.observed_seconds, OLD.observed_nanos, OLD.mvcc_snapshot) THEN
+            RAISE EXCEPTION 'review digest eviction cannot fabricate evidence';
+        END IF;
+    END IF;
     IF OLD.state = 'ready' THEN
-        IF NEW.state <> 'evicted' OR
-          (NEW.snapshot_id, NEW.statement_seconds, NEW.statement_nanos, NEW.observed_seconds, NEW.observed_nanos, NEW.mvcc_snapshot)
-          IS DISTINCT FROM
-          (OLD.snapshot_id, OLD.statement_seconds, OLD.statement_nanos, OLD.observed_seconds, OLD.observed_nanos, OLD.mvcc_snapshot) THEN
+        IF NEW.state <> 'evicted' THEN
             RAISE EXCEPTION 'review digest evidence is immutable';
         END IF;
     END IF;
@@ -73,5 +94,14 @@ $$;
 -- +goose StatementEnd
 CREATE TRIGGER review_digest_request_immutable BEFORE INSERT OR UPDATE OR DELETE ON public.review_digest_requests
     FOR EACH ROW EXECUTE FUNCTION public.guard_review_digest_request();
+CREATE TRIGGER review_digest_request_no_truncate BEFORE TRUNCATE ON public.review_digest_requests
+    FOR EACH STATEMENT EXECUTE FUNCTION public.guard_review_digest_request();
 
+-- Promotion/grant requirements: the runtime role must not own this database,
+-- table, function or schema and must receive only the required SELECT/INSERT/UPDATE
+-- privileges. DELETE and TRUNCATE must be denied directly and through inherited
+-- memberships. It must have no owner/superuser/role escalation, trigger-disable,
+-- schema/function replacement, or session_replication_role SET privilege.
+-- These triggers defend the permitted DML paths; they cannot constrain a DDL
+-- owner or superuser. Exact role/grant validation remains a promotion gate.
 -- No runtime DDL, cleanup job, coverage assertion, grants, active version pin or Down path.

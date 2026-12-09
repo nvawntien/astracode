@@ -7,6 +7,10 @@ Mandatory implementation clarifications supplied with approval:
 - **P0-R01:** admission eligibility is not a digest-time author eligibility filter. Later author entitlement/activity changes do not remove an otherwise valid Pending or claimed-undecided item.
 - **P0-R02:** observation time must be bound to the consistent SQL observation. A statement/snapshot begun before the window cannot be relabeled using a later clock sample. Verify application/database clock disagreement, statement timing and exclusive cutoff races.
 
+Execution addendum at reviewed head `d8e302faa83f4387e4f13c6ac4bd0197cef47c5b` authorizes two bounded corrections without another ordinary-operation approval: **P0-S01** database retention/evidence integrity in the existing candidate and three persistence files; **P0-S02** final application/gRPC cancellation checks and regressions in their four existing files. SA1/SA2 have exclusive disjoint write ownership; only the lead integrates/commits/pushes. Five assigned subagent roles are scheduled within the session's three-subagent concurrency capacity. SA3–SA5 inspect and return proposal findings only.
+
+The same addendum authorizes preparation of one consolidated lifecycle/Quiz decision and Apply packet in `lifecycle-quiz-scope.md`; it does not authorize lifecycle business source, external service edits or success-capable queue coverage. That packet is prepared concurrently with the corrections, using M1-07/M1-08 identities. Counts remain unavailable. Existing wire approvals, member ownership and all resource/activation exclusions remain binding.
+
 Owner: Codex3, sole active Problem/Quiz implementation session. Existing worktree: `/home/vantien/Projects/go/astracode-problem-review-digest`; branch `feature/add-community-submission-lifecycle`; base `93dd209ebc9eef85680711887c3d43d8b678e8b8`. This is M1-07's existing delivery-plan identity; M1-08 remains `add-quizzes`. No duplicate Notification change, shared ledger or implementation assignment is created.
 
 ## Decision requested

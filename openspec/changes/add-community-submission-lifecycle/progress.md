@@ -1,31 +1,29 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Branch / worktree: `feature/add-community-submission-lifecycle` / `/home/vantien/Projects/go/astracode-problem-review-digest`.
-- Base: `93dd209ebc9eef85680711887c3d43d8b678e8b8`; tested source: `fc487c0514f64347fb98955e0e586d3505df475f`.
-- Actual tested merge: `c4850c5f4d0802e533dc59d6e4589787a40de6ff`; checkout proof retained in evidence/hosted-problem-source.txt.
-- Hosted CI48283340825/OpenSpec48283340772 SUCCESS:19 successful checks/3 conditional skips/0 failures; Go1.25.8 Problem test/vet/race and pkg PASS.
-- Local lightweight checks: event contracts206/206 PASS; strict OpenSpec16/16 PASS; whitespace/scope and19 source hashes PASS.
-- Tasks done:10/10 approved P0 source/preparation tasks; exact59 test functions in test-inventory.md (43 units,15 SQL groups,1 private fixture).
+- Branch / worktree: feature/add-community-submission-lifecycle / current isolated worktree; base93dd209ebc9eef85680711887c3d43d8b678e8b8.
+- Reviewed correction baseline:d8e302faa83f4387e4f13c6ac4bd0197cef47c5b; baseline CI48284723403/OpenSpec48284723340 SUCCESS19checks/3skips.
+- Current P0-S01/S02 source and tests implemented; correction hosted verification pending. No baseline result is credited to corrected source.
+- Lightweight source hash/whitespace checks and strict change validation PASS; native/released migration hashes unchanged.
+- Historical tasks1.1–4.2 complete; correction tasks5.1–5.4 awaiting their exact evidence.
 
 ## Last session
-- Implemented P0 under actual Orchestrator approval of c9768061, independent coordinator Gate1 PASS; authority/R01/R02 recorded in authorization-request.md.
-- Added real domain/application, primary PostgreSQL binding/materialization/recovery/tombstones, dormant private adapter and frozen native adoption; no runtime wiring.
-- R01 has no digest-time author eligibility filter; R02 rejects pre-window statement relabel and clock/cutoff races.
-- Candidate/all implementation hashes and consumer instructions: source-sha256.txt and handoff.md; subsequent evidence commit changes no listed source artifact.
-- Immutable source handoff and focused independent coordinator review requested: Issue94 https://github.com/nvawntien/astracode/issues/94#issuecomment-7548439767 and PR100 https://github.com/nvawntien/astracode/pull/100#issuecomment-7548440511.
+- Actual execution addendum authorizes S01 retention/evidence integrity and S02 final cancellation, plus one proposed LCQ-01 decision packet; no lifecycle Apply.
+- Five bounded subagent assignments launched in two waves within3-child concurrency: SA1/SA2 disjoint source writes; SA3–SA5 read-only findings; lead alone owns shared files/commits.
+- Inspected combined8-file source delta; real DB clock retention, canonical terminal shapes/TRUNCATE guard, final application/gRPC context guards.
+- Current inventory66 functions:48 units,17 prepared SQL groups,1 private fixture. No actual SQL/private acceptance.
+- Checkpoint B prepared concurrently in lifecycle-quiz-scope.md; exact external authority, dataset/revision retention and mutation/query/P1 boundaries being consolidated.
 
 ## Broken or unverified
-- Actual Problem/Quiz moderation lifecycle and Quiz persistence are absent. Production constructor remains unavailable; no functioning counts dependency is claimed.
-- Fifteen real PostgreSQL groups and private TLS conformance are prepared/compiled but unexecuted. Generic PostgreSQL CI is not new SQL acceptance.
-- Independent source review, owning business scope, SQL/security/capacity acceptance, migration promotion and runtime/lifecycle gates remain open.
-- Local make test-quick/make test, Go builds/tests and all resource fixtures skipped under Codex1's exclusive shared-host priority.
+- Correction hosted tests/vet/race pending; independent focused re-review not self-approved.
+- Real SQL/private TLS/grant/security/capacity acceptance and migration promotion remain gated; no resource execution.
+- Complete authoritative Problem/Quiz lifecycle absent; counts remain unavailable. LCQ-01 business source requires applicable approval.
 
 ## Next action
-- Obtain focused source review of fc487c05; proposed minimum authoritative business slice is lifecycle-quiz-scope.md, requiring its own applicable approval.
-- Do not touch: PR99/Inbox/member evidence, shared ledgers, released migrations/schema pins, existing listener/gateway/config or Codex1 resources.
+- Commit integrated Checkpoint A; finish distinct Checkpoint B and push together once for hosted verification; record tested head/merge and review request.
+- Preserve frozen contract, released migrations, member evidence, PR99, shared ledgers, Codex2 relay, runtime listener/config and Codex1 host priority.
 
 ## Notes for the reviewer
-- Source implemented YES; hosted-unit verified YES; consumer source handoff YES; actual integration NO; lifecycle complete NO.
-- Candidate SQL remains unpromoted; active schema and00001/00002 unchanged. Native bytes match approved a6f50dc2 hashes.
-- No self-approval, B04/B05 completion, deployment, merge, activation or archive. P1 producers/relay and historical detail are separate scope.
+- Prepared SQL retention tests use real DB-derived past/future expiry; controlled observation clocks are not retention authority.
+- Runtime must be non-owner, deny DELETE/TRUNCATE and all DDL/trigger/replication-role bypass; exact grants remain promotion evidence.
+- Source dormant; no activation, merge, deployment, archive or Member3 task completion.

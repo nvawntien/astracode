@@ -102,13 +102,17 @@ func (s *ReviewDigestServer) GetWaitingReviewCounts(ctx context.Context, req *pr
 	if snapshot.ObservedAt.Compare(reviewdigest.NewInstant(now)) > 0 {
 		return nil, status.Error(codes.Unavailable, "review digest unavailable")
 	}
-	return &problemv1.GetWaitingReviewCountsResponse{
+	response := &problemv1.GetWaitingReviewCountsResponse{
 		SnapshotId:   snapshot.ID,
 		ObservedAt:   &timestamppb.Timestamp{Seconds: snapshot.ObservedAt.Seconds, Nanos: snapshot.ObservedAt.Nanos},
 		ExpiresAt:    &timestamppb.Timestamp{Seconds: snapshot.ExpiresAt.Seconds, Nanos: snapshot.ExpiresAt.Nanos},
 		ProblemCount: snapshot.ProblemCount,
 		QuizCount:    snapshot.QuizCount,
-	}, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, reviewDigestStatus(err)
+	}
+	return response, nil
 }
 
 func (s *ReviewDigestServer) authenticatedCaller(ctx context.Context) (string, error) {

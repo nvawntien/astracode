@@ -1,8 +1,10 @@
 # P0-COUNTS-01 source verification
 
+P0-S01/S02 correction verification is pending on the corrected source manifest. The results below are retained historical evidence for the pre-correction source and are not substituted for correction verification.
+
 Actual source tested: **fc487c0514f64347fb98955e0e586d3505df475f**. Base: **93dd209ebc9eef85680711887c3d43d8b678e8b8**. Actual hosted merge: **c4850c5f4d0802e533dc59d6e4589787a40de6ff**. The Problem checkout log explicitly confirms this merge of that head into that base; selected sanitized lines are retained in [hosted-problem-source.txt](evidence/hosted-problem-source.txt).
 
-Authority is the actual Orchestrator's P0-COUNTS-01 bounded Apply decision for planning head c9768061, independent ChatGPT coordinator Gate1 PASS, with R01/R02. This report is author verification, not independent source acceptance or a formal GitHub review. Subsequent evidence/task/progress commits do not change any artifact listed in `source-sha256.txt`.
+Authority is the actual Orchestrator's P0-COUNTS-01 bounded Apply decision for planning head c9768061, independent ChatGPT coordinator Gate1 PASS, with R01/R02. This report is author verification, not independent source acceptance or a formal GitHub review. At the historical evidence checkpoint d8e302fa, evidence/task/progress changes did not change the tested implementation artifacts. The later S01/S02 addendum intentionally supersedes affected source/candidate hashes and requires new verification.
 
 ## Executed checks
 

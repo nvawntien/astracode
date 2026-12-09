@@ -225,6 +225,32 @@ func TestReviewDigestApplicationCancellation(t *testing.T) {
 	}
 }
 
+func TestReviewDigestApplicationFinalValidationCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	clockCalls, repositoryCalls := 0, 0
+	clock := clockFunc(func() time.Time {
+		clockCalls++
+		if clockCalls == 2 {
+			// The earlier post-repository check has already passed. Cancellation
+			// during the final clock read must still suppress valid evidence.
+			cancel()
+		}
+		return dueTime().Add(2 * time.Minute)
+	})
+	service := New(repositoryFunc(func(context.Context, domain.Binding) (domain.Snapshot, error) {
+		repositoryCalls++
+		return evidence(), nil
+	}), clock)
+	got, err := service.Execute(ctx, requestID, domain.NewInstant(dueTime()), caller)
+	if err != context.Canceled || got != (domain.Snapshot{}) {
+		t.Fatal("final validation returned success after cancellation")
+	}
+	if clockCalls != 2 || repositoryCalls != 1 {
+		t.Fatal("regression did not cancel in final validation or retried storage")
+	}
+}
+
 func TestReviewDigestApplicationFailClosedConfiguration(t *testing.T) {
 	for _, service := range []*Service{nil, New(nil, fixedClock()), New(repositoryFunc(func(context.Context, domain.Binding) (domain.Snapshot, error) { return evidence(), nil }), nil)} {
 		if _, err := service.Execute(context.Background(), requestID, domain.NewInstant(dueTime()), caller); !errors.Is(err, domain.ErrUnavailable) {

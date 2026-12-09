@@ -53,6 +53,9 @@ func (s *Service) Execute(ctx context.Context, requestID string, due domain.Inst
 	if evidence.ObservedAt.Compare(domain.NewInstant(now)) > 0 {
 		return domain.Snapshot{}, domain.ErrUnavailable
 	}
+	if err := ctx.Err(); err != nil {
+		return domain.Snapshot{}, err
+	}
 	return evidence, nil
 }
 

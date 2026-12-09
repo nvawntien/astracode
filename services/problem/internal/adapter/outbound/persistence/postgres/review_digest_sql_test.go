@@ -139,6 +139,27 @@ func (f *reviewDigestSQLFixture) setDatabaseClock(t *testing.T, now digest.Insta
 	}
 }
 
+// Retention authority tests derive expiry bounds from the actual database day,
+// rather than treating the controlled observation fixture clock as authority.
+// The +/-1 day choices guarantee a real future/past expiry without waiting for
+// the daily window. Their synthetic queue observations remain fixture-only.
+func (f *reviewDigestSQLFixture) recoveryDayFromDatabase(t *testing.T, dayOffset int) {
+	t.Helper()
+	var now time.Time
+	if err := f.db.QueryRow(`SELECT pg_catalog.clock_timestamp()`).Scan(&now); err != nil {
+		t.Fatal("real database retention clock unavailable")
+	}
+	location, err := time.LoadLocation("Asia/Ho_Chi_Minh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := now.In(location)
+	due := time.Date(local.Year(), local.Month(), local.Day()+dayOffset, 9, 0, 0, 0, location)
+	f.binding.Due = digest.NewInstant(due)
+	f.clock.at = due.Add(6 * time.Minute)
+	f.setDatabaseClock(t, digest.NewInstant(due.Add(5*time.Minute)))
+}
+
 func (f *reviewDigestSQLFixture) repository(db *sql.DB) *ReviewDigestRepository {
 	r := NewReviewDigestRepository(db, f.clock)
 	r.nowQuery = `SELECT seconds,nanos FROM public.review_digest_fixture_clock WHERE singleton`
@@ -599,11 +620,11 @@ func TestReviewDigestBindingConflictSQL(t *testing.T) {
 
 func TestReviewDigestTombstoneSQL(t *testing.T) {
 	f := reviewDigestPostgresFixture(t)
+	// This is a real database-time expiry, not the controlled count-clock
+	// reaching its synthetic cutoff. Early eviction is tested separately below.
+	f.recoveryDayFromDatabase(t, -1)
 	r := f.repository(f.db)
 	first := reviewDigestSQLCall(t, r, f.binding)
-	if err := r.EvictExpired(context.Background(), f.binding.RequestID); err != digest.ErrFailedPrecondition {
-		t.Fatal("evicted before exclusive cutoff")
-	}
 	expiry := f.binding.Due.Time().Add(15 * time.Minute)
 	f.clock.at = expiry
 	f.setDatabaseClock(t, digest.NewInstant(expiry))
@@ -625,9 +646,82 @@ func TestReviewDigestTombstoneSQL(t *testing.T) {
 	if _, err := r.GetOrCreate(context.Background(), changed); err != digest.ErrFailedPrecondition {
 		t.Fatal("tombstone allowed a new-day replacement")
 	}
-	for _, q := range []string{`DELETE FROM public.review_digest_requests`, `UPDATE public.review_digest_requests SET state='prepared'`, `UPDATE public.review_digest_requests SET caller='spiffe://fixture/rebound'`} {
+	for _, q := range []string{`DELETE FROM public.review_digest_requests`, `TRUNCATE public.review_digest_requests`, `UPDATE public.review_digest_requests SET state='prepared'`, `UPDATE public.review_digest_requests SET caller='spiffe://fixture/rebound'`} {
 		if _, err := f.db.Exec(q); err == nil {
 			t.Fatal("tombstone identity mutation succeeded")
+		}
+	}
+}
+
+func TestReviewDigestRetentionDatabaseAuthoritySQL(t *testing.T) {
+	f := reviewDigestPostgresFixture(t)
+	f.recoveryDayFromDatabase(t, 1)
+	r := f.repository(f.db)
+	expiry := digest.NewInstant(f.binding.Due.Time().Add(15 * time.Minute))
+	if err := r.bind(context.Background(), f.binding, expiry); err != nil {
+		t.Fatal(err)
+	}
+	// The UPDATE is a permitted writer path, so the database itself must deny
+	// premature prepared eviction even if the repository is bypassed entirely.
+	if _, err := f.db.Exec(`UPDATE public.review_digest_requests SET state='evicted' WHERE request_id=$1`, f.binding.RequestID); err == nil {
+		t.Fatal("direct SQL evicted a prepared request before real database expiry")
+	}
+	if _, err := f.db.Exec(`UPDATE public.review_digest_requests SET state='evicted',due_seconds=due_seconds-86400,expires_seconds=expires_seconds-86400 WHERE request_id=$1`, f.binding.RequestID); err == nil {
+		t.Fatal("writer shortened immutable recovery window to authorize eviction")
+	}
+	first := reviewDigestSQLCall(t, r, f.binding)
+	if _, err := f.db.Exec(`UPDATE public.review_digest_requests SET state='evicted',problem_count=NULL,quiz_count=NULL WHERE request_id=$1`, f.binding.RequestID); err == nil {
+		t.Fatal("direct SQL evicted ready evidence before real database expiry")
+	}
+	// Advancing every fixture-controlled clock beyond expiry must not authorize
+	// retention: EvictExpired reads the fixed real database query and the trigger
+	// independently uses pg_catalog.clock_timestamp(). No production bypass/GUC.
+	f.clock.at = expiry.Time().Add(24 * time.Hour)
+	f.setDatabaseClock(t, digest.NewInstant(f.clock.at))
+	if err := r.EvictExpired(context.Background(), f.binding.RequestID); err != digest.ErrFailedPrecondition {
+		t.Fatalf("fixture clock overrode real database retention authority: %v", err)
+	}
+	var state, id string
+	var count int64
+	if err := f.db.QueryRow(`SELECT state,snapshot_id::text,problem_count FROM public.review_digest_requests WHERE request_id=$1`, f.binding.RequestID).Scan(&state, &id, &count); err != nil || state != "ready" || id != first.ID || count != first.ProblemCount {
+		t.Fatal("rejected premature eviction changed immutable evidence")
+	}
+	if _, err := f.db.Exec(`TRUNCATE public.review_digest_requests`); err == nil {
+		t.Fatal("TRUNCATE erased reserved request identities")
+	}
+}
+
+func TestReviewDigestPreparedEvictionCannotFabricateEvidenceSQL(t *testing.T) {
+	f := reviewDigestPostgresFixture(t)
+	f.recoveryDayFromDatabase(t, -1)
+	r := f.repository(f.db)
+	expiry := digest.NewInstant(f.binding.Due.Time().Add(15 * time.Minute))
+	if err := r.bind(context.Background(), f.binding, expiry); err != nil {
+		t.Fatal(err)
+	}
+	for _, fabricated := range []string{
+		`UPDATE public.review_digest_requests SET state='evicted',snapshot_id='88888888-8888-4888-8888-888888888888' WHERE request_id=$1`,
+		`UPDATE public.review_digest_requests SET state='evicted',snapshot_id='88888888-8888-4888-8888-888888888888',statement_seconds=due_seconds,statement_nanos=1,observed_seconds=due_seconds,observed_nanos=1,mvcc_snapshot='100:101:' WHERE request_id=$1`,
+	} {
+		if _, err := f.db.Exec(fabricated, f.binding.RequestID); err == nil {
+			t.Fatal("prepared-to-evicted transition fabricated snapshot history")
+		}
+	}
+	var state string
+	var id, mvcc sql.NullString
+	var observed sql.NullInt64
+	if err := f.db.QueryRow(`SELECT state,snapshot_id::text,observed_seconds,mvcc_snapshot FROM public.review_digest_requests WHERE request_id=$1`, f.binding.RequestID).Scan(&state, &id, &observed, &mvcc); err != nil || state != "prepared" || id.Valid || observed.Valid || mvcc.Valid {
+		t.Fatal("fabricated evidence survived a rejected eviction")
+	}
+	if err := r.EvictExpired(context.Background(), f.binding.RequestID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.QueryRow(`SELECT state,snapshot_id::text,observed_seconds,mvcc_snapshot FROM public.review_digest_requests WHERE request_id=$1`, f.binding.RequestID).Scan(&state, &id, &observed, &mvcc); err != nil || state != "evicted" || id.Valid || observed.Valid || mvcc.Valid {
+		t.Fatal("legitimate prepared tombstone acquired fabricated evidence")
+	}
+	for _, mutation := range []string{`UPDATE public.review_digest_requests SET state='ready'`, `DELETE FROM public.review_digest_requests`, `TRUNCATE public.review_digest_requests`} {
+		if _, err := f.db.Exec(mutation); err == nil {
+			t.Fatal("prepared tombstone was rewritten or removed")
 		}
 	}
 }
@@ -635,7 +729,7 @@ func TestReviewDigestTombstoneSQL(t *testing.T) {
 func TestReviewDigestImmutableEvidenceSQL(t *testing.T) {
 	f := reviewDigestPostgresFixture(t)
 	first := reviewDigestSQLCall(t, f.repository(f.db), f.binding)
-	for _, query := range []string{`UPDATE public.review_digest_requests SET problem_count=1`, `UPDATE public.review_digest_requests SET observed_nanos=1`, `UPDATE public.review_digest_requests SET purpose='other'`, `UPDATE public.review_digest_requests SET due_seconds=due_seconds+86400,expires_seconds=expires_seconds+86400`, `DELETE FROM public.review_digest_requests`} {
+	for _, query := range []string{`UPDATE public.review_digest_requests SET problem_count=1`, `UPDATE public.review_digest_requests SET observed_nanos=1`, `UPDATE public.review_digest_requests SET purpose='other'`, `UPDATE public.review_digest_requests SET due_seconds=due_seconds+86400,expires_seconds=expires_seconds+86400`, `DELETE FROM public.review_digest_requests`, `TRUNCATE public.review_digest_requests`} {
 		if _, err := f.db.Exec(query); err == nil {
 			t.Fatal("immutable binding/evidence mutation succeeded")
 		}
