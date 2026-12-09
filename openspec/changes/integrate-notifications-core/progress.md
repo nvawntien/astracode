@@ -2,26 +2,27 @@
 
 ## Verified state
 - 0/7 tasks; I02/I03 unchecked. Full Integration Apply remains unapproved; proposal technical Gate1 PASS a4ad5097 preserved.
-- Actual bounded early-I02 Auth-owner source authorization: PR112 comment7540161525. Directory server only; no listener/migration promotion/activation or lifecycle exception.
-- Existing early-I03 shared Core acceptance at22155be3/812d4b9d with hosted13647798 remains preserved; no frontend changes this session.
-- Approved I06/I07 accounting, staged-before-canonical publication and all owner/lifecycle gates remain.
+- Bounded early-I02 Auth-owner authority: PR112 comment7540161525 and current Master Directive, including DIR-R01/candidate persistence/test preparation only.
+- Accepted early-I03 source22155be3/812d4b9d/hosted13647798 preserved; frontend untouched. Approved I06/I07 and all lifecycle ordering remain.
 
 ## Last session
-- Ownership preflight: current remote assignments, PRs and Auth source inspected; no competing directory implementation found. No member worktree/implementation changed.
-- Dependency eb0cc3a3 adopts exact already-approved digest r2 native/ADR source and seven selected provenance receipts, not a whole Foundation ledger or new generation.
-- I02 source a97d1409 implements ListDigestRecipients application/store ports, deterministic paged immutable UUID snapshots, bounded admission, safe error/telemetry and generated-interface private handler.
-- Candidate owning SQL is under this change contracts/auth-directory, not active Auth migrations. Existing users eligibility remains authoritative; no duplicate identity directory or cross-service access.
-- Auth public handlers, SMTP, provider wiring, schema version/startup, active migrations and all Platform files remain unchanged. New handler/store are dormant.
-- Hosted a5b75fff Auth Go1.25.8 test/vet/race PASS (CI48228272563/job148045346033); new directory use case0.223s unit/3.176s race, adapter/store suites and existing Auth regressions passed. pkg/contracts/Auth image also PASS. Shared-host compilation/test/SQL/fixture execution prohibited and not performed.
-- Lightweight gofmt, scope and whitespace checks pass; permanent contract/lifecycle checks passed after approved native adoption. No runtime acceptance or task completion inferred.
+- DIR-R01 source6a3ec0c6 enforces100*effectivePageSize across use case/store/recovery/SQL. Actual hosted21successes/3skips; regression boundaries100/101,size1 and5000/5001,size50 plus default10000/replay. No real new-table SQL execution.
+- Source66b1ff87 durably pins token-signing authority and prepares bounded expired-population minimization with immutable non-reusable tombstones. Candidate only, no job/real role activated.
+- Source1e4a511a adds five real owning-SQL groups and isolated auth-directory-candidate enrollment in existing supervisor, fake safety16PASS0.155s. The exact accepted47c4d154 Runner is reused; C06 source/other member selectors not overwritten.
+- SQL tests compile ordinarily but require a fresh Auth-candidate resource grant to run; normal opt-in skips are not actual SQL PASS. Fixed test SQL clock permits9:00 cases any time, no request/env/GUC production clock override.
+- Native directory-r2 SHA6e7ba2f3 and Accepted ADR0015/generated a6f50dc handoff unchanged. No unapproved Auth-email/Contest generation.
+- Ownership/shared-surface preflight inspected current PR99/100/101 supervisor variants; no Auth candidate selector overlap. No member branch/worktree/evidence changed.
+- Previous Auth sourcea97d1409 and exact351e3ecb CI21successes/3skips preserved; actual new-source hosted verification is recorded in PR112. No shared-host Go/SQL/Kafka/SMTP/browser/Docker/benchmark run.
+- Lightweight gofmt, source scope, Python fake-only safety, permanent contract/lifecycle and strict OpenSpec checks provide preparation evidence only, not implementation/lifecycle acceptance.
 
 ## Broken or unverified
-- Current exact-head overall CI, independent implementation review and real candidate SQL acceptance pending. Candidate adds a partial eligible-users index; this is source preparation, not SQL or schema-version acceptance.
-- Candidate migration promotion, actual version/catalog/grants, bounded private DB pool, index/capacity/retention review and secure private listener/certificate/network acceptance remain separately gated.
-- Auth-email c436abbb and Contest5c1cf02c owner/security decisions remain pending; no unapproved generation or D/E Apply.
-- Foundation/SMTP/feature lifecycles, real browser acceptance and acknowledged asymmetric writer-only coordination limitation remain intact.
+- DIR-R01/new persistence/fixture source needs focused review and current-head hosted checks; real source-pinned SQL acceptance remains unexecuted/unauthorized while M0-14 has priority.
+- Candidate promotion/version/catalog/startup/grants, stable signing-secret operations, retained-cap policy and actual private pool/security/core-capacity acceptance require owning decisions. No active schema or listener change.
+- Auth-email c436abbb owner/security/bounded implementation decisions remain pending (PR108 comment7540300509); Contest5c1cf02c remains gated (PR110 comment7540301090). No D/E Apply.
+- Focused Auth-owner availability/known asymmetric marker decision prepared in existing design; accepted Core implementation is unchanged, no universal cross-tab claim.
+- Foundation V3 Platform-owner/runtime gates, precision14e5 conditional host release, SMTP actual archive and all member/managed/browser/lifecycle gates remain intact. No Codex1 interruption or release request.
 
 ## Next action
-- Verify exact-head hosted CI; fix only concrete owned-source defects without shared-host execution. Request focused review of substantive I02 source/candidate SQL once compilation evidence exists.
-- Obtain exact Auth-email/Contest owner decisions through existing PR108/110. Do not interrupt Codex1 or request V3/host resources while M0-14 has priority.
-- I02 stays unchecked until all actual secure listener/snapshot/eligibility/privacy/isolated-capacity acceptance criteria pass; all seven Integration tasks remain unchecked.
+- Finish current-head hosted source verification and request focused review of substantive DIR-R01/persistence/fixture changes; do not execute resources or promote candidate SQL.
+- Obtain actual Auth-email and bounded asymmetric-availability owner decisions; preserve separate Platform/security gates without interrupting Codex1.
+- Continue only eligible authorized Central work. I02 remains unchecked until real secure listener/snapshot/eligibility/privacy/isolated-capacity acceptance; all seven tasks remain unchecked.

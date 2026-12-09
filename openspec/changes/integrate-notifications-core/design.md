@@ -52,6 +52,69 @@ certificate/identity provisioning, network policy, reserved Auth core capacity a
 Platform/owning gates. Source-level conformance tests use deterministic TLS contexts, not real certificate or
 managed security evidence. Candidate SQLmock tests are query/transaction regressions, not PostgreSQL proof.
 
+### DIR-R01 and candidate owning-SQL acceptance
+
+DIR-R01 source6a3ec0c6 enforces recipientCount<=100*effectivePageSize in application, pre-insert persistence,
+recovered snapshots and candidate CHECK. Zero still means100. Oversized snapshots return capacity failure
+before INSERT/COMMIT, never silent page-size change or truncation. Hosted6a3ec0c6 CI passed21checks/3conditional
+skips. Unit/query tests cover100/101 at size1,5000/5001 at size50, default10000, replay/token identity and
+malformed recovered populations. This is not real PostgreSQL constraint or concurrency acceptance.
+
+The candidate now durably binds a SHA256 signing-authority identity to each immutable request. Runtime receives
+the same >=32byte signing secret across restart/replicas; raw secret never enters SQL/telemetry. A changed
+authority rejects an existing request rather than silently issuing different replay tokens. No native field
+or approved contract byte changes. Key provisioning/rotation remains an Auth/security deployment decision.
+
+Candidate minimization permits only the table-owning security-definer function to erase expired UUID arrays,
+in bounded batches1–1000, while preserving immutable request/snapshot/bindings, recipient count and expiry.
+PUBLIC/runtime cannot execute it or acquire its maintenance role; a custom session setting grants nothing.
+The disposable grants file supplies a NOLOGIN maintenance role only for testing. No maintenance job or real
+identity is activated. Permanent minimal request tombstones still count against the retained cap; cap exhaustion
+fails closed. The proposed4/day and1024retained policy, future rotation/retention availability and real grants
+need explicit Auth-owner review; no header deletion/reuse is silently introduced.
+
+Five real tests in services/auth/internal/adapter/outbound/persistence/postgres/moderator_directory_live_test.go
+exercise population/eligibility/SQL CHECKs, concurrent same-request creation, actual committed row with a lost
+COMMIT-response shim and primary recovery, privilege/immutable/minimization boundaries, expiry/capacity/signing,
+and canceled advisory-lock waits/catalog. They compile ordinarily but SKIP without separate resource authority.
+The enrolled invocation rejects SKIP/missing PASS and runs all five actual groups, never Foundation fallback.
+The constructor fixes DB clock expressions; only same-package fixture code substitutes a fixed SQL instant,
+allowing9:00 cases at any time. No request/config/GUC override exists. These tests prove real transactions under
+controlled clock conditions, not physical deadline, browser, real mTLS or managed core-capacity readiness.
+
+Use the EXISTING supervisor via `make test-notification-db SLICE=auth-directory-candidate`, only after an actual
+source-pinned Auth-candidate grant. Both NOTIFICATION_FIXTURE_ALLOW and AUTH_DIRECTORY_FIXTURE_ALLOW must be1;
+NOTIFICATION_RESOURCE_AUTH_REF and AUTH_DIRECTORY_RESOURCE_AUTH_REF must name that exact grant. This preparation
+does NOT supply it and cannot consume another candidate's grant. The supervisor stages exact Auth00001 plus
+candidate00002 only into a temporary migration directory and isolated auth_db. Active migrations stay unchanged.
+One local already-present PostgreSQL15.6 container/1CPU/512MiB RAM+swap/256MiB tmpfs,300s total including compile
+and30s cleanup reserve, existing exclusive lock, source/SQL/grant/image hashes, no remote DB/pull/build/retry.
+Independently verify container/socket/lock cleanup and preserve diagnostics; no shared-host execution during M0-14.
+Auth enrollment is a minimal additive diff against this Integration branch's inherited supervisor; member
+supervisor variants were inspected and not overwritten. Accepted47c4d154 Runner is reused verbatim; accepted
+C06 wrapper/source in Foundation and member branches remain untouched. Future adoption must preserve each
+owner's existing selectors and may not restore a complete shared file over legitimate owner changes.
+
+Before actual promotion, allocate/recheck the next Auth Goose version and reviewed catalog/fingerprints,
+function/table owner equality, exact SELECT(id,role,is_active,is_suspended)/snapshot SELECT+INSERT grants,
+maintenance EXECUTE separation and startup compatibility. Dedicated private pool2 is demonstrated by fixture
+construction only; production reserved capacity and secure listener remain unproven and inactive.
+
+### Auth-owner decision pending — asymmetric credential-marker publication
+
+The accepted early-I03 implementation remains frozen. Confirmed bounded-browser limitation: a cooperating
+writer may fail to publish its storage marker yet preserve Auth availability and change HttpOnly cookies;
+another tab may still read the prior settled marker. A writer-local coordination fault cannot prove global
+retirement to that reader. Existing COOKIE_LOCK and opaque scope protections do not make that case universally
+fail closed. Do not infer unannounced HttpOnly replacement from frontend-only observations or fabricate coverage.
+
+Requested accountable Auth-owner decision: explicitly retain existing Auth availability under this bounded
+guarantee and keep Notification live integration/real-browser acceptance gated on the documented limitation,
+or request a separately authorized stronger shared boundary. No Core/source policy changes, server-attested
+binding, global refresh flag, UI-owned generation or public-route activation are implemented by this packet.
+Member4 may continue injected-source integration preparation; real-browser, Problem detail and lifecycle gates
+remain unchanged. This is an owner policy decision, not duplicate review of accepted A04-AUTH-R01 code.
+
 ### Remaining Auth-email and Contest owner decisions
 
 Auth-email remains the exact unapproved candidate c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847
