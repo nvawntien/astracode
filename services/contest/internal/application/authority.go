@@ -36,7 +36,7 @@ func NewReminderAuthority(store Store, newID NewID) *ReminderAuthority {
 }
 
 func (a *ReminderAuthority) AuthorizeReminderAttempt(ctx context.Context, caller ReminderCaller, b domain.Binding) (domain.Attempt, error) {
-	return a.transact(ctx, caller, b, func(tx Tx, current *domain.Attempt) (domain.Attempt, error) {
+	return a.transact(ctx, caller, b, func(tx Tx, b domain.Binding, current *domain.Attempt) (domain.Attempt, error) {
 		if current != nil && current.Decision.Class != domain.DeferredNoGrant {
 			return *current, nil
 		}
@@ -255,7 +255,7 @@ func assessGrantedPredecessor(channel domain.Channel, slot *domain.Slot, predece
 }
 
 func (a *ReminderAuthority) ResolveReminderAttempt(ctx context.Context, caller ReminderCaller, b domain.Binding, mode domain.ResolveMode) (domain.Attempt, error) {
-	return a.transact(ctx, caller, b, func(tx Tx, current *domain.Attempt) (domain.Attempt, error) {
+	return a.transact(ctx, caller, b, func(tx Tx, b domain.Binding, current *domain.Attempt) (domain.Attempt, error) {
 		switch mode {
 		case domain.Observe:
 			if current != nil {
@@ -285,7 +285,7 @@ func (a *ReminderAuthority) ResolveReminderAttempt(ctx context.Context, caller R
 }
 
 func (a *ReminderAuthority) RecordReminderAttemptOutcome(ctx context.Context, caller ReminderCaller, b domain.Binding, report domain.OutcomeReport) (domain.Attempt, error) {
-	return a.transact(ctx, caller, b, func(tx Tx, current *domain.Attempt) (domain.Attempt, error) {
+	return a.transact(ctx, caller, b, func(tx Tx, b domain.Binding, current *domain.Attempt) (domain.Attempt, error) {
 		if !domain.IsCanonicalUUID(report.AuthorizationID) || !domain.IsCanonicalUUID(report.EvidenceID) ||
 			!validAuthorityTime(report.RecordedAt) || !validOutcomeFor(b.Channel, report.Kind) {
 			return domain.Attempt{}, ErrInvalid
@@ -317,7 +317,7 @@ func (a *ReminderAuthority) RecordReminderAttemptOutcome(ctx context.Context, ca
 	})
 }
 
-func (a *ReminderAuthority) transact(ctx context.Context, caller ReminderCaller, b domain.Binding, fn func(Tx, *domain.Attempt) (domain.Attempt, error)) (domain.Attempt, error) {
+func (a *ReminderAuthority) transact(ctx context.Context, caller ReminderCaller, b domain.Binding, fn func(Tx, domain.Binding, *domain.Attempt) (domain.Attempt, error)) (domain.Attempt, error) {
 	if caller != NotificationReminderCaller {
 		return domain.Attempt{}, ErrReminderCaller
 	}
@@ -337,7 +337,7 @@ func (a *ReminderAuthority) transact(ctx context.Context, caller ReminderCaller,
 		if current != nil && !sameAuthorityBinding(current.Binding, b) {
 			return ErrConflict
 		}
-		state, err = fn(tx, current)
+		state, err = fn(tx, b, current)
 		return err
 	})
 	switch err {

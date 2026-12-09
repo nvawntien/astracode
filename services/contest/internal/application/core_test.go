@@ -267,6 +267,12 @@ func (tx *coreTx) Now() (time.Time, error)           { return tx.now, nil }
 func (tx *coreTx) Contest() (*domain.Contest, error) { return tx.state.contest, nil }
 
 func (tx *coreTx) SaveContest(contest domain.Contest) error {
+	// Snapshot pending evidence at the write, as the SQL adapter does.
+	if contest.Pending != nil {
+		pending := *contest.Pending
+		pending.Schedule.ProblemIDs = slices.Clone(pending.Schedule.ProblemIDs)
+		contest.Pending = &pending
+	}
 	tx.state.contest = &contest
 	return nil
 }
