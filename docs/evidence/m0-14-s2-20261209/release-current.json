@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-12-09T04:22:56.567365+00:00",
+  "receipt": {
+    "status": "PASS",
+    "sha256": "5aa2a9c00d024e35cb48eab3ecf5455a995bd7076c0c663707208cbc76a54e97",
+    "bytes": 615276,
+    "identity": "existing App receipt-reader managed identity"
+  },
+  "private_registry": {
+    "nvawntien/astracode/dependencies/minio": {
+      "status": "PASS",
+      "digest": "sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2",
+      "bytes": 2081,
+      "identity": "existing root-only K3s runtime pull credential"
+    },
+    "nvawntien/astracode/release": {
+      "status": "PASS",
+      "digest": "sha256:21ed38e2b8d33414d1edabed2b19f3bc169e4f69ead6fdcae486d436da1bdb6e",
+      "bytes": 452,
+      "identity": "existing root-only K3s runtime pull credential"
+    }
+  }
+}

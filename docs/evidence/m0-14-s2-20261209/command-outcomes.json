@@ -1,0 +1,607 @@
+[
+  {
+    "capture": "agent-after-boot-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:13:53.575465+00:00",
+    "observed_at": "2026-12-09T04:13:54.253622+00:00"
+  },
+  {
+    "capture": "agent-after-boot-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:13:53.576077+00:00",
+    "observed_at": "2026-12-09T04:13:54.551385+00:00"
+  },
+  {
+    "capture": "agent-view-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:10:12.890184+00:00",
+    "observed_at": "2026-12-09T04:10:13.499409+00:00"
+  },
+  {
+    "capture": "agent-view-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:10:12.890832+00:00",
+    "observed_at": "2026-12-09T04:10:13.558343+00:00"
+  },
+  {
+    "capture": "app-existing-signer-renewal.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:34:06.224589+00:00",
+    "observed_at": "2026-12-09T04:34:38.691401+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": []
+  },
+  {
+    "capture": "boot-instance-view-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:26.715450+00:00",
+    "observed_at": "2026-12-09T04:09:27.586350+00:00"
+  },
+  {
+    "capture": "boot-instance-view-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:26.715859+00:00",
+    "observed_at": "2026-12-09T04:09:27.284791+00:00"
+  },
+  {
+    "capture": "close-and-restore-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:45:56.534422+00:00",
+    "observed_at": "2026-12-09T04:46:59.528100+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_SAFE_CLOSE"
+    ]
+  },
+  {
+    "capture": "close-and-restore-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:47:37.807319+00:00",
+    "observed_at": "2026-12-09T04:48:10.314829+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_JUDGE_CLOSED"
+    ]
+  },
+  {
+    "capture": "current-db-release-readback.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:16:32.575652+00:00",
+    "observed_at": "2026-12-09T04:17:05.085879+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": []
+  },
+  {
+    "capture": "current-emergency-account.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:48:24.157426+00:00",
+    "observed_at": "2026-12-09T04:48:24.372265+00:00"
+  },
+  {
+    "capture": "current-serial-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:11:30.997921+00:00",
+    "observed_at": "2026-12-09T04:11:35.130485+00:00"
+  },
+  {
+    "capture": "current-serial-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:11:30.998567+00:00",
+    "observed_at": "2026-12-09T04:11:42.137391+00:00"
+  },
+  {
+    "capture": "current-startup-account.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:48:23.872865+00:00",
+    "observed_at": "2026-12-09T04:48:24.157107+00:00"
+  },
+  {
+    "capture": "current-vm-app.private.json",
+    "cli_exit": 124,
+    "started_at": "2026-12-09T04:04:58.361645+00:00",
+    "observed_at": "2026-12-09T04:06:38.465216+00:00"
+  },
+  {
+    "capture": "current-vm-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:04:58.362064+00:00",
+    "observed_at": "2026-12-09T04:05:00.672158+00:00"
+  },
+  {
+    "capture": "current-vm-rest-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:06:56.408518+00:00",
+    "observed_at": "2026-12-09T04:06:57.167518+00:00"
+  },
+  {
+    "capture": "current-vm-rest-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:06:56.408866+00:00",
+    "observed_at": "2026-12-09T04:06:57.126364+00:00"
+  },
+  {
+    "capture": "database-read-diagnostic.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:17:30.214622+00:00",
+    "observed_at": "2026-12-09T04:18:03.228696+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_DATABASE_DIAGNOSTIC"
+    ]
+  },
+  {
+    "capture": "deallocation-readback-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:48:52.744600+00:00",
+    "observed_at": "2026-12-09T04:48:53.358823+00:00"
+  },
+  {
+    "capture": "deallocation-readback-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:48:52.745975+00:00",
+    "observed_at": "2026-12-09T04:48:53.355131+00:00"
+  },
+  {
+    "capture": "deallocation-request-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:48:24.372601+00:00",
+    "observed_at": "2026-12-09T04:48:25.248789+00:00"
+  },
+  {
+    "capture": "deallocation-request-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:48:25.249084+00:00",
+    "observed_at": "2026-12-09T04:48:26.133269+00:00"
+  },
+  {
+    "capture": "final-pre-admission.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:18:10.366031+00:00",
+    "observed_at": "2026-12-09T04:18:42.876663+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": [
+      "ASTRA_PREPARED",
+      "ASTRA_RELEASE_PREFLIGHT"
+    ]
+  },
+  {
+    "capture": "guest-boot-inspection-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:12:24.139562+00:00",
+    "observed_at": "2026-12-09T04:13:57.736634+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": [
+      "ASTRA_INSPECT"
+    ]
+  },
+  {
+    "capture": "guest-boot-inspection-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:12:24.139305+00:00",
+    "observed_at": "2026-12-09T04:14:28.731959+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_INSPECT"
+    ]
+  },
+  {
+    "capture": "independent-off-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:06:57.893861+00:00",
+    "observed_at": "2026-12-09T04:06:59.340931+00:00"
+  },
+  {
+    "capture": "independent-off-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:06:59.341273+00:00",
+    "observed_at": "2026-12-09T04:06:59.992913+00:00"
+  },
+  {
+    "capture": "judge-generate-own-csr.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:32:23.663796+00:00",
+    "observed_at": "2026-12-09T04:32:56.175937+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_JUDGE_CSR"
+    ]
+  },
+  {
+    "capture": "judge-install-validated-issued-certificate.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:38:18.616206+00:00",
+    "observed_at": "2026-12-09T04:38:51.142962+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_JUDGE_RENEWAL"
+    ]
+  },
+  {
+    "capture": "judge-reader-current.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:15:24.576583+00:00",
+    "observed_at": "2026-12-09T04:15:57.615696+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": []
+  },
+  {
+    "capture": "kube-credential-inspection-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:27:28.861244+00:00",
+    "observed_at": "2026-12-09T04:28:01.401677+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_KUBE_CREDENTIALS"
+    ]
+  },
+  {
+    "capture": "kube-credential-inspection-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:27:28.860953+00:00",
+    "observed_at": "2026-12-09T04:28:01.894616+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_KUBE_CREDENTIALS"
+    ]
+  },
+  {
+    "capture": "latest-agent-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:11:56.709653+00:00",
+    "observed_at": "2026-12-09T04:11:57.326995+00:00"
+  },
+  {
+    "capture": "latest-agent-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:11:56.710096+00:00",
+    "observed_at": "2026-12-09T04:11:57.322625+00:00"
+  },
+  {
+    "capture": "nic-current-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:25.561739+00:00",
+    "observed_at": "2026-12-09T04:09:26.709195+00:00"
+  },
+  {
+    "capture": "nsg-after-rule.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:29.334006+00:00",
+    "observed_at": "2026-12-09T04:09:30.347647+00:00"
+  },
+  {
+    "capture": "nsg-before.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:35.797702+00:00",
+    "observed_at": "2026-12-09T04:08:37.762801+00:00"
+  },
+  {
+    "capture": "nsg-current-before-rule.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:26.709552+00:00",
+    "observed_at": "2026-12-09T04:09:27.725604+00:00"
+  },
+  {
+    "capture": "nsg-final.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:47:39.486416+00:00",
+    "observed_at": "2026-12-09T04:47:40.724760+00:00"
+  },
+  {
+    "capture": "observation-diagnostic.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:25:29.926658+00:00",
+    "observed_at": "2026-12-09T04:26:02.443579+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_OBSERVATION_DIAGNOSTIC"
+    ]
+  },
+  {
+    "capture": "owned-rule-before-delete.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:47:37.806179+00:00",
+    "observed_at": "2026-12-09T04:47:38.556867+00:00"
+  },
+  {
+    "capture": "owned-rule-delete.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:47:38.557359+00:00",
+    "observed_at": "2026-12-09T04:47:39.485909+00:00"
+  },
+  {
+    "capture": "power-activity.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:06:56.409244+00:00",
+    "observed_at": "2026-12-09T04:06:57.892454+00:00"
+  },
+  {
+    "capture": "prepare-current-state.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:15:08.454772+00:00",
+    "observed_at": "2026-12-09T04:15:40.995433+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": []
+  },
+  {
+    "capture": "rbac-before-any-renewal.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:29:51.989815+00:00",
+    "observed_at": "2026-12-09T04:30:24.977399+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_RBAC_BASELINE"
+    ]
+  },
+  {
+    "capture": "reader-public-directory-check.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:21:38.612041+00:00",
+    "observed_at": "2026-12-09T04:22:11.620687+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": [
+      "ASTRA_DIRECTORY_CHECK"
+    ]
+  },
+  {
+    "capture": "reader-traversal-correction.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:20:41.946367+00:00",
+    "observed_at": "2026-12-09T04:21:14.465178+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": []
+  },
+  {
+    "capture": "ready-agent-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:10:50.817738+00:00",
+    "observed_at": "2026-12-09T04:10:51.878409+00:00"
+  },
+  {
+    "capture": "ready-agent-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:10:50.818224+00:00",
+    "observed_at": "2026-12-09T04:10:51.562511+00:00"
+  },
+  {
+    "capture": "receipt-failure-diagnostic.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:19:17.963105+00:00",
+    "observed_at": "2026-12-09T04:19:50.966326+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": true,
+    "guest_result_markers": [
+      "ASTRA_RECEIPT_DIAGNOSTIC"
+    ]
+  },
+  {
+    "capture": "recover-gh-1796791179964714424.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791180621439826.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791181726139779.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791183552669710.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791186430742663.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791188399246940.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791189148070321.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791192079750978.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791194862380652.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791197648948953.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791200416692452.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791203132688573.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791205992869185.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "recover-gh-1796791207445835446.private.json",
+    "cli_exit": 0,
+    "started_at": null,
+    "observed_at": null
+  },
+  {
+    "capture": "renewed-scoped-services-open-window.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:38:59.675566+00:00",
+    "observed_at": "2026-12-09T04:39:32.208626+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_OPENED"
+    ]
+  },
+  {
+    "capture": "rule-put.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:27.726206+00:00",
+    "observed_at": "2026-12-09T04:09:28.498275+00:00"
+  },
+  {
+    "capture": "rule-readback.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:09:28.498579+00:00",
+    "observed_at": "2026-12-09T04:09:29.333687+00:00"
+  },
+  {
+    "capture": "schedule-before-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:37.763622+00:00",
+    "observed_at": "2026-12-09T04:08:38.487617+00:00"
+  },
+  {
+    "capture": "schedule-before-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:40.537510+00:00",
+    "observed_at": "2026-12-09T04:08:41.530471+00:00"
+  },
+  {
+    "capture": "schedule-change-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:38.488325+00:00",
+    "observed_at": "2026-12-09T04:08:39.469410+00:00"
+  },
+  {
+    "capture": "schedule-change-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:41.530917+00:00",
+    "observed_at": "2026-12-09T04:08:42.552075+00:00"
+  },
+  {
+    "capture": "schedule-final-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:49:45.137770+00:00",
+    "observed_at": "2026-12-09T04:49:45.729325+00:00"
+  },
+  {
+    "capture": "schedule-final-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:49:47.170856+00:00",
+    "observed_at": "2026-12-09T04:49:47.816127+00:00"
+  },
+  {
+    "capture": "schedule-restored-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:49:44.085470+00:00",
+    "observed_at": "2026-12-09T04:49:45.137457+00:00"
+  },
+  {
+    "capture": "schedule-restored-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:49:45.729747+00:00",
+    "observed_at": "2026-12-09T04:49:47.170286+00:00"
+  },
+  {
+    "capture": "schedule-verify-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:39.469901+00:00",
+    "observed_at": "2026-12-09T04:08:40.537131+00:00"
+  },
+  {
+    "capture": "schedule-verify-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:42.552379+00:00",
+    "observed_at": "2026-12-09T04:08:43.196778+00:00"
+  },
+  {
+    "capture": "start-app.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:43.197086+00:00",
+    "observed_at": "2026-12-09T04:08:44.508112+00:00"
+  },
+  {
+    "capture": "start-judge.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:08:44.508462+00:00",
+    "observed_at": "2026-12-09T04:08:45.853271+00:00"
+  },
+  {
+    "capture": "verified-pre-admission-after-traversal.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:22:51.649856+00:00",
+    "observed_at": "2026-12-09T04:23:24.150685+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_PREPARED",
+      "ASTRA_RELEASE_PREFLIGHT"
+    ]
+  },
+  {
+    "capture": "verify-retained-rbac-complete-issued-renewals.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:36:22.012675+00:00",
+    "observed_at": "2026-12-09T04:36:55.565379+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_CSR_RENEWAL"
+    ]
+  },
+  {
+    "capture": "window-open-diagnostic.private.json",
+    "cli_exit": 0,
+    "started_at": "2026-12-09T04:23:56.006795+00:00",
+    "observed_at": "2026-12-09T04:24:28.522916+00:00",
+    "transport_kind": "Azure Run Command; CLI exit0 does not establish guest success",
+    "guest_traceback_present": false,
+    "guest_result_markers": [
+      "ASTRA_WINDOW_DIAGNOSTIC"
+    ]
+  }
+]

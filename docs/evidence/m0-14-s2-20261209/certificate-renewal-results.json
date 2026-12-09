@@ -1,0 +1,86 @@
+{
+  "status": "ALL FIVE RENEWALS AND20 SCOPED CHECKS PASSED; restored originals at cleanup",
+  "app": [
+    {
+      "identity": "astra-poller",
+      "not_after": "2026-12-09T05:33:00+00:00",
+      "subject": "CN=astra-poller",
+      "public_key_unchanged": true,
+      "existing_issued_certificate_reused": true
+    },
+    {
+      "identity": "astra-node-app",
+      "not_after": "2026-12-09T05:32:59+00:00",
+      "subject": "CN=astra-node-app",
+      "public_key_unchanged": true,
+      "file_mode_owner_unchanged": true
+    },
+    {
+      "identity": "astra-secret-loader",
+      "not_after": "2026-12-09T05:32:59+00:00",
+      "subject": "CN=astra-secret-loader",
+      "public_key_unchanged": true,
+      "file_mode_owner_unchanged": true
+    },
+    {
+      "identity": "astra-activation",
+      "not_after": "2026-12-09T05:32:59+00:00",
+      "subject": "CN=astra-activation",
+      "public_key_unchanged": true,
+      "file_mode_owner_unchanged": true
+    }
+  ],
+  "checks": [
+    {
+      "identity": "astra-poller",
+      "positive_and_negative_checks": 4,
+      "status": "PASS"
+    },
+    {
+      "identity": "astra-node-app",
+      "positive_and_negative_checks": 4,
+      "status": "PASS"
+    },
+    {
+      "identity": "astra-secret-loader",
+      "positive_and_negative_checks": 4,
+      "status": "PASS"
+    },
+    {
+      "identity": "astra-activation",
+      "positive_and_negative_checks": 4,
+      "status": "PASS"
+    }
+  ],
+  "rbac_unchanged": true,
+  "new_csrs_or_issuances": false,
+  "prior_failed_assertion": "Poller node-observation read is absent in retained V1 Role; unchanged denial confirmed. Existing named deployment reads and secret/RoleBinding denials pass. Canonical V2 read will be tested after approved platform application.",
+  "judge": {
+    "identity": "astra-node-judge",
+    "path": "/etc/astracode/node-observer.kubeconfig",
+    "subject": "CN=astra-node-judge",
+    "issuer": "CN=k3s-client-ca@1796051421",
+    "public_key_sha256": "2f2c265f0acf5ce23801defbf0cf9f1e91c5c7f1cdf2509441e7f852d643305d",
+    "old_certificate_sha256": "a250cd95873c1ca33e2a19d945a1d60c5878f7bb8f917d93e1f773c24d373525",
+    "csr_name": "m014-s2-20261209-astra-node-judge",
+    "not_after": "2026-12-09T05:32:59+00:00"
+  },
+  "judge_result": {
+    "status": "PASS",
+    "installed": {
+      "identity": "astra-node-judge",
+      "not_after": "2026-12-09T05:32:59+00:00",
+      "subject": "CN=astra-node-judge",
+      "public_key_unchanged": true,
+      "file_mode_owner_unchanged": true
+    },
+    "checks": {
+      "identity": "astra-node-judge",
+      "positive_and_negative_checks": 4,
+      "status": "PASS"
+    },
+    "same_existing_key_and_complete_subject": true,
+    "not_after": "2026-12-09T05:32:59+00:00",
+    "scoped_user_authenticated": true
+  }
+}

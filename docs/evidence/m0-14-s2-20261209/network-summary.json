@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-09T04:09:30.348045+00:00",
+  "exact_approved_rule_sha256": "bcec01564f63eb464cf1b534a6d16a465cf225b99aa53e3fcda2e701203bc4fa",
+  "only_new_rule": "Tester-HTTPS",
+  "protocol": "TCP443",
+  "source": "verified exact operator IPv4 /32",
+  "destination": "verified exact App private IPv4 /32",
+  "priority": 103,
+  "all_other_rules_unchanged": true
+}

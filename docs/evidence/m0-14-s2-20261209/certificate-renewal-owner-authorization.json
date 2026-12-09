@@ -1,0 +1,8 @@
+{
+  "status": "OWNER APPROVED",
+  "plan_sha256": "7d114ce9bfd602678a8f7fed72ae7f273244ae8c7dff6deb5df9431fdb0abb55",
+  "complete_subject_and_groups_preserved": true,
+  "same_existing_private_keys_issuer_rbac_endpoints_trust_and_file_permissions": true,
+  "issued_not_after_max": "2026-12-09T05:35:00Z",
+  "stop_if_renewal_checks_fail": true
+}

@@ -1,0 +1,25 @@
+{
+  "activation_observation": {
+    "exit": 0,
+    "stdout": "{\"role\": \"app\", \"exit\": 1, \"stderr\": \"time=\\\"2026-12-09T04:25:31Z\\\" level=warning msg=\\\"open /etc/rancher/k3s/config.yaml: permission denied\\\"\\ntime=\\\"2026-12-09T04:25:31Z\\\" level=warning msg=\\\"open /etc/rancher/k3s/config.yaml: permission denied\\\"\\ntime=\\\"2026-12-09T04:25:31Z\\\" level=warning msg=\\\"open /etc/rancher/k3s/config.yaml: permission denied\\\"\\nE1209 04:25:31.262804  137652 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nE1209 04:25:31.266546  137652 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nE1209 04:25:31.268753  137652 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nE1209 04:25:31.275276  137652 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nerror: You must be logged in to the server (the server has asked for the client to provide credentials)\\n\", \"stdout\": \"\"}\n{\"role\": \"judge\", \"exit\": 1, \"stderr\": \"time=\\\"2026-12-09T04:25:31Z\\\" level=warning msg=\\\"open /etc/rancher/k3s/config.yaml: permission denied\\\"\\ntime=\\\"2026-12-09T04:25:31Z\\\" level=warning msg=\\\"open /etc/rancher/k3s/config.yaml: permission denied\\\"\\ntime=\\\"2026-12-09T04:25:31Z\\\" level=warning msg=\\\"open /etc/rancher/k3s/config.yaml: permission denied\\\"\\nE1209 04:25:31.409175  137697 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nE1209 04:25:31.412215  137697 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nE1209 04:25:31.415192  137697 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nE1209 04:25:31.418177  137697 memcache.go:265] \\\"Unhandled Error\\\" err=\\\"couldn't get current server API group list: the server has asked for the client to provide credentials\\\"\\nerror: You must be logged in to the server (the server has asked for the client to provide credentials)\\n\", \"stdout\": \"\"}\n",
+    "stderr": ""
+  },
+  "direct_node_observation": {
+    "status": "PASS",
+    "keys": [
+      "epoch",
+      "containers",
+      "backing",
+      "boot_id",
+      "exited",
+      "reported_at",
+      "reader",
+      "telemetry"
+    ]
+  },
+  "node_api": {
+    "exit": 1,
+    "stderr": "E1209 04:25:32.189030  137905 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1209 04:25:32.191160  137905 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1209 04:25:32.193466  137905 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1209 04:25:32.197746  137905 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nerror: You must be logged in to the server (the server has asked for the client to provide credentials)\n",
+    "stdout": ""
+  }
+}

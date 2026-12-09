@@ -1,0 +1,31 @@
+{
+  "observed_at": "2026-12-09T04:42:52.900709+00:00",
+  "status": "BLOCKED; no V2 deployment submitted",
+  "source": "55d867396df0a3d3a1d5d6f961d7ed1f860d9214",
+  "bundle": "sha256:21ed38e2b8d33414d1edabed2b19f3bc169e4f69ead6fdcae486d436da1bdb6e",
+  "receipt_sha256": "5aa2a9c00d024e35cb48eab3ecf5455a995bd7076c0c663707208cbc76a54e97",
+  "canonical_versions": {
+    "auth": 1,
+    "problem": 2,
+    "submission": 1
+  },
+  "approved_v1_fallback": {
+    "source": "a72fb5ba40162e6bdba34276846125b90d73c131",
+    "digest": "sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179",
+    "versions": {
+      "auth": 1,
+      "problem": 1,
+      "submission": 1
+    }
+  },
+  "observed_owner_versions": {
+    "auth": 1,
+    "problem": 1,
+    "submission": 1
+  },
+  "guard": "activation_record.Journal.submit requires rollback versions equal candidate versions. A sealed old-release recovery also requires its own exact forward release before a different upgrade. No guard bypass or artifact substitution is authorized.",
+  "legacy_recovery_run": 48230147416,
+  "next_required_decision": "Separately reviewed compatible fallback and protected migration/delivery sequence; current approved historical V1 cannot roll back Problem schema2. No new publication/startup/window inferred.",
+  "operator_error": "The operator did not compare actual canonical/fallback schema inventories before startup. This mismatch should have been a pre-start check.",
+  "legacy_recovery_final_result": "SUCCESS; verified old V1 release and smoke; current operation aff6bb4c-0b5f-4104-9877-c0769d10f66a. This actual run did not stop at a sealed forward-required state."
+}

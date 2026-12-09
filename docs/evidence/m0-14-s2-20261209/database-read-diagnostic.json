@@ -1,0 +1,11 @@
+{
+  "history-auth.private.json": {
+    "exit": 2,
+    "stderr": "psql: error: definition of service \"astra_fence_auth\" not found\n"
+  },
+  "history-read-auth.private.json": {
+    "exit": 0,
+    "stderr": ""
+  },
+  "pod_read_exit": 0
+}

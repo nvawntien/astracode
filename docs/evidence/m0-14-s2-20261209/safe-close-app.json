@@ -1,0 +1,39 @@
+{
+  "checked_at": "2026-12-09T04:46:46.731130+00:00",
+  "status": "CLOSED AND STOPPED",
+  "legacy_recovery_run": "48230147416",
+  "legacy_phase_before_close": "verified",
+  "authoritative_clean_drain": false,
+  "tester_open": false,
+  "remaining_in_flight": null,
+  "preserved_operation": "aff6bb4c-0b5f-4104-9877-c0769d10f66a",
+  "host_window_restored": {
+    "earliest_start": "0700",
+    "shutdown": "1100"
+  },
+  "original_kubeconfigs_restored": [
+    "astra-poller",
+    "astra-node-app",
+    "astra-secret-loader",
+    "astra-activation"
+  ],
+  "owned_csrs_deleted": [
+    "m014-s2-20261209-astra-poller",
+    "m014-s2-20261209-astra-node-app",
+    "m014-s2-20261209-astra-secret-loader",
+    "m014-s2-20261209-astra-activation",
+    "m014-s2-20261209-astra-node-judge"
+  ],
+  "services": {
+    "astra-poller": "inactive",
+    "astra-activation": "inactive",
+    "astra-node-permits": "inactive",
+    "astra-telemetry-verifier": "inactive",
+    "astra-telemetry-storage": "inactive",
+    "astra-k3s": "inactive"
+  },
+  "v2_deployment": false,
+  "operator_grant": false,
+  "retained_telemetry_preserved": true,
+  "shutdown_mount_handling": "Normal Linux shutdown; no force/lazy unmount or data removal"
+}
