@@ -12,11 +12,11 @@
 - I02 source a97d1409 implements ListDigestRecipients application/store ports, deterministic paged immutable UUID snapshots, bounded admission, safe error/telemetry and generated-interface private handler.
 - Candidate owning SQL is under this change contracts/auth-directory, not active Auth migrations. Existing users eligibility remains authoritative; no duplicate identity directory or cross-service access.
 - Auth public handlers, SMTP, provider wiring, schema version/startup, active migrations and all Platform files remain unchanged. New handler/store are dormant.
-- Prepared deterministic use-case, query/transaction SQLmock and private identity/conformance tests. Shared-host Go compilation/test/SQL/fixture execution prohibited and not performed; hosted verification pending.
+- Hosted a5b75fff Auth Go1.25.8 test/vet/race PASS (CI48228272563/job148045346033); new directory use case0.223s unit/3.176s race, adapter/store suites and existing Auth regressions passed. pkg/contracts/Auth image also PASS. Shared-host compilation/test/SQL/fixture execution prohibited and not performed.
 - Lightweight gofmt, scope and whitespace checks pass; permanent contract/lifecycle checks passed after approved native adoption. No runtime acceptance or task completion inferred.
 
 ## Broken or unverified
-- New-source hosted compilation/tests/race/vet, independent implementation review and real candidate SQL acceptance pending.
+- Current exact-head overall CI, independent implementation review and real candidate SQL acceptance pending. Candidate adds a partial eligible-users index; this is source preparation, not SQL or schema-version acceptance.
 - Candidate migration promotion, actual version/catalog/grants, bounded private DB pool, index/capacity/retention review and secure private listener/certificate/network acceptance remain separately gated.
 - Auth-email c436abbb and Contest5c1cf02c owner/security decisions remain pending; no unapproved generation or D/E Apply.
 - Foundation/SMTP/feature lifecycles, real browser acceptance and acknowledged asymmetric writer-only coordination limitation remain intact.

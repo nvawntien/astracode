@@ -1,6 +1,8 @@
 -- CANDIDATE ONLY: not in services/auth/migrations; not promoted or executed.
 -- Requires independent owning schema/grant/catalog/startup-version review first.
 -- +goose Up
+CREATE INDEX auth_users_digest_eligible ON users(id)
+ WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN ('moderator','admin');
 CREATE TABLE auth_moderator_snapshots (
  request_id uuid PRIMARY KEY,
  snapshot_id uuid NOT NULL UNIQUE,
@@ -38,3 +40,4 @@ CREATE TRIGGER auth_directory_immutable BEFORE INSERT OR UPDATE OR DELETE ON aut
 -- +goose Down
 DROP TABLE auth_moderator_snapshots;
 DROP FUNCTION auth_directory_population_valid();
+DROP INDEX auth_users_digest_eligible;
