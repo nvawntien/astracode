@@ -137,7 +137,7 @@ def local_broker_port():
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
 class Runner:
     def __call__(self,args,*,timeout,env,cwd,input=None):
-        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
+        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',errors='replace',start_new_session=True)
         # Termination/drain/join share the supplied command envelope; they never
         # consume an extra timeout beyond the supervisor's cleanup reservation.
         drain_budget=min(2,timeout/10);join_budget=min(1,timeout/10)
@@ -226,6 +226,7 @@ class Supervisor:
         selected=self.env.get('SLICE') or 'foundation'
         broker=selected=='moderation-kafka'
         self.performance=selected=='realtime-performance'
+        if self.performance:self.receipt.update(cleanup_scope='container_only',c06_process_listener_cleanup_verified=None)
         package,flags,tests,files=resolve_plan(self.root,selected)
         ready=c06_enrollment(self.root,self.env) if self.performance else None
         if self.env.get('DOCKER_HOST') or self.env.get('DOCKER_TLS_VERIFY'):raise FixtureFailure('Only the local default Docker engine is allowed')
@@ -364,6 +365,8 @@ class Supervisor:
                     log=self.docker('broker_diagnostics','logs','--tail','100',self.name,cleanup=True,limit=5)
                     (self.state/'broker.log').write_text(log[-16384:])
             self.cleanup()
+            if self.performance:
+                self.receipt['c06_process_listener_cleanup_status']='verified' if self.receipt['c06_process_listener_cleanup_verified'] is True else 'unconfirmed_no_retry_until_independently_verified'
             self.receipt.update(finished_at=utc(),elapsed_seconds=round(self.clock()-self.started,6),within_authorized_window=self.clock()-self.started<=TOTAL_SECONDS)
             if not self.receipt['cleanup_verified'] or not self.receipt['within_authorized_window']:result=1
             self.receipt['result']='passed' if result==0 else 'failed'

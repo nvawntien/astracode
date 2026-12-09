@@ -1,4 +1,6 @@
-"""Supervisor tests use fake commands/clock only: no Docker/container/database is started."""
+"""Supervisor tests use fake commands/clock; one short Python child tests UTF-8 draining.
+No Docker/container/database or performance measurement is started.
+"""
 import hashlib,importlib.util,json,shutil,subprocess,tempfile,unittest
 from pathlib import Path
 from unittest import mock
@@ -249,7 +251,7 @@ class Safety(unittest.TestCase):
     def test_c06_live_process_or_listener_fails_independently_of_passing_measurement(self):
         root=self.feature_root('realtime-performance');code,s,f=self.execute(plan='realtime-performance',root=root,fail='c06_cleanup')
         self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
-        self.assertNotIn('c06_process_listener_cleanup_verified',s.receipt)
+        self.assertIsNone(s.receipt['c06_process_listener_cleanup_verified'])
 
     def test_c06_mismatched_local_image_fails_without_pull_build_or_container(self):
         root=self.feature_root('realtime-performance');code,s,f=self.execute(plan='realtime-performance',root=root,fail='c06_image')
@@ -285,6 +287,9 @@ class Safety(unittest.TestCase):
     def assert_c06_failure_diagnostics(self,mode):
         root=self.feature_root('realtime-performance');code,s,f=self.execute(plan='realtime-performance',root=root,fail=mode)
         self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
+        self.assertEqual(s.receipt['cleanup_scope'],'container_only')
+        self.assertIsNone(s.receipt['c06_process_listener_cleanup_verified'])
+        self.assertEqual(s.receipt['c06_process_listener_cleanup_status'],'unconfirmed_no_retry_until_independently_verified')
         evidence=s.receipt['c06_measurement_evidence'];self.assertEqual(evidence['status'],'incomplete')
         self.assertNotIn('c06_observations',s.receipt) # Never manufacture acceptance from partial/failed output.
         diagnostic=evidence['diagnostics'];data=(s.state/diagnostic['path']).read_bytes();log=data.decode()
@@ -340,6 +345,24 @@ class Safety(unittest.TestCase):
             with self.assertRaises(subprocess.TimeoutExpired) as caught:module.Runner()(['synthetic'],timeout=225,env={},cwd=ROOT)
         self.assertEqual(caught.exception.output,b'initial-sample');self.assertEqual(caught.exception.stderr,b'initial-error')
         process.wait.assert_called_once_with(timeout=1)
+
+    def test_runner_timeout_drain_replaces_incomplete_utf8_without_losing_samples(self):
+        # A real isolated pipe/decoder regression, not a DB fixture or benchmark.
+        # The child writes partial codepoints then waits for the bounded group kill.
+        import os,sys
+        script="import os,signal; os.write(1,b'C06 sample owner=0 tab=0 round=0\\n\\xe2\\x82'); os.write(2,b'diagnostic-before-cut\\n\\xf0\\x9f'); signal.pause()"
+        real_popen=subprocess.Popen;children=[]
+        def spawn(*args,**kwargs):
+            child=real_popen(*args,**kwargs);children.append(child);return child
+        with mock.patch.object(module.subprocess,'Popen',side_effect=spawn) as started:
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                module.Runner()([sys.executable,'-c',script],timeout=2,env=dict(os.environ),cwd=ROOT)
+        self.assertEqual(caught.exception.output,'C06 sample owner=0 tab=0 round=0\n\ufffd')
+        self.assertEqual(caught.exception.stderr,'diagnostic-before-cut\n\ufffd')
+        self.assertEqual(started.call_count,1)
+        self.assertEqual(started.call_args.kwargs['encoding'],'utf-8')
+        self.assertEqual(started.call_args.kwargs['errors'],'replace')
+        self.assertEqual(children[0].returncode,-module.signal.SIGKILL) # communicate joined the exact isolated child.
 
     def test_c06_evidence_rejects_missing_duplicate_wrong_version_or_cut_short_samples(self):
         log=synthetic_c06_log()
