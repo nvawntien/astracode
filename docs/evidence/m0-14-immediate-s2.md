@@ -102,12 +102,18 @@ packet and unsanitized management outputs remain protected locally; no fabricate
 runtime receipt is used by these tests.
 
 An [exact A-bound restoration plan](m0-14-immediate-s2/retained-A-restoration-plan.json)
-is now prepared offline, SHA256a8dfa86ad9d81fce26e8cd64cc9170379c530aed6b213d99588ea24e1c999286.
-Its12 closed references are derived from the real A receipt and Git source, with
+is now prepared offline, SHA256ce36777d4c0f8d73c99fcfb6e236bb36d09cd696d9def4b82c5a84607ead5fdf.
+Its seven closed references are derived from the real A receipt and Git source, with
 the reproduced staging render digest equal to the canonical receipt, and use
 the production image/configuration binding helpers. The
 [offline generator](m0-14-immediate-s2/prepare_retained_restoration.py) reproduced
 the exact output bytes with pinned kustomize5.7.1; it performs no S2 operation.
+All seven targets fit the existing activation identity's named get/patch RBAC.
+The other five backing-store/bootstrap references are
+[byte-identical between A and the applied C packet](m0-14-immediate-s2/backing-reference-comparison.json)
+and need no patch. An initial unexecuted twelve-reference draft was narrowed
+accordingly; no additional privilege is proposed. See
+[offline restoration verification](m0-14-immediate-s2/restoration-verification.json).
 
 That plan requires review before a later separately authorized session: validate
 current persisted references against the recorded failed C preparation or exact A,

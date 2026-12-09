@@ -14,11 +14,12 @@ import build
 import policy
 import yaml
 from configuration import ALL_FILES
-from kube_rollout import configure_environment, configured_volumes
+from kube_rollout import APP, configure_environment, configured_volumes
 
 A = 'a72fb5ba40162e6bdba34276846125b90d73c131'
 RECEIPT_SHA256 = '26df7e805e364cd22ff867f54c9873163f280a78833aa5d5ad717ef8e8ce7859'
 BUNDLE = 'sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179'
+CONTROLLED = set(APP) | {'migrate', 'judge-worker'}
 
 
 def prepare(receipt):
@@ -38,7 +39,8 @@ def prepare(receipt):
             if obj['kind'] != 'PodTemplate':
                 continue
             name = obj['metadata']['name'].removeprefix('approved-')
-            assert name not in {'alloy', 'victorialogs', 'prometheus', 'grafana'}
+            if name not in CONTROLLED:
+                continue
             value = copy.deepcopy(obj)
             spec = value['template']['spec']
             for container in spec['containers']:
@@ -49,7 +51,7 @@ def prepare(receipt):
                 spec['volumes'] = configured_volumes(name, spec, configs)
             value['metadata'].setdefault('annotations', {})['astracode.io/activation'] = 'closed'
             targets.append(value)
-        assert len(targets) == 12
+        assert {o['metadata']['name'].removeprefix('approved-') for o in targets} == CONTROLLED
         return dict(source=A, bundle=BUNDLE, canonical_receipt_sha256=RECEIPT_SHA256,
                     canonical_render_digest=digest, targets=targets, execution_authorized=False,
                     required_execution_checks=[
@@ -57,6 +59,7 @@ def prepare(receipt):
                         'existing reference must match the recorded failed C preparation or exact A binding',
                         'resourceVersion-conditional patch; activation stays closed',
                         'compare retained core Deployment container/spec bindings to exact A',
+                        'verify unchanged backing-store references without patching them or broadening RBAC',
                         'server dry-run of all required retirement patches before opening a new delivery window',
                         'preserve failed operation; new-boot recovery remains mandatory'])
 

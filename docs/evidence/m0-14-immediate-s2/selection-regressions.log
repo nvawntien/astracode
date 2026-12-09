@@ -5,6 +5,6 @@ test_runtime_secrets_jobs_and_observation_state_are_excluded (__main__.RetainedP
 test_unapproved_input_mutation_is_rejected (__main__.RetainedPreparation.test_unapproved_input_mutation_is_rejected) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 0.012s
+Ran 5 tests in 0.013s
 
 OK
