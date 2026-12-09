@@ -1,29 +1,31 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Branch / worktree: feature/add-community-submission-lifecycle / current isolated worktree; base93dd209ebc9eef85680711887c3d43d8b678e8b8.
-- Reviewed correction baseline:d8e302faa83f4387e4f13c6ac4bd0197cef47c5b; baseline CI48284723403/OpenSpec48284723340 SUCCESS19checks/3skips.
-- Checkpoint A source c6dcaaee committed locally; correction hosted verification pending. No baseline result is credited to corrected source.
-- Lightweight source hash/whitespace checks and strict change validation PASS; native/released migration hashes unchanged.
-- Historical tasks1.1–4.2 and packet preparation5.3 complete; corrections5.1/5.2 and handoff5.4 awaiting exact hosted/review receipts.
+- Branch/current worktree: feature/add-community-submission-lifecycle; base93dd209ebc9eef85680711887c3d43d8b678e8b8; reviewed baseline d8e302fa.
+- Checkpoint A source:c6dcaaee208629a2fed39407110ca59cad7508e1; Checkpoint B packet/tested head:b981faf246677ae93a82c7d3b4b563a1ba40f465.
+- Actual merge:0d41d38c775d4091664ebc613863c51f8ffb5065; checkout/command proof in evidence/hosted-problem-corrections.txt.
+- CI48290277433/OpenSpec48290276736 SUCCESS19checks/3conditional skips/0failures; Go1.25.8 Problem test/vet/race and pkg PASS.
+- Lightweight events206/206, strict OpenSpec16/16,19 implementation hashes and whitespace/scope PASS; native/released migration bytes unchanged.
+- Tasks14/14 authorized P0 source/correction/proposal-preparation/handoff complete; no LCQ/P1 business implementation or lifecycle completion.
 
 ## Last session
-- Actual execution addendum authorizes S01 retention/evidence integrity and S02 final cancellation, plus one proposed LCQ-01 decision packet; no lifecycle Apply.
-- Five bounded subagent assignments launched in two waves within3-child concurrency: SA1/SA2 disjoint source writes; SA3–SA5 read-only findings; lead alone owns shared files/commits.
-- Inspected combined8-file source delta; real DB clock retention, canonical terminal shapes/TRUNCATE guard, final application/gRPC context guards.
-- Current inventory66 functions:48 units,17 prepared SQL groups,1 private fixture. No actual SQL/private acceptance.
-- Checkpoint B LCQ-01 prepared concurrently:9 decision rows, exact dormant/blocked source, immutable inputs/retention, writer cutover, audited query, separate P1 producer/detail boundaries.
+- Five bounded assignments completed in two waves within3-child capacity. SA1/SA2 exclusive source writes; SA3–SA5 read-only; lead sole shared writer/committer.
+- S01: real DB-time retention, canonical prepared/ready tombstones, TRUNCATE guard and fixed retention clock; runtime grant/DDL-bypass requirements explicit.
+- S02: final successful-return ctx checks, final-clock cancellation/deadline regressions, permit release and unchanged2s/auth/status behavior.
+- Inventory66 functions:48 ordinary unit groups passed;17 actual SQL groups/private TLS fixture compiled but unexecuted.
+- LCQ-01 one packet:9 decisions, exact dormant/blocked source, immutable revisions/retention, writer cutover/audited query, separate P1 producers/history.
+- B decision request: Issue94:7549314663 / PR114:7549315501. A focused re-review: PR114:7549423868 / Issue94:7549424503 / PR100:7549425229.
 
 ## Broken or unverified
-- Correction hosted tests/vet/race pending; independent focused re-review not self-approved.
-- Real SQL/private TLS/grant/security/capacity acceptance and migration promotion remain gated; no resource execution.
-- Complete authoritative Problem/Quiz lifecycle absent; counts remain unavailable. LCQ-01 business source requires applicable approval.
+- No independent S01/S02 re-review PASS yet. SQL/private/grant/security/capacity acceptance and migration promotion remain gated.
+- Complete real Problem/Quiz lifecycle remains absent; counts UNAVAILABLE. LCQ-01 and external contracts still require applicable approval.
+- Local make test-quick/make test, Go builds/tests and every resource fixture skipped under Codex1 shared-host priority; no grant transferred.
 
 ## Next action
-- Push distinct A/B commits together once; verify hosted corrected source, then record exact tested head/merge and focused re-review/LCQ decision requests.
-- Preserve frozen contract, released migrations, member evidence, PR99, shared ledgers, Codex2 relay, runtime listener/config and Codex1 host priority.
+- Coordinator independently re-reviews corrected P0 and decides exact LCQ-01 business/dormant-source scope; reuse the agents with disjoint files after approval.
+- Preserve PR99/member evidence/shared ledgers/Codex2, existing listener/config, frozen wires/released migrations and all activation restrictions.
 
 ## Notes for the reviewer
-- Prepared SQL retention tests use real DB-derived past/future expiry; controlled observation clocks are not retention authority.
-- Runtime must be non-owner, deny DELETE/TRUNCATE and all DDL/trigger/replication-role bypass; exact grants remain promotion evidence.
-- Source dormant; no activation, merge, deployment, archive or Member3 task completion.
+- A/B commits were pushed together once; no duplicate intermediate subagent CI. Receipt-only successor changes no listed implementation artifact or packet.
+- Trigger/SQLmock preparation is not actual DB/runtime privilege acceptance. No caller GUC/fixture clock can authorize retention.
+- No self-approval, B04/B05 completion, merge, deployment, activation or archive.

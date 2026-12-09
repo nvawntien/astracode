@@ -42,3 +42,12 @@ For source review only, composition would connect the owning primary `*sql.DB` t
 5. Obtain focused independent source review and the normal protected lifecycle gates. No deployment, merge, activation, staging or archive is authorized here.
 
 P1 moderation producers must reuse permanent M1-06 `content-review` and Codex2's M1-13 relay; no producer/relay is implemented here. Historical detail still requires acceptance of its existing proposed owning contract. PR99, Member4 A04 and all member evidence remain unchanged.
+
+
+## Corrected immutable checkpoints
+
+Checkpoint A is **c6dcaaee208629a2fed39407110ca59cad7508e1** (P0-S01/S02). Checkpoint B is **b981faf246677ae93a82c7d3b4b563a1ba40f465** (LCQ-01 packet); it changes no implementation artifact from A. Hosted combined-head CI48290277433/OpenSpec48290276736 succeeds19checks/3conditional skips, actual merge0d41d38c775d4091664ebc613863c51f8ffb5065 into93dd209e. Current hashes/test selection and actual evidence supersede the earlier source checks, retained historically in verification-results.md.
+
+Source correction candidate hash is97399e5bf680af28097edc9f8a29d296b182f64e56e9a9bf8670bf6599611c22. Prepared17 SQL groups/private TLS remain unexecuted; exact non-owner grants and SQL/private integration remain acceptance gates. Counts remain unavailable. Review the unchanged frozen native bytes through the existing narrow adoption path, not the whole branch as active infrastructure.
+
+A focused independent re-review is requested through PR114 comment7549423868, Issue94 comment7549424503 and PR100 comment7549425229. LCQ-01 decisions/source Apply are separately requested through Issue94 comment7549314663 and PR114 comment7549315501; their packet was prepared concurrently and does not inherit P0 approval. Member3/Member4 source/tasks/evidence and Codex2 relay ownership remain unchanged.

@@ -1,6 +1,20 @@
 # P0-COUNTS-01 source verification
 
-P0-S01/S02 correction verification is pending on the corrected source manifest. The results below are retained historical evidence for the pre-correction source and are not substituted for correction verification.
+## Corrected Checkpoint A and concurrent Checkpoint B
+
+- Corrected source: **c6dcaaee208629a2fed39407110ca59cad7508e1**, against reviewed d8e302faa83f4387e4f13c6ac4bd0197cef47c5b. Exact8 source/candidate paths are the SA1/SA2 assigned boundaries; the lead inspected the complete combined diff.
+- Checkpoint B / actual tested combined head: **b981faf246677ae93a82c7d3b4b563a1ba40f465**; all19 implementation/native/candidate artifacts are identical to Checkpoint A. One source integration push carried both commits, with no intermediate subagent pushes/CI campaigns.
+- Actual tested merge: **0d41d38c775d4091664ebc613863c51f8ffb5065**, base93dd209ebc9eef85680711887c3d43d8b678e8b8. [Selected sanitized checkout/commands/results](evidence/hosted-problem-corrections.txt) confirm the head/base and merge.
+- [CI48290277433](https://github.com/nvawntien/astracode/actions/runs/48290277433) and [OpenSpec48290276736](https://github.com/nvawntien/astracode/actions/runs/48290276736) SUCCESS:19 successful checks/3 intentional conditional skips/0 failures. Go1.25.8 Problem test/vet/race and pkg checks PASS;48 ordinary unit groups selected. Problem adapter package4.018s/race5.047s, persistence0.017s/race1.092s, application0.003s/race1.012s; package times are not capacity benchmarks.
+- Five new correction unit groups and two prepared SQL groups are enumerated in test-inventory.md. Current total66 functions =48 unit +17 actual PostgreSQL +1 private TLS. All SQL/private fixtures remain opt-in and unexecuted. Generic PostgreSQL CI is not their acceptance; runtime grant separation and actual database trigger behavior remain unaccepted until real SQL/grant execution.
+- Permanent M1-06 `npm test`:206/206 PASS,0 skips/failures,1018.75032ms. Strict repository OpenSpec16/16 PASS; all19 source hashes, exact approved native/released migration hashes and whitespace/scope PASS. No local Go build/test or resource execution.
+- Corrected unpromoted snapshot candidate SHA256 **97399e5bf680af28097edc9f8a29d296b182f64e56e9a9bf8670bf6599611c22**. Trusted DB retention, canonical terminal evidence/TRUNCATE and final context checks are author/hosted verified source, not installed migration, grants, private runtime or self-approval.
+- Focused independent S01/S02 re-review requested at [PR114 comment7549423868](https://github.com/nvawntien/astracode/pull/114#issuecomment-7549423868), [Issue94 comment7549424503](https://github.com/nvawntien/astracode/issues/94#issuecomment-7549424503), [PR100 comment7549425229](https://github.com/nvawntien/astracode/pull/100#issuecomment-7549425229). No independent PASS inferred.
+- LCQ-01 packet SHA256 **f616c77183c538031075ee3078ba98c854b50ce500b9c0eddfa93ca7ba2cbf50** at b981faf2 was delivered independently of source CI through [Issue94 comment7549314663](https://github.com/nvawntien/astracode/issues/94#issuecomment-7549314663) / [PR114 comment7549315501](https://github.com/nvawntien/astracode/pull/114#issuecomment-7549315501). It remains proposed, with no lifecycle Apply or external contract acceptance inferred.
+
+## Historical pre-correction source evidence
+
+The following retained evidence applies to the earlier source only; it is not substituted for S01/S02 correction verification.
 
 Actual source tested: **fc487c0514f64347fb98955e0e586d3505df475f**. Base: **93dd209ebc9eef85680711887c3d43d8b678e8b8**. Actual hosted merge: **c4850c5f4d0802e533dc59d6e4589787a40de6ff**. The Problem checkout log explicitly confirms this merge of that head into that base; selected sanitized lines are retained in [hosted-problem-source.txt](evidence/hosted-problem-source.txt).
 

@@ -3,6 +3,7 @@ openspec/changes/add-community-submission-lifecycle/authorization-request.md
 openspec/changes/add-community-submission-lifecycle/changed-files.txt
 openspec/changes/add-community-submission-lifecycle/contracts/00003_review_digest.sql
 openspec/changes/add-community-submission-lifecycle/design.md
+openspec/changes/add-community-submission-lifecycle/evidence/hosted-problem-corrections.txt
 openspec/changes/add-community-submission-lifecycle/evidence/hosted-problem-source.txt
 openspec/changes/add-community-submission-lifecycle/handoff.md
 openspec/changes/add-community-submission-lifecycle/lifecycle-quiz-scope.md
