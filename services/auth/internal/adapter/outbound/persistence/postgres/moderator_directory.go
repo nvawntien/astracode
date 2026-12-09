@@ -41,6 +41,8 @@ type directoryRow struct {
 	PageSize                     int
 	MemberJSON                   string
 	SigningKeyID                 string
+	RecipientCount               sql.NullInt64
+	PopulationErasedAt           sql.NullTime
 }
 
 func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, create bool) (result d.Snapshot, err error) {
@@ -62,9 +64,14 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 			return e
 		}
 		var row directoryRow
-		found := tx.Raw(`SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json(member_ids)::text AS member_json,signing_key_id FROM auth_moderator_snapshots WHERE request_id=?`, b.RequestID).Scan(&row)
+		found := tx.Raw(`SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json(member_ids)::text AS member_json,signing_key_id,recipient_count,population_erased_at FROM auth_moderator_snapshots WHERE request_id=?`, b.RequestID).Scan(&row)
 		if found.Error != nil {
 			return found.Error
+		}
+		// Erasure is durable evidence, not a condition that a regressed clock
+		// can undo. Never return, recreate or repopulate this request identity.
+		if found.RowsAffected > 0 && row.PopulationErasedAt.Valid {
+			return d.ErrBinding
 		}
 		var now time.Time
 		if e := tx.Raw("SELECT " + s.nowExpr).Scan(&now).Error; e != nil {
@@ -102,7 +109,7 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 			if len(members) > limit {
 				return d.ErrCapacity
 			}
-			row = directoryRow{RequestID: b.RequestID, SnapshotID: uuid.New(), Caller: b.Caller, DueAt: b.DueAt, PageSize: b.PageSize, SigningKeyID: b.SigningKeyID, ObservedAt: population.ObservedAt, ExpiresAt: b.DueAt.Add(15 * time.Minute), MemberJSON: population.MemberJSON}
+			row = directoryRow{RequestID: b.RequestID, SnapshotID: uuid.New(), Caller: b.Caller, DueAt: b.DueAt, PageSize: b.PageSize, SigningKeyID: b.SigningKeyID, ObservedAt: population.ObservedAt, ExpiresAt: b.DueAt.Add(15 * time.Minute), MemberJSON: population.MemberJSON, RecipientCount: sql.NullInt64{Int64: int64(len(members)), Valid: true}}
 			if row.ObservedAt.Before(b.DueAt) || !row.ObservedAt.Before(row.ExpiresAt) {
 				return d.ErrBinding
 			}
@@ -112,6 +119,9 @@ func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, cre
 		}
 		var members []uuid.UUID
 		if e := json.Unmarshal([]byte(row.MemberJSON), &members); e != nil {
+			return d.ErrUnavailable
+		}
+		if members == nil || !row.RecipientCount.Valid || row.RecipientCount.Int64 < 0 || row.RecipientCount.Int64 != int64(len(members)) {
 			return d.ErrUnavailable
 		}
 		if len(members) > limit {

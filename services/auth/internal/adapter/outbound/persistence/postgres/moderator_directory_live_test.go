@@ -313,7 +313,8 @@ func TestAuthDirectoryCandidateSQLPrivilegeAndMinimization(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := time.Date(2020, 1, 1, 2, 0, 0, 0, time.UTC)
-	if err := f.owner.Exec(`INSERT INTO auth_moderator_snapshots(request_id,snapshot_id,caller,due_at,page_size,signing_key_id,observed_at,expires_at,member_ids,recipient_count) VALUES(?,?,?, ?,100,?, ?,?,ARRAY[md5('directory-fixture:1')::uuid],1)`, b.RequestID, uuid.New(), b.Caller, old, b.SigningKeyID, old.Add(time.Minute), old.Add(15*time.Minute)).Error; err != nil {
+	erasedSnapshotID := uuid.New()
+	if err := f.owner.Exec(`INSERT INTO auth_moderator_snapshots(request_id,snapshot_id,caller,due_at,page_size,signing_key_id,observed_at,expires_at,member_ids,recipient_count) VALUES(?,?,?, ?,100,?, ?,?,ARRAY[md5('directory-fixture:1')::uuid],1)`, b.RequestID, erasedSnapshotID, b.Caller, old, b.SigningKeyID, old.Add(time.Minute), old.Add(15*time.Minute)).Error; err != nil {
 		t.Fatal(err)
 	}
 	maintenance := f.owner.Begin()
@@ -338,6 +339,37 @@ func TestAuthDirectoryCandidateSQLPrivilegeAndMinimization(t *testing.T) {
 	b.DueAt = old
 	if _, err := f.store.Snapshot(context.Background(), b, true); !errors.Is(err, d.ErrBinding) {
 		t.Fatal("expired identity reused", err)
+	}
+	// Regress the existing test-only SQL clock into the original recovery window.
+	// Durable erasure must win over that clock for both initial and page recovery.
+	f.store.nowExpr = "TIMESTAMPTZ '" + old.Add(time.Minute).Format(time.RFC3339Nano) + "'"
+	for _, create := range []bool{false, true} {
+		result, err := f.store.Snapshot(context.Background(), b, create)
+		if !errors.Is(err, d.ErrBinding) || result.ID != uuid.Nil || result.Members != nil {
+			t.Fatal("clock regression resurrected erased population", err)
+		}
+	}
+	if f.count(t, "SELECT count(*) FROM auth_moderator_snapshots") != 1 || f.count(t, "SELECT count(*) FROM auth_moderator_snapshots WHERE request_id=? AND snapshot_id=? AND recipient_count=1 AND cardinality(member_ids)=0 AND population_erased_at IS NOT NULL", b.RequestID, erasedSnapshotID) != 1 {
+		t.Fatal("erased identity replaced or repopulated")
+	}
+	// An intact, genuinely empty population remains authoritative and replayable.
+	if err := f.owner.Exec("UPDATE users SET is_active=false").Error; err != nil {
+		t.Fatal(err)
+	}
+	f.store.nowExpr = "TIMESTAMPTZ '" + f.due.Add(time.Minute).Format(time.RFC3339Nano) + "'"
+	emptyBinding := f.binding()
+	empty, err := f.store.Snapshot(context.Background(), emptyBinding, true)
+	if err != nil || empty.ID == uuid.Nil || len(empty.Members) != 0 {
+		t.Fatal("legitimate authoritative empty population rejected", err)
+	}
+	for _, create := range []bool{false, true} {
+		replay, err := f.store.Snapshot(context.Background(), emptyBinding, create)
+		if err != nil || replay.ID != empty.ID || len(replay.Members) != 0 || !replay.ObservedAt.Equal(empty.ObservedAt) {
+			t.Fatal("authoritative empty snapshot changed on replay", err)
+		}
+	}
+	if f.count(t, "SELECT count(*) FROM auth_moderator_snapshots WHERE request_id=? AND recipient_count=0 AND cardinality(member_ids)=0 AND population_erased_at IS NULL", emptyBinding.RequestID) != 1 {
+		t.Fatal("empty population confused with erased evidence")
 	}
 }
 

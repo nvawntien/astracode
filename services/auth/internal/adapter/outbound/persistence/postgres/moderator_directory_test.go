@@ -36,10 +36,13 @@ func directorySQLFixture(t *testing.T) (*ModeratorDirectoryStore, sqlmock.Sqlmoc
 	due := time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC)
 	return s, m, d.Binding{Caller: "spiffe://astracode/service/notification", RequestID: uuid.New(), DueAt: due, PageSize: 100, SigningKeyID: strings.Repeat("a", 64)}, due.Add(time.Minute)
 }
-func directorySQLBegin(m sqlmock.Sqlmock, b d.Binding, now time.Time, rows *sqlmock.Rows) {
+func directorySQLRead(m sqlmock.Sqlmock, b d.Binding, rows *sqlmock.Rows) {
 	m.ExpectBegin()
 	m.ExpectExec(regexp.QuoteMeta("SELECT pg_advisory_xact_lock(795033,15)")).WillReturnResult(sqlmock.NewResult(0, 1))
-	m.ExpectQuery("SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json").WithArgs(b.RequestID).WillReturnRows(rows)
+	m.ExpectQuery("SELECT request_id,.*signing_key_id,recipient_count,population_erased_at FROM auth_moderator_snapshots").WithArgs(b.RequestID).WillReturnRows(rows)
+}
+func directorySQLBegin(m sqlmock.Sqlmock, b d.Binding, now time.Time, rows *sqlmock.Rows) {
+	directorySQLRead(m, b, rows)
 	m.ExpectQuery(regexp.QuoteMeta("SELECT clock_timestamp()")).WillReturnRows(sqlmock.NewRows([]string{"clock_timestamp"}).AddRow(now))
 }
 func TestAuthDirectoryCandidateAtomicallyFreezesEligiblePopulation(t *testing.T) {
@@ -106,7 +109,7 @@ func TestAuthDirectoryPopulationBoundPreventsInvalidCommit(t *testing.T) {
 func TestAuthDirectoryRecoveredOversizePopulationIsRejected(t *testing.T) {
 	s, m, b, now := directorySQLFixture(t)
 	b.PageSize = 1
-	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id"}).AddRow(b.RequestID, uuid.New(), b.Caller, b.DueAt, 1, now, b.DueAt.Add(15*time.Minute), directoryPopulationJSON(101), b.SigningKeyID)
+	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id", "recipient_count", "population_erased_at"}).AddRow(b.RequestID, uuid.New(), b.Caller, b.DueAt, 1, now, b.DueAt.Add(15*time.Minute), directoryPopulationJSON(101), b.SigningKeyID, 101, nil)
 	directorySQLBegin(m, b, now, rows)
 	m.ExpectRollback()
 	if _, err := s.Snapshot(context.Background(), b, true); !errors.Is(err, d.ErrCapacity) {
@@ -119,7 +122,7 @@ func TestAuthDirectoryRecoveredOversizePopulationIsRejected(t *testing.T) {
 func TestAuthDirectoryReplayNeverRequeriesCurrentEligibility(t *testing.T) {
 	s, m, b, now := directorySQLFixture(t)
 	id := uuid.New()
-	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id"}).AddRow(b.RequestID, id, b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `[]`, b.SigningKeyID)
+	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id", "recipient_count", "population_erased_at"}).AddRow(b.RequestID, id, b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `[]`, b.SigningKeyID, 0, nil)
 	directorySQLBegin(m, b, now, rows)
 	m.ExpectCommit()
 	snapshot, e := s.Snapshot(context.Background(), b, true)
@@ -160,5 +163,66 @@ func TestAuthDirectoryAdmissionCapacityAndSanitizedRollback(t *testing.T) {
 		if e := m.ExpectationsWereMet(); e != nil {
 			t.Fatal(e)
 		}
+	}
+}
+
+func TestAuthDirectoryErasedPopulationRejectedBeforeAnyClockOrCreation(t *testing.T) {
+	for _, create := range []bool{false, true} {
+		for _, count := range []int{0, 1} {
+			t.Run(fmt.Sprintf("create%t_count%d", create, count), func(t *testing.T) {
+				s, m, b, now := directorySQLFixture(t)
+				rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id", "recipient_count", "population_erased_at"}).AddRow(b.RequestID, uuid.New(), b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `[]`, b.SigningKeyID, count, b.DueAt.Add(time.Hour))
+				directorySQLRead(m, b, rows)
+				// No clock query, eligibility query, capacity query or INSERT is permitted.
+				// Rejection is unconditional even if wall-clock recovery would otherwise pass.
+				m.ExpectRollback()
+				snapshot, err := s.Snapshot(context.Background(), b, create)
+				if !errors.Is(err, d.ErrBinding) || snapshot.ID != uuid.Nil || snapshot.Members != nil {
+					t.Fatal("erased population became authoritative evidence", err)
+				}
+				if err := m.ExpectationsWereMet(); err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+func TestAuthDirectoryRecoveredPopulationCountMustMatch(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		count      any
+		valid      bool
+	}{
+		{"authoritative_empty", `[]`, 0, true},
+		{"intact_one", directoryPopulationJSON(1), 1, true},
+		{"erased_shape_without_marker", `[]`, 1, false},
+		{"count_zero_with_member", directoryPopulationJSON(1), 0, false},
+		{"partial_population", directoryPopulationJSON(1), 2, false},
+		{"missing_count", `[]`, nil, false},
+		{"negative_count", `[]`, -1, false},
+		{"missing_array", `null`, 0, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, m, b, now := directorySQLFixture(t)
+			id := uuid.New()
+			rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json", "signing_key_id", "recipient_count", "population_erased_at"}).AddRow(b.RequestID, id, b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), tc.body, b.SigningKeyID, tc.count, nil)
+			directorySQLBegin(m, b, now, rows)
+			if tc.valid {
+				m.ExpectCommit()
+			} else {
+				m.ExpectRollback()
+			}
+			result, err := s.Snapshot(context.Background(), b, true)
+			if tc.valid {
+				if err != nil || result.ID != id {
+					t.Fatal("legitimate immutable population rejected", err)
+				}
+			} else if !errors.Is(err, d.ErrUnavailable) || result.ID != uuid.Nil {
+				t.Fatal("inconsistent recovered count accepted", err)
+			}
+			if err := m.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
