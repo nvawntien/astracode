@@ -12,10 +12,10 @@
 - Extended existing TestAuthDirectoryCandidateSQLPrivilegeAndMinimization: committed erasure, clock regressed into old recovery window, both recovery modes denied, tombstone/count/snapshot unchanged; fresh genuine empty population remains replayable.
 - Same five actual SQL groups, supervisor, candidate migration/grants, native contracts and signing/retention mechanism remain unchanged. No real SQL/fixture executed; live extension is prepared source only.
 - gofmt, strict child OpenSpec and whitespace PASS. Prior /tmp Python validator environment is absent (global jsonschema unavailable); permanent validators delegated to hosted CI without dependency installation or weakened checks.
-- Actual Go tests/race/vet and current-head CI pending hosted execution; no local Go compilation/test or shared-host resources. Source is not yet implementation-review/SQL accepted.
+- Runtime2372c80d at hosted head1792a872: Go1.25.8 Auth tests/race/vet PASS; overall21successes/3intentional skips/0failures (CI48274127578/OpenSpec48274127529), including permanent contracts/lifecycle. No local Go/resource execution or actual SQL acceptance.
 
 ## Broken or unverified
-- DIR-R02 needs one focused corrected-source re-review and hosted results; no duplicate pagination/Auth-email/Core/C06/SMTP/Reminder review.
+- DIR-R02 needs one focused corrected-source re-review; actual hosted tests/race/vet pass. No duplicate pagination/Auth-email/Core/C06/SMTP/Reminder review.
 - Directory real SQL requires its own exact-source/image/artifact resource grant and actual current Codex1 release/capacity/exclusive-lock preflight; no grant supplied or requested from Codex1.
 - Owner decisions remain on proposed daily4/retained1024 fail-closed cap, non-reusable tombstones/bounded minimization operations, stable signer secret/rotation, and future Auth version/catalog/startup/grants/dedicated pool/runtime capacity. No framework or migration redesign.
 - Existing ad125958 precision candidate is separately accepted/conditionally authorized and unchanged/unconsumed. Old14e5 grant superseded; never transfer it to Directory.
