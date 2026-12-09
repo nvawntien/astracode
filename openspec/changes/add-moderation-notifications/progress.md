@@ -11,12 +11,12 @@
 - Timeout kill/drain/join share original command timeout; uncertain process cleanup stays distinct from independent container cleanup. No retries or increased budgets.
 - Five actual candidate groups, SQL/grants/helpers, resource caps/lock/cleanup reservation unchanged. No migration/version/catalog promotion.
 - Fake-only safety/diagnostic/Runner selection:20PASS0.139s (>22KiB output, byte/partial-UTF8 capture, redaction, bounded join/interrupt, no retry). Corrected an intermediate syntax error before commit; final selection passes.
-- Real Python partial-codepoint pipe regression prepared for hosted CI, not locally executed. No shared-host Go/SQL/Kafka/Docker/SMTP/browser/benchmark execution.
+- Actual isolated Python partial-codepoint pipe regression:1PASS1.605s, prefix/replacement output preserved and exact child joined after bounded kill. Together with20fake tests this is21offline PASS; no Go/SQL/Kafka/Docker/SMTP/browser/benchmark execution.
 - Permanent contracts/lifecycle, strict change and whitespace PASS. PR104 conflicts prevent automatic hosted CI; queued Platform runtime conflicts remain untouched.
 
 ## Broken or unverified
 - Original14e5 conditional one-shot grant remains unconsumed and pins old supervisor. Corrected source needs explicit hash/authorization reconciliation; no silent grant transfer/invocation.
-- All five precision-candidate groups remain unexecuted for corrected source. Offline tests are not SQL acceptance; real pipe/current-head hosted evidence pending.
+- All five precision-candidate groups remain unexecuted for corrected source. Offline tests are not SQL acceptance; current-head hosted evidence pending.
 - Promotion requires actual source-specific acceptance, focused authority and schema/catalog/grants/startup/image verification. Frozen00001/00002 unchanged.
 - No whole-branch/ledger member import, feature/task acceptance, real server/security/capacity evidence or readiness inferred. M0-14 host/Platform priority preserved without interruption.
 

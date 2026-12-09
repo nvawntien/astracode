@@ -1,4 +1,6 @@
-"""Supervisor tests use fake commands/clock only: no Docker/container/database is started."""
+"""Fake supervisor safety checks plus one short Python pipe/decoder regression.
+No Docker/container/database is started.
+"""
 import hashlib,importlib.util,json,subprocess,tempfile,unittest
 from unittest import mock
 from pathlib import Path
