@@ -1,0 +1,104 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"testing"
+	"time"
+
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/google/uuid"
+	d "go-judge-system/services/auth/internal/domain/directory"
+	gormpg "gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+func directorySQLFixture(t *testing.T) (*ModeratorDirectoryStore, sqlmock.Sqlmock, d.Binding, time.Time) {
+	t.Helper()
+	db, m, e := sqlmock.New()
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	g, e := gorm.Open(gormpg.New(gormpg.Config{Conn: db}), &gorm.Config{Logger: logger.Discard})
+	if e != nil {
+		t.Fatal(e)
+	}
+	s, e := NewModeratorDirectoryStore(g, 4, 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	due := time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC)
+	return s, m, d.Binding{Caller: "spiffe://astracode/service/notification", RequestID: uuid.New(), DueAt: due, PageSize: 100}, due.Add(time.Minute)
+}
+func directorySQLBegin(m sqlmock.Sqlmock, b d.Binding, now time.Time, rows *sqlmock.Rows) {
+	m.ExpectBegin()
+	m.ExpectExec(regexp.QuoteMeta("SELECT pg_advisory_xact_lock(795033,15)")).WillReturnResult(sqlmock.NewResult(0, 1))
+	m.ExpectQuery("SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json").WithArgs(b.RequestID).WillReturnRows(rows)
+	m.ExpectQuery(regexp.QuoteMeta("SELECT clock_timestamp()")).WillReturnRows(sqlmock.NewRows([]string{"clock_timestamp"}).AddRow(now))
+}
+func TestAuthDirectoryCandidateAtomicallyFreezesEligiblePopulation(t *testing.T) {
+	s, m, b, now := directorySQLFixture(t)
+	directorySQLBegin(m, b, now, sqlmock.NewRows([]string{"request_id"}))
+	m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots$").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+	m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots WHERE").WithArgs(b.Caller, b.DueAt).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+	// The actual production query must own eligibility, ordering and overflow detection.
+	m.ExpectQuery("SELECT statement_timestamp.*WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN \\('moderator','admin'\\) ORDER BY id LIMIT 10001").WillReturnRows(sqlmock.NewRows([]string{"observed_at", "member_json"}).AddRow(now, `["11111111-1111-4111-8111-111111111111"]`))
+	m.ExpectExec("INSERT INTO auth_moderator_snapshots").WithArgs(b.RequestID, sqlmock.AnyArg(), b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `["11111111-1111-4111-8111-111111111111"]`).WillReturnResult(sqlmock.NewResult(0, 1))
+	m.ExpectCommit()
+	snapshot, e := s.Snapshot(context.Background(), b, true)
+	if e != nil || len(snapshot.Members) != 1 || !snapshot.ObservedAt.Equal(now) {
+		t.Fatal("candidate population transaction failed", e)
+	}
+	if e := m.ExpectationsWereMet(); e != nil {
+		t.Fatal(e)
+	}
+}
+func TestAuthDirectoryReplayNeverRequeriesCurrentEligibility(t *testing.T) {
+	s, m, b, now := directorySQLFixture(t)
+	id := uuid.New()
+	rows := sqlmock.NewRows([]string{"request_id", "snapshot_id", "caller", "due_at", "page_size", "observed_at", "expires_at", "member_json"}).AddRow(b.RequestID, id, b.Caller, b.DueAt, 100, now, b.DueAt.Add(15*time.Minute), `[]`)
+	directorySQLBegin(m, b, now, rows)
+	m.ExpectCommit()
+	snapshot, e := s.Snapshot(context.Background(), b, true)
+	if e != nil || snapshot.ID != id || len(snapshot.Members) != 0 {
+		t.Fatal("immutable replay failed", e)
+	}
+	if e := m.ExpectationsWereMet(); e != nil {
+		t.Fatal(e)
+	}
+}
+func TestAuthDirectoryMissingPageCannotCreateReplacement(t *testing.T) {
+	s, m, b, now := directorySQLFixture(t)
+	directorySQLBegin(m, b, now, sqlmock.NewRows([]string{"request_id"}))
+	m.ExpectRollback()
+	if _, e := s.Snapshot(context.Background(), b, false); !errors.Is(e, d.ErrBinding) {
+		t.Fatal("missing page recreated snapshot")
+	}
+	if e := m.ExpectationsWereMet(); e != nil {
+		t.Fatal(e)
+	}
+}
+func TestAuthDirectoryAdmissionCapacityAndSanitizedRollback(t *testing.T) {
+	for _, capacity := range []bool{true, false} {
+		s, m, b, now := directorySQLFixture(t)
+		directorySQLBegin(m, b, now, sqlmock.NewRows([]string{"request_id"}))
+		want := d.ErrCapacity
+		if capacity {
+			m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots$").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1024))
+			m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots WHERE").WithArgs(b.Caller, b.DueAt).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+		} else {
+			want = d.ErrUnavailable
+			m.ExpectQuery("SELECT count\\(\\*\\) FROM auth_moderator_snapshots$").WillReturnError(errors.New("sensitive SQL and recipient"))
+		}
+		m.ExpectRollback()
+		if _, e := s.Snapshot(context.Background(), b, true); e != want {
+			t.Fatal("capacity/error boundary differs", e)
+		}
+		if e := m.ExpectationsWereMet(); e != nil {
+			t.Fatal(e)
+		}
+	}
+}

@@ -1,0 +1,116 @@
+package postgres
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	d "go-judge-system/services/auth/internal/domain/directory"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+// ModeratorDirectoryStore is dormant until the candidate owning migration,
+// grants, dedicated bounded Auth DB pool and startup-version changes are reviewed.
+// It does not create schema or share Notification's database/pool.
+type ModeratorDirectoryStore struct {
+	db              *gorm.DB
+	daily, retained int
+}
+
+func NewModeratorDirectoryStore(db *gorm.DB, daily, retained int) (*ModeratorDirectoryStore, error) {
+	if db == nil || daily < 1 || daily > 16 || retained < daily || retained > 4096 {
+		return nil, d.ErrInvalid
+	}
+	// Scoped SQL logging is disabled: query bindings include private UUID populations.
+	return &ModeratorDirectoryStore{db: db.Session(&gorm.Session{Logger: logger.Discard}), daily: daily, retained: retained}, nil
+}
+
+type directoryRow struct {
+	SnapshotID, RequestID        uuid.UUID
+	Caller                       string
+	DueAt, ObservedAt, ExpiresAt time.Time
+	PageSize                     int
+	MemberJSON                   string
+}
+
+func (s *ModeratorDirectoryStore) Snapshot(ctx context.Context, b d.Binding, create bool) (result d.Snapshot, err error) {
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// READ COMMITTED is deliberate: after waiting for the dedicated directory
+		// lock, later statements must see another committed request/capacity claim.
+		// Population itself is captured in ONE statement/snapshot below.
+		if e := tx.Exec("SELECT pg_advisory_xact_lock(795033,15)").Error; e != nil {
+			return e
+		}
+		var row directoryRow
+		found := tx.Raw(`SELECT request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,to_json(member_ids)::text AS member_json FROM auth_moderator_snapshots WHERE request_id=?`, b.RequestID).Scan(&row)
+		if found.Error != nil {
+			return found.Error
+		}
+		var now time.Time
+		if e := tx.Raw("SELECT clock_timestamp()").Scan(&now).Error; e != nil {
+			return e
+		}
+		if found.RowsAffected > 0 {
+			if row.Caller != b.Caller || row.PageSize != b.PageSize || !row.DueAt.Equal(b.DueAt) || !now.Before(row.ExpiresAt) {
+				return d.ErrBinding
+			}
+		} else {
+			if !create || now.Before(b.DueAt) || !now.Before(b.DueAt.Add(15*time.Minute)) {
+				return d.ErrBinding
+			}
+			var total, daily int64
+			if e := tx.Raw("SELECT count(*) FROM auth_moderator_snapshots").Scan(&total).Error; e != nil {
+				return e
+			}
+			if e := tx.Raw("SELECT count(*) FROM auth_moderator_snapshots WHERE caller=? AND due_at=?", b.Caller, b.DueAt).Scan(&daily).Error; e != nil {
+				return e
+			}
+			if total >= int64(s.retained) || daily >= int64(s.daily) {
+				return d.ErrCapacity
+			}
+			var population struct {
+				ObservedAt time.Time
+				MemberJSON string
+			}
+			if e := tx.Raw(`SELECT statement_timestamp() AS observed_at,coalesce(json_agg(id ORDER BY id),'[]'::json)::text AS member_json FROM (SELECT id FROM users WHERE is_active IS TRUE AND is_suspended IS FALSE AND role IN ('moderator','admin') ORDER BY id LIMIT 10001) eligible`).Scan(&population).Error; e != nil {
+				return e
+			}
+			var members []uuid.UUID
+			if e := json.Unmarshal([]byte(population.MemberJSON), &members); e != nil {
+				return d.ErrUnavailable
+			}
+			if len(members) > d.MaxRecipients {
+				return d.ErrCapacity
+			}
+			row = directoryRow{RequestID: b.RequestID, SnapshotID: uuid.New(), Caller: b.Caller, DueAt: b.DueAt, PageSize: b.PageSize, ObservedAt: population.ObservedAt, ExpiresAt: b.DueAt.Add(15 * time.Minute), MemberJSON: population.MemberJSON}
+			if row.ObservedAt.Before(b.DueAt) || !row.ObservedAt.Before(row.ExpiresAt) {
+				return d.ErrBinding
+			}
+			if e := tx.Exec(`INSERT INTO auth_moderator_snapshots(request_id,snapshot_id,caller,due_at,page_size,observed_at,expires_at,member_ids) VALUES(?,?,?,?,?,?,?,ARRAY(SELECT jsonb_array_elements_text(?::jsonb)::uuid))`, row.RequestID, row.SnapshotID, row.Caller, row.DueAt, row.PageSize, row.ObservedAt, row.ExpiresAt, row.MemberJSON).Error; e != nil {
+				return e
+			}
+		}
+		var members []uuid.UUID
+		if e := json.Unmarshal([]byte(row.MemberJSON), &members); e != nil {
+			return d.ErrUnavailable
+		}
+		result = d.Snapshot{ID: row.SnapshotID, Binding: b, ObservedAt: row.ObservedAt, ExpiresAt: row.ExpiresAt, Members: members}
+		return nil
+	}, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		if ctx.Err() != nil {
+			return d.Snapshot{}, ctx.Err()
+		}
+		for _, safe := range []error{d.ErrBinding, d.ErrCapacity} {
+			if errors.Is(err, safe) {
+				return d.Snapshot{}, safe
+			}
+		}
+		return d.Snapshot{}, d.ErrUnavailable
+	}
+	return result, nil
+}
