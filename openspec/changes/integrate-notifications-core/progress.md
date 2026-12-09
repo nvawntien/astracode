@@ -1,29 +1,26 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- 0/7 tasks complete; full Integration Gate1/Apply pending. I03 remains unchecked.
-- Early-I03 authority PR95 comment7513291278; latest actual independent REQUEST_CHANGES at e4da164f/bbc92a7e recorded in comment7517564851, not a formal GitHub review.
-- Source-only correction: 8bec20c6a749da5a7c8d7ffd1d9631fcb10cd6b6, exactly lib-api plus one regression test file; unchanged credentialScope usage.
-- Frozen schema2/RESTr1/Go interfaces/ADRs/events, member branches and task evidence unchanged.
+- 0/7 tasks, I03 unchecked. Full Integration Apply remains unapproved; actual technical proposal Gate1 PASS ata4ad5097 is preserved separately.
+- Existing early-I03 shared Auth authority plus actual A04-AUTH-R01 correction directive applies only to Core/Auth source/tests; no member UI, route or feature activation.
+- Actual scoped authorization record: PR95 comment7538459701; no formal review or full Apply receipt fabricated.
+- Approved I06/I07 accounting and actual staged-before-canonical/before-archive ordering unchanged.
 
 ## Last session
-- Restricted shared refreshInFlight publication and cleanup to ordinary Auth/API refreshes; scoped attempts retain their request-owned admission/cancellation.
-- New regression first reproduced failure: cancelled scoped refresh suppressed the ordinary refresh (one request instead of two).
-- Corrected regression proves a pending scoped attempt cannot supply an ordinary401 result; after scoped cancellation, two ordinary callers share one independent refresh and both retry successfully.
-- Existing cookie lock continues serializing writers; no nested lock, new retry policy, source interface or Auth behavior change.
-- Focused command: npm test -- --run tests/notification-credential-source.test.ts tests/auth-provider.test.ts tests/auth-login-workspace.test.ts tests/api-url.test.ts →49/49 PASS.
-- npm run typecheck and npx eslint src/lib/api.ts tests/notification-credential-source.test.ts PASS.
-- Heavy local builds/integration/fixtures not rerun during renewed M0-14 priority window; ordinary hosted CI provides full exact-head checks.
-- Prior dispatch/refresh-admission/cancellation corrections remain intact; historical e4da164f tests/CI are not reused as proof of this new source.
+- Actual red regression at1d0d6ab2 reproduces own-refresh cancellation by the documented aborting subscriber.
+- Core correction22155be3 adds typed scope invalidation; business admission/body/replay cancel immediately while admitted refresh retains hard caller/10s bound.
+- Ordinary refresh slot, COOKIE_LOCK, sessionVersion/cookie serialization and AuthProvider lifecycle remain unchanged.
+- Local focused4files/61tests PASS (41 credential tests); typecheck, targeted lint and formatting PASS. No build/SQL/container/managed fixture executed.
+- Exact shared handoff812d4b9d contains only AuthProvider/api/test, including unchanged accepted AuthProvider prerequisite; no Foundation/R10/member source or whole ledger imported.
+- Existing scoped authorization evidence and corrected generic consumer example updated; no implementation task accepted.
 
 ## Broken or unverified
-- Focused shared Auth implementation technically accepted at8bec20c6/reviewedf1a58698; actual PASS recorded in PR95 comment7517797371, not formal GitHub approval. Current shared test/standing prep does not complete I03/I04.
-- Asymmetric writer-only marker failure remains outside the bounded guarantee; no global fail-closed safety or real-browser acceptance inferred.
-- Problem historical-detail ownership and all public-route/live/runtime/lifecycle gates remain unchanged.
+- Focused independent Core correction review and exact-head hosted CI pending; real-browser/live acceptance and asymmetric writer-only coordination limitation remain gated.
+- Actual Foundation/feature/SMTP lifecycles, external owner/security/capacity and normal Gate2/merge/staging/archive/activation requirements remain.
 
 ## Next action
-- Publish exact source-only handoff and hosted evidence; members preserve their own implementation/ledger and adopt only reviewed source corrections.
-- Respect the renewed host window until Codex1 releases it. No unrelated resource gate, feature implementation, merge, staging, archive or activation.
+- Verify current exact-head hosted CI; publish immutable source-only correction and consumer usage on Issue96 for independent review and owner adoption.
+- Member owners preserve their implementations/receipts. No broader Apply, member branch edits or protected lifecycle operations.
 
 ## Notes for reviewer
-- Shared refresh slot belongs only to ordinary callers. Scoped requests still reacquire/revalidate under COOKIE_LOCK, retire before their own refresh and never replay obsolete scope.
+- Passing deterministic tests do not constitute independent review, mailbox/server/browser/managed acceptance or I03 completion.

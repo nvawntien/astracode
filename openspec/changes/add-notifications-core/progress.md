@@ -16,7 +16,8 @@
 - Corrected prior branch-boundary/resource wording and approved digest-only cutoff guidance; exact12-requirement accounting now48 scenarios (two already-approved NC04 recovery cases).
 - Fake-runner/standing-policy/lifecycle/archive tests:88 PASS, no container/database or feature runtime execution. Contract/docs293 links and strict OpenSpec21/21 PASS.
 - Actual Inbox/C04 feature SQL not executed here. C04 wrapper requires compile/run on owning committed member source; this is not C02/C05 or managed replica acceptance.
-- Prior Auth source8bec20c6 at reviewed f1a58698 has actual independent technical PASS; I03 stays unchecked.
+- Accepted Auth predecessor8bec20c6/f1a58698 preserved. A04-AUTH-R01 reproduced at1d0d6ab2 and corrected in source-only22155be3; Core typed invalidation separates retirement from hard abort, I03 unchecked.
+- Actual focused61tests/typecheck/targeted lint/format PASS; unchanged AuthProvider. Exact-source hosted verification uses only Core3file handoff812d4b9d on own Integration PR112, without Foundation/R10/member import.
 
 ## Broken or unverified
 - Inbox backend actual accepted SQL evidence atd4c5c012 is preserved; central CI-only branch descendants change no feature/evidence bytes. Realtime feature SQL coverage remains member-owned.

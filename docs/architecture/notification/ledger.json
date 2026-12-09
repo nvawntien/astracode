@@ -34,7 +34,8 @@
     "gov01_evidence": "policy-GOV-01",
     "early_I03_credential_scope_authorization": "early-I03-credential-source-authorization",
     "early_I03_credential_scope_correction": "early-I03-scoped-request-correction-authorization",
-    "member_standing_authorization": "member-standing-local-development"
+    "member_standing_authorization": "member-standing-local-development",
+    "early_I03_A04_AUTH_R01_correction": "early-I03-A04-AUTH-R01-authorization"
   },
   "children": [
     {
@@ -1494,6 +1495,18 @@
         "deployment_activation"
       ],
       "automatic_retry": false
+    },
+    "early-I03-A04-AUTH-R01-authorization": {
+      "kind": "scoped_apply_authorization",
+      "subject_sha": "f1a586982ba3138c322e05c67903b5d28108b638",
+      "change_id": "integrate-notifications-core",
+      "reference": "https://github.com/nvawntien/astracode/pull/95#issuecomment-7538459701",
+      "verified_by": "Codex4 recording actual Orchestrator A04-AUTH-R01 implementation directive; not an independent reviewer",
+      "verified_at": "2026-12-09T02:45:05Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Only shared Auth Core scope-invalidation versus hard cancellation correction, deterministic regressions and corrected consumer contract. No Member4 UI/branch/evidence, broader Integration Apply, I03 completion, resource fixture, route/activation/merge/deployment authority.",
+      "synthetic": false
     }
   },
   "adrs": {

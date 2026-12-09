@@ -132,8 +132,9 @@ transition invalidates that admission even when tab-local sessionVersion is unch
 may refresh a replacement session. Refresh retirement makes the originating Notification guard false;
 a new-scope UI load after Auth reconciliation replaces it rather than replaying under changed credentials.
 No feature-local retry loop is needed. canRetry remains available as an additional operation-ownership guard.
-Subscribe clears rows/count/page/version watermarks, closes streams/tickets and aborts pending work; cleanup
-unsubscribes. Scope/version watermarks use reference identity plus owner/role, never object stringification.
+Subscribe immediately clears rows/count/page/version watermarks, closes streams/tickets and invalidates
+old business work through the Core-owned credentialInvalidation option below. Hard caller/lifetime abort
+remains separate; cleanup unsubscribes. Scope/version watermarks use reference identity plus owner/role, never object stringification.
 
 Required deterministic cases: same-scope success/retry; invalidation before dispatch, during401 refresh,
 after refresh before replay, and between response/body read and state commit; same-user new credential;
@@ -146,17 +147,32 @@ branch. Shared deterministic evidence does not satisfy the member's own UI/integ
 Concrete adapter usage inside the existing AuthProvider tree (illustrative consumer logic, not new UI):
 
 ```ts
+import { apiRequest, CredentialScopeInvalidation } from '@/lib/api';
 const { notificationCredentials: source } = useAuth();
-// In the feature effect, subscribe first; on change clear scoped state and abort pending work.
-const unsubscribe = source.subscribe(invalidateAndAbort);
+// Inside the feature request effect, capture ONE immutable token.
 const captured = source.capture();
-if (captured && source.isCurrent(captured)) {
-  apiRequest(path, { signal, credentialScope: () => source.isCurrent(captured) }).then(
-    (value) => { if (source.isCurrent(captured)) commitValue(value); },
-    (error) => { if (source.isCurrent(captured)) commitError(error); },
-  );
-}
-// Effect cleanup: unsubscribe(), abort(); depend on source so new Auth renders rebind.
+if (!captured) return;
+const lifetime = new AbortController();
+const retired = new CredentialScopeInvalidation();
+const invalidate = () => {
+  if (!source.isCurrent(captured)) {
+    clearOwnedNotificationState(); // feature-owned synchronous invalidation
+    retired.invalidate();          // not lifetime.abort()
+  }
+};
+const unsubscribe = source.subscribe(invalidate);
+invalidate(); // close capture/subscription races; Core also rechecks at dispatch
+void apiRequest(path, {
+  signal: lifetime.signal,
+  credentialScope: () => source.isCurrent(captured),
+  credentialInvalidation: retired,
+}).then(
+  value => { if (source.isCurrent(captured)) commitValue(value); },
+  error => { if (source.isCurrent(captured)) commitError(error); },
+);
+// Actual caller cancellation/unmount: unsubscribe and abort the hard lifetime.
+// Do not use hard lifetime abort for scope-only retirement or scope-state clearing.
+return () => { unsubscribe(); retired.invalidate(); lifetime.abort(); };
 ```
 
 The source token is ephemeral and compared by reference; never serialize it or synthesize a generation in
@@ -189,3 +205,34 @@ a suite name. Real SQL must cover committed version visibility, identical owner/
 recipient zero/read-only behavior and committed update/rollback ordering. Local two-replica SSE/reconnect/
 cleanup/p95 tests are a distinct C05/C06 resource request, not covered by one PostgreSQL fixture or unit probes.
 No SQL selector registration grants resource execution, child Apply expansion or live integration acceptance.
+
+### A04-AUTH-R01 — separate invalidation and hard transport cancellation
+
+NON-BREAKING optional Core request option, explicitly authorized by the Orchestrator after the confirmed
+failure atf1a58698/455ef11e. NotificationCredentialSource's capture/isCurrent/subscribe signatures and
+AuthProvider's authoritative lifecycle are unchanged. The old advice to abort the generic caller signal
+for every scope notification is superseded by the typed CredentialScopeInvalidation usage above.
+
+Every retirement still immediately invalidates the old token/UI and cancels old business dispatch, queued
+lock admission, body handling and replay. COOKIE_LOCK revalidation remains mandatory at dispatch and refresh
+admission. Once refresh is admitted, intentional cookie retirement can invalidate its originating business
+scope without cancelling its own transport: the Core refresh retains the separate hard caller/deadline
+signal until headers or joined fetch cancellation. No old-scope request may replay after that refresh.
+The original single10-second bound covers lock waits, refresh and body handling; explicit caller abort,
+actual effect-unmount cleanup and timeout still cancel admitted refresh and release its lock only after
+fetch settles. Scope-only invalidation never extends the deadline or grants replacement-session authority.
+Do not bind the hard lifetime controller to scope-state clearing alone.
+
+External login/logout/account/role changes still retire immediately. Cooperating cookie writers serialize
+behind an admitted refresh; they cannot replace cookies during its attachment/headers boundary. No old
+business response/retry becomes current, and a fresh token requires authoritative /me reconciliation and
+committed Auth state. Ordinary unscoped refresh ownership/deduplication is unchanged. No global isRefreshing
+flag, suppressed subscriber event, Auth role-policy change or asymmetric-storage safety waiver is added.
+That separately acknowledged limitation and actual browser/live acceptance remain gated.
+
+Actual deterministic author evidence: original aborting-subscriber regression fails at1d0d6ab2 because
+refresh.signal.aborted is true; corrected source22155be3 passes61 focused Auth/Core tests (including41
+credential cases), typecheck, targeted lint and formatting. New combined cases cover multiple subscribers,
+simultaneous401s, foreign realm writers, account/role/logout, pending admission, explicit/unmount/deadline
+cancellation, failed refresh and fresh-scope loading. These are fixtures, not real-browser/security/staging
+acceptance. I03 and all seven tasks remain unchecked; only this early shared prerequisite is implemented.
