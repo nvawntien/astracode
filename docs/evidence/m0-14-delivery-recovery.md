@@ -119,8 +119,12 @@ It does not claim a live migration or independently reviewed B.
 
 No new RoleBinding, list/watch, IAM privilege, CA rotation, pipeline redesign,
 VM, paid service, monitoring port, NSG range expansion or observability change.
-New reader source/archive identities are recorded separately after the code
-commit; the historical8967…/796f1f62… archive stays byte-identical.
+New reader source is `1a8bebcc5e8214e9a048244e06bdd44ccfe9d307` and archive SHA256 is
+`79cd19a0d54d553c611828967086ac0fec611f8bdfeab2e4e1fd89fba90f585f` (389120bytes,42unique inputs,51archive members).
+[Exact provenance](m0-14-delivery-recovery/reader-provenance.json) records a second
+identical rebuild, strict decoding and only the two intended unique production
+input changes (each packaged for both roles). The historical8967…/796f1f62…
+archive stays byte-identical; no host installation is claimed.
 
 ## Complete offline delivery preflight and honest live boundary
 
