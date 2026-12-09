@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -129,12 +130,16 @@ func (c *testConnection) Rollback() error {
 	return nil
 }
 
-type clockRows struct{}
+type clockRows struct{ read bool }
 
 func (*clockRows) Columns() []string { return []string{"clock_timestamp"} }
 func (*clockRows) Close() error      { return nil }
 
-func (*clockRows) Next(values []driver.Value) error {
+func (r *clockRows) Next(values []driver.Value) error {
+	if r.read {
+		return io.EOF
+	}
+	r.read = true
 	values[0] = time.Date(2026, 12, 9, 3, 0, 0, 0, time.UTC)
 	return nil
 }

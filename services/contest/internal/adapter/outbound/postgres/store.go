@@ -88,7 +88,7 @@ func (t *transaction) SaveContest(contest domain.Contest) error {
 		return application.ErrConflict
 	}
 	return t.writeBody(contest, `INSERT INTO contests (id,current_revision,body)
-		VALUES ($1,NULLIF($2,0),$3::jsonb)
+		VALUES ($1,NULLIF($2::bigint,0),$3::jsonb)
 		ON CONFLICT (id) DO UPDATE SET current_revision=EXCLUDED.current_revision, body=EXCLUDED.body`,
 		t.contestID, contest.CurrentRevision)
 }
