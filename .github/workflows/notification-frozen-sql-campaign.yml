@@ -111,6 +111,7 @@ jobs:
           workflow_hash=hashlib.sha256((folder/'frozen-reviewed-workflow.yml').read_bytes()).hexdigest()
           required=['NOTIFICATION_FROZEN_SQL_REPLACEMENT_APPROVED','source='+os.environ['SOURCE_SHA'],'workflow_sha256='+workflow_hash,'input_manifest_sha256='+os.environ['INPUT_MANIFEST_SHA256']]
           if approval['html_url']!=(folder/'frozen-auth-ref').read_text() or approval['user']['login']!='nvawntien' or approval.get('author_association')!='OWNER':raise SystemExit('Actual accountable owner approval record is required')
+          if not approval['body'].splitlines() or approval['body'].splitlines()[0].strip()!=required[0]:raise SystemExit('A request, quoted example or technical review is not execution approval')
           if any(value not in approval['body'] for value in required):raise SystemExit('Approval does not bind the exact source/workflow/input manifest')
           # A Directory campaign is never chained automatically. Its separate
           # creation requires actual successful coordination evidence first.
@@ -201,12 +202,13 @@ jobs:
           PYCODE
           result=$?
           set -e
-          cat "$RUNNER_TEMP/frozen-campaign.log"
+          # Complete available output stays in the artifact even if console printing is slow.
+          timeout 2s cat "$RUNNER_TEMP/frozen-campaign.log" || result=1
           cleanup_check postflight || result=1
           elapsed=$((SECONDS-started))
           printf 'Frozen candidate fixture elapsed_seconds=%s result=%s\n' "$elapsed" "$result"
           test "$elapsed" -le 300 || result=1
-          python3 - <<'PYCODE' || result=1
+          timeout 4s python3 - <<'PYCODE' || result=1
           import json,os
           from pathlib import Path
           state=Path(os.environ['RUNNER_TEMP'],'frozen-fixture')
