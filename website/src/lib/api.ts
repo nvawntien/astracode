@@ -96,12 +96,28 @@ export function buildApiUrl(path: string, query?: Query): string {
   return sameOrigin ? `${url.pathname}${url.search}${url.hash}` : url.toString();
 }
 
+/** Scope retirement cancels business work, not an already-admitted cookie refresh.
+ * Keep caller/unmount cancellation in RequestOptions.signal; never pass this signal there.
+ */
+export class CredentialScopeInvalidation {
+  private readonly controller = new AbortController();
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+  invalidate(): void {
+    this.controller.abort(retiredCredential());
+  }
+}
+
 interface RequestOptions {
   method?: string;
   query?: Query;
   body?: unknown;
   /** Send as multipart instead of JSON. */
   formData?: FormData;
+  /** Hard caller/lifetime cancellation, including admitted refresh. Scope retirement uses
+   * credentialInvalidation so the refresh cannot cancel itself through its subscriber.
+   */
   signal?: AbortSignal;
   /** Skip the refresh-token retry (used by auth endpoints themselves). */
   noRetry?: boolean;
@@ -111,6 +127,8 @@ interface RequestOptions {
    * Only for endpoints that do not change authentication cookies/authority.
    */
   credentialScope?: () => boolean;
+  /** Core-owned scope-retirement intent, separate from hard caller/transport abort. */
+  credentialInvalidation?: CredentialScopeInvalidation;
 }
 
 let sessionVersion = 0;
@@ -346,7 +364,12 @@ function changeSession(request: () => Promise<void>): Promise<void> {
  */
 function refreshSession(
   version: number,
-  scoped?: { options: RequestOptions; expected: AuthCredentialState; admit: () => boolean },
+  scoped?: {
+    options: RequestOptions;
+    expected: AuthCredentialState;
+    admit: () => boolean;
+    refreshSignal?: AbortSignal;
+  },
 ): Promise<boolean> {
   if (!scoped && refreshInFlight?.version === version) return refreshInFlight.response;
   // Unscoped Auth retains synchronous retirement. Scoped refresh must instead
@@ -357,11 +380,12 @@ function refreshSession(
     try {
       const send = async () => {
         if (sessionVersion !== version) return;
+        if (scoped?.refreshSignal?.aborted) throw scoped.refreshSignal.reason;
         const res = await fetch(buildApiUrl('/api/v1/auth/refresh-token'), {
           method: 'POST',
           credentials: 'include',
           headers: { Accept: 'application/json' },
-          ...(scoped ? { signal: scoped.options.signal } : {}),
+          ...(scoped ? { signal: scoped.refreshSignal } : {}),
         });
         accepted = res.ok;
       };
@@ -474,26 +498,53 @@ async function requestWithCredentialBoundary(
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  if (!options.credentialScope) return performApiRequest<T>(path, options);
+  if (!options.credentialScope) {
+    if (options.credentialInvalidation)
+      throw new TypeError('Credential invalidation requires credentialScope');
+    return performApiRequest<T>(path, options);
+  }
+  // One hard caller/deadline bound governs the complete operation, including
+  // joined refresh cleanup. The business signal additionally observes retirement.
   const controller = new AbortController();
+  const business = new AbortController();
+  const invalidation = options.credentialInvalidation?.signal;
   const abort = () => controller.abort(options.signal?.reason ?? retiredCredential());
+  const abortBusiness = () => business.abort(controller.signal.reason);
+  const retireBusiness = () => business.abort(invalidation?.reason ?? retiredCredential());
+  controller.signal.addEventListener('abort', abortBusiness, { once: true });
   options.signal?.addEventListener('abort', abort, { once: true });
+  invalidation?.addEventListener('abort', retireBusiness, { once: true });
   if (options.signal?.aborted) abort();
+  if (invalidation?.aborted) retireBusiness();
   const timer = setTimeout(() => controller.abort(retiredCredential()), SCOPED_REQUEST_TIMEOUT_MS);
   try {
-    return await performApiRequest<T>(path, { ...options, signal: controller.signal });
+    const value = await performApiRequest<T>(
+      path,
+      { ...options, signal: business.signal },
+      controller.signal,
+    );
+    if (business.signal.aborted) throw business.signal.reason;
+    return value;
   } catch (error) {
-    // Abort reasons can originate in another browser realm; don't classify them
-    // by instanceof DOMException or turn caller cancellation into NetworkError.
+    // A hard caller abort always wins, even after retirement. Do not abandon an
+    // active refresh promise/release COOKIE_LOCK before fetch settles at headers
+    // or rejects cancellation. Retirement never grants business replay.
     if (controller.signal.aborted) throw controller.signal.reason;
+    if (business.signal.aborted) throw business.signal.reason;
     throw error;
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener('abort', abort);
+    invalidation?.removeEventListener('abort', retireBusiness);
+    controller.signal.removeEventListener('abort', abortBusiness);
   }
 }
 
-async function performApiRequest<T>(path: string, options: RequestOptions): Promise<T> {
+async function performApiRequest<T>(
+  path: string,
+  options: RequestOptions,
+  refreshSignal?: AbortSignal,
+): Promise<T> {
   const version = sessionVersion;
   const startedDuringSessionChange = sessionChange !== null;
   let responseCredential = readCredentialState();
@@ -510,7 +561,7 @@ async function performApiRequest<T>(path: string, options: RequestOptions): Prom
     const refreshed = await refreshSession(
       version,
       options.credentialScope
-        ? { options, expected: responseCredential, admit: canRetry }
+        ? { options, expected: responseCredential, admit: canRetry, refreshSignal }
         : undefined,
     );
     if (refreshed && canRetry()) {

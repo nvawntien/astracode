@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, createElement } from 'react';
+import { act, createElement, useEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest';
 import { AuthProvider, useAuth } from '../src/components/AuthProvider';
-import { apiRequest, authApi, ApiError } from '../src/lib/api';
+import { apiRequest, authApi, ApiError, CredentialScopeInvalidation } from '../src/lib/api';
 import type { Me } from '../src/lib/types';
 import { deferred, renderReact } from './helpers/react-dom';
 
@@ -198,17 +198,19 @@ it('retires synchronously before same-user login and publishes a distinct scope'
   unsubscribe();
 });
 
-it('A04-AUTH-R01 keeps an admitted refresh alive when the documented subscriber aborts retired work', async () => {
+it('A04-AUTH-R01 keeps an admitted refresh alive when the subscriber invalidates retired business work', async () => {
   const source = await signedIn();
   const old = source.capture()!;
   const controller = new AbortController();
+  const invalidation = new CredentialScopeInvalidation();
   const unsubscribe = source.subscribe(() => {
-    if (!source.isCurrent(old)) controller.abort();
+    if (!source.isCurrent(old)) invalidation.invalidate();
   });
   try {
     const result = await start(() =>
       apiRequest('/api/v1/notifications', {
         signal: controller.signal,
+        credentialInvalidation: invalidation,
         credentialScope: () => source.isCurrent(old),
       }),
     );
@@ -221,6 +223,16 @@ it('A04-AUTH-R01 keeps an admitted refresh alive when the documented subscriber 
     await reply(refresh);
     await expect(result.done).rejects.toMatchObject({ name: 'AbortError' });
     expect(requests('notifications')).toHaveLength(1);
+    await reply(requests('me').at(-1)!, a);
+    const fresh = auth.notificationCredentials;
+    expect(fresh.capture()).not.toBeNull();
+    expect(fresh.capture()).not.toBe(old);
+    const freshToken = fresh.capture()!;
+    const next = await start(() =>
+      apiRequest('/api/v1/notifications', { credentialScope: () => fresh.isCurrent(freshToken) }),
+    );
+    await reply(requests('notifications')[1], { version: '1' });
+    await expect(next.done).resolves.toEqual({ version: '1' });
   } finally {
     unsubscribe();
   }
@@ -730,4 +742,286 @@ it('exposes the unsupported asymmetric marker-write failure instead of claiming 
   // A later scoped dispatch could use changed cookies despite the settled marker.
   // This failure is outside the supported boundary; activation needs an explicit
   // policy decision, not a claim that another tab can detect an unavailable signal.
+});
+
+it('A04-AUTH-R01 retires all subscribers during simultaneous401s without cancelling the admitted refresh', async () => {
+  const source = await signedIn(),
+    old = source.capture()!;
+  const boundaries = [new CredentialScopeInvalidation(), new CredentialScopeInvalidation()];
+  const cleared = [false, false];
+  const off = boundaries.map((boundary, i) =>
+    source.subscribe(() => {
+      if (!source.isCurrent(old)) {
+        cleared[i] = true;
+        boundary.invalidate();
+      }
+    }),
+  );
+  try {
+    const first = await start(() =>
+      apiRequest('/api/v1/notifications', {
+        credentialScope: () => source.isCurrent(old),
+        credentialInvalidation: boundaries[0],
+      }),
+    );
+    const second = await start(() =>
+      apiRequest('/api/v1/notifications/unread-count', {
+        credentialScope: () => source.isCurrent(old),
+        credentialInvalidation: boundaries[1],
+      }),
+    );
+    await reply(requests('notifications')[0], null, 401);
+    await reply(requests('notifications/unread-count')[0], null, 401);
+    expect(cleared).toEqual([true, true]);
+    expect(requests('auth/refresh-token')).toHaveLength(1);
+    const refresh = requests('auth/refresh-token')[0];
+    expect(refresh.signal!.aborted).toBe(false);
+    expect(refresh.settled).toBe(false);
+    await reply(refresh);
+    await expect(first.done).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(second.done).rejects.toMatchObject({ name: 'AbortError' });
+    expect(requests('notifications')).toHaveLength(1);
+    expect(requests('notifications/unread-count')).toHaveLength(1);
+    await reply(requests('me').at(-1)!, a);
+    expect(auth.notificationCredentials.capture()).not.toBeNull();
+    expect(auth.notificationCredentials.capture()).not.toBe(old);
+  } finally {
+    off.forEach((unsubscribe) => unsubscribe());
+  }
+});
+
+it.each(['account-switch', 'role-change', 'logout'] as const)(
+  'A04-AUTH-R01 serializes concurrent %s after admitted refresh without stale replay',
+  async (change) => {
+    const source = await signedIn(),
+      old = source.capture()!;
+    const invalidation = new CredentialScopeInvalidation();
+    const off = source.subscribe(() => {
+      if (!source.isCurrent(old)) invalidation.invalidate();
+    });
+    try {
+      const scoped = await start(() =>
+        apiRequest('/api/v1/notifications', {
+          credentialScope: () => source.isCurrent(old),
+          credentialInvalidation: invalidation,
+        }),
+      );
+      await reply(requests('notifications')[0], null, 401);
+      const refresh = requests('auth/refresh-token')[0];
+      const changing = await start<unknown>(() =>
+        change === 'logout' ? auth.logout() : auth.login(login),
+      );
+      expect(requests('auth/login')).toHaveLength(0);
+      expect(requests('auth/logout')).toHaveLength(0);
+      expect(source.isCurrent(old)).toBe(false);
+      expect(refresh.signal!.aborted).toBe(false);
+      await reply(refresh);
+      await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+      if (change === 'logout') {
+        await reply(requests('auth/logout')[0]);
+        await changing.done;
+        expect(auth.user).toBeNull();
+        expect(auth.notificationCredentials.capture()).toBeNull();
+      } else {
+        const nextUser = change === 'role-change' ? { ...a, role: 'moderator' } : b;
+        browserCredential = 'replacement-session';
+        await reply(requests('auth/login')[0]);
+        expect(auth.notificationCredentials.capture()).toBeNull();
+        await reply(requests('me').at(-1)!, nextUser);
+        await changing.done;
+        expect(auth.user).toEqual(nextUser);
+        expect(auth.notificationCredentials.capture()).not.toBeNull();
+        expect(auth.notificationCredentials.capture()).not.toBe(old);
+      }
+      expect(requests('notifications')).toHaveLength(1);
+      expect(requests('auth/refresh-token')).toHaveLength(1);
+    } finally {
+      off();
+    }
+  },
+);
+
+it('A04-AUTH-R01 coordinates a foreign realm writer with the typed invalidation boundary', async () => {
+  const source = await signedIn(),
+    old = source.capture()!;
+  const invalidation = new CredentialScopeInvalidation();
+  const off = source.subscribe(() => {
+    if (!source.isCurrent(old)) invalidation.invalidate();
+  });
+  vi.resetModules();
+  const peer = await import('../src/lib/api');
+  try {
+    const scoped = await start(() =>
+      apiRequest('/api/v1/notifications', {
+        credentialScope: () => source.isCurrent(old),
+        credentialInvalidation: invalidation,
+      }),
+    );
+    await reply(requests('notifications')[0], null, 401);
+    const refresh = requests('auth/refresh-token')[0];
+    const transition = await start(() => peer.authApi.login(login));
+    expect(requests('auth/login')).toHaveLength(0);
+    expect(source.isCurrent(old)).toBe(false);
+    expect(refresh.signal!.aborted).toBe(false);
+    await reply(refresh);
+    await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+    browserCredential = 'foreign-session';
+    await reply(requests('auth/login')[0]);
+    await transition.done;
+    expect(source.isCurrent(old)).toBe(false);
+    // A lifecycle reconciliation must observe the authoritative replacement identity.
+    await act(async () => window.dispatchEvent(new Event('focus')));
+    await reply(requests('me').at(-1)!, b);
+    expect(auth.user).toEqual(b);
+    expect(auth.notificationCredentials.capture()).not.toBe(old);
+    expect(requests('notifications')).toHaveLength(1);
+  } finally {
+    off();
+  }
+});
+
+it('A04-AUTH-R01 rejects a retired queued401 before refresh admission', async () => {
+  const source = await signedIn(),
+    old = source.capture()!;
+  const invalidation = new CredentialScopeInvalidation();
+  const off = source.subscribe(() => {
+    if (!source.isCurrent(old)) invalidation.invalidate();
+  });
+  try {
+    const scoped = await start(() =>
+      apiRequest('/api/v1/notifications', {
+        credentialScope: () => source.isCurrent(old),
+        credentialInvalidation: invalidation,
+      }),
+    );
+    const gate = deferred<void>();
+    const holder = locks.request('astracode.auth.cookie-writes.v1', () => gate.promise);
+    await reply(requests('notifications')[0], null, 401);
+    await act(async () => foreign('changing'));
+    await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+    expect(requests('auth/refresh-token')).toHaveLength(0);
+    await act(async () => gate.resolve());
+    await holder;
+    expect(requests('auth/refresh-token')).toHaveLength(0);
+  } finally {
+    off();
+  }
+});
+
+it.each(['explicit caller', 'deadline'] as const)(
+  'A04-AUTH-R01 preserves %s cancellation after own scope retirement',
+  async (cancellation) => {
+    const source = await signedIn(),
+      old = source.capture()!;
+    const invalidation = new CredentialScopeInvalidation();
+    const controller = new AbortController();
+    const scheduled = vi.spyOn(globalThis, 'setTimeout');
+    const cleared = vi.spyOn(globalThis, 'clearTimeout');
+    const remove = vi.spyOn(invalidation.signal, 'removeEventListener');
+    const off = source.subscribe(() => {
+      if (!source.isCurrent(old)) invalidation.invalidate();
+    });
+    try {
+      const scoped = await start(() =>
+        apiRequest('/api/v1/notifications', {
+          signal: controller.signal,
+          credentialScope: () => source.isCurrent(old),
+          credentialInvalidation: invalidation,
+        }),
+      );
+      await reply(requests('notifications')[0], null, 401);
+      const refresh = requests('auth/refresh-token')[0];
+      const deadlineAt = scheduled.mock.calls.findIndex(([, delay]) => delay === 10_000);
+      expect(deadlineAt).toBeGreaterThanOrEqual(0);
+      const deadlineHandle = scheduled.mock.results[deadlineAt].value;
+      expect(invalidation.signal.aborted).toBe(true);
+      expect(refresh.signal!.aborted).toBe(false);
+      if (cancellation === 'deadline') await act(async () => vi.advanceTimersByTimeAsync(10_000));
+      else await act(async () => controller.abort());
+      await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+      expect(refresh.signal!.aborted).toBe(true);
+      expect(refresh.settled).toBe(true);
+      await locks.request('astracode.auth.cookie-writes.v1', () => {});
+      expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+      expect(cleared).toHaveBeenCalledWith(deadlineHandle);
+      // Flush React's zero-delay work scheduled within the deadline callback.
+      await act(async () => vi.advanceTimersByTimeAsync(1));
+      expect(vi.getTimerCount()).toBe(0);
+      expect(requests('notifications')).toHaveLength(1);
+    } finally {
+      off();
+    }
+  },
+);
+
+it('A04-AUTH-R01 preserves hard effect-unmount cancellation after retirement', async () => {
+  const controller = new AbortController();
+  function WithCleanup() {
+    auth = useAuth();
+    useEffect(() => () => controller.abort(), []);
+    return null;
+  }
+  view = await renderReact(createElement(AuthProvider, null, createElement(WithCleanup)));
+  await reply(requests('me')[0], a);
+  const source = auth.notificationCredentials,
+    old = source.capture()!;
+  const invalidation = new CredentialScopeInvalidation();
+  const off = source.subscribe(() => {
+    if (!source.isCurrent(old)) invalidation.invalidate();
+  });
+  const scoped = await start(() =>
+    apiRequest('/api/v1/notifications', {
+      signal: controller.signal,
+      credentialScope: () => source.isCurrent(old),
+      credentialInvalidation: invalidation,
+    }),
+  );
+  await reply(requests('notifications')[0], null, 401);
+  const refresh = requests('auth/refresh-token')[0];
+  expect(refresh.signal!.aborted).toBe(false);
+  await view!.unmount();
+  await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+  expect(controller.signal.aborted).toBe(true);
+  expect(refresh.signal!.aborted).toBe(true);
+  expect(source.capture()).toBeNull();
+  await act(async () => vi.advanceTimersByTimeAsync(0));
+  expect(vi.getTimerCount()).toBe(0);
+  off();
+});
+
+it('A04-AUTH-R01 failed refresh never restores old scope or replays business work', async () => {
+  const source = await signedIn(),
+    old = source.capture()!;
+  const invalidation = new CredentialScopeInvalidation();
+  const off = source.subscribe(() => {
+    if (!source.isCurrent(old)) invalidation.invalidate();
+  });
+  try {
+    const scoped = await start(() =>
+      apiRequest('/api/v1/notifications', {
+        credentialScope: () => source.isCurrent(old),
+        credentialInvalidation: invalidation,
+      }),
+    );
+    await reply(requests('notifications')[0], null, 401);
+    await reply(requests('auth/refresh-token')[0], null, 500);
+    await expect(scoped.done).rejects.toMatchObject({ name: 'AbortError' });
+    expect(source.capture()).toBeNull();
+    await reply(requests('me').at(-1)!, null, 503);
+    expect(auth.user).toBeNull();
+    expect(auth.notificationCredentials.capture()).toBeNull();
+    expect(requests('notifications')).toHaveLength(1);
+    expect(requests('auth/refresh-token')).toHaveLength(1);
+  } finally {
+    off();
+  }
+});
+
+it('A04-AUTH-R01 invalidation cannot be used to bypass the scoped admission contract', async () => {
+  await expect(
+    apiRequest('/api/v1/auth/refresh-token', {
+      credentialInvalidation: new CredentialScopeInvalidation(),
+    }),
+  ).rejects.toBeInstanceOf(TypeError);
+  expect(calls).toHaveLength(0);
 });
