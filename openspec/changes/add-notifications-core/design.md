@@ -295,8 +295,8 @@ Ten rounds produce20 confirmed owner-round commits and60 matching replica-B samp
 ack separately; supervisor recomputes nearest-rank57/60 p95<=10s and rejects missing/failed/cut-short samples,
 wrong versions, duplicate identities and incomplete node evidence. Report per-node poll/query/batch/pool costs.
 
-The proposed32MiB sampled load HeapAlloc growth threshold is a local regression sentinel requiring measurement
-review, not a proven leak bound or product memory NFR. Keep the helper's boundary samples; additionally record
+The32MiB sampled load HeapAlloc growth threshold was accepted in focused review of723ae4b1 as a local
+regression sentinel, not a proven leak bound or product memory NFR. Keep the helper's boundary samples; record
 baseline/load/drain process heap,100ms sampled RSS and Linux process VmHWM. PostgreSQL alone has the existing
 1CPU/512MiB memory-and-swap cap and256MiB tmpfs; the race-instrumented Go process/compilation runs on the host,
 so report its RSS separately and confirm host capacity. Do not describe the whole experiment as512MiB-capped.
@@ -310,3 +310,11 @@ and Inbox/UI acceptance. Actual C06 execution needs genuine Foundation publicati
 separate source/image/artifact-pinned one-shot authorization. Preparation is not execution permission. The
 actual integrated execution SHA must be recorded after Member1 independently adopts the reviewed Central
 hunks and genuine F-READY receipts; never invent that future SHA or import the complete Foundation/R10 tree.
+
+C06-R01 correction retains every available stdout/stderr record in sanitized failure/timeout logs, with file
+hash/size and stream-availability metadata. No16KiB tail truncation. Failed/timed-out measurement explicitly
+remains incomplete even if60 sample lines arrived; missing output is recorded as unavailable, never PASS.
+Timeout kills the process group, drains the captured cumulative streams without duplicating their prefix,
+and joins; bounded drain/join share the existing command envelope (for225s,222s execution+2s drain+1s join).
+An inherited pipe cannot consume the30s cleanup reserve. Independent container cleanup still runs once;
+failed evidence is preserved without retry. These are diagnostic safeguards, not actual C06 measurements.

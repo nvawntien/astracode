@@ -196,7 +196,7 @@ is `make test-notification-db SLICE=realtime-performance`, with `NOTIFICATION_FI
 `NOTIFICATION_C06_MEASUREMENT_ALLOW=1`, and both `NOTIFICATION_RESOURCE_AUTH_REF` and
 `NOTIFICATION_C06_MEASUREMENT_AUTH_REF` set to that actual grant's URL. Do not set these from this preparation
 document. The [Foundation enrollment design](../../../openspec/changes/add-notifications-core/design.md#f07-follow-up--isolated-c06-performance-enrollment)
-defines the300s budget, exact workload, proposed32MiB heap sentinel, separate process RSS and backend-only
+defines the300s budget, exact workload, accepted32MiB local heap sentinel, separate process RSS and backend-only
 measurement boundary. Member1 owns adoption, compile verification and C06 evidence; Central does not edit
 the member branch or reuse C04/C05 resource receipts. Preserve actual C05 results without rerunning them.
 
