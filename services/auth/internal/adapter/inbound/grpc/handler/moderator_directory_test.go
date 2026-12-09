@@ -87,3 +87,25 @@ func TestPrivateDirectorySanitizedErrorMapping(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateDirectoryRejectsIncompleteTLSState(t *testing.T) {
+	usecase := new(directoryUseCase)
+	handler, err := NewModeratorDirectoryHandler(usecase, directoryIdentity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	uri, _ := url.Parse(directoryIdentity)
+	for _, state := range []tls.ConnectionState{
+		{HandshakeComplete: false, Version: tls.VersionTLS13, VerifiedChains: [][]*x509.Certificate{{{URIs: []*url.URL{uri}}}}},
+		{HandshakeComplete: true, Version: tls.VersionTLS11, VerifiedChains: [][]*x509.Certificate{{{URIs: []*url.URL{uri}}}}},
+		{HandshakeComplete: true, Version: tls.VersionTLS13, VerifiedChains: [][]*x509.Certificate{{}}},
+	} {
+		ctx := peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: state}})
+		if _, err := handler.ListDigestRecipients(ctx, &authv1.ListDigestRecipientsRequest{DueAt: timestamppb.Now()}); status.Code(err) != codes.Unauthenticated {
+			t.Fatal("incomplete verified transport admitted")
+		}
+	}
+	if usecase.calls != 0 {
+		t.Fatal("unauthorized request reached application")
+	}
+}

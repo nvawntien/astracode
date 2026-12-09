@@ -37,9 +37,11 @@ class Fake:
             name=args[args.index('-test.run')+1].strip('^$');return '--- PASS: '+name+' (0.01s)\n'
         return ''
 class Safety(unittest.TestCase):
-    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False):
+    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,plan='foundation'):
         temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain
-        supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':'foundation'},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
+        env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':plan}
+        if plan=='auth-directory-candidate':env.update(AUTH_DIRECTORY_FIXTURE_ALLOW='1',AUTH_DIRECTORY_RESOURCE_AUTH_REF='synthetic-test-only')
+        supervisor=module.Supervisor(env,runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
         code=supervisor.run();return code,supervisor,fake
     def test_success_observes_resources_and_records_elapsed(self):
         code,s,f=self.execute();self.assertEqual(code,0);self.assertEqual(s.receipt['fixture_result'],'passed');self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists);self.assertGreater(s.receipt['elapsed_seconds'],0);self.assertEqual(s.receipt['resource_observation']['Memory'],536870912)
@@ -80,3 +82,33 @@ class Safety(unittest.TestCase):
     def test_generic_wrapper_rejects_mixed_notification_window(self):
         result=subprocess.run(['bash','scripts/test-postgres-integration.sh','TestFoundationSchemaInvariants','OtherSuite'],cwd=ROOT,capture_output=True,text=True,timeout=5)
         self.assertEqual(result.returncode,2);self.assertIn('exclusive bounded invocation',result.stderr)
+
+    def test_auth_candidate_requires_separate_authority_before_engine(self):
+        for extra in [{},{'AUTH_DIRECTORY_FIXTURE_ALLOW':'1','AUTH_DIRECTORY_RESOURCE_AUTH_REF':'wrong'}]:
+            calls=[];env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic','SLICE':'auth-directory-candidate',**extra}
+            s=module.Supervisor(env,runner=lambda *a,**k:calls.append(a))
+            with self.assertRaisesRegex(module.FixtureFailure,'Separate exact-source Auth'):s.run()
+            self.assertEqual(calls,[])
+
+    def test_auth_candidate_missing_named_source_never_falls_back(self):
+        calls=[];env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic','AUTH_DIRECTORY_FIXTURE_ALLOW':'1','AUTH_DIRECTORY_RESOURCE_AUTH_REF':'synthetic','SLICE':'auth-directory-candidate'}
+        from unittest import mock
+        with mock.patch.object(module,'AUTH_DIRECTORY_TESTS',['TestMissingAuthOwnerSQL']):
+            with self.assertRaisesRegex(module.FixtureFailure,'Missing actual Auth'):module.Supervisor(env,runner=lambda *a,**k:calls.append(a)).run()
+        self.assertEqual(calls,[])
+
+    def test_auth_candidate_isolated_db_groups_and_temporary_migration_only(self):
+        code,s,f=self.execute(plan='auth-directory-candidate');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        tests=[a[a.index('-test.run')+1].strip('^$') for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(tests,module.AUTH_DIRECTORY_TESTS);self.assertTrue(s.receipt['candidate_only'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test']);self.assertEqual(compile[-1],'./services/auth/internal/adapter/outbound/persistence/postgres')
+        self.assertFalse(any('notification_db' in a or 'down' in a or 'pull' in a or 'build' in a for a,_ in f.calls))
+        self.assertEqual((s.state/'auth-candidate-migrations/00002_moderator_snapshots.sql').read_bytes(),(ROOT/module.AUTH_DIRECTORY_CANDIDATE/'00002_moderator_snapshots.candidate.sql').read_bytes())
+        self.assertIn(str(module.AUTH_DIRECTORY_CANDIDATE/'fixture-grants.candidate.sql'),s.receipt['artifact_sha256'])
+        self.assertLessEqual(s.receipt['elapsed_seconds'],300)
+
+    def test_auth_candidate_failure_and_timeout_cleanup_without_retry(self):
+        for options in [{'fail':'test'},{'timeout':'-test.timeout=90s'}]:
+            code,s,f=self.execute(plan='auth-directory-candidate',**options);self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
+            self.assertEqual(sum(a[:4]==['docker','--context','default','create'] for a,_ in f.calls),1)
+            self.assertLessEqual(s.receipt['elapsed_seconds'],300)

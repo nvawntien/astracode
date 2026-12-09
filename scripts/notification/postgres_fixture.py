@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """One invocation, one lock/deadline/container. No enrollment env or recursive worker entry point."""
-import contextlib,datetime,fcntl,json,os,signal,subprocess,sys,tempfile,time,uuid
+import contextlib,datetime,fcntl,hashlib,json,os,re,shutil,signal,subprocess,sys,tempfile,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 TOTAL_SECONDS=300
 CLEANUP_SECONDS=30
+AUTH_DIRECTORY_CANDIDATE=Path('openspec/changes/integrate-notifications-core/contracts/auth-directory')
+AUTH_DIRECTORY_TESTS=['TestAuthDirectoryCandidateSQLPopulationBounds','TestAuthDirectoryCandidateSQLConcurrentRecovery','TestAuthDirectoryCandidateSQLPrivilegeAndMinimization','TestAuthDirectoryCandidateSQLExpiryCapacityAndSigning','TestAuthDirectoryCandidateSQLCancellationAndCatalog']
 class FixtureFailure(Exception):pass
 class CommandFailure(FixtureFailure):
     def __init__(self,code,out,err):super().__init__('command exited '+str(code));self.code=code;self.out=out;self.err=err
@@ -13,8 +15,26 @@ class FixtureTimeout(FixtureFailure):pass
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
 class Runner:
     def __call__(self,args,*,timeout,env,cwd,input=None):
-        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
-        try:out,err=process.communicate(input,timeout=timeout)
+        process=subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',errors='replace',start_new_session=True)
+        # Termination/drain/join share the supplied command envelope; they never
+        # consume an extra timeout beyond the supervisor's cleanup reservation.
+        drain_budget=min(2,timeout/10);join_budget=min(1,timeout/10)
+        try:out,err=process.communicate(input,timeout=timeout-drain_budget-join_budget)
+        except subprocess.TimeoutExpired as initial:
+            with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
+            # Drain both pipes and join the killed process. communicate returns the
+            # entire captured stream, including the prefix from the timed-out call.
+            # An escaped descendant retaining a pipe cannot consume cleanup time.
+            try:out,err=process.communicate(timeout=drain_budget)
+            except subprocess.TimeoutExpired as drained:
+                out=drained.output if drained.output is not None else initial.output
+                err=drained.stderr if drained.stderr is not None else initial.stderr
+                process.stdout.close();process.stderr.close()
+                try:process.wait(timeout=join_budget)
+                except subprocess.TimeoutExpired:
+                    # Keep available evidence even if the killed leader failed to join.
+                    raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
+            raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
         except BaseException:
             with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
             process.wait();raise
@@ -24,8 +44,19 @@ class Runner:
 class Supervisor:
     def __init__(self,env,*,runner=None,clock=time.monotonic,root=ROOT,state=None,lock_path=None):
         self.env=dict(env);self.runner=runner or Runner();self.clock=clock;self.root=root;self.state=state;self.lock_path=lock_path or Path(tempfile.gettempdir())/'astracode-owning-postgres-fixtures.lock'
-        self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
+        self.performance=False;self.started=None;self.requested=False;self.created=False;self.name='astracode-notification-'+uuid.uuid4().hex;self.token=uuid.uuid4().hex
         self.receipt={'fixture_name':self.name,'owner_token':self.token,'fixture_result':'not_started','cleanup_verified':None,'resource_observation':None,'commands':[]}
+    def retain_diagnostics(self,label,row,out,err,env,reason):
+        # Keep ALL available bounded-command output, not just its tail. A timeout
+        # is incomplete measurement evidence even if all60 sample lines arrived.
+        def text(value):return value.decode('utf-8',errors='replace') if isinstance(value,bytes) else (value or '')
+        details='--- stdout ---\n'+text(out)+'\n--- stderr ---\n'+text(err)
+        secrets=sorted({v for k,v in env.items() if v and any(part in k.upper() for part in ('PASSWORD','SECRET','TOKEN'))},key=len,reverse=True)
+        for value in secrets:details=details.replace(value,'[redacted]')
+        path=self.state/(label+'.'+reason+'.log');data=details.encode('utf-8');path.write_bytes(data)
+        row['diagnostics']={'path':path.name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'capture':'all_available_output','stdout_available':out is not None,'stderr_available':err is not None}
+        if self.performance and label=='TestRealtimePerformanceAcceptance':
+            self.receipt['c06_measurement_evidence']={'status':'incomplete','reason':reason,'diagnostics':row['diagnostics'],'captured_sample_records':len(re.findall(r'C06 sample owner=',details))}
     def command(self,label,args,*,env=None,input=None,cleanup=False,limit=60):
         end=self.deadline if cleanup else self.deadline-CLEANUP_SECONDS
         remaining=end-self.clock()
@@ -36,13 +67,10 @@ class Supervisor:
             row['result']='passed';return value
         except CommandFailure as err:
             row.update(result='failed',exit_code=err.code)
-            details=(err.out+'\n'+err.err)[-16384:]
-            for key,value in (env or self.env).items():
-                if 'PASSWORD' in key and value:details=details.replace(value,'[redacted]')
-            (self.state/(label+'.failure.log')).write_text(details)
+            self.retain_diagnostics(label,row,err.out,err.err,env or self.env,'failure')
             raise
         except subprocess.TimeoutExpired as err:
-            row['result']='timed_out';raise FixtureTimeout(label+' timed out') from err
+            row['result']='timed_out';self.retain_diagnostics(label,row,err.output,err.stderr,env or self.env,'timeout');raise FixtureTimeout(label+' timed out') from err
         except BaseException:
             row['result']='failed';raise
         finally:row['elapsed_seconds']=round(self.clock()-start,6)
@@ -68,7 +96,13 @@ class Supervisor:
     def run(self):
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
-        if (self.env.get('SLICE') or 'foundation') not in ('foundation','inbox','moderation','realtime'):raise FixtureFailure('Unknown fixture slice')
+        selected=self.env.get('SLICE') or 'foundation';auth=selected=='auth-directory-candidate'
+        if selected not in ('foundation','inbox','moderation','realtime','auth-directory-candidate'):raise FixtureFailure('Unknown fixture slice')
+        if auth:
+            if self.env.get('AUTH_DIRECTORY_FIXTURE_ALLOW')!='1' or self.env.get('AUTH_DIRECTORY_RESOURCE_AUTH_REF')!=self.env['NOTIFICATION_RESOURCE_AUTH_REF']:raise FixtureFailure('Separate exact-source Auth directory candidate SQL authorization required')
+            live=self.root/'services/auth/internal/adapter/outbound/persistence/postgres/moderator_directory_live_test.go'
+            if not live.is_file() or any(not re.search(r'^func '+name+r'\(',live.read_text(),re.M) for name in AUTH_DIRECTORY_TESTS):raise FixtureFailure('Missing actual Auth directory SQL groups; no Foundation fallback')
+            if not all((self.root/AUTH_DIRECTORY_CANDIDATE/name).is_file() for name in ['00002_moderator_snapshots.candidate.sql','fixture-grants.candidate.sql']):raise FixtureFailure('Missing exact Auth candidate SQL/grants')
         if self.env.get('DOCKER_HOST') or self.env.get('DOCKER_TLS_VERIFY'):raise FixtureFailure('Only the local default Docker engine is allowed')
         self.env['GOTOOLCHAIN']='go1.25.8'
         self.started=self.clock();self.deadline=self.started+TOTAL_SECONDS
@@ -82,13 +116,18 @@ class Supervisor:
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
-            dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification'],limit=5)
+            paths=[] if auth else ['--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification']
+            dirty=self.command('source_clean',['git','status','--porcelain',*paths],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
+            if auth:
+                files=[live,self.root/'services/auth/migrations/00001_initial_schema.sql',self.root/'scripts/notification/postgres_fixture.py',*sorted((self.root/AUTH_DIRECTORY_CANDIDATE).glob('*.sql'))]
+                self.receipt.update(slice=selected,test_groups=AUTH_DIRECTORY_TESTS,artifact_sha256={str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files},candidate_only=True,clock='test-controlled, not physical deadline evidence')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
-            self.command('compile',['go','test','-race','-c','-o',str(self.state/'tests'),'./services/notification/internal/adapter/outbound/persistence/postgres'],limit=120)
+            package='./services/auth/internal/adapter/outbound/persistence/postgres' if auth else './services/notification/internal/adapter/outbound/persistence/postgres'
+            self.command('compile',['go','test','-race','-c','-o',str(self.state/'tests'),package],limit=120)
             # No inherited libpq target/options can redirect this fixture or its tests.
-            self.env={k:v for k,v in self.env.items() if not k.startswith('PG') and not k.startswith('NOTIFICATION_TEST_')}
+            self.env={k:v for k,v in self.env.items() if not k.startswith(('PG','NOTIFICATION_TEST_','AUTH_DIRECTORY_TEST_'))}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)
             owner_password=uuid.uuid4().hex+uuid.uuid4().hex;runtime_password=uuid.uuid4().hex
             self.env['POSTGRES_PASSWORD']=owner_password
@@ -107,28 +146,38 @@ class Supervisor:
             address=self.docker('port','port',self.name,'5432/tcp',limit=5).strip()
             if not address.startswith('127.0.0.1:') or not address.split(':')[-1].isdigit():raise FixtureFailure('Nonloopback fixture port')
             port=address.split(':')[-1]
-            self.docker('database','exec',self.name,'createdb','-U','postgres','notification_db',limit=5)
+            database='auth_db' if auth else 'notification_db'
+            self.docker('database','exec',self.name,'createdb','-U','postgres',database,limit=5)
             owner_env=dict(self.env,PGPASSWORD=owner_password)
-            dsn='host=127.0.0.1 port='+port+' user=postgres dbname=notification_db sslmode=disable connect_timeout=2'
-            migrate=[str(self.state/'goose'),'-dir','services/notification/migrations','postgres',dsn]
+            dsn='host=127.0.0.1 port='+port+' user=postgres dbname='+database+' sslmode=disable connect_timeout=2'
+            migration_dir='services/notification/migrations'
+            if auth:
+                folder=self.state/'auth-candidate-migrations';folder.mkdir()
+                shutil.copyfile(self.root/'services/auth/migrations/00001_initial_schema.sql',folder/'00001_initial_schema.sql')
+                shutil.copyfile(self.root/AUTH_DIRECTORY_CANDIDATE/'00002_moderator_snapshots.candidate.sql',folder/'00002_moderator_snapshots.sql')
+                migration_dir=str(folder)
+            migrate=[str(self.state/'goose'),'-dir',migration_dir,'postgres',dsn]
             log=self.command('migrate_up',migrate+['up'],env=owner_env,limit=30);(self.state/'migration.log').write_text(log)
-            roles=(self.root/'scripts/notification/fixture-roles.sql').read_text()
-            self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','pw='+runtime_password,'-v','marker=AstraCode disposable Notification fixture:'+source,input=roles,limit=10)
+            roles=(self.root/AUTH_DIRECTORY_CANDIDATE/'fixture-grants.candidate.sql' if auth else self.root/'scripts/notification/fixture-roles.sql').read_text()
+            marker=('AstraCode disposable Auth directory candidate:' if auth else 'AstraCode disposable Notification fixture:')+source
+            self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,'-v','pw='+runtime_password,'-v','marker='+marker,input=roles,limit=10)
             test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
+            if auth:test_env.update(AUTH_DIRECTORY_TEST_PORT=port,AUTH_DIRECTORY_TEST_PASSWORD=runtime_password,AUTH_DIRECTORY_TEST_OWNER_PASSWORD=owner_password,AUTH_DIRECTORY_TEST_SOURCE=source)
             self.receipt['fixture_result']='running'
-            for name in ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']:
+            for name in (AUTH_DIRECTORY_TESTS if auth else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']):
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning SQL test skipped or did not pass')
-            for version in (3,2):
+            for version in (() if auth else (3,2)):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
                 if version==3:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
-            self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
-            self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
-            self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)=11)::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            if not auth:
+                self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
+                self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
+            self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,'-c',"SELECT 1/((count(*)="+('2' if auth else '11')+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)
