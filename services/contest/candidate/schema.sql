@@ -62,10 +62,9 @@ CREATE TABLE contest_reminder_decisions (
 );
 
 CREATE TABLE contest_reminder_outcomes (
-    attempt_id uuid NOT NULL REFERENCES contest_reminder_attempts (attempt_id),
-    revision bigint NOT NULL CHECK (revision > 0),
-    body jsonb NOT NULL CHECK (jsonb_typeof(body) = 'object'),
-    PRIMARY KEY (attempt_id, revision)
+    attempt_id uuid PRIMARY KEY REFERENCES contest_reminder_attempts (attempt_id),
+    revision bigint NOT NULL CHECK (revision = 1),
+    body jsonb NOT NULL CHECK (jsonb_typeof(body) = 'object')
 );
 
 CREATE INDEX contest_reminder_attempts_channel
@@ -131,6 +130,37 @@ $$;
 CREATE TRIGGER serialize_decision_append
     BEFORE INSERT ON contest_reminder_decisions
     FOR EACH ROW EXECUTE FUNCTION guard_contest_decision_append();
+
+CREATE FUNCTION guard_contest_outcome_append() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    owning_attempt contest_reminder_attempts%ROWTYPE;
+    kind text := NEW.body #>> '{Report,Kind}';
+BEGIN
+    SELECT * INTO owning_attempt FROM contest_reminder_attempts WHERE attempt_id = NEW.attempt_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'invalid contest outcome evidence';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtextextended(owning_attempt.contest_id::text, 0));
+    IF NOT EXISTS (
+        SELECT 1 FROM contest_reminder_decisions
+        WHERE attempt_id = NEW.attempt_id AND body ->> 'Class' = 'granted'
+    ) OR kind IS NULL OR NOT (
+        kind = 'not_started'
+        OR (owning_attempt.channel = 'email' AND kind IN (
+            'transient_not_accepted', 'permanent_not_accepted', 'relay_accepted', 'indeterminate'
+        ))
+        OR (owning_attempt.channel = 'in_app' AND kind IN ('effect_committed', 'effect_not_committed'))
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'invalid contest outcome evidence';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER serialize_outcome_append
+    BEFORE INSERT ON contest_reminder_outcomes
+    FOR EACH ROW EXECUTE FUNCTION guard_contest_outcome_append();
 
 -- The application serializes appends by Contest and validates protocol transitions.
 -- This storage guard prevents mutation of already committed evidence.
