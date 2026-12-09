@@ -1,28 +1,28 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- 0/7 tasks; I02/I03 unchecked. Full Integration Apply remains unapproved; proposal technical Gate1 PASS a4ad5097 preserved.
-- Bounded early-I02 Auth-owner authority: PR112 comment7540161525 and current Master Directive, including DIR-R01/candidate persistence/test preparation only.
-- Accepted early-I03 source22155be3/812d4b9d/hosted13647798 preserved; frontend untouched. Approved I06/I07 and all lifecycle ordering remain.
+- 0/7 tasks; I02/I03 unchecked. Full Integration Apply unapproved; accepted proposal a4ad5097 and early-I02 authority PR112 comment7540161525 preserved.
+- Accepted early-I03 Core22155be3/812d4b9d/hosted13647798 unchanged; I06/I07 accounting/lifecycle preserved.
+- Latest executed hosted head827e98e1:21successes/3intentional skips; CI48232495474/OpenSpec48232495462. This is not SQL/private-runtime acceptance.
 
 ## Last session
-- DIR-R01 source6a3ec0c6 enforces100*effectivePageSize across use case/store/recovery/SQL. Actual hosted21successes/3skips; regression boundaries100/101,size1 and5000/5001,size50 plus default10000/replay. No real new-table SQL execution.
-- Source66b1ff87 durably pins token-signing authority and prepares bounded expired-population minimization with immutable non-reusable tombstones. Candidate only, no job/real role activated.
-- Source1e4a511a adds five real owning-SQL groups and isolated auth-directory-candidate enrollment in existing supervisor, fake safety16PASS0.155s. The exact accepted47c4d154 Runner is reused; C06 source/other member selectors not overwritten.
-- SQL tests compile ordinarily but require a fresh Auth-candidate resource grant to run; normal opt-in skips are not actual SQL PASS. Fixed test SQL clock permits9:00 cases any time, no request/env/GUC production clock override.
-- Native directory-r2 SHA6e7ba2f3 and Accepted ADR0015/generated a6f50dc handoff unchanged. No unapproved Auth-email/Contest generation.
-- Ownership/shared-surface preflight inspected current PR99/100/101 supervisor variants; no Auth candidate selector overlap. No member branch/worktree/evidence changed.
-- Previous Auth sourcea97d1409 and exact351e3ecb CI21successes/3skips preserved; actual new-source hosted verification is recorded in PR112. No shared-host Go/SQL/Kafka/SMTP/browser/Docker/benchmark run.
-- Lightweight gofmt, source scope, Python fake-only safety, permanent contract/lifecycle and strict OpenSpec checks provide preparation evidence only, not implementation/lifecycle acceptance.
+- Audited committed heads of all eight changes and existing Issues/PRs. Updated existing program dependency inventory by missing component/owner/source/verification, not new lifecycle states.
+- Source873bf0c4 exports an UNAPPLIED promotion review patch and eight central source files from pinned14e5 Git blobs; every input/migration/helper hash checked. No checkout/SQL/Go/Platform mutation.
+- Future schema3 startup/strict ACL/local-role changes and actual promoted-role SQL test are exported outside all registered worktrees. Actual schema2 and migrations00001/00002 unchanged; catalog fingerprint stays null pending real generation.
+- Offline test_coordination_promotion_preview:8PASS; actual immutable export to /tmp/m110-coordination-promotion-review-3 succeeded; git apply --numstat parses patch and gofmt -l exports is empty. No patch applied/Go compiled.
+- Previous DIR-R01 source6a3ec0c6/signing-retention66b1ff87/real-SQL-fixture1e4a511a and same-connection probe827e98e1 are preserved. Five real Auth SQL groups still unexecuted; fake safety16PASS is not SQL acceptance.
+- Moderation actual SQLc56bba1f/Kafka38b24dfb and Realtime C04/C05 receipts preserved; C06 owning wrapper adopted/compiled at7d0031c0. No missing member selector claimed and no accepted fixture repeated.
+- All member worktrees/branches/task evidence untouched; no shared-host Go/SQL/Kafka/SMTP/browser/Docker/benchmark execution. Codex1 remains undisturbed.
 
 ## Broken or unverified
-- DIR-R01/new persistence/fixture source needs focused review and current-head hosted checks; real source-pinned SQL acceptance remains unexecuted/unauthorized while M0-14 has priority.
-- Candidate promotion/version/catalog/startup/grants, stable signing-secret operations, retained-cap policy and actual private pool/security/core-capacity acceptance require owning decisions. No active schema or listener change.
-- Auth-email c436abbb owner/security/bounded implementation decisions remain pending (PR108 comment7540300509); Contest5c1cf02c remains gated (PR110 comment7540301090). No D/E Apply.
-- Focused Auth-owner availability/known asymmetric marker decision prepared in existing design; accepted Core implementation is unchanged, no universal cross-tab claim.
-- Foundation V3 Platform-owner/runtime gates, precision14e5 conditional host release, SMTP actual archive and all member/managed/browser/lifecycle gates remain intact. No Codex1 interruption or release request.
+- Accepted precision14e5 candidate remains unchanged/unexecuted with its conditional grant unconsumed. Its old supervisor clips failure output/discards timeout capture; disclose the exact diagnostic limitation without silently changing source pins.
+- Candidate promotion requires actual five-group SQL acceptance, separate authority, future-source review, genuine schema/catalog/role/image/startup tests; exporter is preparation, not migration promotion.
+- Auth directory source/schema/signing/retention requires focused review, separately authorized real SQL and private identity/pool/capacity acceptance. Public Auth/listener/schema unchanged.
+- Problem/Quiz counts/producers/detail and Contest server implementation assignees are absent from inspected records; accepted counts clients do not implement servers. Existing contract owners/approvals remain intact.
+- Auth-email c436abbb decisions pending PR108 comment7540300509; Contest5c1cf02c pending PR110 comment7540301090. No D/E Apply.
+- Known asymmetric credential-marker availability decision pending; accepted Core unchanged, no universal cross-tab guarantee.
+- Foundation V3 Platform/runtime/lifecycle, actual SMTP archive and member/browser/managed acceptance remain separate gates; no host-release/review interruption.
 
 ## Next action
-- Finish current-head hosted source verification and request focused review of substantive DIR-R01/persistence/fixture changes; do not execute resources or promote candidate SQL.
-- Obtain actual Auth-email and bounded asymmetric-availability owner decisions; preserve separate Platform/security gates without interrupting Codex1.
-- Continue only eligible authorized Central work. I02 remains unchecked until real secure listener/snapshot/eligibility/privacy/isolated-capacity acceptance; all seven tasks remain unchecked.
+- Publish minimal promotion/consumer/owner handoffs and verify exact pushed head through hosted CI; request focused new-source review only.
+- Queue unchanged precision invocation until explicit release/preflight; never retry or promote automatically. Continue only genuinely authorized independent Central source work.
