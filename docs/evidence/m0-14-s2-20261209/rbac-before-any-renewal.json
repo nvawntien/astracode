@@ -1,0 +1,119 @@
+{
+  "app": {
+    "sha256": "ccce6165c53c9b8594ea3d7decbe4e80b2849b205f82aa211d8be354fb2d98bc",
+    "objects": 8,
+    "scoped_client_bindings": [
+      {
+        "name": "astra-activation",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "astra-activation"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-activation"
+          }
+        ]
+      },
+      {
+        "name": "astra-node-app",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "astra-node-app"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-node-app"
+          }
+        ]
+      },
+      {
+        "name": "migration-secret-delivery",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "migration-secret-delivery"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-secret-loader"
+          }
+        ]
+      },
+      {
+        "name": "release-rollout",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "release-rollout"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-poller"
+          }
+        ]
+      }
+    ]
+  },
+  "judge": {
+    "sha256": "e1556806126b40d9907d3e5d904e9130f2047e48ae1e6b119810bf0e98d5a350",
+    "objects": 6,
+    "scoped_client_bindings": [
+      {
+        "name": "astra-activation",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "astra-activation"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-activation"
+          }
+        ]
+      },
+      {
+        "name": "astra-node-judge",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "astra-node-judge"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-node-judge"
+          }
+        ]
+      },
+      {
+        "name": "release-rollout",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "release-rollout"
+        },
+        "subjects": [
+          {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "User",
+            "name": "astra-poller"
+          }
+        ]
+      }
+    ]
+  }
+}

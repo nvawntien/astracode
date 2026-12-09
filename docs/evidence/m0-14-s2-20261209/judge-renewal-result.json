@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "installed": {
+    "identity": "astra-node-judge",
+    "not_after": "2026-12-09T05:32:59+00:00",
+    "subject": "CN=astra-node-judge",
+    "public_key_unchanged": true,
+    "file_mode_owner_unchanged": true
+  },
+  "checks": {
+    "identity": "astra-node-judge",
+    "positive_and_negative_checks": 4,
+    "status": "PASS"
+  },
+  "same_existing_key_and_complete_subject": true,
+  "not_after": "2026-12-09T05:32:59+00:00",
+  "scoped_user_authenticated": true
+}

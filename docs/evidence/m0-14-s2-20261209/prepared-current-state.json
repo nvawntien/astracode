@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "checked_at": "2026-12-09T04:22:56.508839+00:00",
+  "versions": {
+    "auth": 1,
+    "problem": 1,
+    "submission": 1
+  },
+  "histories": {
+    "auth": [
+      [
+        0,
+        true
+      ],
+      [
+        1,
+        true
+      ]
+    ],
+    "problem": [
+      [
+        0,
+        true
+      ],
+      [
+        1,
+        true
+      ]
+    ],
+    "submission": [
+      [
+        0,
+        true
+      ],
+      [
+        1,
+        true
+      ]
+    ]
+  },
+  "mount": {
+    "uuid_sha256": "b186821429c80c1649cce881cf7922f7d21e2c136b232781e080ae046db7fd07",
+    "parent_free_bytes": 62650425344,
+    "capacity_bytes": 4294967296
+  },
+  "host_window": {
+    "earliest_start": "0345",
+    "shutdown": "0535"
+  },
+  "journal": {
+    "phase": "draining",
+    "in_flight": null,
+    "operation": "fe61fd98-ea76-4a57-9095-df6085225098",
+    "release": "sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179",
+    "source": "a72fb5ba40162e6bdba34276846125b90d73c131",
+    "operation_phase": "recovery-required"
+  }
+}

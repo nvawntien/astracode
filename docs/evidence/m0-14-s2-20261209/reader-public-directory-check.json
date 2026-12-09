@@ -1,0 +1,45 @@
+{
+  "checked_at": "2026-12-09T04:21:42.366731+00:00",
+  "changes": [
+    {
+      "path": "/etc/systemd/system/astra-activation.service.d",
+      "before": "0700",
+      "after": "0755",
+      "public_code_or_unit_dropin": true
+    },
+    {
+      "path": "/etc/systemd/system/astra-k3s.service.d",
+      "before": "0700",
+      "after": "0755",
+      "public_code_or_unit_dropin": true
+    },
+    {
+      "path": "/etc/systemd/system/astra-node-permits.service.d",
+      "before": "0700",
+      "after": "0755",
+      "public_code_or_unit_dropin": true
+    },
+    {
+      "path": "/etc/systemd/system/astra-poller.service.d",
+      "before": "0700",
+      "after": "0755",
+      "public_code_or_unit_dropin": true
+    },
+    {
+      "path": "/etc/systemd/system/astra-telemetry-storage.service.d",
+      "before": "0700",
+      "after": "0755",
+      "public_code_or_unit_dropin": true
+    },
+    {
+      "path": "/etc/systemd/system/astra-telemetry-verifier.service.d",
+      "before": "0700",
+      "after": "0755",
+      "public_code_or_unit_dropin": true
+    }
+  ],
+  "prior_probe_error": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/usr/local/libexec/astra/app/reader_package.py\", line 145, in capability\n    if sha(protected(root / name)) != h:\n           ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/libexec/astra/app/reader_package.py\", line 102, in protected\n    safe(path)\n  File \"/usr/local/libexec/astra/app/reader_package.py\", line 96, in safe\n    if any(p.is_symlink() for p in (path, *path.parents)):\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/libexec/astra/app/reader_package.py\", line 96, in <genexpr>\n    if any(p.is_symlink() for p in (path, *path.parents)):\n           ^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 916, in is_symlink\n    return S_ISLNK(self.lstat().st_mode)\n                   ^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 849, in lstat\n    return self.stat(follow_symlinks=False)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 842, in stat\n    return os.stat(self, follow_symlinks=follow_symlinks)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 13] Permission denied: '/etc/systemd/system/astra-k3s.service.d/20-reader-maintenance.conf'\n",
+  "current_probe_exit": 0,
+  "current_probe_error": "",
+  "package_bytes_unchanged": true
+}

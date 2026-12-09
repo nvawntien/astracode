@@ -1,0 +1,29 @@
+{
+  "bundle": "sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179",
+  "configuration": "sha256:eb92ff19386d5d0ade733497d01e7736575ec5481303f92d7c2ff07c6d92f8fd",
+  "environment": "s2",
+  "images": {
+    "auth-service": "ghcr.io/nvawntien/astracode/auth-service@sha256:d1f6d1df7d644650ee3dc18a18ac451d634bbc1ea1b13341001fa9d7e57281a9",
+    "envoy": "docker.io/envoyproxy/envoy@sha256:daca6a3f353ba289cc786d2162d13d4ec2b16d921c6c3f2fc57ce6f7900ab3d9",
+    "go-judge": "ghcr.io/nvawntien/astracode/go-judge@sha256:203df472ee2db09f46b1c8f90085e0bb52aa0c998565d7c84bb509c22d4f6f0e",
+    "judge-worker": "ghcr.io/nvawntien/astracode/judge-worker@sha256:b0598ec7a5c6c890489056e64d5fa538a50a6a430f26bf92d5284e46b9bbd77a",
+    "kafka": "docker.io/bitnamilegacy/kafka@sha256:aa0b2aee8c5610dd1d18d48b4f1df0dbe3267b5d4c338d36c9af9cbf0529c0b0",
+    "kafka-init": "docker.io/bitnamilegacy/kafka@sha256:aa0b2aee8c5610dd1d18d48b4f1df0dbe3267b5d4c338d36c9af9cbf0529c0b0",
+    "migrate": "ghcr.io/nvawntien/astracode/migrate@sha256:e9d6e8a61d046e568c6e7970c22670cbe8967b3de222355a56ffa5fb07cb5495",
+    "minio": "ghcr.io/nvawntien/astracode/dependencies/minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2",
+    "postgres": "docker.io/library/postgres@sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec",
+    "problem-service": "ghcr.io/nvawntien/astracode/problem-service@sha256:48cbd774543f1be780a4541fc11e7d10aff3a42b018c029ddf641f461cf2ae7e",
+    "redis": "docker.io/library/redis@sha256:dfa18828cbc07b3ae6a95ec7343f6c214fdee2d836197b4be8e9904420762cd8",
+    "submission-service": "ghcr.io/nvawntien/astracode/submission-service@sha256:722956080d9aca91504562b9b41c808e72bfdf8f66141c3a8ac365fa376cdca6",
+    "website": "ghcr.io/nvawntien/astracode/website@sha256:277301ff8671d0007c27b2e0763ba23d83b75d06f0a05f625d02bb3efee0366a"
+  },
+  "operation": "aff6bb4c-0b5f-4104-9877-c0769d10f66a",
+  "run": "48230147416",
+  "smoke": "passed",
+  "source": "a72fb5ba40162e6bdba34276846125b90d73c131",
+  "versions": {
+    "auth": 1,
+    "problem": 1,
+    "submission": 1
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-12-09T04:13:44.689871+00:00",
+  "role": "app",
+  "services": {
+    "astra-k3s": "active",
+    "astra-host-firewall": "active",
+    "astra-node-permits": "active",
+    "walinuxagent": "active",
+    "astra-telemetry-storage": "failed",
+    "astra-telemetry-verifier": "inactive",
+    "astra-activation": "active",
+    "astra-poller": "active"
+  },
+  "reader": {
+    "exit": 0,
+    "stdout": "{\"role\": \"app\", \"source\": \"8967a88503a02024f7542b260008d4e4d37ca8d3\", \"package_sha256\": \"796f1f6267799f88d7cc1cb09f89431a0f2253800a8fd72f00e270ebc767da24\", \"formats\": [\"application/vnd.astracode.release.v1+json\", \"application/vnd.astracode.release.v2+json\"]}\n",
+    "stderr": ""
+  },
+  "storage_journal": {
+    "exit": 0,
+    "stdout": "Dec 09 04:09:08 astra-s2-app systemd[1]: Starting astra-telemetry-storage.service - AstraCode retained telemetry mount gate...\nDec 09 04:09:08 astra-s2-app python3[771]: Traceback (most recent call last):\nDec 09 04:09:08 astra-s2-app python3[771]:   File \"/usr/local/libexec/astra/app/telemetry_storage.py\", line 279, in <module>\nDec 09 04:09:08 astra-s2-app python3[771]:     main()\nDec 09 04:09:08 astra-s2-app python3[771]:   File \"/usr/local/libexec/astra/app/telemetry_storage.py\", line 269, in main\nDec 09 04:09:08 astra-s2-app python3[771]:     with locked():\nDec 09 04:09:08 astra-s2-app python3[771]:   File \"/usr/lib/python3.12/contextlib.py\", line 137, in __enter__\nDec 09 04:09:08 astra-s2-app python3[771]:     return next(self.gen)\nDec 09 04:09:08 astra-s2-app python3[771]:            ^^^^^^^^^^^^^^\nDec 09 04:09:08 astra-s2-app python3[771]:   File \"/usr/local/libexec/astra/app/telemetry_storage.py\", line 75, in locked\nDec 09 04:09:08 astra-s2-app python3[771]:     descriptor = os.open(\"/run/astracode/telemetry-storage.lock\",\nDec 09 04:09:08 astra-s2-app python3[771]:                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nDec 09 04:09:08 astra-s2-app python3[771]: FileNotFoundError: [Errno 2] No such file or directory: '/run/astracode/telemetry-storage.lock'\nDec 09 04:09:08 astra-s2-app systemd[1]: astra-telemetry-storage.service: Main process exited, code=exited, status=1/FAILURE\nDec 09 04:09:08 astra-s2-app systemd[1]: astra-telemetry-storage.service: Failed with result 'exit-code'.\nDec 09 04:09:08 astra-s2-app systemd[1]: Failed to start astra-telemetry-storage.service - AstraCode retained telemetry mount gate.\n",
+    "stderr": ""
+  }
+}

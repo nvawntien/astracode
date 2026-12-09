@@ -1,0 +1,21 @@
+{
+  "app": {
+    "sku": "Standard_B4s_v2",
+    "location": "koreacentral",
+    "retained_vm_and_disk_identities_checked": true,
+    "data_disks": [
+      {
+        "lun": 0,
+        "managed_disk_identity_unchanged": true
+      }
+    ],
+    "note": "VM API disk-capacity field not present; no unobserved capacity value inferred."
+  },
+  "judge": {
+    "sku": "Standard_B2ls_v2",
+    "location": "koreacentral",
+    "retained_vm_and_disk_identities_checked": true,
+    "data_disks": [],
+    "note": "VM API disk-capacity field not present; no unobserved capacity value inferred."
+  }
+}

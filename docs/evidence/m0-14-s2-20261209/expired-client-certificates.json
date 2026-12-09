@@ -1,0 +1,37 @@
+[
+  {
+    "role": "app",
+    "path": "/etc/astracode/rollout.kubeconfig",
+    "identity": "astra-poller",
+    "public_certificate_dates_and_subject": "subject=CN = astra-poller\nnotBefore=Dec  3 14:11:48 2026 GMT\nnotAfter=Dec  4 14:11:48 2026 GMT\nissuer=CN = k3s-client-ca@1796051421\n",
+    "old_public_certificate_sha256": "15fe8aca97e2e02254dbd40e883a50bf887b1860d76a99e3a80259084a4d2b63"
+  },
+  {
+    "role": "app",
+    "path": "/etc/astracode/node-observer.kubeconfig",
+    "identity": "astra-node-app",
+    "public_certificate_dates_and_subject": "subject=CN = astra-node-app\nnotBefore=Dec  3 14:11:47 2026 GMT\nnotAfter=Dec  4 14:11:47 2026 GMT\nissuer=CN = k3s-client-ca@1796051421\n",
+    "old_public_certificate_sha256": "ca975c85343578af9185605ed41e25ea95a228fa02c41f29288b87b315dbc008"
+  },
+  {
+    "role": "app",
+    "path": "/etc/astracode/secret-loader.kubeconfig",
+    "identity": "astra-secret-loader",
+    "public_certificate_dates_and_subject": "subject=CN = astra-secret-loader\nnotBefore=Dec  3 14:11:48 2026 GMT\nnotAfter=Dec  4 14:11:48 2026 GMT\nissuer=CN = k3s-client-ca@1796051421\n",
+    "old_public_certificate_sha256": "a76ee37e6cb5d006b598ec5b4b25a38b2ed5624feffd0cd939a8e5eb0aa9b471"
+  },
+  {
+    "role": "app",
+    "path": "/etc/astracode/activation.kubeconfig",
+    "identity": "astra-activation",
+    "public_certificate_dates_and_subject": "subject=CN = astra-activation\nnotBefore=Dec  3 14:11:47 2026 GMT\nnotAfter=Dec  4 14:11:47 2026 GMT\nissuer=CN = k3s-client-ca@1796051421\n",
+    "old_public_certificate_sha256": "821337ab6d6d6e03cc1a28b21ef44bd1b3046e161c051a75eae7aa07de7b82d5"
+  },
+  {
+    "role": "judge",
+    "path": "/etc/astracode/node-observer.kubeconfig",
+    "identity": "astra-node-judge",
+    "public_certificate_dates_and_subject": "subject=CN = astra-node-judge\nnotBefore=Dec  3 14:11:49 2026 GMT\nnotAfter=Dec  4 14:11:49 2026 GMT\nissuer=CN = k3s-client-ca@1796051421\n",
+    "old_public_certificate_sha256": "a250cd95873c1ca33e2a19d945a1d60c5878f7bb8f917d93e1f773c24d373525"
+  }
+]

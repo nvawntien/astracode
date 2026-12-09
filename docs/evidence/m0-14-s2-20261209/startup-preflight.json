@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-12-09T04:06:59.993161+00:00",
+  "status": "PASS",
+  "activity_rows": 7,
+  "intervening_power_or_vm_mutations": [],
+  "continuous_off_hours": 12.410785725555554,
+  "independent_power": {
+    "app": "deallocated",
+    "judge": "deallocated"
+  },
+  "identities_skus_data_disks": "unchanged",
+  "window_start": "2026-12-09T03:45:00+00:00",
+  "hard_cutoff": "2026-12-09T05:45:00+00:00",
+  "startup_requests": 0
+}
