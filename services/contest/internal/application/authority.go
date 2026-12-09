@@ -145,6 +145,13 @@ func (a *ReminderAuthority) assessCurrent(tx Tx, b domain.Binding, now time.Time
 	}
 	// A database lock or store call may have consumed the remaining window.
 	// Use the owning clock again immediately before writing new grant evidence.
+	if a.newID == nil {
+		return domain.Decision{}, ErrUnavailable
+	}
+	id, err := a.newID()
+	if err != nil || !domain.IsCanonicalUUID(id) {
+		return domain.Decision{}, ErrUnavailable
+	}
 	now, err = authorityNow(tx)
 	if err != nil {
 		return domain.Decision{}, err
@@ -158,13 +165,6 @@ func (a *ReminderAuthority) assessCurrent(tx Tx, b domain.Binding, now time.Time
 	if now.Before(b.StartsAt.Add(-reminderLead)) {
 		decision.Reason = domain.TriggerPending
 		return decision, nil
-	}
-	if a.newID == nil {
-		return domain.Decision{}, ErrUnavailable
-	}
-	id, err := a.newID()
-	if err != nil || !domain.IsCanonicalUUID(id) {
-		return domain.Decision{}, ErrUnavailable
 	}
 	deadline := now.Add(maxReminderGrant)
 	if b.StartsAt.Before(deadline) {
@@ -287,6 +287,7 @@ func (a *ReminderAuthority) RecordReminderAttemptOutcome(ctx context.Context, ca
 		if err != nil {
 			return domain.Attempt{}, err
 		}
+		report.RecordedAt = report.RecordedAt.UTC()
 		outcome := domain.Outcome{Report: report, Revision: 1, CommittedAt: now}
 		if err := tx.AppendOutcome(b.AttemptID, outcome); err != nil {
 			return domain.Attempt{}, ErrUnavailable
@@ -304,9 +305,13 @@ func (a *ReminderAuthority) transact(ctx context.Context, caller ReminderCaller,
 	if !validAuthorityBinding(b) {
 		return domain.Attempt{}, ErrInvalid
 	}
+	b.StartsAt = b.StartsAt.UTC()
 	var state domain.Attempt
 	err := a.store.Transact(ctx, b.ContestID, func(tx Tx) error {
 		current, err := tx.Attempt(b.AttemptID)
+		if errors.Is(err, ErrConflict) {
+			return ErrConflict
+		}
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -335,6 +340,9 @@ func appendAssessment(tx Tx, b domain.Binding, current *domain.Attempt, decision
 		decision.Revision = current.Decision.Revision + 1
 	}
 	if err := tx.AppendDecision(b, decision); err != nil {
+		if errors.Is(err, ErrConflict) {
+			return domain.Attempt{}, ErrConflict
+		}
 		return domain.Attempt{}, ErrUnavailable
 	}
 	return domain.Attempt{Binding: b, Decision: decision}, nil
@@ -345,7 +353,7 @@ func authorityNow(tx Tx) (time.Time, error) {
 	if err != nil || !validAuthorityTime(now) {
 		return time.Time{}, ErrUnavailable
 	}
-	return now, nil
+	return now.UTC(), nil
 }
 
 func validAuthorityBinding(b domain.Binding) bool {
@@ -365,7 +373,7 @@ func sameAuthorityBinding(a, b domain.Binding) bool {
 }
 
 func validAuthorityTime(t time.Time) bool {
-	return !t.IsZero() && t.Year() >= 1 && t.Year() <= 9999
+	return !t.IsZero() && t.UTC().Year() >= 1 && t.UTC().Year() <= 9999
 }
 
 func validOutcomeFor(channel domain.Channel, outcome domain.OutcomeKind) bool {
