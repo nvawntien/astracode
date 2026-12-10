@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+
+import { act, createElement, type ReactNode } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { AppShell } from '../src/components/AppShell';
+import type {
+  NotificationCredentialSource,
+  ScopedNotificationApi,
+} from '../src/features/notifications/api';
+import type {
+  InboxPage,
+  Notification,
+  NotificationInvalidationAdapter,
+  ReadState,
+} from '../src/features/notifications/types';
+import { deferred, renderReact } from './helpers/react-dom';
+
+const auth = vi.hoisted(() => ({ useAuth: vi.fn() }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: auth.useAuth }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/problems',
+}));
+vi.mock('next/link', () => ({
+  default: ({ children, ...props }: { children: ReactNode; href: string }) =>
+    createElement('a', props, children),
+}));
+vi.mock('@/components/ThemeProvider', () => ({
+  useTheme: () => ({ resolved: 'dark', toggle: vi.fn() }),
+}));
+vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+
+type Subscription = Parameters<NotificationInvalidationAdapter['subscribe']>[0];
+const notificationId = '11111111-1111-4111-8111-111111111111';
+const readAt = '2026-12-10T02:00:00Z';
+let scope: object | null;
+let listeners: Set<() => void>;
+let api: ScopedNotificationApi;
+let subscriptions: (Subscription & { close: ReturnType<typeof vi.fn> })[];
+let adapter: NotificationInvalidationAdapter;
+let view: Awaited<ReturnType<typeof renderReact>> | undefined;
+
+function page(version = '1', unread = 1, read_at: string | null = null): InboxPage {
+  const item: Notification = {
+    id: notificationId,
+    kind: 'moderation_approved',
+    created_at: '2026-12-10T01:00:01Z',
+    occurred_at: '2026-12-10T01:00:00Z',
+    read_at,
+    reference: {
+      content_kind: 'problem',
+      subject: '104',
+      review_id: '22222222-2222-4222-8222-222222222222',
+      decision_id: '33333333-3333-4333-8333-333333333333',
+    },
+  };
+  return {
+    items: [item],
+    page: 1,
+    limit: 20,
+    total: 1,
+    total_pages: 1,
+    version,
+    unread_count: unread,
+  };
+}
+
+function tree(enabled?: boolean) {
+  return createElement(AppShell, {
+    children: createElement('p', null, 'Existing page'),
+    notificationRuntime: { enabled, api, invalidationAdapter: adapter },
+  });
+}
+
+function notificationButton() {
+  return [...view!.container.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    /^Notifications(?: \([0-9]+ unread\))?$/.test(button.getAttribute('aria-label') ?? ''),
+  )!;
+}
+
+function dialog() {
+  return view!.container.querySelector('[role="dialog"][aria-label="Notifications"]');
+}
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => {
+      throw new Error('Unexpected network request');
+    }),
+  );
+  vi.stubGlobal(
+    'EventSource',
+    vi.fn(() => {
+      throw new Error('Unexpected EventSource');
+    }),
+  );
+  scope = {};
+  listeners = new Set();
+  const notificationCredentials: NotificationCredentialSource = {
+    capture: () => scope,
+    isCurrent: (value) => scope !== null && value === scope,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  auth.useAuth.mockReset().mockReturnValue({
+    user: { id: 'fixture-user', username: 'fixture-user', role: 'user', full_name: 'Fixture User' },
+    notificationCredentials,
+    logout: vi.fn(async () => {}),
+  });
+  api = {
+    listMyNotifications: vi.fn(async () => page()),
+    getMyNotificationUnreadCount: vi.fn(async () => ({ version: '1', unread_count: 1 })),
+    markMyNotificationRead: vi.fn(async (id) => ({
+      id,
+      read_at: readAt,
+      version: '2',
+      unread_count: 0,
+    })),
+  };
+  subscriptions = [];
+  adapter = {
+    subscribe: vi.fn((options) => {
+      const subscription = { ...options, close: vi.fn() };
+      subscriptions.push(subscription);
+      return subscription;
+    }),
+  };
+});
+
+afterEach(async () => {
+  await view?.unmount();
+  view = undefined;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it('keeps the existing shell disabled by default without REST or EventSource activity', async () => {
+  view = await renderReact(tree());
+  expect(view.container.textContent).toContain('Existing page');
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications');
+  await act(async () => notificationButton().click());
+  expect(view.container.textContent).not.toContain('Contribution approved');
+  expect(api.listMyNotifications).not.toHaveBeenCalled();
+  expect(api.getMyNotificationUnreadCount).not.toHaveBeenCalled();
+  expect(adapter.subscribe).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(EventSource).not.toHaveBeenCalled();
+});
+
+it('uses one controller for the Header badge and popup read action without a second inbox request', async () => {
+  const read = deferred<ReadState>();
+  vi.mocked(api.markMyNotificationRead).mockReturnValueOnce(read.promise);
+  view = await renderReact(tree(true));
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (1 unread)');
+  await act(async () => notificationButton().click());
+  expect(dialog()?.textContent).toContain('Contribution approved');
+  expect(dialog()?.textContent).toContain('1 unread');
+  expect(api.listMyNotifications).toHaveBeenCalledTimes(1);
+  expect(adapter.subscribe).toHaveBeenCalledTimes(1);
+  expect(api.getMyNotificationUnreadCount).not.toHaveBeenCalled();
+
+  const markRead = dialog()!.querySelector<HTMLButtonElement>(
+    '[aria-label="Mark Contribution approved as read"]',
+  )!;
+  await act(async () => markRead.click());
+  expect(markRead.disabled).toBe(true);
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (1 unread)');
+  expect(api.markMyNotificationRead).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(api.markMyNotificationRead).mock.calls[0][0]).toBe(notificationId);
+  await act(async () =>
+    read.resolve({ id: notificationId, read_at: readAt, version: '2', unread_count: 0 }),
+  );
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (0 unread)');
+  expect(dialog()?.textContent).toContain('0 unread');
+  expect(dialog()?.querySelector('[aria-label="Read"]')).not.toBeNull();
+  expect(api.listMyNotifications).toHaveBeenCalledTimes(1);
+});
+
+it('shares the SSE watermark while an older REST page is pending and clears both surfaces on retirement', async () => {
+  const oldPage = deferred<InboxPage>();
+  vi.mocked(api.listMyNotifications)
+    .mockResolvedValueOnce(page())
+    .mockReturnValueOnce(oldPage.promise)
+    .mockResolvedValue(page('5', 0, readAt));
+  view = await renderReact(tree(true));
+  await act(async () => notificationButton().click());
+  await act(async () =>
+    subscriptions[0].onEvent({
+      type: 'notification.snapshot',
+      data: { version: '5', unread_count: 0 },
+    }),
+  );
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (0 unread)');
+  expect(dialog()?.textContent).toContain('0 unread');
+  expect(api.listMyNotifications).toHaveBeenCalledTimes(2);
+
+  await act(async () => oldPage.resolve(page('4', 1)));
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (0 unread)');
+  expect(dialog()?.textContent).toContain('0 unread');
+
+  await act(async () => {
+    scope = null;
+    for (const listener of listeners) listener();
+  });
+  expect(subscriptions[0].close).toHaveBeenCalledTimes(1);
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications');
+  expect(view.container.textContent).not.toContain('Contribution approved');
+  expect(view.container.textContent).not.toContain('0 unread');
+  await act(async () =>
+    subscriptions[0].onEvent({
+      type: 'notification.snapshot',
+      data: { version: '999', unread_count: 99 },
+    }),
+  );
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications');
+
+  await act(async () => {
+    scope = {};
+    for (const listener of listeners) listener();
+  });
+  expect(subscriptions).toHaveLength(2);
+  expect(subscriptions[1].scope).toBe(scope);
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (0 unread)');
+});
