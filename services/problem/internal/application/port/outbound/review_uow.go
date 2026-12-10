@@ -13,6 +13,9 @@ type ReviewTransaction interface {
 	// Claim preserves queue membership. The application must establish current
 	// staff permission before entering the transaction; IDs grant no access.
 	Claim(context.Context, reviewlifecycle.FrozenBinding) error
+	// Decide requires the exact current claim and a same-transaction moderation
+	// publication before commit. Approval awaits complete public/dataset cutover.
+	Decide(context.Context, reviewlifecycle.FrozenBinding, reviewlifecycle.Decision) (reviewlifecycle.DecisionReceipt, error)
 }
 
 // ReviewUnitOfWork journals one immutable logical command in the same transaction

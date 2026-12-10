@@ -118,6 +118,18 @@ func (u *ReviewUnitOfWork) Execute(ctx context.Context, c reviewlifecycle.Comman
 	if unit.failed != nil {
 		return reviewlifecycle.Outcome{}, unit.failed
 	}
+	if unit.decisionID != "" {
+		if o.ID != unit.decisionID {
+			return reviewlifecycle.Outcome{}, reviewlifecycle.ErrInvalid
+		}
+		var complete bool
+		if err = tx.QueryRowContext(ctx, reviewDecisionPublicationSQL, unit.reviewID, unit.decisionID).Scan(&complete); err != nil {
+			return reviewlifecycle.Outcome{}, reviewUnitError(ctx, err)
+		}
+		if !complete {
+			return reviewlifecycle.Outcome{}, reviewlifecycle.ErrUnavailable
+		}
+	}
 	if o.Validate() != nil {
 		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrInvalid
 	}
@@ -138,9 +150,91 @@ func (u *ReviewUnitOfWork) Execute(ctx context.Context, c reviewlifecycle.Comman
 }
 
 type reviewTransaction struct {
-	tx      *sql.Tx
-	command reviewlifecycle.Command
-	failed  error
+	tx                   *sql.Tx
+	command              reviewlifecycle.Command
+	failed               error
+	reviewID, decisionID string
+}
+
+const reviewDecisionInsertSQL = `INSERT INTO public.review_decisions (id,review_id,content_id,revision_id,decided_by,decision_type,category,reason,comment,decided_at)
+ SELECT $1,r.id,r.content_id,r.revision_id,$5,$6,$7,$8,$9,clock_timestamp() FROM public.content_reviews r
+ JOIN public.review_contents c ON c.id=r.content_id AND c.current_review_id=r.id
+ WHERE r.id=$2 AND r.content_id=$3 AND r.revision_id=$4 AND r.state='claimed' AND r.claimed_by=$5
+ AND c.author_id=$10 AND r.kind=$11 AND r.dataset_id IS NOT DISTINCT FROM $12::uuid
+ AND r.reference_solution_revision_id IS NOT DISTINCT FROM $13::uuid AND r.validator_revision IS NOT DISTINCT FROM $14::text RETURNING decided_at`
+const reviewDecisionStateSQL = `UPDATE public.content_reviews SET state='decided' WHERE id=$1 AND state='claimed' AND claimed_by=$2`
+const reviewReservationReleaseSQL = `DELETE FROM public.review_reservations WHERE review_id=$1 AND author_id=$2`
+const reviewChangesDraftSQL = `UPDATE public.review_contents SET draft_revision_id=$2 WHERE id=$1 AND current_review_id=$3`
+const reviewDecisionPublicationSQL = `SELECT EXISTS (SELECT 1 FROM public.review_publication_facts j JOIN public.review_decisions d ON d.review_id=j.review_id
+ WHERE j.review_id=$1 AND j.full_type='astracode.problem.moderation-decided.v1' AND j.occurrence_id=$2 AND d.id=$2 AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'decision_id')=d.id::text
+ AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'decision')=d.decision_type
+ AND (convert_from(j.payload,'UTF8')::jsonb->>'time')::timestamptz=d.decided_at)`
+
+func (t *reviewTransaction) Decide(ctx context.Context, b reviewlifecycle.FrozenBinding, d reviewlifecycle.Decision) (receipt reviewlifecycle.DecisionReceipt, err error) {
+	defer func() {
+		if err != nil && t.failed == nil {
+			t.failed = err
+		}
+	}()
+	if t.failed != nil {
+		return receipt, t.failed
+	}
+	if err = ctx.Err(); err != nil {
+		return receipt, err
+	}
+	if t.command.Purpose != "decide" || b.Validate() != nil || d.Validate() != nil || b.ContentID != t.command.ContentID || b.RevisionID != t.command.RevisionID {
+		return receipt, reviewlifecycle.ErrInvalid
+	}
+	// Approval cannot bypass the pending atomic canonical payload/dataset cutover.
+	if d.Type == "approved" {
+		return receipt, reviewlifecycle.ErrUnavailable
+	}
+	var dataset, solution, validator, category any
+	if b.Kind == reviewlifecycle.Problem {
+		dataset = b.DatasetID
+		solution = b.ReferenceSolutionRevisionID
+	} else {
+		validator = b.ValidatorRevision
+	}
+	if d.Category != "" {
+		category = d.Category
+	}
+	err = t.tx.QueryRowContext(ctx, reviewDecisionInsertSQL, d.ID, b.ReviewID, b.ContentID, b.RevisionID, t.command.ActorID, d.Type, category, d.Reason, d.Comment, t.command.AuthorID, string(b.Kind), dataset, solution, validator).Scan(&receipt.DecidedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return reviewlifecycle.DecisionReceipt{}, reviewlifecycle.ErrConflict
+	}
+	if err != nil {
+		return reviewlifecycle.DecisionReceipt{}, reviewUnitError(ctx, err)
+	}
+	statements := []struct {
+		sql  string
+		args []any
+	}{
+		{reviewDecisionStateSQL, []any{b.ReviewID, t.command.ActorID}},
+		{reviewReservationReleaseSQL, []any{b.ReviewID, t.command.AuthorID}},
+	}
+	if d.Type == "changes_requested" {
+		statements = append(statements, struct {
+			sql  string
+			args []any
+		}{reviewChangesDraftSQL, []any{b.ContentID, b.RevisionID, b.ReviewID}})
+	}
+	for _, statement := range statements {
+		r, e := t.tx.ExecContext(ctx, statement.sql, statement.args...)
+		if e != nil {
+			return reviewlifecycle.DecisionReceipt{}, reviewUnitError(ctx, e)
+		}
+		n, e := r.RowsAffected()
+		if e != nil {
+			return reviewlifecycle.DecisionReceipt{}, reviewUnitError(ctx, e)
+		}
+		if n != 1 {
+			return reviewlifecycle.DecisionReceipt{}, reviewlifecycle.ErrConflict
+		}
+	}
+	t.reviewID, t.decisionID = b.ReviewID, d.ID
+	receipt.ID = d.ID
+	return receipt, ctx.Err()
 }
 
 const reviewReserveRead = `SELECT r.kind, r.dataset_id::text, r.reference_solution_revision_id::text, r.validator_revision, r.state FROM public.content_reviews r JOIN public.review_contents c ON c.id=r.content_id AND c.current_review_id=r.id WHERE r.id=$1 AND r.content_id=$2 AND r.revision_id=$3 AND c.author_id=$4 FOR UPDATE OF r`

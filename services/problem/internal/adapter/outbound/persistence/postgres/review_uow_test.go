@@ -259,3 +259,55 @@ func TestReviewUnitOfWorkIgnoredPublicationFailureRollsBack(t *testing.T) {
 		t.Fatalf("ignored publication failure committed: %v", err)
 	}
 }
+
+func TestReviewDecisionRequiresClaimAndAtomicPublication(t *testing.T) {
+	for _, mode := range []string{"missing-publication", "complete", "lost-claim", "approval-unavailable"} {
+		t.Run(mode, func(t *testing.T) {
+			u, m, c, o := reviewUnitFixture(t)
+			c.Purpose = "decide"
+			expectReviewLocks(m, c)
+			expectReviewMissing(m, c)
+			comment := "private feedback"
+			d := reviewlifecycle.Decision{ID: "60000000-0000-4000-8000-000000000001", Type: "changes_requested", Comment: &comment}
+			b := reviewlifecycle.FrozenBinding{ReviewID: o.ID, ContentID: c.ContentID, RevisionID: c.RevisionID, Kind: reviewlifecycle.Quiz, ValidatorRevision: reviewlifecycle.QuizValidatorRevision}
+			at := time.Date(2026, 12, 10, 0, 0, 0, 123000, time.UTC)
+			if mode == "approval-unavailable" {
+				d.Type = "approved"
+			} else {
+				q := m.ExpectQuery(regexp.QuoteMeta(reviewDecisionInsertSQL)).WithArgs(d.ID, b.ReviewID, b.ContentID, b.RevisionID, c.ActorID, d.Type, nil, nil, comment, c.AuthorID, "quiz", nil, nil, b.ValidatorRevision)
+				if mode == "lost-claim" {
+					q.WillReturnError(sql.ErrNoRows)
+				} else {
+					q.WillReturnRows(sqlmock.NewRows([]string{"decided_at"}).AddRow(at))
+					m.ExpectExec(regexp.QuoteMeta(reviewDecisionStateSQL)).WithArgs(b.ReviewID, c.ActorID).WillReturnResult(sqlmock.NewResult(0, 1))
+					m.ExpectExec(regexp.QuoteMeta(reviewReservationReleaseSQL)).WithArgs(b.ReviewID, c.AuthorID).WillReturnResult(sqlmock.NewResult(0, 1))
+					m.ExpectExec(regexp.QuoteMeta(reviewChangesDraftSQL)).WithArgs(b.ContentID, b.RevisionID, b.ReviewID).WillReturnResult(sqlmock.NewResult(0, 1))
+					m.ExpectQuery(regexp.QuoteMeta(reviewDecisionPublicationSQL)).WithArgs(b.ReviewID, d.ID).WillReturnRows(sqlmock.NewRows([]string{"complete"}).AddRow(mode == "complete"))
+				}
+			}
+			if mode == "complete" {
+				expectReviewJournal(m, c, reviewlifecycle.Outcome{ID: d.ID})
+				m.ExpectCommit()
+			} else {
+				m.ExpectRollback()
+			}
+			_, err := u.Execute(context.Background(), c, func(ctx context.Context, tx outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+				receipt, e := tx.Decide(ctx, b, d)
+				if e == nil && (receipt.ID != d.ID || !receipt.DecidedAt.Equal(at)) {
+					t.Fatal("event lost authoritative decision time")
+				}
+				return reviewlifecycle.Outcome{ID: d.ID}, e
+			})
+			var want error
+			switch mode {
+			case "missing-publication", "approval-unavailable":
+				want = reviewlifecycle.ErrUnavailable
+			case "lost-claim":
+				want = reviewlifecycle.ErrConflict
+			}
+			if err != want {
+				t.Fatalf("decision boundary: %v", err)
+			}
+		})
+	}
+}
