@@ -61,6 +61,18 @@ if name=='docker':
     raise SystemExit('Forbidden Docker operation')
 raise SystemExit('Unexpected fake command')
 '''
+FINAL_CHECK_GIT = r'''#!/usr/bin/env python3
+import os,subprocess,sys
+from pathlib import Path
+if sys.argv[1:]==['status','--porcelain']:
+    counter=Path(os.environ['PREFETCH_STATE_DIR'])/'git-status-count'
+    count=int(counter.read_text())+1 if counter.exists() else 1
+    counter.write_text(str(count))
+    if count==4:
+        (Path(os.environ['SOURCE_ROOT'])/'tracked.txt').write_text('mutation visible only at final integrity gate\n')
+raise SystemExit(subprocess.run([os.environ['REAL_GIT'],*sys.argv[1:]]).returncode)
+'''
+
 HELPER = r'''import json,os,sys,subprocess
 from pathlib import Path
 if os.environ['CASE']=='identity':raise SystemExit(23)
@@ -96,13 +108,15 @@ class SharedPrefetch(unittest.TestCase):
                 for name in ['index','manifest','config']:shutil.copyfile(ROOT/'scripts/notification/testdata/postgres-15.6'/(name+'.json'),refs/(name+'.json'))
             for name in ['go','curl','docker']:
                 path=binpath/name;path.write_text(FAKE);path.chmod(0o700)
+            if case=='final_integrity':
+                path=binpath/'git';path.write_text(FINAL_CHECK_GIT);path.chmod(0o700)
             if case=='initial_dirty':(root/'tracked.txt').write_text('already dirty\n')
             if case=='workspace':(root/'go.work').write_text('unsupported\n');git('add','.');git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','unsupported')
             env={**os.environ,'PATH':str(binpath)+os.pathsep+os.environ['PATH'],'PREFETCH_CONTROL_DIR':str(control),'PREFETCH_STATE_DIR':str(state),'PREFETCH_EVIDENCE_DIR':str(evidence),'PREFETCH_WORKSPACE_MODE':mode,'PREFETCH_TARGET_MODULE':target,'GOWORK':str(root/'go.work'),'GITHUB_ENV':str(folder/'environment'),'CASE':case,'SOURCE_ROOT':str(root),
                 'PREFETCH_PROFILE': 'directory' if target=='auth' else ('email' if mode=='module' else 'coordination'),
                 'PREFETCH_SOURCE_SHA':git('rev-parse','HEAD').decode().strip(),
                 'PREFETCH_INPUT_MANIFEST_SHA256':'a'*64,'PREFETCH_CONTROL_MANIFEST_SHA256':'b'*64,
-                'GOMODCACHE':str(folder/'cache/modules'),'GOCACHE':str(folder/'cache/build')}
+                'GOMODCACHE':str(folder/'cache/modules'),'GOCACHE':str(folder/'cache/build'),'REAL_GIT':shutil.which('git')}
             if real_identity:env['ACTUAL_IMAGE_INSPECT']=str(ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json')
             env.update(overrides(folder,root,control,state,evidence) if callable(overrides) else (overrides or {}))
             run=subprocess.run(['bash',str(script)],cwd=root,env=env,capture_output=True,text=True,timeout=10)
@@ -226,6 +240,18 @@ class SharedPrefetch(unittest.TestCase):
                 self.assertEqual(sum(row['command']=='curl' for row in commands),1)
                 self.assertLessEqual(sum(row['command']=='docker' and row['args'][2]=='pull' for row in commands),1)
                 self.assertFalse(any(row['command']=='docker' and row['args'][2] in ['create','start','run','exec'] for row in commands))
+
+    def test_final_integrity_failure_never_exports_workspace(self):
+        run,result=self.invoke('final_integrity')
+        self.assertNotEqual(run.returncode,0)
+        self.assertEqual(result['export'],'')
+        self.assertEqual(result['bindings']['result'],'failed')
+        self.assertEqual(result['bindings']['stage'],'workspace_export')
+        self.assertEqual(result['stages'][-1]['stage'],'workspace_export')
+        self.assertNotEqual(result['stages'][-1]['exit_status'],0)
+        self.assertFalse(result['integrity']['git_clean'])
+        self.assertTrue(result['bindings']['offline_cache_closure']['test_dependencies'])
+        self.assertTrue(any(row['command']=='docker' and row['args'][2]=='image' for row in result['commands']))
 
     def test_pins_redirects_deadlines_and_no_fixture_operations(self):
         script=SCRIPT.read_text()
