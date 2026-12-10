@@ -244,6 +244,12 @@ export function useNotificationInbox({
         const sameQuery = !append && current.page === response.page;
         const hasSnapshot = current.snapshotVersion !== null;
         const comparableSnapshot = current.snapshotVersion === response.version;
+        // Count belongs to the watermark even when a read or SSE snapshot advanced it
+        // beyond the last full page. Never overwrite it with a contradictory equal version.
+        const countConflict =
+          equalVersion &&
+          current.unreadCount !== null &&
+          current.unreadCount !== response.unread_count;
         const metadataConflict =
           equalVersion &&
           hasSnapshot &&
@@ -268,7 +274,7 @@ export function useNotificationInbox({
             const oldItem = oldItemsById.get(item.id);
             return oldItem !== undefined && JSON.stringify(oldItem) !== JSON.stringify(item);
           });
-        if (metadataConflict || itemConflict || overlappingItemConflict) {
+        if (countConflict || metadataConflict || itemConflict || overlappingItemConflict) {
           const conflictError: NotificationError = {
             kind: 'version_conflict',
             message: 'Notification snapshots disagree at the same version',
