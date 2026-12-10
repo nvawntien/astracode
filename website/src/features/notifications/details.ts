@@ -47,7 +47,7 @@ function isUtcTimestamp(value: unknown): boolean {
   const match = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z(?![\s\S])/.exec(
     value,
   );
-  if (!match) return false;
+  if (!match || match[1].startsWith('0000-')) return false;
   const date = new Date(value);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === match[1];
 }
@@ -67,11 +67,14 @@ export function createHistoricalNotificationDetailAdapter(
       // Capture primitive bindings once; the caller's mutable notice cannot retarget an in-flight read.
       const { review_id, decision_id, content_kind, subject } = notification.reference;
       const decision = notification.kind.slice('moderation_'.length);
+      const rejectionCategory =
+        notification.kind === 'moderation_rejected' ? notification.reason_category : undefined;
       if (
         !isValidUuidString(review_id) ||
         !isValidUuidString(decision_id) ||
         (content_kind !== 'problem' && content_kind !== 'quiz') ||
-        !isValidNotificationSubject(content_kind, subject)
+        !isValidNotificationSubject(content_kind, subject) ||
+        (decision === 'rejected' && !REASONS.has(rejectionCategory as string))
       )
         return { ...UNAVAILABLE };
 
@@ -103,7 +106,7 @@ export function createHistoricalNotificationDetailAdapter(
               (value.reason_category !== undefined &&
                 !REASONS.has(value.reason_category as string)) ||
               (decision === 'rejected' &&
-                (!value.reason_category ||
+                (value.reason_category !== rejectionCategory ||
                   typeof value.reason !== 'string' ||
                   !value.reason.length)) ||
               (decision === 'changes_requested' &&

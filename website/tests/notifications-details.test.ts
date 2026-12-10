@@ -189,6 +189,34 @@ describe('optional historical detail client against approved Problem contract904
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(['private', undefined])(
+    'rejects a malformed public rejection category before dispatch: %s',
+    async (reasonCategory) => {
+      expect(
+        await enabled().resolveDetail(
+          { ...notice, reason_category: reasonCategory } as Notification,
+          signal(),
+        ),
+      ).toMatchObject({ status: 'unavailable' });
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('captures the public rejection category before an asynchronous read', async () => {
+    const mutableNotice: Notification = { ...notice };
+    const pending = deferred<Response>();
+    const dispatched = deferred<void>();
+    fetchMock.mockImplementationOnce(() => {
+      dispatched.resolve();
+      return pending.promise;
+    });
+    const reading = enabled().resolveDetail(mutableNotice, signal());
+    await dispatched.promise;
+    mutableNotice.reason_category = 'policy';
+    pending.resolve(response({ ...detail, reason_category: 'policy' }));
+    expect(await reading).toMatchObject({ status: 'unavailable' });
+  });
+
   it.each([
     { review_id: quizId },
     { decision_id: quizId },
@@ -200,6 +228,8 @@ describe('optional historical detail client against approved Problem contract904
     { comment: undefined },
     { reason_category: undefined },
     { reason_category: 'private' },
+    { reason_category: 'policy' },
+    { decided_at: '0000-12-06T02:00:00Z' },
     { decided_at: '2026-02-30T02:00:00Z' },
     { decided_at: '2026-12-06T02:00:00Z\n' },
     { arbitrary_url: 'https://invalid.example' },
