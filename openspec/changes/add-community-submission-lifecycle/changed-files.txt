@@ -7,6 +7,7 @@ openspec/changes/add-community-submission-lifecycle/contracts/00004_review_lifec
 openspec/changes/add-community-submission-lifecycle/contracts/00004_review_lifecycle_verification.md
 openspec/changes/add-community-submission-lifecycle/design.md
 openspec/changes/add-community-submission-lifecycle/dormant-source-sha256.txt
+openspec/changes/add-community-submission-lifecycle/evidence/hosted-lifecycle-source.txt
 openspec/changes/add-community-submission-lifecycle/evidence/hosted-problem-corrections.txt
 openspec/changes/add-community-submission-lifecycle/evidence/hosted-problem-source.txt
 openspec/changes/add-community-submission-lifecycle/handoff.md
