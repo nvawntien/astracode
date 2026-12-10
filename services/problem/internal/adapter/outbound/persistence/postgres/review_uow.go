@@ -175,7 +175,7 @@ func (t *reviewTransaction) Reserve(ctx context.Context, b reviewlifecycle.Froze
 		return reviewlifecycle.ErrConflict
 	}
 	var author string
-	err := t.tx.QueryRowContext(ctx, reviewReserveExisting, b.ReviewID).Scan(&author)
+	err = t.tx.QueryRowContext(ctx, reviewReserveExisting, b.ReviewID).Scan(&author)
 	if err == nil {
 		if author != t.command.AuthorID {
 			return reviewlifecycle.ErrConflict
