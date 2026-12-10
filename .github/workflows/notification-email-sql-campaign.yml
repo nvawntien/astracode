@@ -141,7 +141,7 @@ jobs:
           import json,os,subprocess,sys
           from pathlib import Path
           raw=subprocess.check_output(['docker','--context','default','ps','--all','--quiet','--filter','label=astracode.notification.fixture='+os.environ['SOURCE_SHA']],text=True,timeout=4)
-          def invocation_processes(rows,read_environment,token,session,uid,checker):
+          def invocation_processes(rows,read_environment,token,session,uid,checker,final_census):
               # Match the entire invocation, irrespective of executable name or argv.
               parsed={}
               uncertain=False
@@ -157,7 +157,7 @@ jobs:
                   if owner!=uid:continue
                   try:
                       if marker in read_environment(pid).split(b'\0'):found.add(pid)
-                  except FileNotFoundError:continue
+                  except FileNotFoundError:uncertain=True
                   except OSError:uncertain=True
               # Also follow live ancestry if a child has detached or cleared its environment.
               while True:
@@ -165,11 +165,30 @@ jobs:
                   expanded=found|children
                   if expanded==found:break
                   found=expanded
+              # A changed final census is uncertainty, even if its new identity
+              # would disappear before inspection. Never retry toward a clean view.
+              final=set()
+              for row in final_census():
+                  fields=row.split(None,6)
+                  if len(fields)<6:raise ValueError('Incomplete final process observation')
+                  pid,parent,group,sid,owner=map(int,fields[:5])
+                  if pid!=checker and owner==uid and not fields[5].startswith('Z'):
+                      final.add(pid)
+              initial={pid for pid,(_,_,_,owner) in parsed.items() if owner==uid}
+              if final!=initial:uncertain=True
               return found,uncertain
-          rows=subprocess.check_output(['ps','-eo','pid=,ppid=,pgid=,sid=,uid=,stat=,args='],text=True,timeout=2).splitlines()
+          def census():
+              # Exclude only this known ps child, not arbitrary executable names.
+              child=subprocess.Popen(['ps','-eo','pid=,ppid=,pgid=,sid=,uid=,stat=,args='],stdout=subprocess.PIPE,text=True)
+              try:output,_=child.communicate(timeout=2)
+              except BaseException:
+                  child.kill();child.communicate(timeout=1);raise
+              if child.returncode:raise RuntimeError('Process census failed')
+              return [row for row in output.splitlines() if row.split(None,1)[0]!=str(child.pid)]
+          rows=census()
           session_file=Path(os.environ['RUNNER_TEMP'],'email-session-id')
           session=int(session_file.read_text()) if session_file.exists() else 0
-          processes,uncertain=invocation_processes(rows,lambda pid:Path('/proc',str(pid),'environ').read_bytes(),sys.argv[2],session,os.geteuid(),os.getpid())
+          processes,uncertain=invocation_processes(rows,lambda pid:Path('/proc',str(pid),'environ').read_bytes(),sys.argv[2],session,os.geteuid(),os.getpid(),census)
           if sys.argv[1]=='postflight' and session<=0:uncertain=True
           status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':len(processes),'process_observation_uncertain':uncertain}
           if sys.argv[1]=='preflight':

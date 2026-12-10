@@ -22,14 +22,14 @@ NAMESPACE = {}
 exec(compile(ast.Module(body=[FUNCTION], type_ignores=[]), str(WORKFLOW), 'exec'), NAMESPACE)
 
 class EmailProcessCleanup(unittest.TestCase):
-    def observe(self, rows, environments=None):
+    def observe(self, rows, environments=None, final_rows=None):
         environments = environments or {}
         def read(pid):
             value = environments.get(pid, b'')
             if isinstance(value, Exception):
                 raise value
             return value
-        return NAMESPACE['invocation_processes'](rows, read, 'unique-run', 100, 1001, 999)
+        return NAMESPACE['invocation_processes'](rows, read, 'unique-run', 100, 1001, 999, lambda: rows if final_rows is None else final_rows)
 
     def test_compiler_linker_and_assembler_survive_without_fixture_arguments(self):
         rows = [f'{pid} 1 100 100 1001 S {name} -o /tmp/go-build/object'
@@ -49,10 +49,25 @@ class EmailProcessCleanup(unittest.TestCase):
         self.assertEqual(self.observe(['201 1 201 201 1001 S unknown'],
             {201: PermissionError('denied')}), (set(), True))
 
-    def test_unrelated_process_zombie_checker_and_exited_process(self):
+    def test_unrelated_process_zombie_and_checker(self):
         rows = ['201 1 201 201 1001 S unrelated', '202 1 100 100 1001 Z compile',
-                '999 1 999 999 1001 S checker', '203 1 203 203 1001 S exited']
-        self.assertEqual(self.observe(rows, {203: FileNotFoundError()}), (set(), False))
+                '999 1 999 999 1001 S checker']
+        self.assertEqual(self.observe(rows), (set(), False))
+
+    def test_detached_parent_forks_replacement_then_disappears(self):
+        rows = ['201 1 201 201 1001 S detached-parent']
+        # Exact C03 race: successor absent from original snapshot; its marked
+        # parent disappears before the environment read. No spawned process.
+        final = ['202 1 202 202 1001 S detached-successor']
+        self.assertEqual(self.observe(rows, {201: FileNotFoundError()}, final), (set(), True))
+
+    def test_uninspected_new_final_identity_is_uncertain_without_reprobing(self):
+        self.assertEqual(self.observe([], final_rows=['202 1 202 202 1001 S new']),
+                         (set(), True))
+
+    def test_disappeared_initial_identity_cannot_be_reclassified_as_clean(self):
+        self.assertEqual(self.observe(['201 1 201 201 1001 S vanished'],
+            {201: FileNotFoundError()}, []), (set(), True))
 
     def test_incomplete_process_snapshot_fails_closed(self):
         with self.assertRaises(ValueError):

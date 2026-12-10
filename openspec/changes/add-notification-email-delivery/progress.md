@@ -13,13 +13,14 @@
 - Official release API asset731752655 still advertises expected cce6e637…/43765920 bytes; observed download digest/size absent from prior artifact, cause unresolved. Keep checksum gate unchanged.
 - Added pre-checksum observed digest/size retention, never binary retention/execution.
 - Addressed Codex10 EMAIL-C01 source finding: independent session/group/marker/live-descendant inspection including compiler/linker/assembler; fail closed on inaccessible observations/missing session/uncertain supervisor cleanup. Accepted supervisor/fixture bytes unchanged.
-- Added10 offline cleanup/composed receipt regressions. Actual20 Email tests and95 permanent Python checks PASS; initial new-test selector error corrected. Permanent contracts/lifecycle, strict child OpenSpec, YAML/shell/Python syntax and whitespace PASS.
+- Added13 offline cleanup/composed receipt regressions. Actual23 Email tests and98 permanent Python checks PASS; initial new-test selector error corrected. Permanent contracts/lifecycle, strict child OpenSpec, YAML/shell/Python syntax and whitespace PASS.
+- EMAIL-C03: disappearing initial observations and changed final same-UID census fail closed, with no retry toward an empty snapshot. Explicitly exclude only each known census subprocess. Added detached-parent/replacement-child and uninspected-final-identity regressions; actual resource proof still absent.
 - EMAIL-C02: consume actual frozen-supervisor success (key absent) with mandatory independent clean postflight; explicit uncertain/unsupported supervisor evidence still rejects. Composed tests use actual frozen supervisor with fake commands, never a fabricated success receipt. No supervisor/source-pin change.
 - Removed unpublished local agent-name branch alias; existing feature PR reused and titles conventional. Historical commits/campaign bindings preserved.
 - Local default Python lacks jsonschema; existing validation venv used read-only successfully. Wrong initial discovery paths ran no tests. Shared-host Go/fixtures were not run; default Go is1.27, not pinned1.25.8.
 
 ## Broken or unverified
-- No actual SQL lock-deadline/durable/privilege acceptance; c5c039a1 CI48588736091/strict48588735885 PASS (21 success/3 skips), but independent review REQUEST_CHANGES EMAIL-C02; corrected-source hosted CI/re-review pending. Codex peer review is not cross-tool/human Gate2.
+- No actual SQL lock-deadline/durable/privilege acceptance; c5c039a1 CI48588736091/strict48588735885 PASS (21 success/3 skips), and6f09245e CI48589884637/strict48589884755 PASS (21 success/3 skips); independent EMAIL-C01/C02 fixes accepted, EMAIL-C03 census correction hosted CI/re-review pending. Codex peer review is not cross-tool/human Gate2.
 - No independent process/container cleanup measurement from failed prefetch; no fixture was requested. New cleanup logic has offline evidence only.
 - Frozen campaign branch is consumed. Changed controller/workflow requires focused re-review and fresh exact execution authority before any new branch/attempt; old request/hashes cannot authorize this source.
 - Physical SMTP fencing, unknown-fence/start precision, production evidence-DML hardening, quota and reserved Auth capacity remain unproven.
