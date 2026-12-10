@@ -101,6 +101,9 @@ jobs:
           timeout --signal=TERM --kill-after=5s 55s bash -euo pipefail <<'PREFETCH'
           mkdir -m 700 "$RUNNER_TEMP/email-fixture"
           curl --fail --silent --show-error --retry 0 --connect-timeout 10 --max-time 25             https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64             -o "$RUNNER_TEMP/email-fixture/goose"
+          # Preserve digest/size on checksum failure without retaining or executing the binary.
+          sha256sum "$RUNNER_TEMP/email-fixture/goose" > "$RUNNER_TEMP/email-goose-observed.sha256"
+          wc -c < "$RUNNER_TEMP/email-fixture/goose" > "$RUNNER_TEMP/email-goose-observed.bytes"
           printf '%s  %s\n' cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548 "$RUNNER_TEMP/email-fixture/goose" | sha256sum --check
           chmod 700 "$RUNNER_TEMP/email-fixture/goose"
           test "$(go env GOVERSION)" = go1.25.8
@@ -131,29 +134,58 @@ jobs:
           export NOTIFICATION_EMAIL_SOURCE_SHA="$SOURCE_SHA"
           export NOTIFICATION_EMAIL_RESOURCE_AUTH_REF="$NOTIFICATION_RESOURCE_AUTH_REF"
           started=$SECONDS
+          campaign_token="email-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           cleanup_check() {
             local stage=$1
-            timeout 8s python3 - "$stage" <<'PYCODE'
+            timeout 8s python3 - "$stage" "$campaign_token" <<'PYCODE'
           import json,os,subprocess,sys
           from pathlib import Path
           raw=subprocess.check_output(['docker','--context','default','ps','--all','--quiet','--filter','label=astracode.notification.fixture='+os.environ['SOURCE_SHA']],text=True,timeout=4)
-          evidence=Path(os.environ['RUNNER_TEMP'],'email-fixture')
-          rows=subprocess.check_output(['ps','-eo','pid=,stat=,comm=,args='],text=True,timeout=2).splitlines()
-          processes=[row for row in rows if len(row.split(None,3))==4 and not row.split(None,3)[1].startswith('Z') and (row.split(None,3)[2] in ('go','tests','goose') and (str(evidence) in row.split(None,3)[3] or './services/notification/internal/adapter/outbound/persistence/postgres' in row.split(None,3)[3]))]
-          status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':len(processes)}
+          def invocation_processes(rows,read_environment,token,session,uid,checker):
+              # Match the entire invocation, irrespective of executable name or argv.
+              parsed={}
+              uncertain=False
+              for row in rows:
+                  fields=row.split(None,6)
+                  if len(fields)<6:raise ValueError('Incomplete process observation')
+                  pid,parent,group,sid,owner=map(int,fields[:5])
+                  if pid!=checker and not fields[5].startswith('Z'):
+                      parsed[pid]=(parent,group,sid,owner)
+              found={pid for pid,(_,group,sid,_) in parsed.items() if session and (group==session or sid==session)}
+              marker=('NOTIFICATION_EMAIL_CAMPAIGN_TOKEN='+token).encode()
+              for pid,(_,_,_,owner) in parsed.items():
+                  if owner!=uid:continue
+                  try:
+                      if marker in read_environment(pid).split(b'\0'):found.add(pid)
+                  except FileNotFoundError:continue
+                  except OSError:uncertain=True
+              # Also follow live ancestry if a child has detached or cleared its environment.
+              while True:
+                  children={pid for pid,(parent,_,_,_) in parsed.items() if parent in found}
+                  expanded=found|children
+                  if expanded==found:break
+                  found=expanded
+              return found,uncertain
+          rows=subprocess.check_output(['ps','-eo','pid=,ppid=,pgid=,sid=,uid=,stat=,args='],text=True,timeout=2).splitlines()
+          session_file=Path(os.environ['RUNNER_TEMP'],'email-session-id')
+          session=int(session_file.read_text()) if session_file.exists() else 0
+          processes,uncertain=invocation_processes(rows,lambda pid:Path('/proc',str(pid),'environ').read_bytes(),sys.argv[2],session,os.geteuid(),os.getpid())
+          if sys.argv[1]=='postflight' and session<=0:uncertain=True
+          status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':len(processes),'process_observation_uncertain':uncertain}
           if sys.argv[1]=='preflight':
               available=int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))*1024
               disk=os.statvfs(os.environ['RUNNER_TEMP']);status.update(available_memory_bytes=available,available_disk_bytes=disk.f_bavail*disk.f_frsize,cpu_count=os.cpu_count(),compiler_memory='GOMEMLIMIT is soft; RSS recorded separately')
               if available<3*1024**3 or status['available_disk_bytes']<4*1024**3 or (os.cpu_count() or 0)<1:raise SystemExit('Insufficient independent hosted runner capacity')
           print(json.dumps(status));(Path(os.environ['RUNNER_TEMP'])/('email-'+sys.argv[1]+'-cleanup.json')).write_text(json.dumps(status,indent=2)+'\n')
-          if raw.strip() or processes:raise SystemExit('Independent process/container cleanup not verified')
+          if raw.strip() or processes or uncertain:raise SystemExit('Independent process/container cleanup not verified')
           PYCODE
           }
           cleanup_check preflight
           set +e
-          /usr/bin/time -v -o "$RUNNER_TEMP/email-process-usage.txt"             setsid timeout --signal=TERM --kill-after=25s 250s python3 - <<'PYCODE' > "$RUNNER_TEMP/email-campaign.log" 2>&1
+          NOTIFICATION_EMAIL_CAMPAIGN_TOKEN="$campaign_token" /usr/bin/time -v -o "$RUNNER_TEMP/email-process-usage.txt"             setsid timeout --signal=TERM --kill-after=25s 250s python3 - <<'PYCODE' > "$RUNNER_TEMP/email-campaign.log" 2>&1
           import importlib.util,os,signal,sys
           from pathlib import Path
+          Path(os.environ['RUNNER_TEMP'],'email-session-id').write_text(str(os.getsid(0)))
           path=Path('scripts/notification/postgres_fixture.py').resolve()
           spec=importlib.util.spec_from_file_location('email_fixture',path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
           def stop(signum,frame):raise KeyboardInterrupt()
@@ -175,7 +207,7 @@ jobs:
           state=Path(os.environ['RUNNER_TEMP'],'email-fixture')
           receipt=json.loads((state/'receipt.json').read_text())
           required={'TestEmailCandidateSQLPostLockDeadline':['claim','launch'],'TestEmailCandidateSQLDurableInvariants':['runtime_privileges','concurrent_claim_and_stale_owner','relay_accepted','indeterminate','transient_not_accepted']}
-          if receipt.get('result')!='passed' or receipt.get('cleanup_verified') is not True or receipt.get('process_cleanup_verified') is False:raise SystemExit('Incomplete fixture or cleanup evidence')
+          if receipt.get('result')!='passed' or receipt.get('cleanup_verified') is not True or receipt.get('process_cleanup_verified') is not True:raise SystemExit('Incomplete fixture or cleanup evidence')
           for name,subtests in required.items():
               text=(state/(name+'.log')).read_text()
               if '--- SKIP:' in text or any('--- PASS: '+item+' (' not in text for item in [name,*[name+'/'+sub for sub in subtests]]):raise SystemExit('Missing real non-skipped SQL acceptance')
@@ -191,11 +223,14 @@ jobs:
           path: |
             ${{ runner.temp }}/email-inputs.sha256
             ${{ runner.temp }}/email-image.json
+            ${{ runner.temp }}/email-goose-observed.sha256
+            ${{ runner.temp }}/email-goose-observed.bytes
             ${{ runner.temp }}/email-reviewed-workflow.yml
             ${{ runner.temp }}/email-approval.json
             ${{ runner.temp }}/email-preflight-cleanup.json
             ${{ runner.temp }}/email-postflight-cleanup.json
             ${{ runner.temp }}/email-process-usage.txt
+            ${{ runner.temp }}/email-session-id
             ${{ runner.temp }}/email-campaign.log
             ${{ runner.temp }}/email-fixture/receipt.json
             ${{ runner.temp }}/email-fixture/intent.json

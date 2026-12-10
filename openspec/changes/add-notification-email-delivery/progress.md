@@ -1,26 +1,29 @@
 # progress.md — add-notification-email-delivery
 
 ## Verified state
-- 0/6 D tasks accepted; every existing checkbox/receipt remains unchanged. Proposal Gate1 PASS638d746e and bounded early D02–D04/D05 authority preserved; full Apply remains gated.
-- Accepted controller, candidate adapter/DDL and existing tests atff007b55 are frozen. Existing source/review/hosted evidence keeps its exact provenance; new campaign source has no SQL PASS claim.
-- No shared-host Go/test/Docker/SQL/SMTP/browser/resource execution. Codex1 priority and member ownership preserved.
+- Branch/worktree: Codex9 `codex9/email-acceptance`; accepted runtime ff007b55 and fixture4778618820f1cbfd9f14a2cdd4c07239e901b032 unchanged. 0/6 D tasks complete.
+- EMAIL-R01/R02 independent ChatGPT PASS remains PR108#7550799735; prior prepared-head CI48304549255/OpenSpec48304549177:21 successes/3 intentional skips.
+- Actual resource-owner one-shot grant: PR108#7592064095. Metadata-only invocation263908a927fdaa72fb02e38a7d6a1ba657fddcc4 has the identical tree to reviewed dc991e35.
+- Run48587580523 attempt1 FAILED at Goose prefetch checksum; SQL/compile/image pull/container/fixture steps did not run. Grant consumed; no retry.
 
 ## Last session
-- Prepared additive email-candidate enrollment in the existing owning PostgreSQL supervisor; no second fixture runner, active migration, SMTP library or runtime composition.
-- Reused accepted COORD-DIAG Runner/complete-output retention, replacement UTF8 decoding, sanitization and independent process-cleanup accounting. Kept one container,1CPU,512MiB/512MiB swap,256MiB tmpfs,300s total/30s cleanup reserve.
-- Exactly two real owning SQL groups: existing TestEmailCandidateSQLPostLockDeadline (claim/launch lock-expiry) and new TestEmailCandidateSQLDurableInvariants (restricted runtime, concurrent claims/stale owner, accepted/indeterminate/transient outcomes, immutable replay, atomic projections, exact primary recovery and safe retry).
-- New fixture-only grants permit candidate SELECT/INSERT/UPDATE while denying DELETE/TRUNCATE/DDL/Goose mutation. This is candidate adapter acceptance, not production evidence-DML hardening.
-- New offline fake regressions prepare source/authorization/cache rejection, exact selectors, no schema Down/pull/retry, failure output retention/redaction, timeout partial-UTF8 and separate uncertain process/container cleanup.
-- Actual permitted checks: gofmt, Python AST parsing and whitespace PASS. No new Go or fixture tests executed locally; hosted compilation/unit/race/vet and independent campaign-source review remain pending.
+- Preserved accepted SMTP3a6e8aed (S01–S05 implementation5/5), Email runtime, candidate SQL, active migrations, Auth/member work and task receipts.
+- Recorded actual supplied authority, obtained focused Codex-subagent control review and executed the one authorized hosted attempt.
+- Retained artifact16424114607, archive SHA256 a310d3c3007ef65eb577c990697ac272dbe4eb838298dd45562d11be443e9846; run log SHA256 fdb71806942d56c4349300061e530d5650146c0313c548c4aff10a52004d17e7.
+- Official release API asset731752655 still advertises expected cce6e637…/43765920 bytes; observed download digest/size absent from prior artifact, cause unresolved. Keep checksum gate unchanged.
+- Added pre-checksum observed digest/size retention, never binary retention/execution.
+- Addressed Codex10 EMAIL-C01 source finding: independent session/group/marker/live-descendant inspection including compiler/linker/assembler; fail closed on inaccessible observations/missing session/uncertain supervisor cleanup. Accepted supervisor/fixture bytes unchanged.
+- Added7 offline cleanup regressions. Actual17 Email tests PASS; initial new-test selector error corrected. Permanent contracts/lifecycle, strict child OpenSpec, YAML/shell/Python syntax and whitespace PASS.
+- Local default Python lacks jsonschema; existing validation venv used read-only successfully. Wrong initial discovery paths ran no tests. Shared-host Go/fixtures were not run; default Go is1.27, not pinned1.25.8.
 
 ## Broken or unverified
-- New Email SQL campaign is source preparation only, not execution authority. A separate exact-source GitHub-hosted one-shot grant must cover prefetch/network/toolchain/module/image preparation, compile/test budget and independent cleanup.
-- PostgreSQL15.6 immutable registry index8a8d5534 resolves amd64 manifest96c1413b and configuration555a3df2. Registry metadata inspected without layers or Docker; do not mislabel index as Docker config or reinterpret old receipts.
-- Candidate schema/catalog/grants/start precision and real SQL concurrency/COMMIT recovery remain unpromoted/unverified. Frozen schema2 and00001/00002 bytes are unchanged.
-- RecoverPrimary has no physical closure proof; missing outcome remains recovering. Claim refuses duplicate unknown committed allocation; no scope claims physical SMTP execution fencing/cleanup or remote eligibility/capacity acceptance.
-- Original schema2 start cannot recover pre-decision nanoseconds; unequal starts fail closed. Exact NOT_STARTED evidence remains recovering projection with no automatic retry. No addresses/bodies/raw errors persisted.
-- Foundation F-READY, SMTP Archived, D01 native/security decisions and full Email Apply remain required. No D task or lifecycle completion inferred from source tests.
+- No actual SQL lock-deadline/durable/privilege acceptance; no new-source hosted CI or independent correction PASS yet. Codex peer review is not cross-tool/human Gate2.
+- No independent process/container cleanup measurement from failed prefetch; no fixture was requested. New cleanup logic has offline evidence only.
+- Frozen campaign branch is consumed. Changed controller/workflow requires focused re-review and fresh exact execution authority before any new branch/attempt; old request/hashes cannot authorize this source.
+- Physical SMTP fencing, unknown-fence/start precision, production evidence-DML hardening, quota and reserved Auth capacity remain unproven.
+- Foundation readiness, SMTP actually Archived, private native/security approval and shared listener/pool allocation remain required. Full Apply/lifecycle/activation blocked.
 
 ## Next action
-- Commit preparation, then pin source/input hashes in a separate one-shot hosted workflow-only successor. Publish one consolidated exact execution request; never push its campaign branch before actual authority.
-- Existing conditional ad125958/aae00850 fixture worktrees, source pins and unconsumed grants are untouched. No promotion, merge, staging, archive, deployment or activation.
+- Codex10 focused EMAIL-C01 re-review; Codex2 owns shared controller coordination, candidate migration promotion and integration. No promotion from candidate SQL tests.
+- Existing Auth allocation/native-security request: PR112#7592035134; Reminder handoff: PR110#7592081380.
+- Preserve consumed run/source/artifacts; no retry, resource grant transfer, active migration, native generation, SMTP send, merge, staging, archive or deployment.
