@@ -1,0 +1,109 @@
+name: Contest SQL campaign a6f7bc36
+
+on:
+  push:
+    branches:
+      - campaign/contest-sql-a6f7bc36-once
+
+permissions:
+  contents: read
+
+jobs:
+  campaign:
+    name: Frozen Contest PostgreSQL campaign
+    if: >-
+      github.repository == 'nvawntien/astracode' &&
+      github.ref == 'refs/heads/campaign/contest-sql-a6f7bc36-once' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out approved immutable source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: a6f7bc36bfc265e570c65ac8f8d69c9eabd772f8
+          persist-credentials: false
+
+      - name: Set up approved Go version
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.25.8'
+          cache: false
+
+      - name: Verify exact campaign inputs
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = a6f7bc36bfc265e570c65ac8f8d69c9eabd772f8
+          test -z "$(git status --porcelain)"
+          cd services/contest
+          sha256sum --check - <<'HASHES'
+          7ca8d0b43e5eeea16f056dc76c30d38e291d0dd54aa35ee92f6e5ba49969cd87  candidate/schema.sql
+          1d1eb1e3289e94f54b4dbde4a4913c80d373b08cc9f7a179c169fd62471062ae  candidate/verify.sh
+          fe00abde3c9f45608cac48713d020f63f5f46ba8459e67fdb9d7c8650fdec64e  candidate/campaign.md
+          a08d02d2a44ecaa9c4322783402c82a181b1d3ecf862b939ff91609d8085ea99  internal/adapter/outbound/postgres/authority_sql_test.go
+          dbbe43a871e321ac9a9424113e7337c6d5105fc333857f7969f3f893e8a34e79  internal/adapter/outbound/postgres/authority_cutoff_sql_test.go
+          HASHES
+
+      - name: Execute the approved recipe once and verify cleanup
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          process_group=0
+          check_cleanup() {
+            local stage=$1 process_count containers scratch_count
+            process_count=$(ps -eo pgid=,stat=,comm=,args= | awk -v group="$process_group" '
+              $2 !~ /^Z/ && (($1 == group && group != 0) ||
+                ($3 == "go" && /go test .*contest_sql/) ||
+                ($3 == "postgres.test" && /TestAuthorityPostgreSQL/)) { count++ }
+              END { print count + 0 }
+            ') || return 1
+            containers=$(timeout 10s docker --host unix:///var/run/docker.sock ps -aq               --filter label=org.astracode.contest.fixture) || return 1
+            scratch_count=$(find /tmp -maxdepth 1 -name 'astracode-contest-sql.*' -printf 'x\n' | wc -l) ||
+              return 1
+            printf '%s cleanup: processes=%s containers=%s scratch_paths=%s\n'               "$stage" "$process_count" "$(wc -w <<< "$containers")" "$scratch_count"
+            [[ $process_count == 0 && -z $containers && $scratch_count == 0 ]]
+          }
+          check_cleanup preflight
+
+          campaign_log="$RUNNER_TEMP/contest-campaign.log"
+          started=$SECONDS
+          (
+            export CONTEST_SOURCE_SHA=a6f7bc36bfc265e570c65ac8f8d69c9eabd772f8
+            export CONTEST_DISPOSABLE_SQL_FIXTURE=1
+            exec setsid timeout --kill-after=40s 8m services/contest/candidate/verify.sh
+          ) >"$campaign_log" 2>&1 &
+          process_group=$!
+          result=0
+          wait "$process_group" || result=$?
+          printf 'Campaign elapsed_seconds=%s exit_status=%s\n' "$((SECONDS - started))" "$result"
+          cat "$campaign_log"
+
+          if ! check_cleanup postflight; then
+            printf '%s\n' 'Independent cleanup verification failed.' >&2
+            if [[ $result == 0 ]]; then result=1; fi
+          fi
+
+          expected=(
+            TestAuthorityPostgreSQLLockWaitCrossingStart
+            TestAuthorityPostgreSQLRepeatedRollbackAndRecovery
+            TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal
+            TestAuthorityPostgreSQLRaceOrders
+            TestAuthorityPostgreSQLPredecessorChainR01
+          )
+          for scenario in reschedule seal competing-attempt predecessor-outcome; do
+            for ordering in false true; do
+              expected+=("TestAuthorityPostgreSQLRaceOrders/$scenario/reverse=$ordering")
+            done
+          done
+          for scenario in deferred absent cycle foreign; do
+            expected+=("TestAuthorityPostgreSQLPredecessorChainR01/$scenario")
+          done
+          for test_name in "${expected[@]}"; do
+            if ! grep -Fq -- "--- PASS: $test_name (" "$campaign_log"; then
+              printf 'Missing PASS: %s\n' "$test_name" >&2
+              if [[ $result == 0 ]]; then result=1; fi
+            fi
+          done
+          if grep -Fq -- '--- SKIP:' "$campaign_log" && [[ $result == 0 ]]; then result=1; fi
+          exit "$result"
