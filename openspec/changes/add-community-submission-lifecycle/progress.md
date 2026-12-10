@@ -6,11 +6,12 @@
 - Preserved exact-head CI48291744043/OpenSpec48291744026:19SUCCESS/3conditionalSKIPPED. Hosted Go1.25.8 Problem test/race/vet evidence applies only to unchanged P0 source.
 - Actual Orchestrator response: **"Approve as Orchestrator: proposed business choices and dormant D09 slice"**; exact receipt PR114:7592075248. D03/D05/D07/D08 and dormant D09 approved; no external-owner acceptance inferred.
 - Planning/tasks authority recorded `1ad6fbca`; dormant domain source/tests `d6a73360` plus reservation corruption regressions. Strict OpenSpec16/16, whitespace and gofmt parsing PASS. New Go tests have not yet run; no PASS claimed for dormant additions.
-- Tasks15/20 complete: prior approved P0/preparation14/14 plus6.2 candidate preparation;6.1/6.3–6.6 pending required evidence.
+- Tasks15/21 complete: prior approved P0/preparation14/14 plus6.2 candidate preparation;6.1/6.3–6.7 pending required evidence.
 
 ## Last session
-- Isolated domain implements immutable Quiz v1 normalized payload/byte limits, exact frozen review bindings and cross-kind reservation/retry/topology policies. Eight test groups cover invalid UTF-8/bounds/alias safety, fourth reservation, unresolved precheck retention, terminal replay, changed input and duplicate live cycle.
+- Isolated domain implements immutable Quiz v1 normalized payload/byte limits, exact frozen review bindings and cross-kind reservation/retry/topology policies. Eight domain test groups cover invalid UTF-8/bounds/alias safety, fourth reservation, unresolved precheck retention, terminal replay, changed input and duplicate live cycle.
 - Lead source `fc6977f0` integrated as `f4f16452`: partial immutable storage candidate and rollback-only actual SQL acceptance script prepared. PostgreSQL syntax/PLpgSQL parsing passed; actual SQL remains unexecuted. No success-capable admission/precheck/counts, application/RPC authority contract or active schema/composition added.
+- Internal caller-owned Quiz writer at b8988486 adds four SQLmock groups: exact parameters, partial-write error/owning rollback, nil/zero validation and deterministic final cancellation. It never Begin/Commit/rollback or installs schema. NUL in private text is rejected for PostgreSQL compatibility. Hosted final source checks pending.
 - Existing review/decision requests routed to Codex10/actual Orchestrator/external owners at PR114:7592036035 and Issue94:7592042428; review request updated with actual subsequent authority, without duplicate request.
 
 ## Broken or unverified

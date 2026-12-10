@@ -70,3 +70,11 @@ All names are actual source functions. Ordinary hosted test/race selects the48 u
 | `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestWindow` | Hosted unit selection |
 | `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestCountBounds` | Hosted unit selection |
 | `services/problem/internal/domain/reviewdigest/review_digest_test.go` | `TestReviewDigestNativePrecision` | Hosted unit selection |
+
+## Approved dormant LCQ follow-up (separate from prior66 functions)
+
+Eight new domain groups: `TestQuizRevisionImmutable`, `TestQuizRevisionValidation`, `TestQuizRevisionByteBoundaries`, `TestFrozenReviewInputBinding`, `TestReviewReservationCrossKindLimitAndUncertainty`, `TestReviewReservationBindingAndIsolation`, `TestReviewLifecycleTransitionTopology`, `TestReviewReservationCreationAndCorruption`.
+
+Four new SQLmock adapter groups: `TestQuizRevisionWriterCallerOwnsTransaction`, `TestQuizRevisionWriterPartialFailureRequiresOwningRollback`, `TestQuizRevisionWriterValidationAndCancellation`, `TestQuizRevisionWriterFinalCancellation`. These prove parameter/transaction/error/cancellation behavior only, not actual database acceptance.
+
+Candidate actual SQL acceptance is a separate rollback-only `contracts/00004_review_lifecycle_acceptance.sql` script, parsed but UNEXECUTED. Original17 PostgreSQL groups/private TLS fixture remain unexecuted. New source manifest: dormant-source-sha256.txt; original19-artifact correction manifest unchanged.

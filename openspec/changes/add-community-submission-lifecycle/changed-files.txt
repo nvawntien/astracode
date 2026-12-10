@@ -2,7 +2,11 @@ openspec/changes/add-community-submission-lifecycle/.openspec.yaml
 openspec/changes/add-community-submission-lifecycle/authorization-request.md
 openspec/changes/add-community-submission-lifecycle/changed-files.txt
 openspec/changes/add-community-submission-lifecycle/contracts/00003_review_digest.sql
+openspec/changes/add-community-submission-lifecycle/contracts/00004_review_lifecycle.sql
+openspec/changes/add-community-submission-lifecycle/contracts/00004_review_lifecycle_acceptance.sql
+openspec/changes/add-community-submission-lifecycle/contracts/00004_review_lifecycle_verification.md
 openspec/changes/add-community-submission-lifecycle/design.md
+openspec/changes/add-community-submission-lifecycle/dormant-source-sha256.txt
 openspec/changes/add-community-submission-lifecycle/evidence/hosted-problem-corrections.txt
 openspec/changes/add-community-submission-lifecycle/evidence/hosted-problem-source.txt
 openspec/changes/add-community-submission-lifecycle/handoff.md
@@ -23,9 +27,12 @@ services/problem/go.sum
 services/problem/internal/adapter/inbound/grpc/review_digest.go
 services/problem/internal/adapter/inbound/grpc/review_digest_private_test.go
 services/problem/internal/adapter/inbound/grpc/review_digest_test.go
+services/problem/internal/adapter/outbound/persistence/postgres/quiz_revision.go
+services/problem/internal/adapter/outbound/persistence/postgres/quiz_revision_test.go
 services/problem/internal/adapter/outbound/persistence/postgres/review_digest.go
 services/problem/internal/adapter/outbound/persistence/postgres/review_digest_sql_test.go
 services/problem/internal/adapter/outbound/persistence/postgres/review_digest_test.go
+services/problem/internal/application/port/outbound/quiz_revision.go
 services/problem/internal/application/port/outbound/review_digest.go
 services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts.go
 services/problem/internal/application/usecase/reviewdigest/get_waiting_review_counts_test.go
@@ -33,3 +40,7 @@ services/problem/internal/domain/reviewdigest/queue.go
 services/problem/internal/domain/reviewdigest/queue_test.go
 services/problem/internal/domain/reviewdigest/review_digest.go
 services/problem/internal/domain/reviewdigest/review_digest_test.go
+services/problem/internal/domain/reviewlifecycle/lifecycle.go
+services/problem/internal/domain/reviewlifecycle/lifecycle_test.go
+services/problem/internal/domain/reviewlifecycle/quiz.go
+services/problem/internal/domain/reviewlifecycle/quiz_test.go

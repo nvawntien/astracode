@@ -9,6 +9,7 @@ Authority: actual Orchestrator LCQ-D03/D05/D07/D08/D09 approval against packet b
 - Temporary development-only `pglast 8.9`: `parse_sql` accepts15 candidate statements and22 acceptance-script statements; `parse_plpgsql` accepts every PL/pgSQL function and DO body. No repository dependency added.
 - `openspec validate add-community-submission-lifecycle --strict --no-interactive`: PASS.
 - `git diff --check`: PASS.
+- All12 dynamically executed negative SQL command strings also parse independently. Strict repository OpenSpec16/16 PASS.
 - Internal Codex peer check found no additional NULL/composite-FK/trigger defect. This is not cross-tool review or Gate2.
 
 ## Prepared actual SQL tests — NOT EXECUTED
