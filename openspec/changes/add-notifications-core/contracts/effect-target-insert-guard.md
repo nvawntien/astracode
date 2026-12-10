@@ -1,7 +1,10 @@
 # Unpromoted effect-target INSERT correction
 
 Source-only response to [the focused finding](https://github.com/nvawntien/astracode/pull/95#issuecomment-7594037192)
-at Foundation `49c510288c2febb0ce2744d32c7ace3dd31f5ef2`. No active version is allocated.
+at Foundation `49c510288c2febb0ce2744d32c7ace3dd31f5ef2`. The actual Orchestrator
+[allocates repair00003](https://github.com/nvawntien/astracode/pull/95#issuecomment-7594474350),
+shifting only unpromoted Coordination/Delivery reservations to00004/00005. Active
+schema2 remains unchanged; source/catalog/pin preparation requires focused review.
 Released migrations remain unchanged: 00001 SHA256
 `e8129b378aadc48d6f7e960ad646d4e5526033ea14884967b167941337d0ea4a`,
 00002 SHA256 `c724c3e7ef0a3df34e23d6f3a5c6ce37cc4b23ba3c7dbf8f062eedbac49d534e`.
@@ -88,6 +91,6 @@ no invocation or extra fixture. Neither stage has executed here.
 
 Actual checks for this source package are gofmt parsing, whitespace, unchanged
 released hashes and file-scope inspection only. Hosted Go compilation, real SQL,
-least-privilege/concurrency acceptance, migration allocation/promotion and focused
+least-privilege/concurrency acceptance, allocated migration promotion and focused
 independent review remain pending. No SQL, local Go build, fixture or resource run
 was executed to prepare this candidate.
