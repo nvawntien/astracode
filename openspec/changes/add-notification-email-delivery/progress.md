@@ -25,6 +25,6 @@
 
 ## Next action
 - Codex10 focused download-only review, preserve accepted cleanup reviews; Codex2 owns equivalent Coordination/Directory patch and approval/hash reconciliation.
-- Obtain new execution authority only after exact corrected source is reviewed/verified; preserve failed invocation/no automatic retry.
+- Prepared new reserved trigger `campaign/notification-email-sql-47786188-https-once` (not created/pushed); old consumed branch/evidence unchanged. Obtain new execution authority only after exact corrected source is reviewed/verified; preserve failed invocation/no automatic retry.
 - Codex1 shared binding-port acceptance and Codex2 evidence table/cutover/file allocation unlock scoped Email adaptation; eligible Auth/native work requires its actual security decision.
 - No active migration/native generation/SMTP send/shared-host build or fixture/merge/staging/archive/deployment/tag/activation performed.

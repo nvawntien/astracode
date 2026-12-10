@@ -3,7 +3,7 @@ name: Email candidate SQL campaign
 on:
   push:
     branches:
-      - campaign/notification-email-sql-47786188-once
+      - campaign/notification-email-sql-47786188-https-once
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     name: Frozen Email candidate PostgreSQL acceptance
     if: >-
       github.repository == 'nvawntien/astracode' &&
-      github.ref == 'refs/heads/campaign/notification-email-sql-47786188-once' &&
+      github.ref == 'refs/heads/campaign/notification-email-sql-47786188-https-once' &&
       github.event.created == true && github.event.deleted == false &&
       github.run_attempt == 1
     runs-on: ubuntu-latest
