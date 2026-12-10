@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from 'react';
+import { act, createElement, Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   NotificationApiError,
   validateInboxPage,
   type ScopedNotificationApi,
 } from '../src/features/notifications/api';
-import { Inbox } from '../src/features/notifications/Inbox';
+import { Inbox, InboxView } from '../src/features/notifications/Inbox';
+import {
+  useNotificationInbox,
+  type NotificationInboxController,
+} from '../src/features/notifications/useNotificationInbox';
 import type { InboxPage, Notification, ReadState } from '../src/features/notifications/types';
 import type { NotificationCredentialSource } from '../src/features/notifications/api';
 import { deferred, renderReact } from './helpers/react-dom';
@@ -147,6 +151,109 @@ async function flush() {
 }
 
 describe('Notification Inbox UI', () => {
+  it('shares the parent controller and subscription across count display, read, refresh and view remount', async () => {
+    const subscribe = vi.fn(() => () => {});
+    const source = { ...credentialSource, subscribe };
+    const close = vi.fn();
+    const invalidationAdapter = { subscribe: vi.fn(() => ({ close })) };
+    vi.mocked(api.listMyNotifications).mockResolvedValue(
+      page([notification('moderation_approved', ids[0])]),
+    );
+    function SharedInbox({ visible }: { visible: boolean }) {
+      const inbox = useNotificationInbox({ credentialSource: source, api, invalidationAdapter });
+      return createElement(
+        Fragment,
+        null,
+        createElement('output', { 'aria-label': 'Shared unread count' }, inbox.state.unreadCount),
+        visible ? createElement(InboxView, { inbox }) : null,
+      );
+    }
+    view = await renderReact(createElement(SharedInbox, { visible: true }));
+    expect(subscribe).toHaveBeenCalledOnce();
+    expect(invalidationAdapter.subscribe).toHaveBeenCalledOnce();
+    expect(api.listMyNotifications).toHaveBeenCalledOnce();
+    await act(async () =>
+      view!.container
+        .querySelector<HTMLButtonElement>('[aria-label="Mark Contribution approved as read"]')!
+        .click(),
+    );
+    expect(api.markMyNotificationRead).toHaveBeenCalledExactlyOnceWith(
+      ids[0],
+      expect.any(AbortSignal),
+      expect.anything(),
+    );
+    expect(view.container.querySelector('output')?.textContent).toBe('0');
+    expect(view.container.textContent).toContain('0 unread');
+    expect(view.container.querySelector('[aria-label="Read"]')).not.toBeNull();
+    await view.rerender(createElement(SharedInbox, { visible: false }));
+    await view.rerender(createElement(SharedInbox, { visible: true }));
+    expect(view.container.textContent).toContain('0 unread');
+    expect(subscribe).toHaveBeenCalledOnce();
+    expect(invalidationAdapter.subscribe).toHaveBeenCalledOnce();
+    expect(api.listMyNotifications).toHaveBeenCalledOnce();
+    expect(close).not.toHaveBeenCalled();
+    vi.mocked(api.listMyNotifications).mockResolvedValueOnce(
+      page([notification('moderation_approved', ids[0], '2026-12-06T03:00:00Z')], {
+        version: '2',
+        unread_count: 0,
+      }),
+    );
+    await act(async () =>
+      view!.container
+        .querySelector<HTMLButtonElement>('[aria-label="Refresh notifications"]')!
+        .click(),
+    );
+    expect(api.listMyNotifications).toHaveBeenCalledTimes(2);
+    await view.unmount();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('delegates pagination to the supplied controller and keeps only pending presentation state', async () => {
+    const pending = deferred<void>();
+    const inbox: NotificationInboxController = {
+      state: {
+        scopeKey: token,
+        status: 'populated',
+        items: [notification('moderation_approved', ids[0])],
+        page: 1,
+        limit: 2,
+        total: 3,
+        totalPages: 2,
+        unreadCount: 3,
+        watermarkVersion: '9007199254740993',
+        snapshotVersion: '9007199254740993',
+        pendingReadIds: {},
+        error: null,
+        conflictError: null,
+      },
+      loadPage: vi.fn(() => pending.promise),
+      refresh: vi.fn(async () => {}),
+      markRead: vi.fn(async () => {}),
+    };
+    view = await renderReact(createElement(InboxView, { inbox }));
+    expect(view.container.querySelector('main')).toBeNull();
+    expect(
+      view.container.querySelector('section[aria-labelledby="notification-inbox-title"]'),
+    ).not.toBeNull();
+    const loadMore = [...view.container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Load more',
+    )!;
+    await act(async () => loadMore.click());
+    expect(loadMore.disabled).toBe(true);
+    expect(loadMore.textContent).toBe('Loading more…');
+    expect(view.container.textContent).toContain('3 unread');
+    await act(async () => loadMore.click());
+    expect(inbox.loadPage).toHaveBeenCalledExactlyOnceWith(2, true);
+    expect(api.listMyNotifications).not.toHaveBeenCalled();
+    await act(async () => pending.resolve());
+    expect(loadMore.disabled).toBe(false);
+    const next = { ...inbox, state: { ...inbox.state, page: 2, unreadCount: 1 } };
+    await view.rerender(createElement(InboxView, { inbox: next }));
+    expect(view.container.textContent).toContain('1 unread');
+    expect(view.container.textContent).not.toContain('Load more');
+    expect(inbox.loadPage).toHaveBeenCalledOnce();
+  });
+
   it('renders controlled content for all six notification kinds', async () => {
     const items = [
       notification('moderation_approved', ids[0]),
