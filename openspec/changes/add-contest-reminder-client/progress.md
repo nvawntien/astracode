@@ -6,7 +6,7 @@
 - Bounded E03/E04/E05 source at f2437072 passed independent review in PR110 comment7548834793 and the hosted checks recorded below. That review remains scoped to its original source.
 - E02 bounded follow-up: a lost explicit seal reply gets one same-binding OBSERVE within the existing 2s/call and 5s/operation budgets. It returns the unchanged winning grant/seal or leaves UNKNOWN/DEFERRED unresolved. Conflict, denied permission and stale fence stop recovery.
 - E02 Go1.25.8 evidence: focused `go test -count=1 -run '^TestAttempt' ./internal/application/usecase/reminder` (20 tests, 146 test/subtest passes, zero skips), package race/vet, permanent contract/lifecycle (59 lifecycle tests), OpenSpec strict (23/23) and `git diff --check` PASS. Lost-seal regression failed on the unchanged source and passes after the fix.
-- E02 remains pending: native mapping after E01, durable pre-RPC binding and primary fenced CAS, and actual Contest serialization evidence are still required. No shared port, lifecycle receipt or checkbox changed.
+- Current E02/E05 correction rejects UNKNOWN carrying observed-at authority and checks native timestamp bounds on the UTC instant. New regressions cover both channels, malformed stored/remote state, UTC range overflow and offset/nanosecond preservation. Gofmt, permanent contracts/lifecycle, strict child OpenSpec and whitespace PASS; hosted Go tests/race/vet pending. No shared port, native, migration or execution gate changed.
 
 ## E03/E04/E05 follow-ups and earlier evidence
 - E03 projects the Foundation-decoded fact and producer reminder ID into the existing logical plan. Normal/catch-up share per-channel targets, distinct revisions keep independent identity, and expired replay commits receipt/disposition with zero obligations.
@@ -27,7 +27,7 @@
 - Foundation F-READY, full Apply, real SQL/clock/fencing, Contest/security and joint acceptance remain mandatory; email independently requires SMTP Archived. No task/lifecycle receipt marked complete.
 
 ## Next action
-- Preserve accepted runtime f2437072, independent PASS PR110 comment7548834793 and later source6b6f286c/CI48494863267 (21successes/3conditional skips). Review branch codex5/reminder-r2-concurrence adds documentation only. No shared-host Go/resource execution; quick/full remain unrun under retained resource hold. Initial missing system jsonschema resolved with locked isolated temporary venv.
+- Preserve accepted runtime f2437072, independent PASS PR110 comment7548834793 and later source6b6f286c/CI48494863267 (21successes/3conditional skips). Exact concurrence documentationf2436c5f is integrated into this authoritative feature branch. No shared-host Go/resource execution; quick/full remain unrun under retained resource hold. Initial missing system jsonschema resolved with locked isolated temporary venv.
 - E05 pending: E01 native approval/pinned generation and adapter conformance, E02–E04 owning persistence and fence/cutoff acceptance, and registered/authorized PostgreSQL plus joint Contest serialization of same-attempt recovery. Deterministic tests cover the typed client and recovery boundary. Runtime delivery remains gated.
 - E06 draft handoff: [handoff.md](handoff.md) records exact E01–E05 source/CI, the bounded Contest SQL evidence, the joint checklist and owner decisions. E06 and all prerequisites remain pending.
 

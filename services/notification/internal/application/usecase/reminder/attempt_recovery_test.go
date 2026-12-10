@@ -528,6 +528,64 @@ func TestAttemptDecisionCategoryMatrix(t *testing.T) {
 	}
 }
 
+func TestAttemptUnknownCannotCarryObservationAuthority(t *testing.T) {
+	for _, channel := range []entity.Channel{entity.InApp, entity.Email} {
+		t.Run(string(channel), func(t *testing.T) {
+			b := binding()
+			b.Channel = channel
+			invalid := unknown(b)
+			invalid.Decision.ObservedAt = b.StartsAt.Add(-time.Minute)
+			// Reject malformed primary evidence before any call, including an
+			// Authorize that might otherwise turn UNKNOWN into a new assessment.
+			_, err := NewAttemptRecovery(authorityDouble{}).Authorize(context.Background(), b, invalid)
+			expectError(t, err, domain.ErrConflict)
+			// A remote absence observation also cannot invent committed timing.
+			_, err = observe(t, b, invalid).Resolve(context.Background(), b, unknown(b), false)
+			expectError(t, err, domain.ErrConflict)
+		})
+	}
+}
+
+func TestAttemptTimestampRangeUsesUTCInstant(t *testing.T) {
+	east := time.FixedZone("east", 14*60*60)
+	west := time.FixedZone("west", -12*60*60)
+	for _, tc := range []struct {
+		name  string
+		start time.Time
+		valid bool
+	}{
+		{"local year one but UTC year zero", time.Date(1, 1, 1, 0, 0, 0, 1, east), false},
+		{"local year 9999 but UTC year 10000", time.Date(9999, 12, 31, 23, 59, 59, 999999999, west), false},
+		{"UTC minimum plus one nanosecond", time.Date(1, 1, 1, 0, 0, 0, 1, time.UTC), true},
+		{"UTC maximum nanosecond", time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC), true},
+		{"local year zero but valid UTC instant", time.Date(1, 1, 1, 0, 0, 0, 1, time.UTC).In(west), true},
+		{"local year 10000 but valid UTC instant", time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC).In(east), true},
+		{"nanosecond binding in another zone", binding().StartsAt.In(east), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := binding()
+			b.StartsAt = tc.start
+			calls := 0
+			r := NewAttemptRecovery(authorityDouble{resolve: func(_ context.Context, got entity.ReminderBinding, seal bool) (entity.AttemptState, error) {
+				calls++
+				if seal || !got.StartsAt.Equal(tc.start) {
+					t.Fatal("recovery changed immutable instant")
+				}
+				return unknown(got), nil
+			}})
+			got, err := r.Resolve(context.Background(), b, unknown(b), false)
+			if !tc.valid {
+				expectError(t, err, domain.ErrConflict)
+				if calls != 0 {
+					t.Fatal("invalid native timestamp reached authority")
+				}
+			} else if err != nil || calls != 1 || !got.Decision.Binding.StartsAt.Equal(tc.start) {
+				t.Fatalf("valid native instant rejected or changed: calls=%d error=%v", calls, err)
+			}
+		})
+	}
+}
+
 func TestAttemptAuthoritativeGrantDeadlineFormula(t *testing.T) {
 	for _, beforeStart := range []time.Duration{time.Minute, 30 * time.Second, 10 * time.Second} {
 		t.Run(beforeStart.String(), func(t *testing.T) {

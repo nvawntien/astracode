@@ -155,7 +155,12 @@ func validateBinding(b entity.ReminderBinding) error {
 func sameBinding(a, b entity.ReminderBinding) bool {
 	return a.Fence == b.Fence && a.ReminderID == b.ReminderID && a.ContestID == b.ContestID && a.RecipientID == b.RecipientID && a.PredecessorID == b.PredecessorID && a.ScheduleRevision == b.ScheduleRevision && a.Channel == b.Channel && a.Kind == b.Kind && a.StartsAt.Equal(b.StartsAt)
 }
-func timestamp(t time.Time) bool { return !t.IsZero() && t.Year() >= 1 && t.Year() <= 9999 }
+func timestamp(t time.Time) bool {
+	// Native Timestamp bounds apply to the UTC instant, not its presentation
+	// zone. An otherwise valid local year can encode an out-of-range instant.
+	year := t.UTC().Year()
+	return !t.IsZero() && year >= 1 && year <= 9999
+}
 func terminal(c entity.DecisionClass) bool {
 	return c == entity.DecisionGranted || c == entity.DecisionDenied || c == entity.DecisionClosed
 }
@@ -184,7 +189,7 @@ func validateState(b entity.ReminderBinding, s entity.AttemptState, remote bool)
 	}
 	switch d.Decision {
 	case entity.DecisionUnknown:
-		if d.Revision != 0 || d.Grant != nil || d.RetryAfter != nil || d.Category != entity.RecoveryUnknown || s.Outcome != nil {
+		if d.Revision != 0 || !d.ObservedAt.IsZero() || d.Grant != nil || d.RetryAfter != nil || d.Category != entity.RecoveryUnknown || s.Outcome != nil {
 			return domain.ErrConflict
 		}
 	case entity.DecisionGranted, entity.DecisionDenied, entity.DecisionDeferred, entity.DecisionClosed:
