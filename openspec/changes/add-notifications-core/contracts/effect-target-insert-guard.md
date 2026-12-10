@@ -64,6 +64,28 @@ are separate. Sequential tests can also expose the original semantic defect on
 the frozen baseline in a separately authorized negative-control fixture; no such
 execution is claimed here.
 
+The explicit baseline selector is
+`TestFoundationEffectTargetBaselineAmbiguityReproduction`. It additionally requires
+`NOTIFICATION_EFFECT_TARGET_BASELINE_ALLOW=1`, existing owning fixture enrollment,
+the actual `notification_app` runtime role, applied schema2 and absence of the
+repair guard before any mutation. It commits both synthetic insertion histories
+and asserts exactly two matching target origins. Its output is explicitly
+`BUG_REPRODUCTION`; a successful selector proves the defect, not repaired behavior.
+It prints no UUIDs or row contents and deliberately leaves the ambiguous rows.
+
+Before cleanup, the separately enrolled owner must run the staged candidate through
+Goose against that dirty baseline and require SQLSTATE23514. The migration must
+roll back atomically: schema/ledger remain2, the new private guard relation/helper
+are absent, existing functions/triggers retain their baseline definitions, and
+both synthetic ambiguous histories remain available for inspection. The Go
+reproduction test performs no DDL or migration execution.
+Only after recording the real rejection/rollback result may the owner clean up
+the disposable baseline and begin a fresh repaired stage using the three repaired
+selectors above. Candidate installation alone does not establish historical-data
+rejection. Exact enrollment, source pins, resource budgets and independent cleanup
+remain the fixture owner's separately reviewed obligations; this note authorizes
+no invocation or extra fixture. Neither stage has executed here.
+
 Actual checks for this source package are gofmt parsing, whitespace, unchanged
 released hashes and file-scope inspection only. Hosted Go compilation, real SQL,
 least-privilege/concurrency acceptance, migration allocation/promotion and focused
