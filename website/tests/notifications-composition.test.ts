@@ -68,6 +68,28 @@ it('composes real REST and stream clients with Header/Inbox read, reconnect and 
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-10T01:00:00Z'));
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  // Exercise the real Core admission boundary with the same settled-marker/Web
+  // Locks browser fixture as the accepted scoped REST tests. Missing coordination
+  // must continue to deny dispatch; the product boundary is not mocked away.
+  window.localStorage.clear();
+  window.localStorage.setItem(
+    'astracode.auth.credential-epoch.v1',
+    JSON.stringify({ nonce: crypto.randomUUID(), phase: 'settled' }),
+  );
+  vi.stubGlobal('localStorage', window.localStorage);
+  vi.stubGlobal('navigator', {
+    locks: {
+      request: (
+        _name: string,
+        optionsOrRun: { signal?: AbortSignal } | (() => unknown),
+        callback?: () => unknown,
+      ) => {
+        if (typeof optionsOrRun !== 'function' && optionsOrRun.signal?.aborted)
+          return Promise.reject(optionsOrRun.signal.reason);
+        return Promise.resolve((typeof optionsOrRun === 'function' ? optionsOrRun : callback!)());
+      },
+    },
+  });
   TestEventSource.instances = [];
   vi.stubGlobal('EventSource', TestEventSource);
   let scope: object | null = {};
