@@ -248,3 +248,27 @@ the explicitly approved all-jobs rerun. Its original metadata/hash remain retain
 no original ZIP-byte backup or guaranteed GitHub artifact preservation is claimed.
 No manual artifact deletion occurred. Current attempt2 provenance is preserved
 separately; all committed accepted native/PR113/reader evidence remains intact.
+
+## Dec 10 root-cause and next-session preflight
+
+Three read-only lanes on exact current develop `9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6`
+confirm B's compatible V1 release inventory and narrow its failed workflow to
+Submission stop confirmation after Judge group-empty and scale-to-zero. The
+protected error remained generic; stale observation versus epoch mismatch is
+unproven. Saved owner histories stayed1/1/1 with no B Job/UID/fences. There is
+no established database migration defect. Later Kubernetes reads were not
+freshly verifiable with expired scoped clients. Judge permit-worker inactivity
+was observed earlier but not at the failure boundary and is not a proven cause.
+See [next-session-preflight.md](m0-14-delivery-recovery/next-session-preflight.md)
+for the joined source/evidence analysis, precise future read set, restored
+service ordering, credential-artifact handling and bounded authorization plan.
+
+The Dec10 host attempt exceeded its `10:22:34.966Z` hard cutoff: VM
+deallocations were at `11:00:56.609Z` and `11:00:58.099Z`. This is preserved as
+an execution-control failure, not clean application drain. No Task6.2 acceptance
+is inferred from it. Its one-off Judge certificate payload omitted `tempfile`,
+App renewal copied a stale Judge public-key hash and left active units stopped,
+and a local diagnostic wrapper mishandled byte/text output. The corrected
+`guest_maintenance.py`/synthetic fixtures exercise these exact failure classes;
+they have not been run against a guest. No source release, host reader, admission,
+Journal, schema, or canonical artifact is changed. Task6.2 remains open at7/8.

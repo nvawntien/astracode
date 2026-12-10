@@ -1,0 +1,213 @@
+# M0-14 next S2 session preflight — authorization pending
+
+**Task 6.2 remains open at 7/8. No startup, deployment, 8/8, or archive is
+authorized by this preparation record.** Use a new consolidated owner decision
+after reviewing the exact source and current live prerequisites. Historical
+requests in `s2-authorization-request.md` are stale and are not authority for a
+new session.
+
+## Frozen releases and recovery rule
+
+Reuse the published artifacts without rebuild or republication:
+
+| Role | Source | Canonical bundle | Schema | Permitted use |
+| --- | --- | --- | --- | --- |
+| A | `a72fb5ba40162e6bdba34276846125b90d73c131` | `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179` | 1/1/1 | Recover the exact interrupted B operation only if fresh history is still 1/1/1 and the existing recovery proof passes. |
+| B | `0855e6bb8cf66af1484294952048c0170c427dc7` | `sha256:b79f0f041eb1a6d86015d546371cdd552c5c381e4a2ea63bfd9b040fecd3ad78` | 1/2/1 | Published V1 bridge. Verify actual runtime history before using as C fallback. Receipt body SHA256 `828a29223ad0b12dd8d6e671588f49796ca9958cc0602b4d2dec8eefaf997955`. |
+| C | `55d867396df0a3d3a1d5d6f961d7ed1f860d9214` | `sha256:21ed38e2b8d33414d1edabed2b19f3bc169e4f69ead6fdcae486d436da1bdb6e` | 1/2/1 | Unchanged canonical M0-14 V2 target; deploy only after B is actually verified. |
+
+The B receipt passed the frozen V1 reader and its OCI digests were read back.
+B/C owning migration SQL bytes are identical; A differs only by lacking Problem
+migration 2. This confirms B as the compatible bridge, not as a runtime-verified
+release. Do not allow a down migration. If recovery produces `forward-required`,
+require the complete durable B-bound proof and matching epochs, then dispatch
+the separate protected B forward operation on those same epochs. Never infer or
+write that proof manually.
+
+## B failure boundary and remaining uncertainty
+
+For protected workflow `48346408797`, the App Run Command was accepted after
+B dispatch. The protected workflow ended at `16:25:06.424Z` with
+`missing protected guest delivery result`; the retained operation deadline was
+`16:24:56.951Z`. Saved post-failure state records Judge group-empty, Submission
+scaled to zero, and refusal of the Submission `stopped` confirmation. The
+activation path requires fresh same-epoch node observation and exact termination
+evidence. The archived RPC record hides the underlying refusal reason. A stale
+observation, epoch mismatch, or another stop-confirmation condition remains
+possible; none is proven.
+
+The retained B operation to re-read is
+`55da224d-4e09-405c-953d-ffecd3a407b3`. The last saved App journal read showed
+`recovery-required`, B in flight, A last verified, `forward_required=null`, and
+no migration Job/UID or observed migration versions. Saved owning histories were
+1/1/1 with no fences; the named migration Job was an old completed A-era Job.
+The Dec 10 Kubernetes Job reads failed because scoped certificates were stale.
+Thus the last observed evidence does not establish a migration failure or a
+fresh current Job absence. **Do not diagnose a database migration defect.**
+
+Saved Judge permit-worker observations were inactive at 15:35Z, active at
+15:55Z and 16:28Z, with both node observations fresh at 16:07Z. No observation
+payload was retained at the actual failed stop confirmation. Permit-worker
+inactivity is not a proven cause. During a future authorized attempt, record,
+with one timestamp and operation/epoch binding, both role unit states, exact
+node-observation payloads and ages, boot IDs, Pod UIDs, exited CRI identities,
+the protected rollout phase, Journal state, owner histories/fences, migration
+Job/Pod UID and terminal state, and outstanding Run Command state. Capture the
+inner protected RPC error before cleanup. Do not change the Journal or admission.
+
+## Dec 10 preparation failure and corrective artifact
+
+The one-off Judge certificate-install payload failed at
+`tempfile.NamedTemporaryFile` because it omitted `import tempfile`; its outer
+ARM operation reported provisioning success while guest output contained the
+traceback. The earlier App payload copied an incorrect Judge public-key digest;
+the verified digest was
+`2f2c265f0acf5ce23801defbf0cf9f1e91c5c7f1cdf2509441e7f852d643305d`.
+App renewal succeeded for four identities but stopped `astra-node-permits`,
+`astra-poller`, and `astra-activation` without restoring their prior active
+states. Judge renewal stopped `astra-node-permits` and failed before replacing
+the kubeconfig. The resulting renewed certificates expired at about 10:00:33Z
+on Dec 10 and are unusable for a future window. Five session CSRs and private
+kubeconfig backups remain to be inspected; their presence and identity must be
+checked on the guest before any cleanup. Never copy or print key material.
+
+`guest_maintenance.py` is the corrected, offline-prepared replacement for those
+one-off certificate edits. It imports `tempfile`, verifies current-context user,
+full expected certificate subject, client-auth EKU, current trust root, public
+key match to the private key already in that kubeconfig, a positive minimum
+lifetime, and an expiry no later than the approved cutoff. It prepares a
+candidate with `kubectl config set-credentials`, verifies that only the target
+embedded certificate changed, preserves a unique original backup and exact
+owner/mode, atomically replaces the kubeconfig, and emits one
+`M014_CERT_RESULT` marker bound to an operation ID. Optional exact unit handling
+stops only approved M0-14 units and restores each prior active state on success
+or failure. It never edits RBAC or deletes retained backups/CSRs. A bounded
+`gate` subcommand requires the remaining phase budget plus cleanup reserve.
+
+`parse_guest_result` accepts actual ARM result bytes, text, or JSON-shaped
+`value[].message` and requires exactly one successful marker for the expected
+operation ID. ARM `ProvisioningState/succeeded` alone is not guest success.
+Do not accept a `validated` dry-run result as an installation.
+
+Focused offline command:
+
+```bash
+python3 -B docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py
+```
+
+The fixture generates temporary synthetic certificates with local OpenSSL and
+uses a fake kubectl/systemctl executable. Its 11 focused tests exercise actual helper execution,
+atomic install/backup/mode preservation, idempotency, wrong subject/key, expiry,
+failed candidate preservation, service restoration after both outcomes,
+bytes/text/Azure-result parsing, operation-ID binding and exact deadline reserve.
+It does **not** prove actual guest tool availability, S2 API permissions,
+certificate issuance, service health, or live compatibility. No tracked
+production reader, release, admission, Journal, or schema artifact changed.
+
+## Pre-start checks and retained-state reconciliation
+
+No live reads have been made under this request. Following a new consolidated
+authorization, capture fresh evidence in this order and retain complete command
+outputs and exit statuses:
+
+| Preflight item | Offline result | Must be checked live before mutation |
+| --- | --- | --- |
+| A/B/C canonical receipts, source/bundle/schema identities, V1 compatibility, B/C migration SQL/catalogs and protected rollback path | **Verified** in the committed release/bridge evidence; identities above are frozen. | Existing App receipt reader and private registry credentials must retrieve exact B/C receipt/image; current owner catalogs, system IDs, fingerprints and recovery point must still match. |
+| Host reader archive | **Verified** source `1a8bebcc5e8214e9a048244e06bdd44ccfe9d307`, archive `docs/evidence/m0-14-delivery-recovery/host-readers.tar`, SHA256 `79cd19a0d54d553c611828967086ac0fec611f8bdfeab2e4e1fd89fba90f585f`, 389120 bytes; package provenance is committed. | Verify both installed capability records, exact package/source, no pending marker, executable bytes and service-user path traversal. Reuse accepted storage and install package. The earlier package did not pass a service-user traversal probe until known root-owned public directories were corrected; verify this live. |
+| Guest maintenance helper | Corrected local source SHA256 `1ffd6b03fee4d96de788476dfe119dc6455b78d71d53e9da37f8d98aa1a07614`; 11 offline tests pass. | Verify guest Python, kubectl/OpenSSL/systemd availability and supported versions before executing. No guest invocation has used this helper. |
+| Browser and resource acceptance scripts | Previously frozen source SHA256: `staging-browser.mjs` `47a8f1e006249bcc080be16224ea7aa940e138ba55eafe95c5c985bbccb802e0`; `staging-resource-snapshot.py` `373f953c1bcffa2e3802f1e3cc2c651129e67b664171eda738f28ad90a8d903e`. | Parse fresh exact inputs, confirm existing Playwright/browser inputs, current SAN/source binding, release-bound operator grant, expiry time and reader telemetry endpoints. Run the real browser and sampler only in the approved window. |
+| Protected delivery | The existing main `staging-deploy.yml`, first-attempt flow, request parser and native `s2-delivery` environment are in prior committed workflow evidence. | Build fresh request IDs/source/fallback/operation/history inputs from actual state; run the production request parser; verify required Environment approval and exact delivery flag before dispatch. Old `actual-delivery-requests.json` is dated and is not reusable. |
+| Credentials and named RBAC | Source manifests have the exact namespaced `get` of `configmaps/node-observation`; no broad permission is part of the package. | Dec 10 scoped clients are expired. Verify retained backup/CSR ownership and active config first; renew all five with original keys, actual deadline and exact scopes. Test positive and negative permissions. Confirm poller GET works in both namespaces. |
+| Network and operator route | The reviewed existing App-only HTTPS rule, mTLS, SAN and private ClusterIP design are unchanged. | Verify current operator source IPv4 and plan digest together; permit only one `/32`. Check destination, NSG inventory, private backend, mTLS roster, Grafana login, grant expiry and browser source. Remove only the exact added rule and verify restoration. |
+| Shutdown and spend controls | Exact earlier cutoff overrun and retained shutdown/emergency procedures are recorded below. | Verify current VM identity/power/off-time/activity, schedules and target notifications; bind them to the fresh hard cutoff and read back. Verify the separate emergency deallocation identity can act. Recompute cost ceiling and remaining time. |
+
+1. Verify current UTC time, current exact source, VM resource IDs/disk IDs,
+   power state, complete Activity Log interval, continuous off-time, budget,
+   current flags, and absence of prior Run Command execution. Do not rely on
+   dated snapshots as current state. A previous owner window began
+   `2026-12-10T08:22:34.966Z` with a `10:22:34.966Z` cutoff; the VMs deallocated
+   at `11:00:56.609Z` and `11:00:58.099Z`, about 38 minutes after cutoff. That
+   overrun is preserved and attributed to this execution; its schedule was not
+   aligned to the hard cutoff. The separate deallocated read at `11:58:38Z`
+   does not change the earlier actual stop time.
+2. Verify the native shutdown schedules, notification targets, host-window
+   policy, delivery/release flags, NSG inventory, current operator source binding,
+   and independent emergency-deallocation principal. Bind schedule changes to
+   the exact new cutoff and read them back before startup. Set automatic
+   deallocation early enough to leave the full attended cleanup reserve. Confirm
+   emergency deallocation can be invoked by the separate principal; it does not
+   count as clean drain.
+3. Start each same VM once only after the preceding checks pass. Poll both
+   instance views every 15 seconds for at most 15 minutes until provisioning,
+   PowerState/running, Guest Agent Ready, and no unresolved prior Run Command
+   all pass. Do not submit mutating host preparation during readiness. Then run
+   and parse a unique read-only guest probe on each role.
+4. Inspect actual installed boot-unit graph, storage UUID/LUN/loop/mount and
+   reserve, reader capability/source/package hashes, service-user traversal,
+   database identity/catalog/history/fences, Journal and pending marker,
+   retained backups/CSRs, and all five current certificate subjects/key matches,
+   issuer, validity, ownership and modes. Do not restore or delete anything
+   until exact file/CSR identity and current use are established. Remove only
+   the five uniquely named Dec 10 CSRs if their request and owner match; do not
+   remove the parent directory wholesale. Keep private backup hashes/metadata
+   in private evidence.
+5. Reconcile the exact live failed B operation and retained Job/Pod/CRI state.
+   If the Journal, epochs, histories, fences, prior Job exit or unresolved
+   commands differ from the approved request, stop before changing state. Use
+   the production recover-A transition for the exact B failure when fresh
+   histories and all protected proofs allow it. Do not replay recovery A from an
+   older operation, edit Journal state, clear fences, force migration, or bypass
+   a dry-run. Establish fresh same-epoch observations before admission; capture
+   the `stopped` RPC's inner reason and observation payload if it fails.
+6. Renew the same five client identities only via the existing CSR signer and
+   original private keys on their owning hosts. Bind NotAfter to the new
+   authorized cutoff and required drain interval. Verify each full subject,
+   key/CSR/cert match, issuer, client-auth EKU, actual NotAfter, and scoped
+   positive/negative API permissions. Poller keeps only the exact named
+   `get configmaps/node-observation` rule in the two `release-rollout` Roles;
+   add no RoleBinding or broader permission. Confirm the original active state
+   of `astra-node-permits`, `astra-poller`, `astra-activation`, and
+   `astra-attempt-secret` is restored after each maintenance batch.
+7. Recheck exact A/B/C receipt and private-image retrievability with existing
+   credentials, current telemetry storage identity, reader capability and all
+   staging deployment request inputs. Verify only the previously approved
+   single App TCP443 rule shape can be applied with one freshly verified operator
+   source `/32`; do not carry forward an old public-IP binding. No mutation if
+   the candidate source or destination has changed.
+
+## Session budget and stop conditions
+
+Request a single fresh owner decision for the exact source/package/maintenance
+checks above and the complete recover A → conditional separate B forward or
+verified B → C sequence. The proposed ceiling is **120 minutes from actual pair
+startup, no more than 2 pair-hours, and USD 1 incremental spend**, with **at
+least 20 minutes reserved for normal drain, restoration and independent
+deallocation**. Request a fresh one-session off-time exception only if the owner
+intends to waive the 12-hour minimum; the prior one-time waiver was consumed.
+The latest saved deallocation is Dec 10 at `11:00:58Z`; absent a fresh waiver,
+the earliest possible 12-hour threshold is Dec 10 `23:00:58Z` (Dec 11
+`06:00:58` Ho Chi Minh time), subject to continuous off-time and fresh activity
+checks.
+
+Proposed maximum phase budget: 15 minutes for Guest Agent readiness; 20 minutes
+for read-only guest probes, retained-state reconciliation and bounded quiet-host
+maintenance; 45 minutes for up to four protected operations (recover A, optional
+separate B forward, actual B verification, and C); 20 minutes for real S2
+acceptance including at least 900 seconds of ordinary observations; and 20
+minutes for clean application drain, restoration, and independent shutdown.
+These are maxima, not permission to exceed a protected workflow's own deadline.
+The phase gate must be checked before each bounded phase; refuse new work unless
+the full phase budget and cleanup reserve still fit. Install and verify native
+shutdown schedules to deallocate at least 20 minutes before the absolute owner
+cutoff. Stop admitting work when that reserve is reached. If a protected step,
+credential renewal, guest probe, runbook state or acceptance check fails, retain
+evidence and use only the authorized safe shutdown path; no replacement session
+is automatic.
+
+The subsequent acceptance remains unchanged: actual canonical C deployment,
+submission-to-persisted-verdict correlation, central App/Judge logs, HTTP/RPC
+metrics, both real Grafana dashboards, authenticated Explore, anonymous query
+denial, release-bound operator expiry denial, at least 900 seconds of actual
+resource/ingestion/query observations, normal application drain, and independently
+verified deallocation. Only then may Task 6.2 be completed, progress become 8/8,
+OpenSpec be synchronized, and M0-14 be archived.

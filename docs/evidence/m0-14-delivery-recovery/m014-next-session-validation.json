@@ -1,0 +1,55 @@
+{
+  "base_develop_sha": "9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6",
+  "scope": "offline Task 6.2 preparation only; no Azure, guest, workflow, release, deployment, network or schedule mutation",
+  "commands": [
+    {
+      "name": "focused-maintenance-tests",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/var/tmp/m014-current-develop-20261210/docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "strict-openspec-change",
+      "command": [
+        "openspec",
+        "validate",
+        "observability-baseline",
+        "--type",
+        "change",
+        "--strict"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "tracked-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "staged-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit": 0
+    }
+  ],
+  "syntax": {
+    "command": "python3 ast.parse for guest_maintenance.py and test_guest_maintenance.py",
+    "exit": 0,
+    "files": [
+      "docs/evidence/m0-14-delivery-recovery/guest_maintenance.py",
+      "docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py"
+    ]
+  },
+  "fixtures": "Synthetic OpenSSL CA/client certificates; fake kubectl/systemctl; no real credentials or kubeconfig."
+}

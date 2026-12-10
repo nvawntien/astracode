@@ -1,0 +1,21 @@
+$ /usr/bin/python3 -B /var/tmp/m014-current-develop-20261210/docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py
+exit=0
+stdout:
+
+stderr:
+test_deadline_cli_reports_continue_or_blocked_with_gate_marker (__main__.GuestMaintenance.test_deadline_cli_reports_continue_or_blocked_with_gate_marker) ... ok
+test_deadline_gate_preserves_cleanup_reserve_at_exact_boundary (__main__.GuestMaintenance.test_deadline_gate_preserves_cleanup_reserve_at_exact_boundary) ... ok
+test_dry_run_and_repeat_are_non_mutating_and_idempotent (__main__.GuestMaintenance.test_dry_run_and_repeat_are_non_mutating_and_idempotent) ... ok
+test_expiry_cutoff_and_existing_backup_fail_closed (__main__.GuestMaintenance.test_expiry_cutoff_and_existing_backup_fail_closed) ... ok
+test_failed_kubectl_candidate_does_not_mutate_or_leave_backup (__main__.GuestMaintenance.test_failed_kubectl_candidate_does_not_mutate_or_leave_backup) ... ok
+test_guest_cli_executes_install_and_emits_unique_guest_completion_marker (__main__.GuestMaintenance.test_guest_cli_executes_install_and_emits_unique_guest_completion_marker) ... ok
+test_guest_result_parser_accepts_bytes_and_text_and_rejects_ambiguous_or_failed (__main__.GuestMaintenance.test_guest_result_parser_accepts_bytes_and_text_and_rejects_ambiguous_or_failed) ... ok
+test_real_atomic_install_preserves_key_context_owner_mode_and_backup (__main__.GuestMaintenance.test_real_atomic_install_preserves_key_context_owner_mode_and_backup) ... ok
+test_service_states_are_restored_on_success_and_action_failure (__main__.GuestMaintenance.test_service_states_are_restored_on_success_and_action_failure) ... ok
+test_service_wrapper_rejects_unapproved_units_before_mutation (__main__.GuestMaintenance.test_service_wrapper_rejects_unapproved_units_before_mutation) ... ok
+test_wrong_key_and_wrong_subject_refuse_without_mutation (__main__.GuestMaintenance.test_wrong_key_and_wrong_subject_refuse_without_mutation) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.544s
+
+OK
