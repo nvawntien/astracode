@@ -2,6 +2,8 @@
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../src/components/AuthProvider';
+import { Inbox } from '../src/features/notifications/Inbox';
+import type { NotificationInvalidationEvent } from '../src/features/notifications/types';
 import {
   NotificationApiError,
   StaleNotificationScopeError,
@@ -114,6 +116,84 @@ afterEach(async () => {
   authCredentials = undefined;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('deterministic Inbox REST and invalidation composition', () => {
+  it('loads coherent REST snapshots after SSE-shaped invalidation and marks read via real API', async () => {
+    // Transport and event delivery are doubles: this proves client composition, not live SQL/SSE/browser.
+    let version = '9007199254740993';
+    let unreadCount = 0;
+    let readAt: string | null = null;
+    let emit!: (event: NotificationInvalidationEvent) => void;
+    const close = vi.fn();
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (init.method === 'PATCH') {
+        expect(url).toBe(`/api/v1/notifications/${ITEM_ID}/read`);
+        expect(JSON.parse(init.body as string)).toEqual({ is_read: true });
+        version = '9007199254740995';
+        unreadCount = 0;
+        readAt = '2026-12-06T03:00:00Z';
+        return Response.json({
+          status: 'success',
+          code: 20000,
+          msg: '',
+          data: { id: ITEM_ID, read_at: readAt, version, unread_count: unreadCount },
+        });
+      }
+      expect(url).toBe('/api/v1/notifications?page=1&limit=20');
+      const items =
+        version === '9007199254740993' ? [] : [{ ...makeModerationItem(), read_at: readAt }];
+      return Response.json(
+        makeInboxPayload({
+          items,
+          total: items.length,
+          total_pages: items.length ? 1 : 0,
+          version,
+          unread_count: unreadCount,
+        }),
+      );
+    });
+    const source = makeCredentialSource();
+    authView = await renderReact(
+      createElement(Inbox, {
+        credentialSource: source,
+        api: createScopedNotificationApi(source),
+        invalidationAdapter: {
+          subscribe: ({ onEvent }) => {
+            emit = onEvent;
+            return { close };
+          },
+        },
+      }),
+    );
+    expect(authView.container.textContent).toContain('0 unread');
+    expect(authView.container.textContent).toContain('all caught up');
+
+    // A durable server change is represented by the new response fixture, independent of live producers.
+    version = '9007199254740994';
+    unreadCount = 1;
+    await act(async () => emit({ type: 'notification.changed', data: { version } }));
+    expect(authView.container.textContent).toContain('1 unread');
+    const markRead = authView.container.querySelector(
+      'button[aria-label="Mark Contribution not approved as read"]',
+    );
+    expect(markRead).not.toBeNull();
+    await act(async () => (markRead as HTMLButtonElement).click());
+    expect(authView.container.textContent).toContain('0 unread');
+    expect(authView.container.querySelector('span[aria-label="Read"]')).not.toBeNull();
+
+    await act(async () =>
+      emit({
+        type: 'notification.snapshot',
+        data: { version: '9007199254740994', unread_count: 1 },
+      }),
+    );
+    expect(authView.container.textContent).toContain('0 unread');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await authView.unmount();
+    authView = undefined;
+    expect(close).toHaveBeenCalledOnce();
+  });
 });
 
 describe('scoped notification API requests and pagination', () => {
