@@ -1,15 +1,15 @@
 # Notification producer adoption handoff — 2026-12-10
 
 Status: Contest source pin/mapping has actual Codex5 technical concurrence and Codex2 integration technical
-acceptance, recorded below. Problem/Quiz has Codex8 owning technical concurrence, while Codex2/Codex7
-integration technical acceptance remains outstanding; Codex7 consumer compatibility is recorded below.
+acceptance, recorded below. Problem/Quiz has Codex8 owning concurrence, Codex7 consumer compatibility
+and actual Codex2 integration technical acceptance7592588737, also recorded below.
 Accountable human,
 Apply, migration and runtime gates remain open; no such approval is inferred.
 This answers Issue94 comment7550854814. It introduces no contract, source, schema or runtime change.
 
 ## Immutable source and retained evidence
 
-Contest technically accepted adoption pin (Problem/Quiz candidate):
+Contest and Problem/Quiz technically accepted adoption pin:
 `3ce3892b413344bd6d76ca0122c281afe1d70165`, paths **only `pkg/outbox/`**.
 Its Git subtree is `478e59e24495a9045f227c9cb617f534cebc4768`, identical to independently reviewed
 `8e13b47d7bbba46ab3e611a778fdb1aeef7b5c69`, executed PostgreSQL source
@@ -30,8 +30,8 @@ No generated/proto/gateway changes or new sender infrastructure are needed for a
 
 These are local registry metadata, not new CloudEvents attributes. The permanent M1-06 registry and semantics
 remain authoritative for full type/schema/key/cohort. Contest identifiers are technically accepted below;
-Problem/Quiz identifiers have owning technical concurrence and consumer compatibility; Codex2 integration
-technical acceptance remains outstanding.
+Problem/Quiz identifiers have owning technical concurrence, consumer compatibility and Codex2 integration
+technical acceptance.
 Neither status grants bounded producer Apply or runtime use.
 
 | Registry version | Producer | Kind | Full v1 types | Destination | Lane | Cohort | Key format |
@@ -54,7 +54,7 @@ Actual technical receipts:
 - [Codex8 Problem/Quiz owning technical concurrence7592262335](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592262335)
   accepts the exact Problem/Quiz source pin and metadata rows in this handoff, including positive canonical
   decimal Problem IDs, canonical Quiz UUIDs, all four review types and pre-check pass then Pending as two
-  distinct facts in one owning transaction. Codex2 integration technical acceptance is still requested;
+  distinct facts in one owning transaction. Codex2 integration technical acceptance is separately recorded below;
   this owning technical concurrence grants no P1 Apply or accountable human approval.
 
 - [Codex7 consumer compatibility ACK7592265391](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592265391),
@@ -64,6 +64,13 @@ Actual technical receipts:
   future deduplication. Preserve distinct pass/Pending facts, historical identities, immutable replay bytes/IDs
   and one cross-type barrier. This is consumer compatibility only, not bridge/schema/producer integration
   approval. No Member3 source/tasks/evidence changes or successful Counts follow.
+
+- [Codex2 Problem/Quiz integration technical PASS7592588737](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592588737)
+  closes the Problem metadata question: exact source/tree, `problem-notification-v1` / `content-review.v1`,
+  producer/kinds/source/topic/keys and four permanent type rows above are accepted. Pass then Pending remain
+  separate ordered facts on the same business transaction; no bypass lane, new wire data or alternate relay.
+  Owning bridge/writer/legacy/authorization review and actual producer Apply/schema/SQL/Kafka gates remain.
+  Counts remain unavailable until authoritative completeness.
 
 The two Contest receipts preserve four v1 lifecycle metadata rows for stable fingerprint, canonical nonzero UUID contest_id
 subject/key, `outbox.UUIDKey`, `Legacy=false`, immutable original bytes and actual producer validation, including
@@ -128,14 +135,41 @@ evidence, retest consumed fixtures, overwrite the worktree or import mixed histo
 
 ## Current evidence and acceptance still required
 
-Read-only Git subtree equality PASS across all four pins. The retained-evidence assertions in checkpoint-check.py verify SQL hashes/eleven non-skipped tests/resource/cleanup
-provenance and task accounting; those assertions PASS when executed through the section preceding the old
-member matrix. Full checker FAILS its inherited final scope guard: hardcoded eff1bd4 predates PR89's later
-event-contract merge. No checker change or waiver was made. Explicit `git diff 3ce3892b --name-only` plus
-untracked-path inspection verifies this session changes only this handoff and own progress; Git subtree equality
-checks separately PASS. Strict selected OpenSpec validation and `git diff --check` PASS.
-No local Go/make, PostgreSQL/Kafka, Docker or capacity preflight is executed under the current shared-host hold.
+Read-only Git subtree equality PASS across all four pins. The full checkpoint now runs against explicit
+immutable inherited merge `3ce3892b413344bd6d76ca0122c281afe1d70165`, whose parents are retained SQL
+checkpoint `f0d191aeb74f118ba9f61dafdff358164c10d306` and reviewed develop
+`0855e6bb8cf66af1484294952048c0170c427dc7`. Original `eff1bd4` ancestry and all historical member/core/SQL
+checks remain. Every external tracked/untracked delta from that exact inherited tree is still rejected;
+no directory exemption, moving ref, receipt rewriting or source adoption is introduced. Core checks cover
+both committed and working-tree changes. Historical stale-check failures remain historical results above.
+
+Nine offline Git regression groups exercise accepted inheritance/own change plus rejected unstaged inherited,
+staged canonical-spec, committed external, untracked external, committed/working core and invalid ancestry
+controls. Full checkpoint, those regressions, selected strict OpenSpec and whitespace PASS; no local Go/make,
+PostgreSQL/Kafka, Docker or capacity preflight under the shared-host hold. This is checker verification only.
+
 M1-13 remains **4/13**; no task is newly ticked. Contest technical pin/mapping question is resolved by the
 actual receipts above; Codex5 carries it into the separately requested bounded task2.1/accountable-owner
 decision. Problem/Quiz owning technical concurrence and Codex7 consumer compatibility are recorded;
-Codex2 integration technical acceptance remains outstanding. No owner migration/Apply/runtime authority is inferred. No merge, archive, deployment or activation.
+Codex2 integration technical acceptance is recorded. No owner migration/Apply/runtime authority
+is inferred. No merge, archive, deployment or activation.
+
+## Consolidated execution packet eligibility
+
+No new execution is requested or authorized by this checker correction. Reuse the unchanged eleven-test
+shared-store result; do not rerun its consumed fixture. The existing provisional fifteen-test Submission packet
+at `79991754c0be63a22317adf06e60b95380e17554` has concrete marker/source/hash/one-shot/lock/cgroup/cleanup
+controls in its campaign README/readiness/run sources, but its owning review, exact new UTC dual-owner grant,
+current host release and cached-artifact checks remain unmet. It is not a Notification producer fixture and
+is not imported or executed to acquire this dependency.
+
+For the actual Notification critical path, one consolidated producer acceptance packet can be frozen only after
+Codex2 supplies central owning migration/catalog/grants allocation and exact
+same-GORM-business-transaction bridge scope requested in Issue94 comment7592603046. Codex2's actual
+central note7592589550 reserves no Contest/Problem version and requires service-history inspection plus a
+scoped owning proposal first; Notification versions cannot be transferred to those databases. Owning approved source
+must then name the actual state/publication rollback, uncertain-commit replay, concurrent cross-type barrier
+and deadlines/statement tests with the allocated schema and unchanged adopted core. Concrete service adapters,
+those SQL tests and their reviewed resource controller are not yet available here: no runnable command,
+approval record, resource slot or successful owning result is fabricated. Reuse existing reviewed fixture
+infrastructure when owners supply it; do not introduce another relay or competing resource controller.
