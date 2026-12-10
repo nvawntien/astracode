@@ -141,7 +141,7 @@ jobs:
           import json,os,subprocess,sys
           from pathlib import Path
           raw=subprocess.check_output(['docker','--context','default','ps','--all','--quiet','--filter','label=astracode.notification.fixture='+os.environ['SOURCE_SHA']],text=True,timeout=4)
-          def invocation_processes(rows,read_environment,token,session,uid,checker,final_census):
+          def invocation_processes(rows,read_environment,token,session,uid,checker,final_census,read_identity):
               # Match the entire invocation, irrespective of executable name or argv.
               parsed={}
               uncertain=False
@@ -152,11 +152,17 @@ jobs:
                   if pid!=checker and not fields[5].startswith('Z'):
                       parsed[pid]=(parent,group,sid,owner)
               found={pid for pid,(_,group,sid,_) in parsed.items() if session and (group==session or sid==session)}
+              initial={}
               marker=('NOTIFICATION_EMAIL_CAMPAIGN_TOKEN='+token).encode()
               for pid,(_,_,_,owner) in parsed.items():
                   if owner!=uid:continue
                   try:
-                      if marker in read_environment(pid).split(b'\0'):found.add(pid)
+                      before=read_identity(pid)
+                      environment=read_environment(pid)
+                      after=read_identity(pid)
+                      initial[pid]=before
+                      if before!=after:uncertain=True
+                      if marker in environment.split(b'\0'):found.add(pid)
                   except FileNotFoundError:uncertain=True
                   except OSError:uncertain=True
               # Also follow live ancestry if a child has detached or cleared its environment.
@@ -167,14 +173,14 @@ jobs:
                   found=expanded
               # A changed final census is uncertainty, even if its new identity
               # would disappear before inspection. Never retry toward a clean view.
-              final=set()
+              final={}
               for row in final_census():
                   fields=row.split(None,6)
                   if len(fields)<6:raise ValueError('Incomplete final process observation')
                   pid,parent,group,sid,owner=map(int,fields[:5])
                   if pid!=checker and owner==uid and not fields[5].startswith('Z'):
-                      final.add(pid)
-              initial={pid for pid,(_,_,_,owner) in parsed.items() if owner==uid}
+                      try:final[pid]=read_identity(pid)
+                      except OSError:uncertain=True
               if final!=initial:uncertain=True
               return found,uncertain
           def census():
@@ -185,10 +191,14 @@ jobs:
                   child.kill();child.communicate(timeout=1);raise
               if child.returncode:raise RuntimeError('Process census failed')
               return [row for row in output.splitlines() if row.split(None,1)[0]!=str(child.pid)]
+          def process_identity(pid):
+              # Kernel starttime (field22) distinguishes numeric PID reuse.
+              fields=Path('/proc',str(pid),'stat').read_text().rsplit(')',1)[1].split()
+              return (pid,int(fields[19]))
           rows=census()
           session_file=Path(os.environ['RUNNER_TEMP'],'email-session-id')
           session=int(session_file.read_text()) if session_file.exists() else 0
-          processes,uncertain=invocation_processes(rows,lambda pid:Path('/proc',str(pid),'environ').read_bytes(),sys.argv[2],session,os.geteuid(),os.getpid(),census)
+          processes,uncertain=invocation_processes(rows,lambda pid:Path('/proc',str(pid),'environ').read_bytes(),sys.argv[2],session,os.geteuid(),os.getpid(),census,process_identity)
           if sys.argv[1]=='postflight' and session<=0:uncertain=True
           status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':len(processes),'process_observation_uncertain':uncertain}
           if sys.argv[1]=='preflight':

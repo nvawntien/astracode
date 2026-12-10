@@ -22,14 +22,14 @@ NAMESPACE = {}
 exec(compile(ast.Module(body=[FUNCTION], type_ignores=[]), str(WORKFLOW), 'exec'), NAMESPACE)
 
 class EmailProcessCleanup(unittest.TestCase):
-    def observe(self, rows, environments=None, final_rows=None):
+    def observe(self, rows, environments=None, final_rows=None, identities=None):
         environments = environments or {}
         def read(pid):
             value = environments.get(pid, b'')
             if isinstance(value, Exception):
                 raise value
             return value
-        return NAMESPACE['invocation_processes'](rows, read, 'unique-run', 100, 1001, 999, lambda: rows if final_rows is None else final_rows)
+        return NAMESPACE['invocation_processes'](rows, read, 'unique-run', 100, 1001, 999, lambda: rows if final_rows is None else final_rows, identities or (lambda pid: (pid, 100)))
 
     def test_compiler_linker_and_assembler_survive_without_fixture_arguments(self):
         rows = [f'{pid} 1 100 100 1001 S {name} -o /tmp/go-build/object'
@@ -68,6 +68,23 @@ class EmailProcessCleanup(unittest.TestCase):
     def test_disappeared_initial_identity_cannot_be_reclassified_as_clean(self):
         self.assertEqual(self.observe(['201 1 201 201 1001 S vanished'],
             {201: FileNotFoundError()}, []), (set(), True))
+
+    def test_same_pid_replacement_after_environment_inspection_is_uncertain(self):
+        identities = iter([(201, 100), (201, 100), (201, 200)])
+        self.assertEqual(self.observe(['201 1 500 500 1001 S original'],
+            final_rows=['201 1 600 600 1001 S marked-replacement'],
+            identities=lambda pid: next(identities)), (set(), True))
+
+    def test_identity_changes_during_environment_inspection_are_uncertain(self):
+        identities = iter([(201, 100), (201, 200), (201, 200)])
+        self.assertEqual(self.observe(['201 1 500 500 1001 S process'],
+            identities=lambda pid: next(identities)), (set(), True))
+
+    def test_missing_kernel_identity_is_uncertain(self):
+        def missing(pid):
+            raise FileNotFoundError()
+        self.assertEqual(self.observe(['201 1 500 500 1001 S vanished'],
+            identities=missing), (set(), True))
 
     def test_incomplete_process_snapshot_fails_closed(self):
         with self.assertRaises(ValueError):
