@@ -440,7 +440,9 @@ REQUIRED = {
 }
 
 
-def rehearsal_evidence(run, jobs, sha, repository):
+def rehearsal_evidence(run, jobs, sha, repository, contract_version=1):
+    profile=profiles.version(contract_version)
+    required=REQUIRED | ({"Go checks (services/notification)", "Build image (notification-service)", "Notification foundation contracts"} if profile==3 else set())
     if (
         not SHA.fullmatch(sha)
         or run["head_sha"] != sha
@@ -450,17 +452,18 @@ def rehearsal_evidence(run, jobs, sha, repository):
         or run["repository"]["full_name"] != repository
     ):
         raise Refused("passing exact-head rehearsal checks required")
-    for name in REQUIRED:
+    for name in required:
         matching = [
             j for j in jobs if j["name"] == name or j["name"].endswith(" / " + name)
         ]
         if len(matching) != 1 or matching[0]["conclusion"] != "success":
             raise Refused("missing required rehearsal check: " + name)
     return dict(
+        **({"contract_version":3} if profile==3 else {}),
         source=sha,
         run=str(run["id"]),
         attempt=str(run["run_attempt"]),
         repository=repository,
         run_url=run["html_url"] + "/attempts/" + str(run["run_attempt"]),
-        checks=dict.fromkeys(CHECKS, "success"),
+        checks=dict.fromkeys(profiles.checks(profile), "success"),
     )
