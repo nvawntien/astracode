@@ -1,30 +1,30 @@
 # progress.md — add-notification-inbox
 
 ## Verified state
-- Candidate branch/worktree: campaign/codex3-inbox / /tmp/codex3-inbox; parent PR99 remains 89d202af7b22473e2eb64875ffbf1c9a6b022939. Implementation source 660164c022963f414017217ae48a1628ee1288da; draft integration candidate PR119 targets PR99's feature branch.
-- A01–A03 remain accepted/complete (3/6), independent backend PASS supplied by Orchestrator at b6aba930; actual tested SQL source d4c5c012e63f9db9aaed6d3b8885d6035270ba1c unchanged.
-- TestInboxSnapshotConsistency and TestReadRetryAfterMutation: two actual owning PostgreSQL groups,16 subtests,PASS/no skips; supervisor11.798272s, preflight through independent cleanup69.863904s. Original pins/logs/cleanup preserved at evidence/postgres-d4c5c012/README.md; consumed shared-host exception remains closed.
-- A05 accepted backend conformance TestInboxFrozenRESTConformance:41 registered examples/19 real HTTP paths, all6notice kinds/no-store. Backend source, migrations, SQL tests and accepted receipts unchanged; no accepted SQL replay.
-- PR99 baseline own CI48105878369 and strict OpenSpec48105878383 PASS at89d202af; shared CI correction independently accepted. This is baseline evidence, not candidate-head acceptance.
+- Authoritative branch/worktree: feature/add-notification-inbox / /home/vantien/Projects/go/astracode-add-notification-inbox. Adopted reviewed PR119 head6c718693 by fast-forward, preserving every contributor/Core/A04/correction commit; no history rewrite.
+- A01–A03 accepted/complete (3/6), independent backend PASS supplied by Orchestrator atb6aba930; actual SQL sourced4c5c012 unchanged. TestInboxSnapshotConsistency + TestReadRetryAfterMutation:2groups/16subtests/PASS/no skips; supervisor11.798272s, preflight through independent cleanup69.863904s. Original evidence/postgres-d4c5c012/README.md and consumed grant preserved; no SQL replay.
+- Accepted A05 backend TestInboxFrozenRESTConformance:41registered examples/19real HTTP paths/all6kinds/no-store. Backend, migrations, SQL tests and accepted receipts unchanged.
+- Adopted source660164c0 / evidence6c718693: CI48588079206 SUCCESS, actual checkout04a337019fea221c9fc7b6b3a2aa3ea1dd62536a/treea16f55f36fb3b9cdc007b44cadd32c2606762f02 equals adopted head tree.723frontend tests/30files (55Notification +41Core), typecheck/lint/format/gateway contract/Next production build23pages PASS; Go unit/race/vet/contracts/all active jobs PASS. Conditional release skip supplies no acceptance.
+- Original A04 Codex10 source PASS7592143833 and correction-focused PASS7592353830 preserved; no repeat accepted review. Core adoption46ecf40c frome080a0c6 retains exact accepted812d4b9d blobs; Member4 adoption9a1c741c from928a23ff plus879ab396/660164c0 corrections preserved.
 
 ## Last session
-- Adopted exact accepted separate Core Auth source e080a0c69e14402a45cfd45b59c612f28de7173f via provenance-preserving46ecf40c; all three blobs equal accepted812d4b9d. Preserved typed credentialInvalidation versus hard lifetime cancellation.
-- Adopted Member4 ten-file A04 commit928a23ffb270bca86054e0edc3f0fa51d8e69f16 via9a1c741c; only feature-local UI/API/state/types/templates/version and four tests. Original author/provenance retained; no whole dependency branch import.
-- Source review found full-page equal-version count contradictions bypassed protection after read/SSE advanced watermark beyond the last page.879ab396 adds the missing watermark count guard;660164c0 also prevents overwriting a confirmed first read_at with a contradictory list result. Three regression cases preserve state and recover on coherent refetch.
-- Added deterministic joint test in notifications-api.test.ts: actual Inbox/hook/scoped REST API through fetch doubles; SSE-shaped changed→refetch→mark-read→stale snapshot rejection, exact >2^53 versions/body/URL and subscription cleanup. It supplies client composition evidence only, not live SQL/SSE/browser/persistence acceptance.
-- Actual local checks: strict child OpenSpec PASS; git diff --check PASS; pinned Prettier3.10.1 formatting of changed source/tests PASS. No local Go/build/SQL/container/resource execution.
-- Member4 original handoff Issue96 comments7552305190/7552318723 reports51focused tests,41Core tests,typecheck/lint/format PASS; local production build blocked Google Fonts EACCES. Prior author results are preserved, not mislabeled as candidate verification.
-- Candidate hosted CI requested through PR119. Intermediate879ab396 run48587586832 and source660164c0 run48587885448 were in progress/pending when this record was written; current evidence-head CI supersedes both. Final actual results/source/checkout will be recorded in PR119/PR99 comments without claiming pending checks PASS.
+- Executed Codex2 bounded InboxView request PR112 comment7592477451 under actual user continuation; no new semantics or shared ownership.
+- Inbox(props) retains useNotificationInbox and delegates to exported InboxView({inbox: NotificationInboxController}); rendering and loading-more state live in the view. Hook/API/version/cancellation/pagination logic unchanged.
+- Added focused existing UI regressions for one parent controller/subscription across count display/read/refresh/view remount, supplied-controller pagination and pending presentation without independent API/state authority.
+- Pinned Prettier3.10.1 and whitespace checks PASS; strict validation runs before publication. New seam frontend tests/build require hosted verification; no local shared-host build/resource/test campaign.
+- PR99 is the sole authoritative child PR. PR119/campaign branch retirement follows confirmed normal push preserving accepted source/review/CI. No new branch or PR.
 
 ## Broken or unverified
-- A04–A06 remain unchecked. Actual hosted candidate frontend typecheck/lint/full tests/Next production build, module/race/contracts and full repository verification are pending; strict local child validation alone does not replace them.
-- Core shared correction independent PASS remains accepted; new feature corrections/client composition still require independent cross-tool/human review. Same-tool source inspection is not Gate2 approval.
-- Codex2 owns Header/AppShell/routes, live credential composition and production REST/Realtime adapters. No shared shell/route/backend/runtime/registry/migration changed here; no live producer required for isolated development verification.
-- Historical detail contract/route stays Codex8-owned and unavailable safely; live browser/scope/security/public integration and current Foundation lifecycle remain genuine separate criteria.
+- A04–A06 stay unchecked. New InboxView source needs actual hosted frontend checks and focused changed-source review; accepted A04/Core/corrections are not reopened.
+- Codex2 owns actual Header/AppShell/provider/EventSource/runtime composition and joint REST/SSE/browser/credential/reconnect/read/count acceptance. Feature view supplies the single-controller seam only.
+- Codex8 owns historical detail contract/server; safely unavailable behavior remains. Its absence does not block isolated Inbox/Realtime development.
+- Realtime97b1ae91/C01–C04, accepted C05 PostgreSQL and reviewed C06 wrapper/tagged compilation preserved; C05 full acceptance needs actual F-READY/dependencies; C06 additionally requires final-source measurement authority. No fixture repeated.
+- Local make test-quick/full remains unexecuted under resource hold; hosted component checks do not establish live SQL/SSE/browser/staging/release acceptance.
 
 ## Next action
-- Inspect actual final-head hosted frontend build and full checks; correct substantive candidate failures, preserve accepted backend/SQL and Member4/Core provenance. Hand exact source/results to Codex2, Member2 and Member4 through PR99/PR119/Issue94.
-- Codex2 integrates the combined tree after applicable reviews and shared-file coordination. No member branch overwritten, protected merge, staging, deployment, activation, archive, Azure or M1-03/PR92 action authorized/performed.
+- Deliver exact seam commit directly to Codex2 via PR99/PR112; run owning-head hosted checks and request review only for new seam/tests. Consume actual integrated tree for joint verification when supplied.
+- Confirm authoritative branch retains6c718693, close redundant PR119 and retire legacy branch preserving review/CI links; coordinate through existing threads.
+- Preserve backend/SQL/Core/A04 evidence; do not edit Header/AppShell/provider/runtime, canonical specs or shared ledgers; no protected merge, deployment, staging, archive, tag or activation without actual prerequisites.
 
-## Notes for reviewer
-- Candidate commits:46ecf40c accepted Core adoption;9a1c741c exact Member4 adoption;879ab396 count guard;660164c0 first-read guard and deterministic joint flow. Only own progress additionally changes in this checkpoint; no task completion or native/resource authority inferred.
+## Notes for the reviewer
+- New seam scope is only Inbox.tsx, existing notifications-ui.test.ts and own progress; no new dependency, subscription, business state, route or contract. Earlier accepted history/evidence is preserved.
