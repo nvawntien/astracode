@@ -1,0 +1,58 @@
+{
+  "observed_at_utc": "2026-12-10T13:08:16.213984Z",
+  "scope": "read-only CLI context and VM visibility check; no Azure resource mutation",
+  "commands": [
+    {
+      "name": "account-show",
+      "argv": [
+        "az",
+        "account",
+        "show",
+        "--query",
+        "{state:state,environment:environmentName}",
+        "--output",
+        "json"
+      ],
+      "exit": 0,
+      "result": {
+        "environment": "AzureCloud",
+        "state": "Enabled"
+      }
+    },
+    {
+      "name": "account-list",
+      "argv": [
+        "az",
+        "account",
+        "list",
+        "--query",
+        "[].{state:state,isDefault:isDefault}",
+        "--output",
+        "json"
+      ],
+      "exit": 0,
+      "result": [
+        {
+          "isDefault": true,
+          "state": "Enabled"
+        }
+      ]
+    },
+    {
+      "name": "astra-vm-visibility",
+      "argv": [
+        "az",
+        "vm",
+        "list",
+        "--show-details",
+        "--query",
+        "[?contains(name, 'astra')].[name, resourceGroup, powerState, id]",
+        "--output",
+        "json"
+      ],
+      "exit": 0,
+      "result": []
+    }
+  ],
+  "interpretation": "The available CLI context does not return the target Astra VMs. This is not evidence that the VMs are absent, deallocated, or inactive. Current target resource IDs, Activity Log, continuous off-time, schedules, NSG, and Guest Agent readiness remain unverified. Do not start or mutate Azure until the existing authorized target context is restored and live prerequisites are checked."
+}

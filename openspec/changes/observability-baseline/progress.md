@@ -13,6 +13,7 @@
 - **B finding:** Workflow `48346408797` passed Judge group-empty and Submission scale-to-zero, then failed the protected Submission stop confirmation with a generic `RecoveryRequired`. Stale observation versus epoch mismatch remains unproven. Saved schema histories were1/1/1, no B migration UID/Job/fences. No DB defect is established.
 - **Host finding:** the one-off Judge payload lacked `import tempfile`; the prior App payload had a stale Judge key digest and left active units stopped. Resulting Dec10 client certificates are expired; five session CSRs and private kubeconfig backups require guest-side identity checks before cleanup.
 - **Cutoff:** the Dec10 10:22:34.966Z hard cutoff was exceeded; actual deallocation completed at11:00:56.609Z and11:00:58.099Z. This execution-control failure is preserved. It is not clean application drain.
+- **Current delivery gate:** read-only Azure CLI context check at13:08:16.213984Z showed an enabled AzureCloud context but zero visible Astra VMs. Target subscription/resource visibility, Activity Log, current continuous off-time, schedule and Guest Agent state remain unverified. No Azure mutation or startup occurred; restore the existing authorized target context before issuing the consolidated exact-session request.
 
 ## Broken or unverified
 - No fresh Azure/VM/Activity Log/schedule/guest read was performed in this offline turn. Saved deallocation and readiness evidence is historical only.

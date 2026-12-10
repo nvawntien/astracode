@@ -141,9 +141,17 @@ production reader, release, admission, Journal, or schema artifact changed.
 
 ## Pre-start checks and retained-state reconciliation
 
-No live reads have been made under this request. Following a new consolidated
-authorization, capture fresh evidence in this order and retain complete command
-outputs and exit statuses:
+At `2026-12-10T13:08:16.213984Z`, the available Azure CLI context was enabled in
+AzureCloud, but `az vm list --show-details` returned no Astra VM records. This
+does not establish that the target VMs are absent, deallocated, or inactive; the
+current context may be the wrong subscription or lack visibility to the target
+resources. No target Activity Log, VM power/off-time, schedule, NSG, or Guest
+Agent state was therefore verified. See
+[`m014-next-session-azure-context-read.json`](m014-next-session-azure-context-read.json).
+Restore the existing authorized Azure context before the consolidated session
+request can be made exact. Do not infer safe off-time or start eligibility from
+this empty result. Once the target context is available, capture fresh evidence
+in this order and retain complete command outputs and exit statuses:
 
 | Preflight item | Offline result | Must be checked live before mutation |
 | --- | --- | --- |
