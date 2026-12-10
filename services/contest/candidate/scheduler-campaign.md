@@ -43,3 +43,13 @@ Required new named suites:
 Compile-only hosted coverage is not actual SQL acceptance. Production role grants,
 schema/Goose allocation and promotion, real Kafka, worker/listener activation,
 physical execution cutoff and protected lifecycle operations remain separate.
+
+Exact reviewable execution candidate: `cf0e3b3a05a9e3923f52196cd6ad735660b0ac1e`.
+Runtime/module bytes match hosted65d0f578 PASS. The complete source/input inventory
+is `openspec/changes/add-contests/scheduler-source-sha256.txt` in the evidence
+successor; all listed hashes are computed from cf0e3b3a, not a moving worktree.
+Controller must check out cf0e3b3a clean, pin Go1.25.8, verify inventory/input hashes,
+require creation-only source-bound branch + attempt1, retain all8suite/12subtest
+non-skipped PASS markers, and independently verify0processes/0containers/0scratch
+plus recipe socket cleanup after the bounded unchanged safety envelope. A resource
+approval must name this source/recipe; neither older grant applies.
