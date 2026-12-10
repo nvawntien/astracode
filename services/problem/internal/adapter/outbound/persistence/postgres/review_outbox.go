@@ -55,6 +55,8 @@ const reviewFactInsert = `INSERT INTO public.review_publication_facts
  ON CONFLICT (review_id,full_type,occurrence_id) DO NOTHING`
 
 func (w *ReviewPublicationWriter) Publish(ctx context.Context, items []outbound.ReviewPublication) (err error) {
+	ctx, cancel := context.WithTimeout(ctx, reviewUnitBudget)
+	defer cancel()
 	defer func() {
 		if err != nil {
 			failReviewSQLTx(ctx, err)
@@ -63,6 +65,7 @@ func (w *ReviewPublicationWriter) Publish(ctx context.Context, items []outbound.
 	if err = ctx.Err(); err != nil {
 		return err
 	}
+	items = append([]outbound.ReviewPublication(nil), items...)
 	if w == nil || w.store == nil || producer.ValidateBatch(items) != nil {
 		return reviewlifecycle.ErrInvalid
 	}
