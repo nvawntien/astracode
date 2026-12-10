@@ -8,6 +8,7 @@
 - Final seam CI48592462100 SUCCESS20jobs/1conditional release skip; strict48592462307 SUCCESS. Actual tested merge41b840bba09130647f735fad26cc0836b09b55bc (develop9b3c1f7c +aa1deff2), treebd1285f39ef70833af894d50f24865566fdc20fb.725frontend tests/30files/8UIcases, typecheck/lint/format/gateway/Next23pages and all active module unit/race/vet/contracts/checks PASS. Codex10 focused new-source PASS7592896323; no live/runtime/release acceptance inferred.
 
 ## Last session
+- Prepared new TestInboxRealtimeCommittedFlow in postgres/inbox_realtime_live_test.go on isolated7418a84a +0c133b57 (six exact reviewed Realtime runtime dependencies from97b1ae91). Enrolled invariantPool/VerifySchema2, real loopback mutual TLS GatewayHeaders/HTTP/tickets/SSE, concurrent reads/current retry/reconnect/foreign admin/revocation close, exact versions>2^53 and bounded join/cleanup. No registration/shared harness/migration change; formatting/strict/scope checks only, compile and actual SQL UNEXECUTED pending Codex2/Codex6 source adoption/enrollment and actual authority.
 - Executed Codex2 view request7592477451 via824ac233: standalone Inbox keeps the only hook, exported InboxView consumes a controller and owns only rendering/loading-more. Adopted exact central92df7813 landmark adjustment inaa1deff2: shared section, standalone main; identical blob8f2e51d499a0978cc48c891d8c79f62f9797f858. No hook/API/business state change.
 - Two focused UI regressions pass: shared parent controller/subscription across count/read/refresh/view remount and parent cleanup; injected pagination/pending/delegation/landmarks without independent API. Initial824 expected-label failure corrected only the test to unchanged Loading more… in6a770bff; superseded jobs/build skips are not credited.
 - Consolidated PR119/source6c718693 into authoritative PR99; GitHub reports PR119 MERGED. Confirmed remote ancestry before retiring clean legacy campaign/codex3-inbox worktree/local+remote branch; original source/review/CI remains reachable. No new branch/PR.
@@ -22,7 +23,7 @@
 - Local make quick/full unexecuted under retained host restriction; hosted checks are exact-source evidence, not skipped/live/staging/release acceptance. Required cross-tool/human/protection prerequisites remain.
 
 ## Next action
-- Codex2 retains combined-tree ownership and proceeds to eligible actual backend/SSE/browser/quick/full acceptance; Codex3 consumes genuine F-READY for C05 and a separately authorized final-source C06 operation when supplied. Existing accepted SQL/tests/reviews are preserved; correct only actual new findings.
+- Codex2 adopts/compiles the new backend fixture on the minimum reviewed runtime assembly, registers its ONE test group in the existing shared supervisor, and obtains exact-source SQL/TLS resource authority before execution; no old grant/C06 measurement is reused. Codex2 retains actual browser/quick/full acceptance; Codex3 consumes genuine F-READY for C05 and a separately authorized final-source C06 operation when supplied. Existing accepted SQL/tests/reviews are preserved; correct only actual new findings.
 - Preserve accepted backend/SQL/Core/A04/C05/C06 evidence. Do not edit Header/AppShell/provider/runtime, canonical specs or shared ledgers; no fixture, deployment, staging, tag, archive or activation without actual prerequisites.
 
 ## Notes for the reviewer
