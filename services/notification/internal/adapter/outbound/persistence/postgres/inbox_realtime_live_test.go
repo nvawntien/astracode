@@ -100,13 +100,17 @@ func TestInboxRealtimeCommittedFlow(t *testing.T) {
 	readDone := make(chan struct{}, 2)
 	workers := 0
 	t.Cleanup(func() {
-		cancel()
-		server.CloseClientConnections()
-		server.Close()
-		client.CloseIdleConnections()
-		wrongClient.CloseIdleConnections()
 		deadline := time.NewTimer(5 * time.Second)
 		defer deadline.Stop()
+		cancel()
+		serverDone := make(chan struct{})
+		go func() {
+			server.CloseClientConnections()
+			server.Close()
+			client.CloseIdleConnections()
+			wrongClient.CloseIdleConnections()
+			close(serverDone)
+		}()
 		for i := 0; i < workers; i++ {
 			select {
 			case <-readDone:
@@ -122,6 +126,12 @@ func TestInboxRealtimeCommittedFlow(t *testing.T) {
 			}
 		case <-deadline.C:
 			t.Error("joint hub did not join; cleanup is unconfirmed")
+			return
+		}
+		select {
+		case <-serverDone:
+		case <-deadline.C:
+			t.Error("joint server did not join; cleanup is unconfirmed")
 		}
 	})
 	request := func(method, path, body string, want int, output any) {
