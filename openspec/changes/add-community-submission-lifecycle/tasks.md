@@ -49,3 +49,5 @@ Actual Orchestrator authority: design.md and PR114 comment7592075248; packet b98
 P1 producers/history, external native contracts, actual resource execution, active migration/version promotion and runtime activation are not authorized by section6. No unchecked full obligation may be ticked because a partial domain/schema subset passes.
 
 Task6.2 evidence: contracts/00004_review_lifecycle_verification.md; source fc6977f0 integrated as f4f16452. Static PostgreSQL/PLpgSQL parsing PASS; prepared rollback-only actual SQL tests UNEXECUTED. No lifecycle/counts authority inferred.
+
+- [ ] 6.7 Prepare a dormant Quiz revision writer bound to an existing caller-owned `*sql.Tx` behind an internal application port. Insert immutable revision and complete Quiz payload in that transaction; no Begin/Commit/rollback ownership or active composition. Verify exact binding/parameters, second-write error propagation/caller rollback, invalid/nil transaction, cancellation and PostgreSQL text NUL compatibility via hosted Go1.25.8 tests/race/vet. Real SQL remains separately gated.
