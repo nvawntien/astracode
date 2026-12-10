@@ -19,7 +19,7 @@ Three conditional release checks were skipped. This is neither current-develop a
 |---|---|---|
 | I01 | Inert bindings, typed-nil rejection, health-only/default-off tests | Reviewed feature handoffs and actual container/DI/config composition |
 | I02 | Dormant Directory/email eligibility source and unit evidence | Owning SQL, approved migration/catalog/grants, private security and reserved capacity |
-| I03 | Shared Auth/Core plus bounded disabled Header/AppShell/controller/ticket adapter source | New combined-source tests/review, actual public routes and real browser/session acceptance |
+| I03 | Shared Auth/Core plus bounded disabled Header/AppShell/controller/ticket adapter source | New default-adapter joint test, actual public routes and real browser/session acceptance |
 | I04 | Deterministic transaction/frontier/Actor/ticket compatibility | Combined SQL/Kafka/SMTP/Auth/frontend concurrency, recovery and replica/session acceptance |
 | I05 | Owner-specific immutable source and dependency queue | Actual producer/server, security, deadline and capacity evidence |
 | I06 | Sole REST draft and approved pre-merge accounting | Composed API/examples/errors/authorization evidence and reviewed publication/runbook package |
@@ -54,8 +54,12 @@ supersedes both old local grants; do not execute either local route. It binds or
 QA-CAMPAIGN-01/02 are corrected in source ba4b7ea773fd274c1dcec041e4fcef0572a346b2, independently
 [accepted by Codex10](https://github.com/nvawntien/astracode/pull/121#issuecomment-7592595117) and narrowly
 adopted as a47bdc7f. Workflow hash is fc830699904774899be949acf1f06ac7e8d14a3982c4cd11af23f65a0e06b3ab.
-Twenty actual mocked cleanup/approval tests pass; actual adopted-head hosted checks and owner binding to this
-changed hash still gate execution. Frozen fixture/supervisor bytes and input manifests remain unchanged.
+Twenty actual mocked cleanup/approval tests pass. A later minimal download correction be512626 follows bounded
+HTTPS redirects and enforces final status/size before the unchanged checksum. Its workflow SHA256 is
+c0e3af4313939086edb0efdf56b41d7b2443cafc6afd520b173819430cb9607b;23 actual offline guards pass.
+Actual user binding is PR1047593056549, incremental review PASS7593064315 and adopted-head
+CI48594029166/OpenSpec48594029114 PASS. Sole Codex7 Coordination execution handoff is
+[recorded](https://github.com/nvawntien/astracode/pull/104#issuecomment-7593125795); Directory remains held. Frozen fixture/supervisor bytes and input manifests remain unchanged.
 
 Coordination executes first, exactly once with all five actual groups and no skips. Preserve diagnostics,
 independently verify process/container/lock cleanup, and advance the explicit promotion/scoped Member3 handoff
@@ -91,6 +95,8 @@ d1b119ae, shell/runtime regression source ab77ccdf, and central shared-shell/vie
 AppShell defaults off; enabling it is an explicit injected composition choice. Header and InboxView consume one
 controller; the standalone Inbox wrapper remains available. The view is a section so the Header dialog contains
 no nested main landmark. Stream reconnects acquire fresh tickets, respect at least3000ms retry, reject malformed
-metadata and close on scope retirement without self-aborting admitted Auth refresh. New JS tests/typecheck/build
-are prepared for actual hosted verification, not claimed executed locally. Real browser/SQL/SSE acceptance and
-independent new-source review remain outstanding. No new route, environment enable flag or backend is introduced.
+metadata and close on scope retirement without self-aborting admitted Auth refresh. Actual be9c29c1 and be512626 hosted frontend runs pass33files/741tests/typecheck/lint/format/build;
+Codex10 new-source PASS7592897811 is recorded. Tested be512626 merge is
+86c04da49ef6803251cfa1589697588d017516de into9b3c1f7c. Newly adopted owning view regressions and
+default-adapter joint client test fromaa1deff2/ec322fc7 now need their own hosted result. Real browser/SQL/SSE
+acceptance remains outstanding; no local frontend tests/build were run. No new route, environment enable flag or backend is introduced.

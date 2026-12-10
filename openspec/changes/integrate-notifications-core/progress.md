@@ -15,18 +15,18 @@
 - Added minimal pure InboxView seam preserving standalone main wrapper; central Header dialog uses section, authoritative badge/read state, no second hook/controller.
 - Stream uses existing ticket/events contracts, fresh ticket on bounded reconnect, >=3000ms retry, scoped metadata/retirement checks and typed invalidation separate from Auth refresh hard cancellation.
 - Adopted exact final controllerba4b7ea7 as a47bdc7f after Codex10 PASS7592595117; workflowfc830699, frozen supervisors/fixtures/inputs unchanged. QA01/02 original findings/history retained.
-- Actual final binding7592624416 covers adopted controllerfc830699 and supersedes prior/local grants; no redundant approval requested. Newly discovered download redirect defect now blocks consumption; no campaign started.
+- Fixed download redirect defect be512626/c0e3af43; actual corrected binding7593056549 plus Codex10 PASS7593064315 and CI48594029166/strict48594029114 PASS. Codex7 sole Coordination operator/HOLD released7593125795/7593126545; Directory remains gated.
 - Initial validator import failure recovered with existing venv; no install. Corrected two actual hosted React children-prop lint errors without suppression atbe9c29c1; all frontend checks then PASS.
 
 ## Broken or unverified
-- New runtime/shell tests execute hosted:33files/741PASS, including18new runtime/stream/shell cases. Independent new-source review remains pending. No local make/Go/frontend test/build or real resource run.
+- Runtime/shell source has Codex10 PASS7592897811; actualbe512626 hosted33files/741PASS/build and required checks all green. No local make/Go/frontend test/build or real resource run.
 - Foundation V3 ownership reassigned to Codex1 by actual PR957592242984; former Codex4 verdict dependency CLOSED. Runtime reconciliation/F-READY/lifecycle remain pending.
 - I03 full actual gateway/browser/session acceptance, owning candidate SQL/promotion, private security/capacity, real producers/Counts/detail, Reminder shared ports/native/lossless persistence and SMTP/Email lifecycle remain open.
-- Code/source review is not physical fencing, real browser/persistence→SSE evidence or protected integration of unmerged children.
+- New joint/default-adapter test is prepared, not yet executed. Source review/741doubled tests are not physical fencing, real browser/persistence→SSE evidence or protected integration of unmerged children.
 
 ## Next action
-- Preserve green be9c29c1 source evidence; obtain exact new controller-head CI and incremental review, then sole-operator handoff through PR104/Issue94. Continue disjoint frontend work.
-- Review/verify minimal HTTPS redirect correction and reconcile its changed hash before sole Codex7 Coordination operation. Frozen inputs/checksum unchanged; old local routes superseded, no retries.
+- Await sole Codex7 actual Coordination run/results and independent cleanup; review applicable promotion/scoped handoff before any Directory binding. Do not duplicate operator execution.
+- Verify newly adopted owning view tests22c7e8d0 and default-adapter joint test310c0d07 in hosted CI; prepared sourcesaa1deff2/ec322fc7 preserved. No new runtime/controller change from those tests.
 - Preserve Foundation/SMTP independent lifecycle and GOV-01 separately mapped common staging; no deployment/tag/production/activation.
 - Keep member branches/accounting, canonical specs, released migrations and active Platform execution untouched.
 
