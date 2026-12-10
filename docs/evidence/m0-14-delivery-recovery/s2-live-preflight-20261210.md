@@ -147,9 +147,9 @@ not supersede or rewrite the historical operation evidence.
   enforced by those schedules; deallocation occurred around 11:00Z. The App
   NSG still has no inbound TCP 443 rule. No replacement cutoff is in effect.
 - Fresh public-egress checks now return three matching endpoint results with
-  CIDR SHA256 `daf4a5fda2b454bbb5d4178f3ad59b4e69883760b136612ab565d662dd457814`
+  bare IPv4 SHA256 `daf4a5fda2b454bbb5d4178f3ad59b4e69883760b136612ab565d662dd457814`
   and one different result with SHA256
-  `7d1f51af965f60d82e9cc4741ac7be0d106d2ce87dcfe913d3756435f45241c5`.
+  `7d1f51af965f60d82e9cc4741ac7be0d106d2ce87dcfe913d3756435f45241c5` (bare IPv4).
   Neither result proves the egress used by the authenticated operator browser;
   no source is selected. The old approved rule plan has a stale source,
   destination and session window.
@@ -179,3 +179,31 @@ source hashes `daf4a5fd…` and `7d1f51af…`; neither establishes the authentic
 browser source. The App private-address hash remains `d42b7601…`.
 
 No Azure mutation, startup, or deployment occurred through this final refresh.
+
+## Master directive follow-up
+
+The owner subsequently authorized one attended two-hour session and a narrowly
+scoped state-only operator IPv4 correction. The S4 `.acc1` management principal
+can read the state account, and the prior private bootstrap inputs and initialized
+root exist under `/home/vantien/.config/astracode/m013/`. They require current
+state and source reconciliation before use. The existing state account has
+default-deny networking, Shared Key and anonymous Blob access disabled.
+
+Actual Playwright Chromium requests to four reflectors produced two different
+egress addresses; no source for the App public-IP destination was established.
+The hashes `daf4a5fd…` and `7d1f51af…` above describe bare IPv4 strings; their
+corresponding `/32` hashes are `5203c342…` and `654b8f6b…` respectively. Do not
+substitute one representation for the other in a reviewed plan. The storage
+connection's actual egress also remains unproven. No storage rule was changed.
+
+The former phase maxima sum to the full 120 minutes without contingency, and
+the previous draft contained conflicting native shutdown deadlines. The native
+deadline must precede the absolute cutoff, with time for the independent
+emergency path. `infra/azure/lifecycle/emergency.py` with `.acc1` has a
+15-minute polling deadline; its `--observe` mode independently confirmed both
+VMs deallocated in this follow-up. The old `start.py` hard-codes expired
+bindings, and its companion deallocation script depends on successful normal
+cleanup; neither establishes a standalone hard-cutoff watchdog. The browser
+fixture also requires grant expiry after its observation period and at least
+15 minutes before its shutdown value. Establish a consistent executable
+timeline and cutoff mechanism before consuming the single authorized startup.

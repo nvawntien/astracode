@@ -1,10 +1,9 @@
 # M0-14 next S2 session preflight — authorization pending
 
-**Task 6.2 remains open at 7/8. No startup, deployment, 8/8, or archive is
-authorized by this preparation record.** Use a new consolidated owner decision
-after reviewing the exact source and current live prerequisites. Historical
-requests in `s2-authorization-request.md` are stale and are not authority for a
-new session.
+**Task 6.2 remains open at 7/8.** The subsequent master directive authorizes one
+attended bounded session and a state-only source correction. This preparation
+record is not evidence that its execution prerequisites have passed. Historical
+requests in `s2-authorization-request.md` carry stale bindings.
 
 ## Frozen releases and recovery rule
 
@@ -165,7 +164,7 @@ provisioned, no later VM Compute activity, unchanged `1100Z` shutdown schedules,
 and no App TCP 443 ingress rule. The App had been off 11,320.900516 seconds and
 Judge 11,322.390997 seconds. Without a new off-time exception, the earliest
 12-hour point is `2026-12-10T23:00:58.099Z`, conditional on a fresh Activity Log
-and power read. Two egress endpoints report CIDR hash `daf4a5fd…` and two
+and power read. Two egress endpoints report bare IPv4 hash `daf4a5fd…` and two
 report `7d1f51af…`. Neither is verified as the authenticated browser's source.
 The current App private-address hash is `d42b7601…`. The exact latest
 read and the prepared, unsubmitted single-session request are recorded in
@@ -180,7 +179,7 @@ read and the prepared, unsubmitted single-session request are recorded in
 | Browser and resource acceptance scripts | Previously frozen source SHA256: `staging-browser.mjs` `47a8f1e006249bcc080be16224ea7aa940e138ba55eafe95c5c985bbccb802e0`; `staging-resource-snapshot.py` `373f953c1bcffa2e3802f1e3cc2c651129e67b664171eda738f28ad90a8d903e`. | Parse fresh exact inputs, confirm existing Playwright/browser inputs, current SAN/source binding, release-bound operator grant, expiry time and reader telemetry endpoints. Run the real browser and sampler only in the approved window. |
 | Protected delivery | The existing main `staging-deploy.yml`, first-attempt flow, request parser and native `s2-delivery` environment are in prior committed workflow evidence. | Build fresh request IDs/source/fallback/operation/history inputs from actual state; run the production request parser; verify required Environment approval and exact delivery flag before dispatch. Old `actual-delivery-requests.json` is dated and is not reusable. |
 | Credentials and named RBAC | Source manifests have the exact namespaced `get` of `configmaps/node-observation`; no broad permission is part of the package. | Dec 10 scoped clients are expired. Verify retained backup/CSR ownership and active config first; renew all five with original keys, actual deadline and exact scopes. Test positive and negative permissions. Confirm poller GET works in both namespaces. |
-| Network and operator route | NSG readback confirms no inbound App TCP 443 rule. Latest probes split two-to-two between source CIDR hashes `daf4a5fd…` and `7d1f51af…`; neither is verified as the authenticated browser's source. The current App private-address hash is `d42b7601…`; old source and destination bindings are stale. The previously reviewed App-only HTTPS/mTLS/SAN/private-backend design remains the intended shape. | Establish the actual browser source, bind exactly one current `/32` and the current App private `/32` into a fresh rule plan, then remove only that rule and verify restoration. Do not widen monitoring or management access. |
+| Network and operator route | NSG readback confirms no inbound App TCP 443 rule. Latest probes split two-to-two between bare IPv4 hashes `daf4a5fd…` and `7d1f51af…`; neither is verified as the authenticated browser's source. The current App private-address hash is `d42b7601…`; old source and destination bindings are stale. The previously reviewed App-only HTTPS/mTLS/SAN/private-backend design remains the intended shape. | Establish the actual browser source, bind exactly one current `/32` and the current App private `/32` into a fresh rule plan, then remove only that rule and verify restoration. Do not widen monitoring or management access. |
 | Shutdown and spend controls | Both VMs and their last deallocations are verified in the live read. Native schedules are still enabled at 11:00 UTC with notifications disabled; prior 10:22 cutoff was exceeded by about 38 minutes. | Generate and review a schedule-only plan from current state; bind both the native UTC schedule and protected App host window to the new cutoff. Verify emergency role and allow the full 20-minute cleanup reserve. |
 
 1. Refresh current UTC time, source, VM/disk identities, power state, Activity
@@ -196,8 +195,9 @@ read and the prepared, unsubmitted single-session request are recorded in
    Verify the exact native schedule plan, notification settings, Terraform
    `operations` window, App host cutoff, delivery/release flags, NSG inventory,
    single operator source, and emergency principal. Stop admitting work by
-   `T0+100m`; use the final 20 minutes for normal drain, restoration, and
-   deallocation, with the native schedule bound to the `T0+120m` hard cutoff.
+   early enough to preserve at least 20 minutes for normal drain, restoration,
+   and deallocation. Bind the native schedule at least 20 minutes before the
+   absolute hard cutoff and allow time for independent emergency deallocation.
    Read back schedules before startup. Emergency deallocation is fallback only
    and does not count as clean drain.
 3. Start each same VM once only after the preceding checks pass. Poll both
@@ -242,8 +242,8 @@ read and the prepared, unsubmitted single-session request are recorded in
 
 The consolidated request draft is
 [`s2-authorization-draft-20261210.md`](s2-authorization-draft-20261210.md).
-Submit one fresh owner decision only after the exact schedule plan and current
-HTTPS rule bindings can be sealed. The request will cover the complete recover A
+Seal the exact schedule plan and current HTTPS bindings before execution. The
+master directive covers the complete recover A
 → conditional separate B forward or verified B → C sequence and unchanged Task
 6.2 acceptance. Its ceiling is **120 minutes from first VM start, at most 2
 pair-hours and USD 1 incremental spend**, with **at least 20 minutes reserved
