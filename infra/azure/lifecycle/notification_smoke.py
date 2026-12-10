@@ -8,7 +8,7 @@ def verify_snapshot(value):
     if set(value.get('counts',{}))!=TABLES or any(type(v) is not int or v<0 for v in value['counts'].values()):raise RecoveryRequired('Notification owning count inventory differs')
     if set(value.get('fingerprints',{}))!=TABLES or any(not isinstance(v,str) or not re.fullmatch('[a-f0-9]{32}',v) for v in value['fingerprints'].values()):raise RecoveryRequired('Notification no-effects evidence incomplete')
 def run(effects,release,check,*,clock=time.monotonic,sleep=time.sleep):
-    if profiles.version(release)!=2 or effects.request.get("environment")!="s2":raise RecoveryRequired("Notification acceptance is S2-v2 only")
+    if profiles.version(release)!=3 or effects.request.get("environment")!="s2":raise RecoveryRequired("Notification acceptance is S2-V3 only")
     request=effects.request;client=effects.sides['app'];authority=effects.authority
     def identity():
         view=client.observation();check()

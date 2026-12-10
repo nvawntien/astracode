@@ -3,11 +3,10 @@
 import base64
 import hashlib
 import json
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 
-# Repository checkout or the existing flat protected App package.
 _profile_path=Path(__file__).resolve().parents[2]/"infra/azure/lifecycle"
 if _profile_path.is_dir():sys.path.insert(0,str(_profile_path))
 import release_profile as profiles
@@ -15,6 +14,16 @@ import release_profile as profiles
 SHA = re.compile(r"[a-f0-9]{40}")
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
 ARTIFACT = "application/vnd.astracode.release.v1+json"
+ARTIFACT_V2 = "application/vnd.astracode.release.v2+json"
+ARTIFACT_V3 = "application/vnd.astracode.release.v3+json"
+OBSERVABILITY = {"alloy", "victorialogs", "prometheus", "grafana"}
+OBSERVABILITY_FILES = {
+    "alloy": {"config.alloy"},
+    "victorialogs": {"VL_storageDataPath", "VL_retentionPeriod", "VL_retention_maxDiskSpaceUsageBytes",
+                     "VL_storage_minFreeDiskSpaceBytes", "VL_memory_allowedBytes"},
+    "prometheus": {"prometheus.yml"},
+    "grafana": {"grafana.ini", "datasources.yaml", "dashboards.yaml", "system-overview.json", "judging-overview.json"},
+}
 REHEARSAL_MINIO = "docker.io/minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e"
 APPLICATIONS = {
     "website",
@@ -51,6 +60,39 @@ class Refused(ValueError):
     pass
 
 
+def release_sets(media_type):
+    """Keep the exported historical sets unchanged for v1 callers and receipts."""
+    if media_type == ARTIFACT:
+        return WORKLOADS, APPLICATIONS | {"envoy", "migrate"}
+    if media_type == ARTIFACT_V2:
+        return WORKLOADS | OBSERVABILITY, APPLICATIONS | {"envoy", "migrate"} | OBSERVABILITY
+    if media_type == ARTIFACT_V3:
+        return WORKLOADS | OBSERVABILITY | {"notification-service"}, APPLICATIONS | {"envoy", "migrate"} | OBSERVABILITY | {"notification-service"}
+    raise Refused("unsupported release media type")
+
+
+def observability_lock():
+    # The same reviewed lock is copied next to policy.py in the host package.
+    packaged = Path(__file__).with_name("components.lock.json")
+    source = Path(__file__).resolve().parents[2] / "tools/observability/components.lock.json"
+    return json.loads((packaged if packaged.exists() else source).read_text())
+
+
+def observability_binding(payload):
+    lock = observability_lock()
+    if canonical(payload.get("observability")) != canonical({
+        "plugin": lock["plugin"], "grafana_base": lock["components"]["grafana_base"]["image"]
+    }):
+        raise Refused("Grafana base or complete plugin lock differs")
+    for name in OBSERVABILITY - {"grafana"}:
+        expected = lock["components"][name]["image"]
+        if payload["images"][name].removeprefix("docker.io/") != expected:
+            raise Refused("monitoring component differs from approved digest")
+    if not re.fullmatch(r"ghcr\.io/[a-z0-9._/-]+/grafana@sha256:[a-f0-9]{64}", payload["images"]["grafana"]):
+        raise Refused("derived Grafana image must use the protected image repository")
+    return lock
+
+
 def canonical(value):
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -81,7 +123,7 @@ def evidence(value, sha, run, attempt):
         value.get("source") != sha
         or value.get("run") != str(run)
         or value.get("attempt") != str(attempt)
-        or set(value.get("checks", {})) != profiles.checks(value)
+        or set(value.get("checks", {})) != (CHECKS | {"notification-contracts"} if type(value.get("contract_version")) is int and value["contract_version"] == 3 else CHECKS)
         or set(value["checks"].values()) != {"success"}
     ):
         raise Refused("missing or failed exact-revision checks")
@@ -128,14 +170,21 @@ def rehearsal_preload(payload):
     return requirement
 
 
-def validate_payload(payload):
-    try: profile=profiles.version(payload)
-    except ValueError as err: raise Refused(str(err)) from err
+def validate_payload(payload, media_type=ARTIFACT):
+    image_names, workload_names = release_sets(media_type)
+    v3 = media_type == ARTIFACT_V3
+    if v3 and (type(payload.get("contract_version")) is not int or payload["contract_version"] != 3
+               or type(payload.get("ci", {}).get("contract_version")) is not int
+               or payload["ci"]["contract_version"] != 3):
+        raise Refused("V3 payload and CI require exact contract_version3")
+    if not v3 and (payload.get("contract_version") == 3 or payload.get("ci", {}).get("contract_version") == 3):
+        raise Refused("V3 receipt cannot use a legacy descriptor")
+    owner_names = OWNERS | ({"notification"} if v3 else set())
     if payload.get("kind") not in {"canonical", "rehearsal"} or not SHA.fullmatch(
         payload.get("source", "")
     ):
         raise Refused("invalid release identity")
-    if set(payload.get("images", {})) != profiles.images(profile) or not all(
+    if set(payload.get("images", {})) != image_names or not all(
         re.fullmatch(
             r"ghcr\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}|[a-z0-9.-]+/[a-z0-9._/-]+@sha256:[a-f0-9]{64}",
             p,
@@ -143,15 +192,18 @@ def validate_payload(payload):
         for p in payload["images"].values()
     ):
         raise Refused("incomplete image digest set")
+    if media_type in {ARTIFACT_V2, ARTIFACT_V3}:
+        observability_binding(payload)
+    elif "observability" in payload:
+        raise Refused("monitoring binding is outside historical v1")
     rehearsal_preload(payload)
-    if set(payload.get("versions", {})) != set(profiles.owners(profile)) or any(
+    if set(payload.get("versions", {})) != owner_names or any(
         type(v) is not int or v < 1 for v in payload["versions"].values()
     ):
         raise Refused("incomplete schema version set")
-    if profile==2 and payload["versions"]["notification"]!=2:
+    if v3 and payload["versions"]["notification"] != 2:
         raise Refused("Notification release requires schema2")
     ci = payload["ci"]
-    if profiles.version(ci)!=profile:raise Refused("CI/release contract versions differ")
     evidence(ci, payload["source"], ci["run"], ci["attempt"])
     if (
         payload["kind"] == "canonical"
@@ -171,14 +223,26 @@ def validate_payload(payload):
         "judge-worker",
         "envoy",
     }
-    for slot,config in payload["environments"].items():
+    if media_type in {ARTIFACT_V2, ARTIFACT_V3}:
+        configured |= OBSERVABILITY
+    for slot, config in payload["environments"].items():
+        selected_workloads = workload_names - ({"notification-service"} if v3 and slot == "s3" else set())
         if (
-            set(config["workloads"]) != profiles.workloads(profile,slot)
+            set(config["workloads"]) != selected_workloads
             or digest(canonical(config["workloads"])) != config["digest"]
             or set(config["files"]) != configured
             or set(config["configmaps"]) != configured
         ):
             raise Refused("incomplete environment configuration")
+        if media_type in {ARTIFACT_V2, ARTIFACT_V3} and not DIGEST.fullmatch(config.get("render", "")):
+            raise Refused("exact v2 platform render digest required")
+        if media_type in {ARTIFACT_V2, ARTIFACT_V3} and any(
+            set(config["files"][name]) != names
+            or any(not isinstance(value, str) or len(value.encode()) > 1024 * 1024
+                   for value in config["files"][name].values())
+            for name, names in OBSERVABILITY_FILES.items()
+        ):
+            raise Refused("monitoring configuration file inventory differs")
         for name, value in config["workloads"].items():
             files = config["files"].get(name, {})
             if value != digest(
@@ -195,7 +259,8 @@ def validate_payload(payload):
                 config["configmaps"][name],
             ):
                 raise Refused("unexpected configuration destination")
-    if any(n.split("/")[0] not in profiles.owners(profile) for n in payload["migration_files"]):raise Refused("unexpected migration owner")
+    if v3 and any(n.split("/")[0] not in owner_names for n in payload["migration_files"]):
+        raise Refused("unexpected migration owner")
     files = payload["migration_package"]
     expected = set(payload["migration_files"])
     for owner, version in payload["versions"].items():
@@ -222,21 +287,20 @@ def validate_payload(payload):
     return payload
 
 
-def envelope(payload):
-    raw = canonical(validate_payload(payload))
+def envelope(payload, media_type=ARTIFACT):
+    raw = canonical(validate_payload(payload, media_type))
     empty = b"{}"
-    media=profiles.artifact(payload)
     manifest = canonical(
         dict(
             schemaVersion=2,
             mediaType="application/vnd.oci.image.manifest.v1+json",
-            artifactType=media,
+            artifactType=media_type,
             config=dict(
                 mediaType="application/vnd.oci.empty.v1+json",
                 digest=digest(empty),
                 size=2,
             ),
-            layers=[dict(mediaType=media, digest=digest(raw), size=len(raw))],
+            layers=[dict(mediaType=media_type, digest=digest(raw), size=len(raw))],
         )
     )
     return dict(
@@ -251,9 +315,11 @@ def envelope(payload):
 def verify_record(record, source=None):
     manifest = base64.b64decode(record["manifest"], validate=True)
     raw = base64.b64decode(record["payload"], validate=True)
-    payload = validate_payload(json.loads(raw))
+    media_type = json.loads(manifest).get("artifactType")
+    release_sets(media_type)  # Unknown formats fail before any consumer mutation.
+    payload = validate_payload(json.loads(raw), media_type)
     if (
-        record != envelope(payload)
+        record != envelope(payload, media_type)
         or manifest != canonical(json.loads(manifest))
         or (source is not None and payload["source"] != source)
     ):

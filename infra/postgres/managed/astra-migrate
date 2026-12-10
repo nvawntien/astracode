@@ -3,9 +3,9 @@
 # marker. The Job secret contains only expiring, single-attempt logins.
 set -eu
 export PGHOST=postgres.astracode-app.svc PGPORT=5432 PGCONNECT_TIMEOUT=5
-# New migration images are explicitly v2; legacy image bytes remain unchanged in v1 receipts.
+# New migration images are explicitly V3; historical V1/V2 image bytes remain unchanged.
 export PGSSLMODE=verify-full PGSSLROOTCERT=/run/astra/pg-ca/ca.crt
-[ "$(cat /migrations/release.version)" = 2 ]
+[ "$(cat /migrations/release.version)" = 3 ]
 [ -r "$PGSSLROOTCERT" ]
 cd /migrations
 sha256sum -c sha256sums

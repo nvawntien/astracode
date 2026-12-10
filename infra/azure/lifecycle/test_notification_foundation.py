@@ -1,10 +1,10 @@
-"""Offline v1/v2, role, render and no-effects cases. Never starts a resource or claims staging."""
+"""Offline v1/v3, role, render and no-effects cases. Never starts a resource or claims staging."""
 import base64,copy,json,subprocess,unittest
 from pathlib import Path
 from unittest.mock import patch
-from test_notification_release import v2
+from test_notification_release import v3
 from test_policy import fixture
-from policy import envelope
+from policy import envelope,ARTIFACT_V3,ARTIFACT
 from release_catalog import Catalog
 from node_state import RecoveryRequired
 import release_profile as profiles
@@ -14,18 +14,18 @@ import yaml
 ROOT=Path(__file__).resolve().parents[3]
 class NotificationFoundation(unittest.TestCase):
  def test_catalog_profiles_and_artifact_are_version_bound(self):
-  for value in [fixture(),v2()]:
+  for value in [fixture(),v3()]:
    for slot in ['s2','s3']:
-    payload=copy.deepcopy(value);payload['kind']='canonical' if slot=='s2' else 'rehearsal';record=envelope(payload)
+    payload=copy.deepcopy(value);payload['kind']='canonical' if slot=='s2' else 'rehearsal';record=envelope(payload,ARTIFACT_V3 if payload.get("contract_version")==3 else ARTIFACT)
     class Controller:
      operation='synthetic'
      def call(self,*args,**kwargs):return record
-    result=Catalog(Controller(),value['images']['go-judge'].split('@')[1]).verified_bundle(record['bundle'],slot)
+    with patch("reader_capabilities.require_v3",return_value={}):result=Catalog(Controller(),value['images']['go-judge'].split('@')[1]).verified_bundle(record['bundle'],slot)
     self.assertEqual(result['versions'],value['versions'])
  def test_unexpected_notification_in_legacy_runtime_is_not_accepted(self):
   self.assertNotIn('notification-service',profiles.app_workloads({},'s2'))
-  self.assertNotIn('notification-service',profiles.app_workloads({'contract_version':2},'s3'))
-  self.assertIn('notification-service',profiles.app_workloads({'contract_version':2},'s2'))
+  self.assertNotIn('notification-service',profiles.app_workloads({'contract_version':3},'s3'))
+  self.assertIn('notification-service',profiles.app_workloads({'contract_version':3},'s2'))
  def test_no_effects_snapshot_requires_all_owned_evidence(self):
   sample=dict(schema_version=2,role='notification_service',features_disabled=True,listen_address='127.0.0.1:8084',counts=dict.fromkeys(TABLES,0),fingerprints=dict.fromkeys(TABLES,'a'*32));verify_snapshot(sample)
   for field in ['schema_version','role','features_disabled','listen_address','counts','fingerprints']:
@@ -54,7 +54,7 @@ class Clock:
 class LocalEffect:
  def __init__(self,mode='valid'):
   self.request={'environment':'s2','app_epoch':'epoch'};self.sides={'app':self};self.authority=self;self.mode=mode;self.running=True;self.serial=1;self.snapshots=0;self.events=[]
-  self.release={'contract_version':2,'source':'a'*40,'images':{'notification-service':'test.invalid/notification@sha256:'+'a'*64},'environments':{'s2':{'configmaps':{}}}}
+  self.release={'contract_version':3,'source':'a'*40,'images':{'notification-service':'test.invalid/notification@sha256:'+'a'*64},'environments':{'s2':{'configmaps':{}}}}
  def observation(self):
   row={'workload':'notification-service','uid':str(self.serial),'container':'process'+str(self.serial),'image':self.release['images']['notification-service']}
   if self.mode=='wrong_image':row['image']='wrong'
@@ -95,25 +95,25 @@ class ManagedContracts(unittest.TestCase):
   dsn='host=postgres.astracode-app.svc port=5432 dbname=notification_db user=notification_service sslmode=verify-full sslrootcert=/run/astra/pg-ca/ca.crt password='+'a'*64
   values['notification-service-runtime']={'NOTIFICATION_DATABASE_URL':dsn}
   self.assertNotIn('notification-service-runtime',generate(values))
-  self.assertEqual(generate(values,2)['notification-service-runtime'],values['notification-service-runtime'])
+  self.assertEqual(generate(values,3)['notification-service-runtime'],values['notification-service-runtime'])
   for changed in [dsn+' host=evil.invalid',dsn.replace('sslmode=verify-full','sslmode=require'),dsn.replace('dbname=notification_db','dbname=auth_db'),dsn+' options=unsafe']:
    values['notification-service-runtime']['NOTIFICATION_DATABASE_URL']=changed
-   with self.assertRaises(ValueError):generate(values,2)
+   with self.assertRaises(ValueError):generate(values,3)
  def test_four_owner_catalog_inspection_is_explicit(self):
   import tempfile,hashlib
   from coordinator import inspect_package,GateError
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);files={}
-   for owner in profiles.owners(2):
+   for owner in profiles.owners(3):
     (root/owner).mkdir();version=2 if owner=='notification' else 1;(root/(owner+'.version')).write_text(str(version))
     for n in range(1,version+1):
      relative=f'{owner}/{n:05d}_fixture.sql';(root/relative).write_text('SELECT 1;');files[relative]=hashlib.sha256(b'SELECT 1;').hexdigest()
     for n in range(version+1):(root/f'{owner}.{n}.catalog').write_text('a'*64)
-   self.assertEqual(set(inspect_package(root,files,2)),set(profiles.owners(2)))
+   self.assertEqual(set(inspect_package(root,files,3)),set(profiles.owners(3)))
    with self.assertRaises(GateError):inspect_package(root,files,1)
  def test_durable_completion_requires_notification_evidence(self):
   import test_activation_record as records
-  f=records.Records();f.setUp();f.req['environment']='s2';f.op['expected'].update(contract_version=2,source='a'*40)
+  f=records.Records();f.setUp();f.req['environment']='s2';f.op['expected'].update(contract_version=3,source='a'*40)
   f.versions['notification']=2;f.op['expected']['images']['notification-service']='repo/notification';f.op['expected']['workloads']['notification-service']='config/notification'
   f.obs['app']['containers']['notification-service']=dict(uid='uid',container='id',workload='notification-service',image='repo/notification',config='config/notification')
   f.run_action('begin',release='release')

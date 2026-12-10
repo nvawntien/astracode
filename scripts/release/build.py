@@ -10,11 +10,16 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import shutil
 
 import yaml
 
 from policy import (
     APPLICATIONS,
+    ARTIFACT,
+    ARTIFACT_V2,
+    ARTIFACT_V3,
+    OBSERVABILITY,
     Refused,
     SHA,
     canonical,
@@ -22,24 +27,66 @@ from policy import (
     envelope,
     evidence,
     reusable_executor,
+    observability_lock,
 )
 from transport import Registry, verify_archive
-import release_profile as profiles
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
-from configuration import FILES, content_digest
+import release_profile as profiles
+from configuration import FILES, ALL_FILES, content_digest
 
 DOCKERFILES = {
     "website": ("website", "website/Dockerfile"),
     "auth-service": (".", "services/auth/Dockerfile"),
-    "notification-service": (".", "services/notification/Dockerfile"),
     "problem-service": (".", "services/problem/Dockerfile"),
     "submission-service": (".", "services/submission/Dockerfile"),
     "judge-worker": (".", "workers/judge/Dockerfile"),
     "go-judge": (".", "build/sandbox/Dockerfile"),
     "migrate": (".", "infra/postgres/managed/Dockerfile"),
+    "notification-service": (".", "services/notification/Dockerfile"),
+    "grafana": ("build/observability", "build/observability/Dockerfile"),
 }
+
+
+def expanded_source(root):
+    # Historical candidates do not acquire monitoring merely because main's
+    # publisher now understands it.
+    marker = root / "infra/kubernetes/observability/kustomization.yaml"
+    base = root / "infra/kubernetes/base/kustomization.yaml"
+    return marker.is_file() and "../observability" in yaml.safe_load(base.read_text())["resources"]
+
+
+def render_bound(root, overlay, slot, sha):
+    if not expanded_source(root):
+        return output("kustomize", "build", "infra/kubernetes/overlays/" + overlay, cwd=root)
+    with tempfile.TemporaryDirectory(prefix="astra-render-") as temporary:
+        destination = Path(temporary)
+        for relative in ("infra/kubernetes", "infra/kafka"):
+            shutil.copytree(root / relative, destination / relative)
+        (destination / "envoy").mkdir()
+        for name in ("kustomization.yaml", "envoy.prod.yaml", "edge.lua"):
+            shutil.copyfile(root / "envoy" / name, destination / "envoy" / name)
+        for service in ("auth-service", "problem-service", "submission-service", "judge-worker"):
+            path = destination / "infra/kubernetes/base/config" / service / "config.yaml"
+            value = yaml.safe_load(path.read_text())
+            value.setdefault("logger", {})["environment"] = slot
+            value["metrics"] = {"port": 9400}
+            path.write_text(yaml.safe_dump(value, sort_keys=False))
+        path = destination / "envoy/envoy.prod.yaml"
+        value = yaml.safe_load(path.read_text())
+        def bind(item):
+            if isinstance(item, dict):
+                if item.get("service") == "envoy" and "correlation_id" in item:
+                    item.update(environment=slot, version="sha-" + sha)
+                for child in item.values():
+                    bind(child)
+            elif isinstance(item, list):
+                for child in item:
+                    bind(child)
+        bind(value)
+        path.write_text(yaml.safe_dump(value, sort_keys=False, width=110))
+        return output("kustomize", "build", "infra/kubernetes/overlays/" + overlay, cwd=destination)
 
 
 def qualified(pin):
@@ -72,7 +119,6 @@ def source_tree(root, sha, destination):
 
 def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, executor_source=None, executor_digest=None, archive=None):
     sha = output("git", "rev-parse", "HEAD", cwd=root)
-    profile=profiles.version(ci)
     evidence(ci, sha, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
     if output("git", "status", "--porcelain", "--untracked-files=no", cwd=root):
         raise Refused("source tree differs from checked revision")
@@ -110,10 +156,34 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
             os.environ["GITHUB_ACTOR"], os.environ["GH_TOKEN"],
         ).verify(executor_record, archive=archive)
     root = source_tree(root, sha, temporary)
-    if profile==1 and (root/"services/notification/go.mod").exists():raise Refused("Notification source requires v2 exact-source CI; protected executor transition pending")
+    expanded = expanded_source(root)
+    profile = profiles.version(ci)
+    if (root/"services/notification/go.mod").exists() and (profile != 3 or not expanded):
+        raise Refused("Notification source requires explicit V3 exact-source CI and monitoring")
+    if profile == 3 and not (root/"services/notification/go.mod").exists():
+        raise Refused("V3 requires owning Notification source")
+    grafana_context = None
+    if expanded:
+        lock = observability_lock()
+        if canonical(json.loads((root / "tools/observability/components.lock.json").read_text())) != canonical(lock):
+            raise Refused("candidate monitoring lock differs from protected publisher")
+        import grafana
+        plugin_archive = temporary / "plugin.zip"
+        subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
+                        "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "15",
+                        "--max-time", "120", "--output", str(plugin_archive), lock["plugin"]["url"]], check=True)
+        grafana_context = temporary / "grafana-context"
+        grafana_context.mkdir()
+        grafana.prepare(plugin_archive, grafana_context, lock,
+                        (root / "build/observability/Dockerfile").read_bytes())
     images = {}
     for name, (context, dockerfile) in DOCKERFILES.items():
-        if name=="notification-service" and profile==1:continue
+        if name == "notification-service" and profile != 3:
+            continue
+        if name == "grafana":
+            if not expanded:
+                continue
+            context, dockerfile = str(grafana_context), str(grafana_context / "Dockerfile")
         if name == "go-judge" and executor is not None:
             images[name] = executor
             continue
@@ -126,7 +196,7 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
                 "build",
                 "--platform",
                 "linux/amd64",
-                *(["--output=type=image,push=true,rewrite-timestamp=true"] if profile==2 else ["--push"]),
+                "--push",
                 "--provenance=false",
                 "--metadata-file",
                 str(path),
@@ -170,17 +240,20 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
     if preload is not None:
         payload = json.loads(base64.b64decode(record["payload"], validate=True))
         payload["rehearsal_preload"] = preload
-        record = envelope(payload)
+        media_type = json.loads(base64.b64decode(record["manifest"], validate=True))["artifactType"]
+        record = envelope(payload, media_type)
     return record
 
 
 def assemble(root, kind, ci, merge, sha, images, package):
     profile=profiles.version(ci)
+    if profile==3 and not expanded_source(root):raise Refused("V3 requires monitoring source")
     environments = {}
+    expanded = expanded_source(root)
+    configured = ALL_FILES if expanded else FILES
+    controlled = APPLICATIONS | {"envoy", "migrate"} | (OBSERVABILITY if expanded else set())
     for overlay, slot in (("testing", "s3"), ("staging", "s2")):
-        rendered = output(
-            "kustomize", "build", "infra/kubernetes/overlays/" + overlay, cwd=root
-        )
+        rendered = render_bound(root, overlay, slot, sha)
         objects = list(yaml.safe_load_all(rendered))
         configs = {
             o["metadata"]["name"]: o for o in objects if o["kind"] == "ConfigMap"
@@ -197,10 +270,10 @@ def assemble(root, kind, ci, merge, sha, images, package):
                     if name in images and images[name] != reference:
                         raise Refused("dependency pins differ between environments")
                     images[name] = reference
-                if name not in profiles.workloads(profile,slot):
+                if name not in (controlled | ({"notification-service"} if profile==3 and slot=="s2" else set())):
                     continue
                 workloads[name] = content_digest({})
-                if name in FILES:
+                if name in configured:
                     selected = next(
                         v["configMap"]["name"]
                         for v in spec["volumes"]
@@ -208,7 +281,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
                     )
                     configmaps[name] = selected
                     data = configs[selected]["data"]
-                    if set(data) != set(FILES[name][1]):
+                    if set(data) != set(configured[name][1]):
                         raise Refused("unexpected public configuration files")
                     files[name] = data
                     workloads[name] = content_digest(
@@ -243,9 +316,8 @@ def assemble(root, kind, ci, merge, sha, images, package):
     for owner, version in versions.items():
         names.add(owner + ".version")
         names.update(f"{owner}.{i}.catalog" for i in range(version + 1))
-    return envelope(
-        dict(
-            **({"contract_version":2} if profile==2 else {}),
+    payload = dict(
+            **({"contract_version":3} if profile==3 else {}),
             kind=kind,
             source=sha,
             images=images,
@@ -261,7 +333,10 @@ def assemble(root, kind, ci, merge, sha, images, package):
                 for n in sorted(names)
             },
         )
-    )
+    if expanded:
+        lock = observability_lock()
+        payload["observability"] = {"plugin": lock["plugin"], "grafana_base": lock["components"]["grafana_base"]["image"]}
+    return envelope(payload, ARTIFACT_V3 if profile==3 else ARTIFACT_V2 if expanded else ARTIFACT)
 
 
 if __name__ == "__main__":

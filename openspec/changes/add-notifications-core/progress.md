@@ -1,33 +1,31 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Branch/worktree: `codex1/foundation-reconciliation`, `/tmp/codex1-foundation-reconciliation`; source baseline `c2b0e0744078b91bd71f6f5fa1301cdae13f7222`.
-- F01–F09 retain accepted 9/9 source/task evidence at `f437e1b6`; schema2, owning/managed SQL, application/migration image receipts and member evidence remain unchanged. No accepted fixture campaign repeated.
-- F-READY is unpublished: `ready_commit`, merge/archive/staging/publication receipts remain null. This checkpoint is evidence-only, not a reconciled source candidate.
-- Last inspection: scoped fetch of develop/Foundation succeeded; develop is `9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6`. The original feature worktree and all member branches are untouched.
+- Branch/worktree: `fix/notification-v3-reconciliation`, `/tmp/codex1-foundation-reconciliation`; preserves Foundation `c2b0e0744078b91bd71f6f5fa1301cdae13f7222` and evidence checkpoint `823d6243` ancestry.
+- F01–F09 retain accepted 9/9 source/task evidence at `f437e1b6`; frozen schema2, owning/managed SQL and application/migration image receipts remain unchanged. No accepted fixture campaign repeated.
+- F-READY remains unpublished; ready/merge/archive/staging/publication receipts remain null. This new runtime candidate has no executed verification or independent source acceptance yet.
 
 ## Last session
-- Goal: reconcile Foundation against current develop while preserving accepted source, ancestry, migration and observability evidence.
-- Read AGENTS, Team Workflow, change artifacts, current PR95/Issue94 coordination and OpenSpec apply instructions; CLI reports 9/9/all_done, which does not waive lifecycle gates.
-- Read-only `git merge-tree --write-tree c2b0e0744078b91bd71f6f5fa1301cdae13f7222 9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6` exits 1 with exactly ten content conflicts; no actual merge or conflicted index was created.
-- Conflicts: `infra/azure/lifecycle/{authority.py,kube_rollout.py,package-app.sh,permits.py,release_catalog.py,runtime_secrets.py}`, `infra/kubernetes/overlays/staging/kustomization.yaml`, `infra/kubernetes/tests/check-render.py`, `scripts/release/{build.py,policy.py}`.
-- All ten conflicts belong to the gated V3/Platform boundary; no independent non-V3 content conflict exists to resolve. No runtime conflict was resolved by choosing a side.
-- Inspection of the unaccepted merge-tree output preserves all 26 Foundation migration/evidence/child-record entries, all 2288 upstream docs/evidence/tools/observability/observability-change entries, and Foundation CI/verify/go.work blobs exactly. This is byte comparison only, not merge validation or source acceptance.
-- V3 technical decision `33ddf57a50c85560b220e9945e6bebb4836a4e4d` and independent ChatGPT PASS/V3-R01 resolution are preserved: [actual review](https://github.com/nvawntien/astracode/pull/95#issuecomment-7524615157).
+- The current Orchestrator directive reassigns accountable V3 Platform technical ownership to root Codex1 and explicitly authorizes source-only runtime Apply and semantic reconciliation. Codex4 continues M0-14 independently.
+- Merged exact develop `9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6`; semantically reconciled all ten actual release/lifecycle/staging conflicts, preserving both parents and upstream monitoring/recovery/evidence.
+- Implemented explicit V1/V2/V3 dispatch: historical V1 and monitoring V2 retain their inventories; V3 requires exact payload/CI integer3, 18 images, four owners, Notification schema2 and S2-only disabled workload.
+- Preserved monitoring lock/provenance/executor validation and independent telemetry activation/retirement; monitoring failures retain verified core state. Core secret delivery remains independent of monitoring credentials.
+- Added format2 reader inventory/capability/install dispatch and require_v3 admission/cache checks, retaining historical format1 inventories and formats. Reader identity remains distinct from the single approved privileged executor digest.
+- Preserved exact candidate/fallback owner-map guards; V3 additionally requires actual reviewed same-map SQL/prefix/catalog fallback, including first admission, and rejects legacy3+3 against retained fourth-owner history. Partial recovery remains forward-required.
+- Updated provisional Notification-only V2 synthetic tests to explicit combined V3. No historical V1/V2 receipts or released migration SQL were rewritten.
+- Lightweight static verification: changed Python AST parsing, shell syntax and whitespace versus exact develop PASS. Whole merge whitespace versus old Foundation exposes existing upstream raw evidence whitespace; those historical bytes are preserved.
 
 ## Broken or unverified
-- Shared runtime Apply still needs the actual accountable Platform/release-owner verdict and applicable runtime authority. [Queued owner coordination](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592035991) must not interrupt active Codex4 M0-14 execution.
-- Baseline `GOTOOLCHAIN=go1.25.8 make test-quick` and full verification were NOT RUN: existing explicit shared-host build/test hold remains; [standing local authority](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848) excludes this shared M0-14 host. This environmental hold is neither a red baseline nor PASS.
-- Default installed Go reports `go1.27.0-X:nodwarf5`; required Go1.25.8 must be established before eligible execution. No toolchain download/build, Docker, fixture, lock reservation, SQL or native campaign occurred.
-- Exact-head reconciled CI, changed-boundary tests and independent source review remain unperformed; current PR95 is still conflicting. Historical accepted evidence is not new-head CI.
+- Local `GOTOOLCHAIN=go1.25.8 make test-quick`, full checks and runtime tests NOT RUN under the continuing explicit shared-host hold; current source-only Apply authority does not release the host or grant resources.
+- Default Go is `go1.27.0-X:nodwarf5`; Go1.25.8 must be established for eligible execution. No local compilation, Docker, SQL, native fixture or lock reservation occurred.
+- Required next verification is actual exact-source hosted CI, including newly supplied focused V3 tests, quick/full, existing release/lifecycle/managed/Kubernetes checks and focused independent implementation review. Skips are not acceptance.
+- Existing SQL/image evidence is historical; changed release packaging/catalog/reader inputs require explicit applicability assessment before reuse. No new image or managed runtime acceptance is claimed.
 
 ## Next action
-- After actual owner verdict/runtime authority, implement the existing V3 reconciliation; preserve historical V1/V2 receipts, exact owner maps, genuine same-map V3 fallback, fourth-owner bootstrap proof and forward-required partial-migration recovery.
-- Include the required negative where requested legacy candidate/fallback each have three owners but actual retained targets have four; matching requested maps alone must not admit rollback.
-- After host eligibility, establish Go1.25.8, run baseline, reconcile, verify quick/full and applicable boundary checks, obtain independent review and exact-source hosted CI. Preserve accepted unchanged SQL/native receipts.
-- Then follow genuine protected review/merge, disabled staging with separate authority, official archive and postmerge publication gates before publishing F-READY. No deployment or production action is authorized here.
-- Do not touch member implementation/accounting, active migrations/catalog pins, canonical specs, protected executor transition or Codex4's active worktree.
+- Root integrates disjoint V3 test and CI/documentation handoffs, pushes the existing PR95 branch and records actual hosted failures/results against the exact immutable candidate; fix concrete regressions before acceptance.
+- Preserve accepted technical decision `33ddf57a` / [independent review](https://github.com/nvawntien/astracode/pull/95#issuecomment-7524615157), historical/member evidence and original schema2. No duplicate accepted native/SQL campaigns.
+- After verified reviewed source, follow genuine protected review/merge, independently authorized disabled staging, official archive and postmerge publication gates before F-READY.
+- Do not deploy, alter production, promote migrations/catalogs, transition protected executors, or edit member implementations/task accounting/canonical specs/Codex4's worktree.
 
 ## Notes for the reviewer
-- All nine task checkboxes and shared lifecycle records remain unchanged; prior progress/evidence is retained in Git at `c2b0e074` and its accepted ancestors.
-- Existing C06 focused PASS `47c4d154`, typed Core correction `22155be3`, member SQL receipts and narrow native/selector handoffs remain preserved; no duplicate review/execution is requested for unchanged bytes.
+- All nine task checkboxes and shared lifecycle records remain unchanged. Source authorization is not Gate2, runtime/native/managed acceptance or F-READY.

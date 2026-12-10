@@ -19,6 +19,9 @@ WORKLOADS = (
     | {"postgres", "redis", "kafka", "kafka-init", "minio", "migrate"}
 )
 ARTIFACT = "application/vnd.astracode.release.v1+json"
+ARTIFACT_V2 = "application/vnd.astracode.release.v2+json"
+ARTIFACT_V3 = "application/vnd.astracode.release.v3+json"
+MONITORING = {"alloy", "victorialogs", "prometheus", "grafana"}
 
 
 def digest(data):
@@ -40,6 +43,12 @@ class Catalog:
         # operation. Independent hash checks bind the decoded bytes to that ID.
         key = (self.control.operation, requested, slot)
         if key in self.cache:
+            if profiles.monitoring(self.cache[key].get("release_format")):
+                from reader_capabilities import require_v2
+                if self.cache[key]["release_format"] == ARTIFACT_V2:require_v2()
+                else:
+                    from reader_capabilities import require_v3
+                    require_v3()
             return self.cache[key]
         record = self.control.call(
             "bundle", operation=self.control.operation, digest=requested
@@ -48,24 +57,30 @@ class Catalog:
         document = base64.b64decode(record["payload"], validate=True)
         if digest(manifest) != requested:
             raise RecoveryRequired("release manifest digest differs")
-        payload = json.loads(document)
-        try:profile=profiles.version(payload)
-        except ValueError as err:raise RecoveryRequired(str(err)) from err
-        media=profiles.artifact(profile)
         oci = json.loads(manifest)
+        media_type = oci.get("artifactType")
+        if not isinstance(media_type, str) or media_type not in {ARTIFACT, ARTIFACT_V2, ARTIFACT_V3}:
+            raise RecoveryRequired("unsupported release descriptor")
         if (
             oci["schemaVersion"] != 2
-            or oci.get("artifactType") != media
             or len(oci["layers"]) != 1
             or oci["layers"][0]
             != {
                 "digest": digest(document),
                 "size": len(document),
-                "mediaType": media,
+                "mediaType": media_type,
             }
         ):
             raise RecoveryRequired("invalid OCI release descriptor")
         payload = json.loads(document)
+        if profiles.monitoring(media_type):
+            from policy import Refused, validate_payload
+            try:
+                validate_payload(payload, media_type)
+            except (Refused, ValueError, KeyError, TypeError) as error:
+                raise RecoveryRequired("invalid expanded release inventory") from error
+        profile = profiles.version({"release_format": media_type})
+        additional = MONITORING if profiles.monitoring(media_type) else set()
         expected = {"s2": "canonical", "s3": "rehearsal"}[slot]
         if (
             payload["kind"] != expected
@@ -75,7 +90,6 @@ class Catalog:
             or not re.fullmatch("[a-f0-9]{40}", payload["source"])
             or set(payload["versions"]) != set(profiles.owners(profile))
             or any(type(v) is not int or v < 1 for v in payload["versions"].values())
-            or (profile==2 and payload["versions"].get("notification")!=2)
             or not all(
                 re.fullmatch(r"[a-z0-9.-]+/[a-z0-9./_-]+@sha256:[a-f0-9]{64}", p)
                 for p in payload["images"].values()
@@ -89,7 +103,13 @@ class Catalog:
             or content_digest(config["workloads"]) != config["digest"]
         ):
             raise RecoveryRequired("missing environment configuration digest")
-        release = dict(payload, digest=requested, config_digest=config["digest"])
+        if profiles.monitoring(media_type):
+            from reader_capabilities import require_v2
+            if media_type == ARTIFACT_V2:require_v2()
+            else:
+                from reader_capabilities import require_v3
+                require_v3()
+        release = dict(payload, digest=requested, config_digest=config["digest"], release_format=media_type)
         self.cache[key] = release
         return release
 
@@ -166,11 +186,13 @@ class ReceiptCatalog:
         return record
 
     def load(self, requested, source):
+        record = self.record(requested, source)
         return dict(
             json.loads(
                 base64.b64decode(
-                    self.record(requested, source)["payload"], validate=True
+                    record["payload"], validate=True
                 )
             ),
             digest=requested,
+            release_format=json.loads(base64.b64decode(record["manifest"], validate=True))["artifactType"],
         )

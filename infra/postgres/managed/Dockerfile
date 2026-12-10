@@ -8,7 +8,7 @@ COPY services/submission/migrations/ /migrations/submission/
 COPY infra/postgres/managed/astra-migrate /usr/local/bin/astra-migrate
 WORKDIR /migrations
 RUN set -eu; sha256sum */*.sql > sha256sums; \
-    printf '2\n' > release.version; for service in auth problem submission notification; do \
+    printf '3\n' > release.version; for service in auth problem submission notification; do \
       count=0; for file in "$service"/*.sql; do \
         count=$((count + 1)); version=$(printf '%05d' "$count"); \
         case "$file" in "$service/$version"_*.sql) ;; *) exit 1 ;; esac; \

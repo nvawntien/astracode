@@ -2,7 +2,10 @@ package http
 
 import (
 	"context"
+	"go-judge-system/pkg/metrics"
+	"net"
 	"net/http"
+	"sync"
 
 	"go-judge-system/services/auth/internal/adapter/inbound/http/handler"
 
@@ -14,6 +17,9 @@ import (
 )
 
 type Router struct {
+	metrics    *metrics.Registry
+	ready      chan struct{}
+	readyOnce  sync.Once
 	engine     *gin.Engine
 	auth       *handler.AuthHandler
 	user       *handler.UserHandler
@@ -23,12 +29,18 @@ type Router struct {
 }
 
 func NewRouter(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger) *Router {
+	return NewRouterWithMetrics(authHandler, userHandler, adminHandler, authMiddleware, logger, nil)
+}
+
+func NewRouterWithMetrics(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger, registry *metrics.Registry) *Router {
 	r := gin.New()
 	r.Use(pkgmiddleware.NewRequestMetadataMiddleware())
+	r.Use(pkgmiddleware.UnifiedLogger(logger, registry))
 	r.Use(pkgmiddleware.Recovery(logger))
-	r.Use(pkgmiddleware.UnifiedLogger(logger))
 
 	return &Router{
+		metrics:    registry,
+		ready:      make(chan struct{}),
 		engine:     r,
 		auth:       authHandler,
 		user:       userHandler,
@@ -89,6 +101,11 @@ func (r *Router) SetupRoutes() {
 		admin.PATCH("/users/:user_id/suspension", isAdmin, r.admin.Users.SetSuspension)
 		admin.PUT("/users/:user_id/role", isAdmin, r.admin.AssignRole.Handle)
 	}
+	if r.metrics != nil {
+		for _, route := range r.engine.Routes() {
+			r.metrics.RegisterRoute(route.Method, route.Path)
+		}
+	}
 }
 
 func (r *Router) Start(address string) error {
@@ -97,7 +114,16 @@ func (r *Router) Start(address string) error {
 		Handler: r.engine,
 	}
 
-	return r.server.ListenAndServe()
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return err
+	}
+	r.readyOnce.Do(func() {
+		if r.ready != nil {
+			close(r.ready)
+		}
+	})
+	return r.server.Serve(listener)
 }
 
 func (r *Router) Shutdown(ctx context.Context) error {
@@ -107,3 +133,5 @@ func (r *Router) Shutdown(ctx context.Context) error {
 
 	return r.server.Shutdown(ctx)
 }
+
+func (r *Router) Ready() <-chan struct{} { return r.ready }

@@ -94,3 +94,26 @@ This is preparation, not activation authority or Task 3.1 completion. November 3
 **P2-02 — approval semantics:** the owner issued a standing exception for the entire M0-13 milestone: `nvawntien` is its sole reviewer/approver and may natively self-approve PR merges, S2 delivery and read-only eligibility. The reviewed policy binds this to the explicit M0-13 release/tag/run/operation/workflow context described above; no bmngxn approval or repeated owner authorization for that standing exception is required. Subsequent milestones and unrelated releases retain the different-designated-reviewer rule for both S2 and eligibility. Preserve actual native approvals, Environment admin bypass disabled, independent emergency power authority, and transparent owner-merge/self-review records. The first eligibility run failed under the previous rule; fresh first-attempt `47152720800` subsequently passed after owner-policy review/merge and actual owner native approval. Preserve both outcomes; do not rerun or relabel the failed result.
 
 Read-only preparation responses are retained with the existing protected M013 artifacts (`task31-github-preparation-summary.json`, effective rules, S2 readiness and main-helper comparisons). They contain no live exchanges or changes. Never print client/principal/subscription IDs, billing recipients or credentials into the PR review packet.
+
+## Observability compatibility transition (M0-14)
+
+The candidate V2 media type is `application/vnd.astracode.release.v2+json` and adds
+only Alloy, VictoriaLogs, Prometheus and derived Grafana plus their exact protected
+configuration inventory. V1 dispatch and historical exact checks remain unchanged;
+a V1 envelope containing monitoring or unknown inventory is rejected. Derived
+Grafana binds the locked base, signature-validated plugin/checksum and provisioned
+bytes; every archive/image descriptor and receipt/config digest remains verified.
+
+The canonical publisher uses tooling from protected main. Review the prepared
+minimal maintenance diff independently and merge compatible publisher/control-plane
+readers/hash-bound installer before implementation merge can publish canonical V2.
+Candidate-only code cannot upgrade that publisher. Verify actual transition SHA
+and exact candidate CI/source, then separately approve publication. Compatible
+App/Judge host readers precede V2 host selection; installation/deployment/live
+operator access need their own authorizations. Historical application rollback
+keeps compatible readers and retires monitoring without down migrations.
+
+Use the [Gate 2 handoff](../../docs/evidence/m0-14-gate2-handoff.md) for the proposed
+maintenance/package provenance and the [S2 sequence](../../docs/evidence/m0-14-s2-acceptance-plan.md)
+for remaining operational prerequisites. Neither is permission to merge, publish
+or install. M0-13's explicit owner-only exception does not apply to M0-14.

@@ -140,6 +140,15 @@ class RemoteAuthority:
     def observed_release(self, release):
         return self.invoke("evidence")
 
+    def retire_monitoring(self, request):
+        return self.invoke("retire-monitoring")
+
+    def close_monitoring(self, request):
+        return self.invoke("close-monitoring")
+
+    def monitoring_evidence(self, request, release):
+        return self.invoke("monitoring-evidence")
+
     def migrate_or_verify(self, request, release):
         return self.invoke("migrate")
 
@@ -234,7 +243,8 @@ def run_poller(settings):
             time.sleep(2)
 
     app_ip = (CONFIG / "bootstrap-network").read_text().split()[1]
-    threading.Thread(target=serve_edge, args=(app_ip, client), daemon=True).start()
+    operator_client = lambda: ActivationClient(STATE, timeout=1)
+    threading.Thread(target=serve_edge, args=(app_ip, client, operator_client), daemon=True).start()
     threading.Thread(target=heartbeat, daemon=True).start()
     while True:
         try:
@@ -356,6 +366,8 @@ def run_issuer(settings):
     state_actions = (
         "poll",
         "tester",
+        "operator",
+        "monitoring",
         "operation",
         "state",
         "authorization",
@@ -399,6 +411,9 @@ def run_issuer(settings):
                 "submit": journal.submit,
                 "status": journal.status,
                 "admit-testers": journal.admit_testers,
+                "grant-operator": journal.grant_operator,
+                "revoke-operator": journal.revoke_operator,
+                "retire-telemetry": lambda operation: journal.act("monitoring", operation=operation, status="retired"),
             },
         ),
         daemon=True,
@@ -430,6 +445,9 @@ def run_issuer(settings):
             "observed": lambda role: authority.running_digests(op, role),
             "evidence": lambda: authority.observed_release(release()),
             "migrate": lambda: authority.migrate_or_verify(op, release()),
+            "retire-monitoring": lambda: authority.retire_monitoring(op),
+            "close-monitoring": lambda: authority.close_monitoring(op),
+            "monitoring-evidence": lambda: authority.monitoring_evidence(op, release()),
         }
         return routes[method](**params)
 
@@ -447,6 +465,9 @@ def run_issuer(settings):
         "observed",
         "evidence",
         "migrate",
+        "retire-monitoring",
+        "close-monitoring",
+        "monitoring-evidence",
     )
     local_rpc.serve(
         ISSUER,
@@ -460,7 +481,7 @@ def run_delivery(action, payload):
 
     if os.geteuid() != 0:
         raise RecoveryRequired("App platform operator required")
-    if action not in {"initialize", "open", "close", "submit", "admit-testers"}:
+    if action not in {"initialize", "open", "close", "submit", "admit-testers", "grant-operator", "revoke-operator", "retire-telemetry"}:
         raise RecoveryRequired("unsupported guest command")
     result = local_rpc.call(DELIVERY, action, payload, timeout=55)
     if action != "submit":

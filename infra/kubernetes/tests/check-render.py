@@ -71,19 +71,60 @@ def verify(path, validators, slot):
             settings = {e["name"]: e["value"] for e in pod["containers"][0]["env"]}
             for key in ("OFFSETS_TOPIC_REPLICATION_FACTOR", "TRANSACTION_STATE_LOG_REPLICATION_FACTOR", "TRANSACTION_STATE_LOG_MIN_ISR"):
                 assert settings["KAFKA_CFG_" + key] == '1'
+        if kind == "Deployment" and obj["metadata"]["name"] in {"alloy", "victorialogs", "prometheus", "grafana"}:
+            name = obj["metadata"]["name"]
+            assert obj["spec"]["replicas"] == 0 and obj["spec"]["strategy"]["type"] == "Recreate"
+            assert not pod["automountServiceAccountToken"]
+            assert pod["serviceAccountName"] == name
+            assert pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"] == [
+                {"matchExpressions": [{"key": "astracode.io/node-role", "operator": "In", "values": ["app"]}]}]
+            container = pod["containers"][0]
+            security = container["securityContext"]
+            assert security["runAsNonRoot"] and security["readOnlyRootFilesystem"]
+            assert not security["allowPrivilegeEscalation"] and security["capabilities"]["drop"] == ["ALL"]
+            assert container["resources"]["requests"]["ephemeral-storage"] == "32Mi"
+            assert container["resources"]["limits"]["ephemeral-storage"] == "64Mi"
+            assert {v["name"]: v for v in pod["volumes"]}["tmp"]["emptyDir"] == {"sizeLimit": "32Mi"}
+            assert {v["name"]: v for v in pod["volumes"]}["data"]["persistentVolumeClaim"]["claimName"] == "telemetry-" + name
+            if name == "grafana":
+                initializer, = pod["initContainers"]
+                assert initializer["name"] == "grafana-plugin" and initializer["image"] == container["image"]
+            else:
+                assert not pod.get("initContainers")
         if kind == "Service":
             assert obj["spec"].get("type", "ClusterIP") == "ClusterIP"
             assert not {5050, 5051, 5052}.intersection(p["port"] for p in obj["spec"]["ports"])
         if kind == "IngressRoute":
+            if obj["metadata"]["name"] == "observability-operator":
+                host = "grafana.testing.invalid" if slot == "s3" else "grafana.staging.astracode.app"
+                assert obj["spec"]["routes"][0]["match"] == (f"Host(`{host}`)" +
+                    " && !PathPrefix(`/api/live`) && !HeaderRegexp(`Upgrade`, `.+`)"
+                    " && !HeaderRegexp(`Connection`, `(?i)upgrade`)")
+                assert obj["spec"]["tls"]["options"]["name"] == "observability-operator-mtls"
+                assert obj["spec"]["routes"][0]["services"][0]["name"] == "grafana"
+                continue
             expected = "testing" if slot == "s3" else "staging"
             prefix = "smoke." if obj["metadata"]["name"] == "smoke" else ""
             assert obj["spec"]["routes"][0]["match"] == f"Host(`{prefix}{expected}.invalid`)"
-    assert len(images) == (14 if slot=="s2" else 13)
+    assert len(images) == (18 if slot=="s2" else 17)
     assert ("notification-service" in images)==(slot=="s2")
     if slot=="s2":
         notification=next(o for o in resources if o["kind"]=="Deployment" and o["metadata"]["name"]=="notification-service")
         assert notification["spec"]["replicas"]==0
         assert not any(o["kind"] in ("Service","Ingress","IngressRoute") and o["metadata"]["name"]=="notification-service" for o in resources)
+    volumes = [d for d in resources if d["kind"] == "PersistentVolume" and d["metadata"]["name"].startswith("telemetry-")]
+    assert len(volumes) == 4
+    for volume in volumes:
+        name = volume["metadata"]["name"].removeprefix("telemetry-")
+        assert volume["spec"]["local"]["path"] == "/srv/astracode/telemetry/" + name
+        assert volume["spec"]["storageClassName"] == "astracode-telemetry-static"
+        assert volume["spec"]["persistentVolumeReclaimPolicy"] == "Retain"
+        assert volume["spec"]["claimRef"] == {"name": "telemetry-" + name, "namespace": "astracode-app"}
+    roles = [d for d in resources if d["kind"] == "Role" and d["metadata"]["name"] == "alloy-pod-logs"]
+    assert {r["metadata"]["namespace"] for r in roles} == {"astracode-app", "astracode-judge"}
+    for role in roles:
+        assert role["rules"] == [{"apiGroups": [""], "resources": ["pods"], "verbs": ["get", "list", "watch"]},
+                                 {"apiGroups": [""], "resources": ["pods/log"], "verbs": ["get"]}]
     smtp = []
     for obj in resources:
         if obj["kind"] != "NetworkPolicy":
@@ -107,4 +148,4 @@ def verify(path, validators, slot):
 if __name__ == "__main__":
     k8s, crds, testing, staging = map(Path, sys.argv[1:])
     validators = {key: Draft4Validator(schema) for key, schema in schemas(k8s, crds).items()}
-    prior=verify(testing,validators,"s3");current=verify(staging,validators,"s2");current.pop("notification-service");assert prior==current
+    assert verify(testing, validators, "s3") == verify(staging, validators, "s2")
