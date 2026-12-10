@@ -1,4 +1,5 @@
 """Deterministic, exact-inventory host reader packages. No credentials or executables."""
+import ast
 import hashlib
 import io
 import json
@@ -54,9 +55,28 @@ def manifest_check(value):
     return value
 
 
-def encode(source, read, format=1):
-    """read(relative) is Git object access in the CLI; filesystem access in fixtures."""
+def encode(source, read, format=2):
+    """Emit current format2 by default; explicit format1 accepts only compatible source.
+
+    Historical format1 artifacts keep their exact inventory and decode path. New
+    source that imports V3-only package modules cannot declare that older format.
+    read(relative) is Git object access in the CLI; filesystem access in fixtures.
+    """
     files = {name: read(relative) for name, relative in inventory(format).items()}
+    if format == 1:
+        for group in ('app','node'):
+            unavailable = {Path(name).stem for name in inventory(2)
+                           if name.startswith(group+'/') and name.endswith('.py')
+                           and name not in inventory(1)}
+            for name, raw in files.items():
+                if not name.startswith(group+'/') or not name.endswith('.py'):
+                    continue
+                tree=ast.parse(raw,filename=name)
+                for node in ast.walk(tree):
+                    modules = ([alias.name for alias in node.names] if isinstance(node,ast.Import)
+                               else [node.module or ''] if isinstance(node,ast.ImportFrom) else [])
+                    if any(module.split('.')[0] in unavailable for module in modules):
+                        raise ValueError('format1 reader source requires format2 dependencies')
     manifest = manifest_check(dict(format=format, source=source, formats=FORMATS if format==1 else FORMATS_V3,
                                    files={name: sha(raw) for name, raw in files.items()}))
     files['manifest.json'] = canonical(manifest)
@@ -70,7 +90,7 @@ def encode(source, read, format=1):
     return output.getvalue()
 
 
-def build(repo, source, format=1):
+def build(repo, source, format=2):
     if not re.fullmatch('[a-f0-9]{40}', source):
         raise ValueError('exact reviewed source SHA required')
     kind = subprocess.check_output(['git', '-C', str(repo), 'cat-file', '-t', source], text=True).strip()
