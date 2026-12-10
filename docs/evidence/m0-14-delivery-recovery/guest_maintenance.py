@@ -403,8 +403,10 @@ def parse_guest_result(raw, *, expected_operation_id=None,
 def deadline_gate(cutoff, phase_seconds, cleanup_reserve_seconds, *, now=None):
     now = now or datetime.now(timezone.utc)
     deadline = datetime.fromisoformat(cutoff.replace("Z", "+00:00"))
-    if deadline.tzinfo is None or now.tzinfo is None or phase_seconds <= 0 or cleanup_reserve_seconds <= 0:
-        raise ValueError("timezone-bound cutoff and positive phase and cleanup bounds are required")
+    if (deadline.tzinfo is None or now.tzinfo is None or
+        type(phase_seconds) is not int or phase_seconds <= 0 or
+        type(cleanup_reserve_seconds) is not int or cleanup_reserve_seconds < 1200):
+        raise ValueError("timezone-bound cutoff, integer phase and at least twenty minutes of cleanup are required")
     remaining = (deadline.astimezone(timezone.utc) - now.astimezone(timezone.utc)).total_seconds()
     required = phase_seconds + cleanup_reserve_seconds
     if remaining < required:

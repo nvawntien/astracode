@@ -704,6 +704,24 @@ else: raise SystemExit(2)
         with self.assertRaises(ValueError):
             maintenance.deadline_gate("2026-12-10T20:30:00", 300, 1200, now=now)
 
+    def test_deadline_gate_cannot_reduce_required_cleanup_reserve(self):
+        now = datetime(2026, 12, 10, 20, 0, tzinfo=timezone.utc)
+        cutoff = (now + timedelta(hours=2)).isoformat()
+        for reserve in (0, 1, 1199):
+            with self.subTest(reserve=reserve), self.assertRaises(ValueError):
+                maintenance.deadline_gate(cutoff, 300, reserve, now=now)
+        self.assertEqual(maintenance.deadline_gate(cutoff, 300, 2400, now=now)[
+            "cleanup_reserve_seconds"], 2400)
+
+    def test_deadline_gate_rejects_noninteger_and_boolean_budgets(self):
+        now = datetime(2026, 12, 10, 20, 0, tzinfo=timezone.utc)
+        cutoff = (now + timedelta(hours=2)).isoformat()
+        for invalid in (True, False, None, "300", 300.0, float("nan"), float("inf")):
+            with self.subTest(phase=repr(invalid)), self.assertRaises(ValueError):
+                maintenance.deadline_gate(cutoff, invalid, 1200, now=now)
+            with self.subTest(reserve=repr(invalid)), self.assertRaises(ValueError):
+                maintenance.deadline_gate(cutoff, 300, invalid, now=now)
+
     def test_deadline_cli_reports_continue_or_blocked_with_gate_marker(self):
         script = HERE / "guest_maintenance.py"
         enough = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat().replace("+00:00", "Z")
@@ -714,6 +732,12 @@ else: raise SystemExit(2)
         self.assertEqual(accepted.returncode, 0)
         self.assertTrue(accepted.stdout.startswith(maintenance.GATE_PREFIX))
         self.assertIn('"status":"continue"', accepted.stdout)
+        reduced_reserve = subprocess.run([
+            sys.executable, "-B", str(script), "gate", "--cutoff", enough,
+            "--phase-seconds", "300", "--cleanup-reserve-seconds", "1199",
+        ], capture_output=True, text=True)
+        self.assertEqual(reduced_reserve.returncode, 1)
+        self.assertIn('"status":"blocked"', reduced_reserve.stdout)
         too_short = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat().replace("+00:00", "Z")
         refused = subprocess.run([
             sys.executable, "-B", str(script), "gate", "--cutoff", too_short,

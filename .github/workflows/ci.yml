@@ -245,6 +245,7 @@ jobs:
           python3 scripts/deploy-release-transition_test.py
           python3 -B scripts/release/test_policy.py
           python3 -B scripts/release/test_delivery.py
+          python3 -B docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
           bash -n infra/azure/cloud-init/install-k3s.sh
           python3 -B infra/azure/cloud-init/tests/host_fixtures.py -v
