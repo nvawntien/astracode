@@ -282,7 +282,7 @@ func TestReviewDecisionRequiresClaimAndAtomicPublication(t *testing.T) {
 					m.ExpectExec(regexp.QuoteMeta(reviewDecisionStateSQL)).WithArgs(b.ReviewID, c.ActorID).WillReturnResult(sqlmock.NewResult(0, 1))
 					m.ExpectExec(regexp.QuoteMeta(reviewReservationReleaseSQL)).WithArgs(b.ReviewID, c.AuthorID).WillReturnResult(sqlmock.NewResult(0, 1))
 					m.ExpectExec(regexp.QuoteMeta(reviewChangesDraftSQL)).WithArgs(b.ContentID, b.RevisionID, b.ReviewID).WillReturnResult(sqlmock.NewResult(0, 1))
-					m.ExpectQuery(regexp.QuoteMeta(reviewDecisionPublicationSQL)).WithArgs(b.ReviewID, d.ID).WillReturnRows(sqlmock.NewRows([]string{"complete"}).AddRow(mode == "complete"))
+					m.ExpectQuery(regexp.QuoteMeta(reviewDecisionPublicationSQL)).WithArgs(b.ReviewID, d.ID).WillReturnRows(sqlmock.NewRows([]string{"complete", "durable_category", "event_category"}).AddRow(mode == "complete", nil, nil))
 				}
 			}
 			if mode == "complete" {
@@ -307,6 +307,48 @@ func TestReviewDecisionRequiresClaimAndAtomicPublication(t *testing.T) {
 			}
 			if err != want {
 				t.Fatalf("decision boundary: %v", err)
+			}
+		})
+	}
+}
+
+func TestReviewDecisionCategoryWitnessMismatchRollsBack(t *testing.T) {
+	for _, test := range []struct {
+		name             string
+		durable, emitted any
+		commit           bool
+	}{
+		{"matching-rejection", "quality", "quality", true},
+		{"changed-rejection", "quality", "policy", false},
+		{"category-free", nil, nil, true},
+		{"spurious-category", nil, "policy", false},
+		{"absent-rejection", "quality", nil, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			u, m, c, o := reviewUnitFixture(t)
+			c.Purpose = "decide"
+			expectReviewLocks(m, c)
+			expectReviewMissing(m, c)
+			// Exercise the commit validator with actual independent nullable witnesses,
+			// even if the storage validity flag is true. Private decision text is absent.
+			m.ExpectQuery(regexp.QuoteMeta(reviewDecisionPublicationSQL)).WithArgs(c.ContentID, o.ID).WillReturnRows(sqlmock.NewRows([]string{"valid", "durable", "emitted"}).AddRow(true, test.durable, test.emitted))
+			if test.commit {
+				expectReviewJournal(m, c, o)
+				m.ExpectCommit()
+			} else {
+				m.ExpectRollback()
+			}
+			_, err := u.Execute(context.Background(), c, func(_ context.Context, tx outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+				unit := tx.(*reviewTransaction)
+				unit.reviewID = c.ContentID
+				unit.decisionID = o.ID
+				return o, nil
+			})
+			if test.commit && err != nil {
+				t.Fatal(err)
+			}
+			if !test.commit && err != reviewlifecycle.ErrUnavailable {
+				t.Fatalf("contradictory category committed: %v", err)
 			}
 		})
 	}

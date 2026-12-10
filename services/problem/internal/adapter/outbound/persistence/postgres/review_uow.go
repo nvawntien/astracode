@@ -123,10 +123,11 @@ func (u *ReviewUnitOfWork) Execute(ctx context.Context, c reviewlifecycle.Comman
 			return reviewlifecycle.Outcome{}, reviewlifecycle.ErrInvalid
 		}
 		var complete bool
-		if err = tx.QueryRowContext(ctx, reviewDecisionPublicationSQL, unit.reviewID, unit.decisionID).Scan(&complete); err != nil {
+		var durableCategory, emittedCategory sql.NullString
+		if err = tx.QueryRowContext(ctx, reviewDecisionPublicationSQL, unit.reviewID, unit.decisionID).Scan(&complete, &durableCategory, &emittedCategory); err != nil {
 			return reviewlifecycle.Outcome{}, reviewUnitError(ctx, err)
 		}
-		if !complete {
+		if !complete || durableCategory != emittedCategory {
 			return reviewlifecycle.Outcome{}, reviewlifecycle.ErrUnavailable
 		}
 	}
@@ -169,7 +170,10 @@ const reviewDecisionPublicationSQL = `SELECT EXISTS (SELECT 1 FROM public.review
  WHERE j.review_id=$1 AND j.full_type='astracode.problem.moderation-decided.v1' AND j.occurrence_id=$2 AND d.id=$2 AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'decision_id')=d.id::text
  AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'decision')=d.decision_type
  AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'reason_category') IS NOT DISTINCT FROM d.category
- AND (convert_from(j.payload,'UTF8')::jsonb->>'time')::timestamptz=d.decided_at)`
+ AND (convert_from(j.payload,'UTF8')::jsonb->>'time')::timestamptz=d.decided_at),
+ (SELECT category FROM public.review_decisions WHERE review_id=$1 AND id=$2),
+ (SELECT convert_from(payload,'UTF8')::jsonb->'data'->>'reason_category' FROM public.review_publication_facts
+  WHERE review_id=$1 AND full_type='astracode.problem.moderation-decided.v1' AND occurrence_id=$2)`
 
 func (t *reviewTransaction) Decide(ctx context.Context, b reviewlifecycle.FrozenBinding, d reviewlifecycle.Decision) (receipt reviewlifecycle.DecisionReceipt, err error) {
 	defer func() {
