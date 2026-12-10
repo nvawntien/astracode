@@ -7,9 +7,18 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-# Resolve the release fixture before policy adds the lifecycle package path.
-from test_observability import expanded, old_module
+import importlib.util
+from pathlib import Path
 import policy
+
+# Bind fixtures to the release suite even when lifecycle discovery has cached
+# its own test_observability module in this process.
+_observability_spec = importlib.util.spec_from_file_location(
+    'v3_release_observability_fixture', Path(__file__).with_name('test_observability.py'))
+_observability_fixture = importlib.util.module_from_spec(_observability_spec)
+_observability_spec.loader.exec_module(_observability_fixture)
+expanded = _observability_fixture.expanded
+old_module = _observability_fixture.old_module
 from test_policy import fixture
 from release_catalog import Catalog
 from node_state import RecoveryRequired

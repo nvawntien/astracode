@@ -1,9 +1,14 @@
 """Version-aware release invariants; synthetic payloads, no registry/database/runtime."""
 import copy,base64,json,unittest
-# Resolve the release fixture before policy adds the lifecycle package path;
-# that directory also has its own test_observability module.
-from test_observability import expanded
 from test_policy import fixture
+# Lifecycle discovery already has a different test_observability module cached.
+# Load the release-owned fixture by source path rather than global import order.
+import importlib.util
+from pathlib import Path
+_observability_spec=importlib.util.spec_from_file_location('notification_release_observability_fixture',Path(__file__).with_name('test_observability.py'))
+_observability_fixture=importlib.util.module_from_spec(_observability_spec)
+_observability_spec.loader.exec_module(_observability_fixture)
+expanded=_observability_fixture.expanded
 from policy import envelope,verify_record,validate_payload,Refused,digest,canonical,ARTIFACT_V3
 import release_profile as profiles
 
