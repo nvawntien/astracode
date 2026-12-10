@@ -11,8 +11,8 @@
 - Executed Codex2 bounded InboxView request PR112 comment7592477451 under actual user continuation; no new semantics or shared ownership.
 - Inbox(props) retains useNotificationInbox and delegates to exported InboxView({inbox: NotificationInboxController}); rendering and loading-more state live in the view. Hook/API/version/cancellation/pagination logic unchanged.
 - Added focused existing UI regressions for one parent controller/subscription across count display/read/refresh/view remount, supplied-controller pagination and pending presentation without independent API/state authority.
-- Pinned Prettier3.10.1 and whitespace checks PASS; strict validation runs before publication. New seam frontend tests/build require hosted verification; no local shared-host build/resource/test campaign.
-- PR99 is the sole authoritative child PR. PR119/campaign branch retirement follows confirmed normal push preserving accepted source/review/CI. No new branch or PR.
+- New-head824ac233 hosted CI48591679083: typecheck/lint/format PASS; shared-controller regression PASS; pagination regression failed only incorrect expected existing label (Loading… vs Loading more…). Corrected the test to preserve actual UI wording;725tests/724passed at first run, build skipped, no false PASS. Strict OpenSpec48591679069 PASS. Corrected-head hosted tests/build pending; no local build/resources.
+- PR99 is the sole authoritative child PR. Normal push824ac233 preserved6c718693 ancestry; GitHub marks PR119 MERGED. Confirmed origin ancestry before deleting the clean legacy campaign/codex3-inbox local/remote branch/worktree; review/CI/commits remain preserved. No new branch or PR.
 
 ## Broken or unverified
 - A04–A06 stay unchecked. New InboxView source needs actual hosted frontend checks and focused changed-source review; accepted A04/Core/corrections are not reopened.
@@ -23,7 +23,7 @@
 
 ## Next action
 - Deliver exact seam commit directly to Codex2 via PR99/PR112; run owning-head hosted checks and request review only for new seam/tests. Consume actual integrated tree for joint verification when supplied.
-- Confirm authoritative branch retains6c718693, close redundant PR119 and retire legacy branch preserving review/CI links; coordinate through existing threads.
+- Coordinate actual shared-tree adoption/joint verification with Codex2; preserve completed PR119 consolidation/retirement and source/review/CI links.
 - Preserve backend/SQL/Core/A04 evidence; do not edit Header/AppShell/provider/runtime, canonical specs or shared ledgers; no protected merge, deployment, staging, archive, tag or activation without actual prerequisites.
 
 ## Notes for the reviewer

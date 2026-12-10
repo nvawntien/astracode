@@ -236,7 +236,7 @@ describe('Notification Inbox UI', () => {
     )!;
     await act(async () => loadMore.click());
     expect(loadMore.disabled).toBe(true);
-    expect(loadMore.textContent).toBe('Loading…');
+    expect(loadMore.textContent).toBe('Loading more…');
     expect(view.container.textContent).toContain('3 unread');
     await act(async () => loadMore.click());
     expect(inbox.loadPage).toHaveBeenCalledExactlyOnceWith(2, true);
