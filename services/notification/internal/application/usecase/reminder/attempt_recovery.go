@@ -44,10 +44,14 @@ func (r *AttemptRecovery) Authorize(ctx context.Context, b entity.ReminderBindin
 }
 
 // Resolve observes, or requests an authoritative seal for, the same binding.
+// On an uncertain seal reply, it observes once without retrying the seal.
 // A seal race may return GRANTED. UNKNOWN is never converted into no-grant proof.
 func (r *AttemptRecovery) Resolve(ctx context.Context, b entity.ReminderBinding, durable entity.AttemptState, seal bool) (entity.AttemptState, error) {
 	return r.operation(ctx, b, durable, func(ctx context.Context) (entity.AttemptState, error) {
 		state, err := r.call(ctx, func(c context.Context) (entity.AttemptState, error) { return r.authority.Resolve(c, b, seal) })
+		if seal && err != nil && recoverable(ctx, err) {
+			state, err = r.call(ctx, func(c context.Context) (entity.AttemptState, error) { return r.authority.Resolve(c, b, false) })
+		}
 		if err != nil {
 			return entity.AttemptState{}, safeError(err)
 		}

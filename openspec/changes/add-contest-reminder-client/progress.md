@@ -2,8 +2,11 @@
 
 ## Verified state
 - Branch feature/add-contest-reminder-client; 0/6 tasks, all six checkboxes unchanged. Independent proposal Gate1 PASS at30a47883 and bounded early E02/E03/E04/E05 authority preserved; full Apply remains gated.
-- Accepted E02/E05 sourced07bf16d and independent REM-R01 PASS preserved byte-for-byte. Earlier exact-head hosted unit/race/vet PASS remains historical evidence for that accepted source, not new files.
+- Independent REM-R01 PASS and hosted unit/race/vet apply to the reviewed E02/E05 source at d07bf16d. The focused E02 follow-up below has separate local evidence.
 - New bounded E03/E04/E05 runtime/test source: f2437072. Strict OpenSpec and git diff --check PASS; four new Go files gofmt-clean. No local Go compilation/test/vet or resource execution; hosted Notification checks passed as recorded below.
+- E02 bounded follow-up: a lost explicit seal reply gets one same-binding OBSERVE within the existing 2s/call and 5s/operation budgets. It returns the unchanged winning grant/seal or leaves UNKNOWN/DEFERRED unresolved. Conflict, denied permission and stale fence stop recovery.
+- E02 Go1.25.8 evidence: focused `go test -count=1 -run '^TestAttempt' ./internal/application/usecase/reminder` (20 tests, 146 test/subtest passes, zero skips), package race/vet, permanent contract/lifecycle (59 lifecycle tests), OpenSpec strict (23/23) and `git diff --check` PASS. Lost-seal regression failed on the unchanged source and passes after the fix.
+- E02 remains pending: native mapping after E01, durable pre-RPC binding and primary fenced CAS, and actual Contest serialization evidence are still required. No shared port, lifecycle receipt or checkbox changed.
 
 ## Last session
 - Added typed logical normal/catch-up plans with the same contest/revision/recipient/kind/channel identities, independent durable obligation targets, exclusive expiry and complete known-field validation.

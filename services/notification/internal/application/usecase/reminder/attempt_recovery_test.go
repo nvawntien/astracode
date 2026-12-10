@@ -156,6 +156,99 @@ func TestAttemptDeferredReevaluationAndSealRace(t *testing.T) {
 		})
 	}
 }
+func TestAttemptLostSealRecoversSameAttempt(t *testing.T) {
+	b := binding()
+	b.PredecessorID = uuid.New()
+	old := deferred(b, 1)
+	closed := deferred(b, 2)
+	closed.Decision.Decision = entity.DecisionClosed
+	closed.Decision.Category = entity.Sealed
+
+	for _, tc := range []struct {
+		name  string
+		known entity.AttemptState
+		reply entity.AttemptState
+	}{
+		{"seal won", old, closed},
+		{"authorize won", old, granted(b, 2)},
+		{"still deferred", old, old},
+		{"still unknown", unknown(b), unknown(b)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls []bool
+			r := NewAttemptRecovery(authorityDouble{
+				resolve: func(ctx context.Context, got entity.ReminderBinding, seal bool) (entity.AttemptState, error) {
+					if !sameBinding(got, b) {
+						t.Fatal("seal recovery changed the admitted binding")
+					}
+					if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > 2*time.Second {
+						t.Fatal("seal recovery used an unbounded call")
+					}
+					calls = append(calls, seal)
+					if seal {
+						return entity.AttemptState{}, context.DeadlineExceeded
+					}
+					return tc.reply, nil
+				},
+			})
+			got, err := r.Resolve(context.Background(), b, tc.known, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(calls, []bool{true, false}) || !sameDecision(got.Decision, tc.reply.Decision) {
+				t.Fatal("expected one seal and one observation returning the authoritative state unchanged")
+			}
+		})
+	}
+}
+
+func TestAttemptRejectedSealDoesNotObserve(t *testing.T) {
+	b := binding()
+	for _, failure := range []error{domain.ErrForbidden, domain.ErrStaleFence, domain.ErrConflict} {
+		t.Run(failure.Error(), func(t *testing.T) {
+			r := NewAttemptRecovery(authorityDouble{
+				resolve: func(_ context.Context, got entity.ReminderBinding, seal bool) (entity.AttemptState, error) {
+					if !seal || !sameBinding(got, b) {
+						t.Fatal("rejected seal must not be retried or observed")
+					}
+					return entity.AttemptState{}, failure
+				},
+			})
+			_, err := r.Resolve(context.Background(), b, unknown(b), true)
+			expectError(t, err, failure)
+		})
+	}
+}
+
+func TestAttemptDeferredPredecessorReevaluatesSameBinding(t *testing.T) {
+	b := binding()
+	b.PredecessorID = uuid.New()
+	waiting := deferred(b, 1)
+	firstGrant := granted(b, 2)
+	calls := 0
+	r := NewAttemptRecovery(authorityDouble{
+		authorize: func(_ context.Context, got entity.ReminderBinding) (entity.AttemptState, error) {
+			if !sameBinding(got, b) {
+				t.Fatal("reevaluation replaced the attempt, predecessor or fence")
+			}
+			calls++
+			if calls == 1 {
+				return waiting, nil
+			}
+			return firstGrant, nil
+		},
+	})
+
+	deferredState, err := r.Authorize(context.Background(), b, unknown(b))
+	if err != nil || !sameDecision(deferredState.Decision, waiting.Decision) || deferredState.Decision.Grant != nil {
+		t.Fatalf("first assessment must retain the deferred attempt without a grant: %v", err)
+	}
+	got, err := r.Authorize(context.Background(), b, deferredState)
+	if err != nil || !sameDecision(got.Decision, firstGrant.Decision) || calls != 2 {
+		t.Fatalf("expected the first grant for the same attempt after reevaluation: %v", err)
+	}
+}
+
 func TestAttemptTerminalAuthorizeIsAuditOnlyAndDoesNotRenew(t *testing.T) {
 	b := binding()
 	s := granted(b, 1)
