@@ -578,3 +578,194 @@ func TestAttemptLocalCallDeadlineDoesNotChangeAuthoritativeGrant(t *testing.T) {
 		t.Fatalf("local deadline rewrote immutable grant: %v", err)
 	}
 }
+
+func TestAttemptSuccessfulSealRejectsNonterminalResponse(t *testing.T) {
+	b := binding()
+	for _, tc := range []struct {
+		name            string
+		known, response entity.AttemptState
+	}{
+		{"unknown", unknown(b), unknown(b)},
+		{"deferred", deferred(b, 1), deferred(b, 2)},
+		{"stale deferral after grant", granted(b, 3), deferred(b, 2)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			r := NewAttemptRecovery(authorityDouble{
+				resolve: func(_ context.Context, got entity.ReminderBinding, seal bool) (entity.AttemptState, error) {
+					calls++
+					if !seal || !sameBinding(got, b) {
+						t.Fatal("explicit seal changed the binding or sent an observation")
+					}
+					return tc.response, nil
+				},
+			})
+			got, err := r.Resolve(context.Background(), b, tc.known, true)
+			expectError(t, err, domain.ErrConflict)
+			if got != (entity.AttemptState{}) || calls != 1 {
+				t.Fatal("malformed seal success yielded evidence or triggered recovery")
+			}
+		})
+	}
+}
+
+func TestAttemptDeferredRetryHintMustBeInsideExclusiveWindow(t *testing.T) {
+	b := binding()
+	known := deferred(b, 1)
+	for _, tc := range []struct {
+		name  string
+		hint  time.Time
+		valid bool
+	}{
+		{"older than observation", known.Decision.ObservedAt.Add(-time.Nanosecond), false},
+		{"equal to observation", known.Decision.ObservedAt, false},
+		{"one nanosecond after observation", known.Decision.ObservedAt.Add(time.Nanosecond), true},
+		{"one nanosecond before start", b.StartsAt.Add(-time.Nanosecond), true},
+		{"equal to start", b.StartsAt, false},
+		{"after start", b.StartsAt.Add(time.Nanosecond), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reply := deferred(b, 2)
+			reply.Decision.RetryAfter = &tc.hint
+			got, err := observe(t, b, reply).Resolve(context.Background(), b, known, false)
+			if !tc.valid {
+				expectError(t, err, domain.ErrConflict)
+				if got != (entity.AttemptState{}) {
+					t.Fatal("invalid retry hint yielded evidence")
+				}
+				return
+			}
+			if err != nil || !sameDecision(got.Decision, reply.Decision) || got.Outcome != nil {
+				t.Fatalf("valid deferral changed or acquired authority: %v", err)
+			}
+		})
+	}
+}
+
+func TestAttemptLostReportRejectsConflictingOutcomeBinding(t *testing.T) {
+	b := binding()
+	b.PredecessorID = uuid.New()
+	local := outcome(granted(b, 8), entity.Indeterminate, 0)
+	stored := clone(local)
+	stored.Outcome.OutcomeRevision = 1
+	stored.Outcome.ContestCommittedAt = stored.Outcome.RecordedAt.Add(time.Nanosecond)
+
+	for _, tc := range []struct {
+		name   string
+		change func(*entity.OutcomeEvidence)
+	}{
+		{"immutable start at nanosecond precision", func(e *entity.OutcomeEvidence) {
+			e.Binding.StartsAt = e.Binding.StartsAt.Add(time.Nanosecond)
+		}},
+		{"predecessor", func(e *entity.OutcomeEvidence) { e.Binding.PredecessorID = uuid.Nil }},
+		{"worker generation", func(e *entity.OutcomeEvidence) { e.Binding.Fence.Generation++ }},
+		{"worker owner", func(e *entity.OutcomeEvidence) { e.Binding.Fence.OwnerID = uuid.New() }},
+		{"channel", func(e *entity.OutcomeEvidence) { e.Binding.Channel = entity.InApp }},
+		{"terminal email outcome", func(e *entity.OutcomeEvidence) { e.Outcome = entity.RelayAccepted }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			original := *local.Outcome
+			reply := clone(stored)
+			tc.change(reply.Outcome)
+			reports, observations := 0, 0
+			r := NewAttemptRecovery(authorityDouble{
+				report: func(_ context.Context, got entity.OutcomeEvidence) (entity.AttemptState, error) {
+					reports++
+					if !sameOutcome(got, original) {
+						t.Fatal("report changed the original attempt evidence")
+					}
+					return entity.AttemptState{}, domain.ErrUnavailable
+				},
+				resolve: func(_ context.Context, got entity.ReminderBinding, seal bool) (entity.AttemptState, error) {
+					observations++
+					if seal || !sameBinding(got, b) {
+						t.Fatal("lost report changed the recovery binding or intent")
+					}
+					return reply, nil
+				},
+			})
+			got, err := r.Report(context.Background(), b, local, original)
+			expectError(t, err, domain.ErrConflict)
+			if got != (entity.AttemptState{}) || reports != 1 || observations != 1 || !sameOutcome(*local.Outcome, original) {
+				t.Fatal("conflicting observation yielded evidence, retried a report or modified local state")
+			}
+		})
+	}
+}
+
+func TestAttemptReportDiscardsLateOutcomeAfterCallerCancellation(t *testing.T) {
+	b := binding()
+	local := outcome(granted(b, 7), entity.RelayAccepted, 0)
+	stored := clone(local)
+	stored.Outcome.OutcomeRevision = 1
+	stored.Outcome.ContestCommittedAt = stored.Outcome.RecordedAt.Add(time.Nanosecond)
+
+	for _, stage := range []string{"report", "resolve"} {
+		t.Run(stage, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			reports, observations := 0, 0
+			r := NewAttemptRecovery(authorityDouble{
+				report: func(context.Context, entity.OutcomeEvidence) (entity.AttemptState, error) {
+					reports++
+					if stage == "report" {
+						cancel()
+						return stored, nil
+					}
+					return entity.AttemptState{}, domain.ErrUnavailable
+				},
+				resolve: func(_ context.Context, got entity.ReminderBinding, seal bool) (entity.AttemptState, error) {
+					observations++
+					if seal || !sameBinding(got, b) {
+						t.Fatal("late response changed the recovery attempt")
+					}
+					cancel()
+					return stored, nil
+				},
+			})
+			got, err := r.Report(ctx, b, local, *local.Outcome)
+			expectError(t, err, context.Canceled)
+			wantObservations := 0
+			if stage == "resolve" {
+				wantObservations = 1
+			}
+			if got != (entity.AttemptState{}) || reports != 1 || observations != wantObservations || local.Outcome.OutcomeRevision != 0 {
+				t.Fatal("cancelled operation accepted late evidence or made an extra call")
+			}
+		})
+	}
+}
+
+func TestAttemptExpiredTerminalEmailOutcomeReportsAreIdempotent(t *testing.T) {
+	for _, value := range []entity.Outcome{entity.RelayAccepted, entity.Indeterminate} {
+		t.Run(string(value), func(t *testing.T) {
+			b := binding()
+			b.StartsAt = time.Now().UTC().Add(-time.Hour)
+			local := outcome(granted(b, 100), value, 0)
+			stored := clone(local)
+			stored.Outcome.OutcomeRevision = 1
+			stored.Outcome.ContestCommittedAt = stored.Outcome.RecordedAt.Add(time.Nanosecond)
+			original := *local.Outcome
+			reports := 0
+			r := NewAttemptRecovery(authorityDouble{
+				report: func(_ context.Context, got entity.OutcomeEvidence) (entity.AttemptState, error) {
+					reports++
+					if !sameOutcome(got, original) {
+						t.Fatal("explicit report replay changed the original local evidence")
+					}
+					return stored, nil
+				},
+			})
+			// A crash before local CAS leaves the same evidence available for explicit reporting.
+			for i := 0; i < 2; i++ {
+				got, err := r.Report(context.Background(), b, local, original)
+				if err != nil || !sameDecision(got.Decision, stored.Decision) || got.Outcome == nil || !sameOutcome(*got.Outcome, *stored.Outcome) {
+					t.Fatalf("report replay did not return immutable stored evidence: %v", err)
+				}
+			}
+			if reports != 2 || !sameOutcome(*local.Outcome, original) {
+				t.Fatal("report replay made an extra call or overwrote the local evidence")
+			}
+		})
+	}
+}

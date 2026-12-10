@@ -51,6 +51,10 @@ func (r *AttemptRecovery) Resolve(ctx context.Context, b entity.ReminderBinding,
 		state, err := r.call(ctx, func(c context.Context) (entity.AttemptState, error) { return r.authority.Resolve(c, b, seal) })
 		if seal && err != nil && recoverable(ctx, err) {
 			state, err = r.call(ctx, func(c context.Context) (entity.AttemptState, error) { return r.authority.Resolve(c, b, false) })
+		} else if seal && err == nil && !terminal(state.Decision.Decision) {
+			// A successful seal returns a grant or terminal no-grant evidence.
+			// Only an observation after an uncertain seal may be nonterminal.
+			return entity.AttemptState{}, domain.ErrConflict
 		}
 		if err != nil {
 			return entity.AttemptState{}, safeError(err)

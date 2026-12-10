@@ -8,13 +8,13 @@
 - E02 Go1.25.8 evidence: focused `go test -count=1 -run '^TestAttempt' ./internal/application/usecase/reminder` (20 tests, 146 test/subtest passes, zero skips), package race/vet, permanent contract/lifecycle (59 lifecycle tests), OpenSpec strict (23/23) and `git diff --check` PASS. Lost-seal regression failed on the unchanged source and passes after the fix.
 - E02 remains pending: native mapping after E01, durable pre-RPC binding and primary fenced CAS, and actual Contest serialization evidence are still required. No shared port, lifecycle receipt or checkbox changed.
 
-## E03/E04 follow-ups and earlier evidence
+## E03/E04/E05 follow-ups and earlier evidence
 - E03 projects the Foundation-decoded fact and producer reminder ID into the existing logical plan. Normal/catch-up share per-channel targets, distinct revisions keep independent identity, and expired replay commits receipt/disposition with zero obligations.
 - E03 Go1.25.8: 11 focused tests (22 test/subtest passes, zero skips), Kafka/base/reminder unit/race/vet, permanent contracts and 59 lifecycle tests, event/archival checks (206/1), OpenSpec strict (23/23), gofmt and whitespace PASS. Offset overflow regression reproduced before the fix. Frontier tests cover cancelled/revoked claims and replay.
 - E04 caps local admission by the earlier caller deadline or immutable grant cutoff, and keeps the 2s call bound. Equality is excluded. Read-only primary recovery can return the original evidence after expiry. Absence and lock-wait timeout stay RECOVERING.
 - E04 Go1.25.8: 11 focused tests (26 test/subtest passes, zero skip), Notification unit/race/vet PASS (four Foundation SQL fixture tests skipped locally), permanent contract/lifecycle (59), event/archive (206/1), OpenSpec strict (23/23), gofmt and whitespace PASS. Both cutoff regressions reproduced before the fix. ExecuteInApp remains disabled.
-- Prepared deterministic concurrent aliases, identical/conflicting replay, lost COMMIT response, frontier gaps, channel outcome validation, stale fences, exact timestamps, report recovery, deadline/cancellation and defensive-copy regressions. These deterministic regressions passed in hosted module tests.
-
+- E05 rejects nonterminal success from SEAL_NO_GRANT. After a lost seal reply, OBSERVE can still return unresolved evidence. New deterministic tests cover exclusive retry hints, lost report binding conflicts, late replies after cancellation and idempotent reports for expired RELAY_ACCEPTED/INDETERMINATE attempts.
+- E05 Go1.25.8: 36 focused Attempt/InApp tests (196 test/subtest passes, zero skips), Notification unit/race/vet (four SQL fixture tests skipped), permanent contract/lifecycle (59), OpenSpec strict (23/23), gofmt and whitespace PASS. The seal regression failed before the fix. r2 hashes, descriptor syntax and 64 static vectors checked without generation.
 - Hosted source checkpoint 474e4aff07fe83363172978ee971bcc1d8cfa080: Notification Go1.25.8 `go test ./...`, `go test -race ./...`, `go vet ./...` PASS (CI48283980468); strict OpenSpec PASS (run48283980464). Overall exact-head results are retained in the PR; no SQL/physical/runtime acceptance is inferred.
 
 ## Broken or unverified
@@ -28,7 +28,7 @@
 
 ## Next action
 - Preserve accepted runtime f2437072 and actual independent PASS recorded in PR110 comment7548834793. Complete exact-artifact r2 owner/security review before typed adoption, promotion or generation; all six tasks remain unchecked.
-- Resolve only the precise owning alias/deadline/native boundaries before runtime wiring; do not infer execution readiness from deterministic test results.
+- E05 pending: E01 native approval/pinned generation and adapter conformance, E02–E04 owning persistence and fence/cutoff acceptance, and registered/authorized PostgreSQL plus joint Contest serialization of same-attempt recovery. Deterministic tests cover the typed client and recovery boundary. Runtime delivery remains gated.
 - No member branches/source, frozen migrations, registries, shared ports or conditional SQL candidates changed. Codex1 priority and shared-host hold preserved.
 
 ## Focused E01 candidate preparation
