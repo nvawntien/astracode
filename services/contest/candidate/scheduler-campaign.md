@@ -6,14 +6,14 @@ Task1.4 a6f7bc36 campaign48590628041 is consumed and cannot run these tests.
 The additive `verify-scheduler.sh` preserves the reviewed bounded GitHub-hosted
 recipe's private Unix socket, networkless pinned PostgreSQL15.6 container,
 non-superuser fixture role, finite setup/test/cleanup bounds and exact clean
-source check. Its only semantic changes are selecting `^TestSchedulerPostgreSQL`
+source check. Its only semantic changes are selecting `^Test(Authority|Scheduler)PostgreSQL`
 and including exact shared pkg/outbox/module inputs in the SHA256 inventory.
 It installs no runtime DDL; test helpers explicitly install candidate/schema.sql,
 candidate/scheduler.sql and the exact reviewed shared outbox fixture schema.
 
 Execution requires independent review and a NEW source-bound one-shot resource
 decision naming the immutable owning commit, recipe/test/DDL hashes, the pinned
-image, all three expected non-skipped suites and independent process/container/
+image, all eight expected non-skipped suites plus twelve authority subtests and independent process/container/
 scratch/socket cleanup. No execution authority is present in this document.
 A separately reviewed controller must verify those inputs before invoking:
 
@@ -22,7 +22,13 @@ CONTEST_SOURCE_SHA=<new-approved-immutable-source> \
 CONTEST_DISPOSABLE_SQL_FIXTURE=1 services/contest/candidate/verify-scheduler.sh
 ```
 
-Required named suites:
+The new owning import changes the Sarama/pgservicefile/puddle/x-library dependency
+graph relative to the accepted a6f7bc36 fixture. Therefore the separately authorized
+new integrated invocation must run the five original authority suites/12subtests
+as well as these three new scheduler suites. This is changed-dependency regression
+coverage; it does not transfer either consumed earlier grant or extend its evidence.
+
+Required new named suites:
 
 - TestSchedulerPostgreSQLPublicationRollbackReplayAndUncertainCommit: failed real
   Enqueue transaction rolls back the obligation and publication; a lost successful

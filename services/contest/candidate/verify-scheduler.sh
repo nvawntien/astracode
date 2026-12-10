@@ -107,4 +107,4 @@ fi
 timeout --kill-after=10s 6m env -i PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local GOWORK=off \
     CONTEST_DISPOSABLE_SQL_FIXTURE=1 CONTEST_SQL_SOCKET="$socket" \
     go test -mod=readonly -race -count=1 -timeout=5m -v -tags contest_sql \
-    -run '^TestSchedulerPostgreSQL' ./internal/adapter/outbound/postgres
+    -run '^Test(Authority|Scheduler)PostgreSQL' ./internal/adapter/outbound/postgres

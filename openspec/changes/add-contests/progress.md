@@ -18,7 +18,7 @@
 
 ## Broken or unverified
 
-- Task2.1 remains unchecked until hosted verification, focused independent source review and actual owning SQL acceptance (rollback/replay/mixed race/timeouts/cross-type barriers). New scheduler test/recipe requires a separate reviewed exact-source resource decision; both earlier campaign grants are consumed. [Future fixture scope](../../../services/contest/candidate/scheduler-campaign.md)
+- Task2.1 remains unchecked until hosted verification, focused independent source review and actual owning SQL acceptance (rollback/replay/mixed race/timeouts/cross-type barriers). New integrated recipe selects all8authority+scheduler suites/12subtests because the owning shared-package dependency graph changed; exact a6f7bc36 SQL evidence is not transferred to new module inputs. A separate reviewed exact-source resource decision is required; both earlier grants are consumed. [Future fixture scope](../../../services/contest/candidate/scheduler-campaign.md)
 - Owning Goose/schema-version/catalog/grants allocation/promotion, real Kafka/security/capacity, periodic worker/listener, physical deadline fencing and managed readiness remain separate. Full M2-01 M1-03/M1-10 prerequisites remain.
 - Task2.2 exact revised-r2 technical concurrence recorded in PR1107592072500; actual Notification/Platform-security promotion/generation and complete lossless client/server adoption remain PR110-owned. Task2.3 runtime architecture documentation follows corresponding approved runtime scope. No deployment/staging/protected merge/archive/activation.
 
