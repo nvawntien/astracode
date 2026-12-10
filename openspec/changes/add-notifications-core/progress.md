@@ -1,31 +1,30 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Branch/worktree: `fix/notification-v3-reconciliation`, `/tmp/codex1-foundation-reconciliation`; preserves Foundation `c2b0e0744078b91bd71f6f5fa1301cdae13f7222` and evidence checkpoint `823d6243` ancestry.
-- F01–F09 retain accepted 9/9 source/task evidence at `f437e1b6`; frozen schema2, owning/managed SQL and application/migration image receipts remain unchanged. No accepted fixture campaign repeated.
-- F-READY remains unpublished; ready/merge/archive/staging/publication receipts remain null. This new runtime candidate has no executed verification or independent source acceptance yet.
+- Authoritative branch: `feature/add-notifications-core`; OpenSpec reports F01–F09 accepted9/9. Existing acceptance `f437e1b6`, schema2/Goose00001/00002, immutable resource/native/image receipts and member evidence remain preserved.
+- Semantic merge `25a8b155ce9520d88173f4017c28b5255248fd4f` retains Foundation823d6243 and develop9b3c1f7c ancestry; all ten conflicts resolved. GitHub reports PR95 mergeable, with protected approval gates still unsatisfied.
+- V3 contract technical PASS33ddf57a remains accepted. Actual Orchestrator reassignment/source-only runtime Apply and accountable technical disposition: [PR95](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984). Former Codex4 verdict dependency is closed.
+- F-READY remains null. No protected merge, executor promotion, staging, archive, resource campaign or activation occurred.
 
 ## Last session
-- The current Orchestrator directive reassigns accountable V3 Platform technical ownership to root Codex1 and explicitly authorizes source-only runtime Apply and semantic reconciliation. Codex4 continues M0-14 independently.
-- Merged exact develop `9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6`; semantically reconciled all ten actual release/lifecycle/staging conflicts, preserving both parents and upstream monitoring/recovery/evidence.
-- Implemented explicit V1/V2/V3 dispatch: historical V1 and monitoring V2 retain their inventories; V3 requires exact payload/CI integer3, 18 images, four owners, Notification schema2 and S2-only disabled workload.
-- Preserved monitoring lock/provenance/executor validation and independent telemetry activation/retirement; monitoring failures retain verified core state. Core secret delivery remains independent of monitoring credentials.
-- Added format2 reader inventory/capability/install dispatch and require_v3 admission/cache checks, retaining historical format1 inventories and formats. Reader identity remains distinct from the single approved privileged executor digest.
-- Preserved exact candidate/fallback owner-map guards; V3 additionally requires actual reviewed same-map SQL/prefix/catalog fallback, including first admission, and rejects legacy3+3 against retained fourth-owner history. Partial recovery remains forward-required.
-- Updated provisional Notification-only V2 synthetic tests to explicit combined V3. No historical V1/V2 receipts or released migration SQL were rewritten.
-- Lightweight static verification: changed Python AST parsing, shell syntax and whitespace versus exact develop PASS. Whole merge whitespace versus old Foundation exposes existing upstream raw evidence whitespace; those historical bytes are preserved.
+- Implemented explicit V3 media/payload/CI dispatch,18 images/four owners, schema2, S2-only disabled Notification and preserved V1/V2 artifact/receipt behavior.
+- Preserved M0-14 monitoring/config/identity/admission/core independence and its actual recovery evidence. New format2 exact reader inventory/capability gates V3; historical format1 inventory/archives remain supported.
+- Added same-map SQL/prefix/catalog fallback admission, separately reviewed first-V3 fallback, retained-four-owner legacy3+3 rejection, and existing controlled bootstrap/forward-required recovery protections.
+- Scoped test handoffs108cefd6/2087f004 add27 new methods across release/admission/readers, plus existing fixture updates and explicit rehearsal-evidence regression04b3cf43. Producer/source audit completed; main executor/workflow pins unchanged.
+- Hosted CI [48590067355](https://github.com/nvawntien/astracode/actions/runs/48590067355), tested sourceb7da845a: all six Go1.25.8 module test/vet/race jobs, frontend, PostgreSQL suites, benchmark and seven image builds passed. Strict OpenSpec48590067435 passed.
+- That run exposed two real failures: release/lifecycle test module-name collision and stale documentation anchor. Corrected in8f31df92/77e4af3e without weakening assertions or validators. It is NOT an overall PASS; candidate quick/full stopped before execution.
+- Registered actual hosted `make test-quick`/`make test` in existing Notification contracts job and V3 release suite in existing deployment checks. Lightweight syntax/shell/whitespace checks pass; local shared-host builds/tests remain held.
 
 ## Broken or unverified
-- Local `GOTOOLCHAIN=go1.25.8 make test-quick`, full checks and runtime tests NOT RUN under the continuing explicit shared-host hold; current source-only Apply authority does not release the host or grant resources.
-- Default Go is `go1.27.0-X:nodwarf5`; Go1.25.8 must be established for eligible execution. No local compilation, Docker, SQL, native fixture or lock reservation occurred.
-- Required next verification is actual exact-source hosted CI, including newly supplied focused V3 tests, quick/full, existing release/lifecycle/managed/Kubernetes checks and focused independent implementation review. Skips are not acceptance.
-- Existing SQL/image evidence is historical; changed release packaging/catalog/reader inputs require explicit applicability assessment before reuse. No new image or managed runtime acceptance is claimed.
+- Corrected exact-head hosted quick/full, V3 regressions, complete CI and independent source review remain pending. No source-readiness claim from compilation/skips/historical evidence.
+- [Standing host restriction](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848) remains; no old source/environment-bound grant transfers. Pinned Go1.25.8 is supplied by hosted setup, not the local default Go1.27.
+- Actual M0-14 failed S2 operation/recovery evidence remains unchanged; managed staging and resources are separate gates. No shared host release inferred from quota exhaustion/deallocation.
 
 ## Next action
-- Root integrates disjoint V3 test and CI/documentation handoffs, pushes the existing PR95 branch and records actual hosted failures/results against the exact immutable candidate; fix concrete regressions before acceptance.
-- Preserve accepted technical decision `33ddf57a` / [independent review](https://github.com/nvawntien/astracode/pull/95#issuecomment-7524615157), historical/member evidence and original schema2. No duplicate accepted native/SQL campaigns.
-- After verified reviewed source, follow genuine protected review/merge, independently authorized disabled staging, official archive and postmerge publication gates before F-READY.
-- Do not deploy, alter production, promote migrations/catalogs, transition protected executors, or edit member implementations/task accounting/canonical specs/Codex4's worktree.
+- Obtain corrected exact-head CI, fix actual findings, then exact-source Codex10 review and required cross-tool/human Gate2. No author self-approval.
+- Deliver reviewed immutable candidate to Codex2 through PR95/Issue94; use ordinary protected merge only when reviews/CI/dependencies/protections genuinely pass.
+- Follow separately authorized disabled staging, official archive and actual postmerge publication before F-READY.
 
-## Notes for the reviewer
-- All nine task checkboxes and shared lifecycle records remain unchanged. Source authorization is not Gate2, runtime/native/managed acceptance or F-READY.
+## Notes for reviewer
+- Helper branches are unpublished and purpose-named; only the existing authoritative feature branch/PR is published. Existing contributor history/attribution is unchanged.
+- No new migration allocation, canonical-spec edit, member accounting/implementation takeover or accepted fixture campaign rerun. All9 task checkboxes remain unchanged.
