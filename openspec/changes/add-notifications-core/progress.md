@@ -13,11 +13,11 @@
 - Same-map SQL/prefix/catalog fallback, separately reviewed first-V3 fallback, retained-four-owner legacy3+3 denial and controlled bootstrap/forward-required recovery implemented.
 - New reader format2 exact inventories/capabilities gate V3. Current emission defaults2 and rejects incompatible format1; pinned genuine format1 archive remains unchanged/readable. Isolated packaged imports and tampered/stale/partial capability regressions pass.
 - Actual Codex10 QA01–QA03 REQUEST_CHANGES atb7da845a preserved; package-emission defect, fixture import collision, incomplete monitoring fixture, S2/S3 alias and archive-stable documentation links corrected. No assertions/guards weakened.
-- [Focused exact-source re-review](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592816406) requested at5060de6c. Actual [ownership/Apply reassignment](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984) closes the former Codex4 verdict dependency; accepted33ddf57a contract PASS unchanged.
+- [Independent Codex10 technical PASS](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592830408) at5060de6c closes QA01–QA03; independently inspected hosted quick/full and29new V3 regressions passed. Actual [ownership/Apply reassignment](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984) closes the former Codex4 verdict dependency; accepted33ddf57a contract PASS unchanged.
 - Final documentation/evidence synchronization changes no verified runtime/test inputs; exact-head hosted CI follows normal protected PR checks. No current native/Notification resource campaign repeated.
 
 ## Broken or unverified
-- Independent corrected-source verdict, required cross-tool/human Gate2, eligible formal/last-push approval and protected merge remain outstanding. Author+CI is not independent acceptance.
+- Required cross-tool/human Gate2, eligible formal/last-push approval and protected merge remain outstanding. Codex10 peer PASS does not replace them.
 - Native root installation, actual managed bootstrap/identities/TLS, same-map releases/executor promotion and disabled staging remain separately gated. Ten skipped tests are not native PASS.
 - Shared M0-14 host restriction remains; no local builds/tests/resource operation or old grant transfer. Codex4 trees, recovery operation and evidence are untouched.
 - F-READY/ready_commit remains null; no staging, official archive, postmerge publication or activation performed.

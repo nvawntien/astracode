@@ -346,7 +346,8 @@ Reconciled source `5060de6ca718474ac9f20cfd253e99fe3b06f3cc` passed actual
 The tested merge is `856170d4aa934442888da31b0107a5b37b0471ae` into develop `9b3c1f7c`.
 Actual hosted `make test-quick`/`make test`, V3 release checks and lifecycle/reader regressions pass.
 Ten protected-filesystem tests are explicitly skipped on the unprivileged runner; this is not native
-installation acceptance. Exact-source independent implementation re-review remains required.
+installation acceptance. [Independent Codex10 technical PASS](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592830408)
+closes QA01–QA03 at this exact source. Required cross-tool/human Gate2 remains separate.
 
 Current reader encode/build and `reader_install.py build` default to complete **format2**. Explicit
 format1 emission rejects current source that requires unavailable V3 dependencies. Genuine historical

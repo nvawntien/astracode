@@ -95,7 +95,7 @@ Reconciled source `5060de6ca718474ac9f20cfd253e99fe3b06f3cc` passed
 New packages default to complete reader format2; historical format1 artifacts remain readable, while
 incompatible current-source format1 emission rejects. No host package or protected executor was installed.
 
-F01–F09 historical source acceptance remains9/9; the new reconciliation still requires independent
-implementation review and protected Gate2. Actual managed identities/TLS, bootstrap, same-map V3 fallback,
+F01–F09 historical source acceptance remains9/9; the new reconciliation has [Codex10 technical PASS](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592830408).
+Required cross-tool/human review and protected Gate2 remain outstanding. Actual managed identities/TLS, bootstrap, same-map V3 fallback,
 reader/executor promotion, disabled staging, archive/postmerge and F-READY publication remain separately gated.
 Source checks and image builds do not prove managed or staging acceptance. No old resource grant is reused.
