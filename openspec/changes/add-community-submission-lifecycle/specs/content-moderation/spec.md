@@ -98,3 +98,33 @@ The system SHALL validate complete immutable Quiz revisions with four distinct n
 #### Scenario: Only dormant foundations exist
 - **WHEN** immutable policy/schema source exists without accepted external authority and complete lifecycle mutation coverage
 - **THEN** admission and counts authority remain unavailable and no active migration or public behavior is inferred
+
+### Requirement: CM-30 Atomic moderation publications
+The system SHALL commit each required moderation fact and every publication obligation atomically with its owning authoritative transition. It SHALL retain immutable occurrence, event and publication identities and original payload bytes for primary recovery. All review-cycle types for the same content SHALL preserve their accepted cross-type ordering. Publication metadata SHALL exclude private reason/comment, content, solution and testcase material.
+
+#### Scenario: Passed precheck enters the waiting queue
+- **WHEN** an authoritative passed precheck actually transitions its exact submitted revision to Pending
+- **THEN** completion and Pending are distinct ordered facts committed with that transition in the same owning transaction
+
+#### Scenario: Publication fails or a command is retried
+- **WHEN** validation or enqueue fails, or a caller retries an uncertain committed moderation command
+- **THEN** failure prevents the owning state from committing, while committed recovery retains the original logical outcome, identities and bytes without a second publication obligation
+
+#### Scenario: Decision publication contradicts stored classification
+- **WHEN** an event decision identity, outcome, time or controlled reason category disagrees with the durable decision
+- **THEN** the complete owning decision/publication transaction is rejected
+
+### Requirement: CM-31 Authorized historical moderation detail
+The system SHALL retain immutable author-facing decisions bound to the exact historical review and submitted revision. Every detail read SHALL independently enforce current ownership or current authorized moderation staff permission, current deletion/visibility and TrackAccess. Navigation identifiers SHALL confer no authority. Returned detail SHALL contain only the accepted identifiers, decision/category/time and plain-text reason/comment, SHALL forbid caching, and SHALL exclude content, solutions, testcase material and staff personal data.
+
+#### Scenario: A later review cycle exists
+- **WHEN** an authorized current owner or independently authorized current staff member reads an earlier immutable decision
+- **THEN** access is checked against current canonical access facts while the returned decision remains bound to its original submitted revision
+
+#### Scenario: Access is revoked or authority is unavailable
+- **WHEN** ownership, current moderation permission, visibility, deletion or TrackAccess prevents disclosure, or a required authority is unavailable
+- **THEN** no private reason/comment is disclosed and the accepted safe denied or unavailable response is returned without caching
+
+#### Scenario: Dormant implementation has not been activated
+- **WHEN** producer or historical-detail source is adopted without its remaining schema, authority, review or activation prerequisites
+- **THEN** it establishes neither a public route nor successful lifecycle or Counts availability

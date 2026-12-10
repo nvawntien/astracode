@@ -1,29 +1,31 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Published authoritative branch `feature/add-community-submission-lifecycle`; isolated verification worktree detached at the same source; original feature worktree untouched.
-- Actual tested source `b1f31afba9c675d4b94f7138e8e38ca31af86801`, hosted merge `dd3c899c0f2e5d961b4b75db6060ca9ab1fedde8` into `9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6`.
-- CI48589267356/OpenSpec48589267369 SUCCESS:19SUCCESS/3conditionalSKIPPED/0failures. Hosted Go1.25.8 Problem test/vet/race PASS; domain0.003s/race1.011s, postgres0.012s/race1.076s. These package times are not capacity evidence.
-- Strict local repository OpenSpec16/16, whitespace, exact9 new and19 preserved source/native/candidate hashes PASS.
-- Tasks18/21 complete: previous P0/preparation14 plus6.1 domain,6.2 candidate preparation,6.6 immutable handoff and6.7 caller-owned writer. Tasks6.3–6.5 remain unchecked.
+- Authoritative branch feature/add-community-submission-lifecycle; detached writer; actual tested source40e90f9efd9ed4ac227a22025a919c122caa3865.
+- Hosted merge8d35fd328af84f8448ec2ed8bc1b27a24dc66040 into9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6; CI48600192071/OpenSpec48600188952 SUCCESS19checks/3conditional skips.
+- Go1.25.8 Problem and pkg test/vet/race PASS; selected checkout/commands/packages in evidence/hosted-notification-dependencies.txt. Package times are not capacity evidence.
+- Tasks20/23 source criteria complete;6.3–6.5 remain open. P1 source1005b79b independently Codex6 PASS7593466884; dormantb1 PASS7593550788; category correction6ef PASS7593858352 resolves7593565052.
+- Exact shared pkg/outbox tree equals reviewed3ce3892b; original19 and dormant9 artifact provenance retained. Consolidated acceptance manifest binds83 critical inputs at40e90f9e.
 
 ## Last session
-- Actual Orchestrator response: **"Approve as Orchestrator: proposed business choices and dormant D09 slice"**; exact receipt PR114:7592075248 against packetb981faf2. D03/D05/D07/D08 and dormant D09 approved; no external-owner acceptance inferred.
-- Immutable Quiz v1 payload with PostgreSQL-compatible NUL/UTF-8/byte validation; frozen inputs; cross-kind reservation/replay/state policy. Eight domain groups cover alias safety, maxima, malformed input, fourth reservation, unresolved precheck retention, terminal replay, changed binding and duplicate live cycle.
-- Caller-*sql.Tx Quiz writer/internal port persists both revision rows without starting/committing/rolling back; four SQLmock groups prove parameters, partial-write error/owning rollback, validation and final cancellation. No external contract/active composition/read/admission path.
-- Partial immutable storage candidate/rollback-only SQL tests integrated from leadfc6977f0; PostgreSQL/PLpgSQL and12 dynamic negative-command parsing PASS. Actual database execution remains UNEXECUTED.
-- Focused new-slice review requested PR114:7592352557. Original S01/S02 correction c6dcaaee independently Codex10 PASS at PR114:7592142958; required cross-tool/human review remains separate.
+- Actual corrected Orchestrator approval7592961061 authorizes dormant P1-A/P1-B and exact904572ec detail contract. Final scope is Notification dependency work only.
+- Implemented journaled author/content transaction locks, primary command recovery, three-slot reservations/claims, exact native/GORM transaction bridge and ignored-publication-error commit latches.
+- Delivered four-type/two-kind moderation producer with durable fact/publication IDs, original-byte replay, same-transaction enqueue and distinct pass/Pending facts; current-authorized historical detail remains unregistered with explicit unavailable access authority.
+- New decision increment persists non-approval decisions/private text and requires matching durable event ID/type/time/category before commit. Atomic public payload/dataset approval remains unavailable, not fabricated.
+- Added retained reference cutover, unregistered one-statement queue audit and owner-only legacy provenance/backfill candidates with no invented precheck/review/decision/checksum/event history.
+- Prepared actual producer/Counts SQL group7parents/11leaves plus17 existing snapshot groups and limited private TLS fixture; all remain unexecuted. Packet peer findings corrected: exact negative-message map and honest TLS coverage.
 
 ## Broken or unverified
-- External D01/D02/D04/D06 Auth/Submission/TrackAccess/Judge authority contracts; full command/review/reservation/decision persistence and complete mutation/backfill/audited-count coverage remain pending. Counts UNAVAILABLE.
-- Original17 PostgreSQL groups/private TLS fixture and new candidate actual SQL/grants remain unexecuted. No migration allocation/promotion, active schema/pin/listener/network/config or runtime activation.
-- New dormant-slice independent verdict and existing cross-tool/human/protected gates remain open.
-- Local make quick/full, Go builds/tests and resource fixtures remain skipped under the preserved shared-host hold; skipped is not PASS. Hosted CI is explicitly recorded separately.
+- D01/D02/D04/D06 actual Auth/Submission/TrackAccess/trusted Judge authority contracts/handoffs remain pending; current owner routing is Codex2 under final allocation. Existing requested semantics/sources are in7592652515.
+- Complete admission/precheck/approval/mutation fleet cutover/backfill/grants and authoritative production Counts remain absent. Public Counts constructor stays UNAVAILABLE.
+- No new actual PostgreSQL/private/resource execution. Transport saturation/cancellation/security/capacity and protected staging/lifecycle acceptance remain outstanding; ordinary opt-in skips are not PASS.
+- Acceptance controller/verifier enrollment, exact actual operator/resource grant and runtime grants are pending. Reuse Codex9 SINGLE shared preparation mechanism; no new supervisor/verifier or consumed grant reuse.
+- Other-tool/human/protected approvals and review of newly prepared legacy/cleanup/acceptance-control boundaries remain separate from scoped Codex6 verdicts.
 
 ## Next action
-- Actual external owners provide accepted immutable authority contracts; continue tasks6.3–6.5 only within their prerequisites. New independent review findings may be corrected normally.
-- Preserve producer/history separate scope/contract gates and consumer-owned tasks/evidence; no deployment/merge/archive.
+- Codex2/Codex9/Codex6 review and enroll the one source-bound notification-acceptance-request.md only when the shared preparation path is eligible; actual resource authority required before execution.
+- Integrate only reviewed minimum dependency handoffs for Phase3; do not delay Foundation/Inbox/Realtime or expand unrelated business milestones.
 
 ## Notes for the reviewer
-- Exact tested source is b1f31afb; this final evidence receipt changes no9 dormant or19 preserved implementation artifact.
-- Policy helpers require a complete owning serialized author transaction, not caller-supplied authority. Storage candidate insert-time legacy owner matching is not complete writer cutover. Trigger parsing/SQLmock are not actual SQL/runtime-role/security/capacity acceptance.
+- Local make quick/full, Go builds and all resources were not run under the protected-host hold. Hosted verification is recorded separately.
+- Packet/source readiness is not actual SQL, deployed access authority, full lifecycle, Counts availability, Gate2, merge, archive or activation. No public route, active migration/version or production configuration changed.

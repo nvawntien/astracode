@@ -78,3 +78,8 @@ Eight new domain groups: `TestQuizRevisionImmutable`, `TestQuizRevisionValidatio
 Four new SQLmock adapter groups: `TestQuizRevisionWriterCallerOwnsTransaction`, `TestQuizRevisionWriterPartialFailureRequiresOwningRollback`, `TestQuizRevisionWriterValidationAndCancellation`, `TestQuizRevisionWriterFinalCancellation`. These prove parameter/transaction/error/cancellation behavior only, not actual database acceptance.
 
 Candidate actual SQL acceptance is a separate rollback-only `contracts/00004_review_lifecycle_acceptance.sql` script, parsed but UNEXECUTED. Original17 PostgreSQL groups/private TLS fixture remain unexecuted. New source manifest: dormant-source-sha256.txt; original19-artifact correction manifest unchanged.
+
+
+## Current Notification dependency selection
+
+Source40e90f9e executes ordinary new producer/history/command/claim/decision/retention/queue-audit unit and SQLmock groups in the successful owning Go1.25.8 package checks. Actual opt-in TestReviewLifecycleSQLProducerConformance is prepared with seven parents/eleven leaves, including four composed category cases and actual relative Counts across precheck/Pending/claim/decision; it skips without its separate exact fixture opt-in and is NOT PostgreSQL acceptance. The unchanged seventeen snapshot SQL groups and limited TestReviewDigestPrivateServerConformance TLS identity/method fixture also remain unexecuted. Manifest/request identify exact test names, flags, scripts, expected negatives and remaining transport/security gates without claiming skipped cases PASS.
