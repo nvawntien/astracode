@@ -3,6 +3,8 @@
 import copy
 import json
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from node_state import RecoveryRequired
 import test_activation_record as records
@@ -23,7 +25,7 @@ class V3Admission(unittest.TestCase):
         self.addCleanup(self.fixture.doCleanups)
         self.candidate = copy.deepcopy(self.fixture.release)
         self.candidate.update(source=self.fixture.source, contract_version=3,
-                              release_format=V3, versions=dict(FOUR))
+                              release_format=V3, versions=dict(FOUR), migration_files={})
         self.fallback_digest = 'sha256:' + 'e' * 64
         self.fallback = copy.deepcopy(self.candidate)
         self.fallback['digest'] = self.fallback_digest
@@ -170,6 +172,99 @@ class V3BootstrapObservation(unittest.TestCase):
         session.query = absent
         with self.assertRaises(GateError):
             session.preflight('10')
+
+
+class V3Monitoring(unittest.TestCase):
+    def setUp(self):
+        # Reuse only setup/doubles, never inherit and duplicate accepted suites.
+        from test_observability import OperatorContracts
+        self.operator = OperatorContracts()
+        self.operator.setUp()
+        self.addCleanup(self.operator.doCleanups)
+        self.fixture = self.operator.fixture
+        self.journal = self.fixture.journal
+        # This is an isolated already-verified Journal state, not an OCI receipt
+        # or staging attestation. Exercise V3 dispatch on the same real methods.
+        state = self.journal.read()
+        state['operation']['expected'].update(release_format=V3, contract_version=3)
+        self.journal.save(state)
+        self.fixture.release.update(release_format=V3, contract_version=3)
+        self.fixture.release['config_digest'] = 'synthetic-config-digest'
+
+    def test_v3_bindings_preserve_exact_monitoring_and_expiring_mount(self):
+        from configuration import MONITORING
+        from telemetry_runtime import bindings
+        release = self.fixture.release
+        view = self.fixture.views['app']
+        now = self.fixture.now.timestamp()
+        bound = bindings(view, release, 's3', set(MONITORING), now)
+        self.assertEqual(set(bound), set(MONITORING))
+        self.assertTrue(all(row['config'] == release['config_digest'] for row in bound.values()))
+        self.assertEqual(bindings(view, release, 's3', set(MONITORING), now + 5), {})
+        changed = copy.deepcopy(view)
+        changed['telemetry']['containers'][0]['image'] = 'different-image'
+        self.assertEqual(bindings(changed, release, 's3', set(MONITORING), now), {})
+
+    def test_v3_monitoring_failure_keeps_verified_core_and_closes_operator(self):
+        self.operator.grant()
+        self.assertTrue(self.journal.act('operator')['observability_operator'])
+        before = self.journal.read()
+        self.journal.act('monitoring', operation=self.operator.ticket, status='failed')
+        after = self.journal.read()
+        for key in ('last_verified', 'in_flight', 'phase', 'clean_drain'):
+            self.assertEqual(after[key], before[key])
+        self.assertEqual(after['operation']['phase'], 'verified')
+        self.assertFalse(self.journal.act('operator')['observability_operator'])
+        self.assertNotIn('operator', after)
+
+    def test_old_operator_session_cannot_follow_new_v3_operation(self):
+        self.operator.grant()
+        self.assertTrue(self.journal.act('operator')['observability_operator'])
+        state = self.journal.read()
+        old_grant = copy.deepcopy(state['operator'])
+        # Model the next verified operation using a distinct immutable release
+        # and ticket. Keeping all old operator credentials cannot transfer scope.
+        release = 'sha256:' + '9' * 64
+        import uuid
+        state['last_verified'] = release
+        state['verified_releases'][release] = copy.deepcopy(
+            state['verified_releases'][self.fixture.digest])
+        state['operation']['request'].update(id=str(uuid.uuid4()), release=release)
+        self.journal.save(state)
+        self.assertEqual(self.journal.read()['operator'], old_grant)
+        self.assertFalse(self.journal.act('operator')['observability_operator'])
+
+    def test_logical_v3_retirement_does_not_attest_or_perform_physical_detach(self):
+        self.operator.grant()
+        before = self.journal.read()
+        # A real fresh mount and running telemetry containers remain observed.
+        # Journal retirement revokes authority, not those physical resources.
+        observed = copy.deepcopy(self.fixture.views['app']['telemetry'])
+        with patch('telemetry_retire.detach', side_effect=AssertionError('separate root maintenance')):
+            result = self.journal.act('monitoring', operation=self.operator.ticket, status='retired')
+        self.assertEqual(result, {'monitoring': 'retired'})
+        self.assertEqual(self.fixture.views['app']['telemetry'], observed)
+        after = self.journal.read()
+        for key in ('last_verified', 'in_flight', 'phase', 'clean_drain'):
+            self.assertEqual(after[key], before[key])
+        self.assertFalse(self.journal.act('operator')['observability_operator'])
+        with self.assertRaises(RecoveryRequired):
+            self.journal.act('monitoring', operation=self.operator.ticket, status='ready')
+
+    def test_v3_activation_uses_monitoring_path_and_never_legacy_retirement(self):
+        from telemetry_runtime import activate
+        cluster, authority = Mock(), Mock()
+        cluster.observation.return_value = self.fixture.views['app']
+        cluster.call.return_value = dict(metadata=dict(generation=1), spec=dict(replicas=1),
+                                        status=dict(observedGeneration=1, updatedReplicas=1,
+                                                    readyReplicas=1, availableReplicas=1))
+        with patch('telemetry_runtime.time.time', return_value=self.fixture.now.timestamp()):
+            result = activate(dict(environment='s3'), self.fixture.release, cluster, authority, lambda: None)
+        self.assertEqual(result, 'ready')
+        self.assertEqual(cluster.replace_images.call_count, 4)
+        authority.monitoring_evidence.assert_called_once()
+        authority.retire_monitoring.assert_not_called()
+        cluster.scale.assert_not_called()
 
 
 if __name__ == '__main__':
