@@ -49,3 +49,10 @@ ADRs follow the review and acceptance process defined in
 
 - A **target** is in `nfr.md`; **how** we meet it is here; **proof** is in `docs/evidence/`.
 - A **behaviour** is in a spec; a **decision** is in an ADR; a **structure** is here.
+## Notification implementation planning
+
+The proposed [M1-10 program ledger](notification/program.md) indexes the eight single-owner child plans,
+Foundation readiness and separate lifecycle/activation gates. Contributors A/B/C start with the permanent
+[onboarding guide](notification/onboarding.md) and [draft contracts](contracts/notification/README.md).
+F-READY is not yet published; no runtime Apply is authorized. [ADR-0015](adr/0015-notification-moderator-directory.md)
+is Proposed for the restricted moderator directory and does not amend Accepted ADR-0007.
