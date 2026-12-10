@@ -144,14 +144,33 @@ production reader, release, admission, Journal, or schema artifact changed.
 At `2026-12-10T13:08:16.213984Z`, the available Azure CLI context was enabled in
 AzureCloud, but `az vm list --show-details` returned no Astra VM records. This
 does not establish that the target VMs are absent, deallocated, or inactive; the
-current context may be the wrong subscription or lack visibility to the target
-resources. No target Activity Log, VM power/off-time, schedule, NSG, or Guest
-Agent state was therefore verified. See
+query omitted explicit subscription/profile selection. That early empty result
+was superseded by the restored profiles and explicit target query below. See
 [`m014-next-session-azure-context-read.json`](m014-next-session-azure-context-read.json).
-Restore the existing authorized Azure context before the consolidated session
-request can be made exact. Do not infer safe off-time or start eligibility from
-this empty result. Once the target context is available, capture fresh evidence
-in this order and retain complete command outputs and exit statuses:
+Do not infer safe off-time or start eligibility from the earlier empty result.
+
+At `2026-12-10T13:54:54Z`, explicit subscription reads verified both exact VM
+IDs deallocated and refreshed Activity Logs, native schedule records, and
+operator-source probes. The live findings and authority map are in
+[`s2-live-preflight-20261210.md`](s2-live-preflight-20261210.md). The
+consolidated authorization is still blocked: the current operator egress checks
+disagree, the previously reviewed NSG destination has changed, and the S4
+Terraform state backend used by S2 denies this host at its network firewall. Do not
+use the stale Dec 9 plan, select a source by guess, or broaden the state
+firewall. Capture fresh evidence again immediately before any authorized
+startup, and retain complete command outputs and exit statuses:
+
+The `2026-12-10T14:09:39Z` refresh reconfirmed both VM IDs deallocated and
+provisioned, no later VM Compute activity, unchanged `1100Z` shutdown schedules,
+and no App TCP 443 ingress rule. The App had been off 11,320.900516 seconds and
+Judge 11,322.390997 seconds. Without a new off-time exception, the earliest
+12-hour point is `2026-12-10T23:00:58.099Z`, conditional on a fresh Activity Log
+and power read. Two egress endpoints report CIDR hash `daf4a5fd…` and two
+report `7d1f51af…`. Neither is verified as the authenticated browser's source.
+The current App private-address hash is `d42b7601…`. The exact latest
+read and the prepared, unsubmitted single-session request are recorded in
+[`s2-live-preflight-20261210.md`](s2-live-preflight-20261210.md) and
+[`s2-authorization-draft-20261210.md`](s2-authorization-draft-20261210.md).
 
 | Preflight item | Offline result | Must be checked live before mutation |
 | --- | --- | --- |
@@ -161,25 +180,26 @@ in this order and retain complete command outputs and exit statuses:
 | Browser and resource acceptance scripts | Previously frozen source SHA256: `staging-browser.mjs` `47a8f1e006249bcc080be16224ea7aa940e138ba55eafe95c5c985bbccb802e0`; `staging-resource-snapshot.py` `373f953c1bcffa2e3802f1e3cc2c651129e67b664171eda738f28ad90a8d903e`. | Parse fresh exact inputs, confirm existing Playwright/browser inputs, current SAN/source binding, release-bound operator grant, expiry time and reader telemetry endpoints. Run the real browser and sampler only in the approved window. |
 | Protected delivery | The existing main `staging-deploy.yml`, first-attempt flow, request parser and native `s2-delivery` environment are in prior committed workflow evidence. | Build fresh request IDs/source/fallback/operation/history inputs from actual state; run the production request parser; verify required Environment approval and exact delivery flag before dispatch. Old `actual-delivery-requests.json` is dated and is not reusable. |
 | Credentials and named RBAC | Source manifests have the exact namespaced `get` of `configmaps/node-observation`; no broad permission is part of the package. | Dec 10 scoped clients are expired. Verify retained backup/CSR ownership and active config first; renew all five with original keys, actual deadline and exact scopes. Test positive and negative permissions. Confirm poller GET works in both namespaces. |
-| Network and operator route | The reviewed existing App-only HTTPS rule, mTLS, SAN and private ClusterIP design are unchanged. | Verify current operator source IPv4 and plan digest together; permit only one `/32`. Check destination, NSG inventory, private backend, mTLS roster, Grafana login, grant expiry and browser source. Remove only the exact added rule and verify restoration. |
-| Shutdown and spend controls | Exact earlier cutoff overrun and retained shutdown/emergency procedures are recorded below. | Verify current VM identity/power/off-time/activity, schedules and target notifications; bind them to the fresh hard cutoff and read back. Verify the separate emergency deallocation identity can act. Recompute cost ceiling and remaining time. |
+| Network and operator route | NSG readback confirms no inbound App TCP 443 rule. Latest probes split two-to-two between source CIDR hashes `daf4a5fd…` and `7d1f51af…`; neither is verified as the authenticated browser's source. The current App private-address hash is `d42b7601…`; old source and destination bindings are stale. The previously reviewed App-only HTTPS/mTLS/SAN/private-backend design remains the intended shape. | Establish the actual browser source, bind exactly one current `/32` and the current App private `/32` into a fresh rule plan, then remove only that rule and verify restoration. Do not widen monitoring or management access. |
+| Shutdown and spend controls | Both VMs and their last deallocations are verified in the live read. Native schedules are still enabled at 11:00 UTC with notifications disabled; prior 10:22 cutoff was exceeded by about 38 minutes. | Generate and review a schedule-only plan from current state; bind both the native UTC schedule and protected App host window to the new cutoff. Verify emergency role and allow the full 20-minute cleanup reserve. |
 
-1. Verify current UTC time, current exact source, VM resource IDs/disk IDs,
-   power state, complete Activity Log interval, continuous off-time, budget,
-   current flags, and absence of prior Run Command execution. Do not rely on
-   dated snapshots as current state. A previous owner window began
+1. Refresh current UTC time, source, VM/disk identities, power state, Activity
+   Logs, continuous off-time, budget, flags, and Run Command state. The live
+   `14:09:39Z` snapshot is current only for that read. A previous owner window began
    `2026-12-10T08:22:34.966Z` with a `10:22:34.966Z` cutoff; the VMs deallocated
    at `11:00:56.609Z` and `11:00:58.099Z`, about 38 minutes after cutoff. That
    overrun is preserved and attributed to this execution; its schedule was not
    aligned to the hard cutoff. The separate deallocated read at `11:58:38Z`
    does not change the earlier actual stop time.
-2. Verify the native shutdown schedules, notification targets, host-window
-   policy, delivery/release flags, NSG inventory, current operator source binding,
-   and independent emergency-deallocation principal. Bind schedule changes to
-   the exact new cutoff and read them back before startup. Set automatic
-   deallocation early enough to leave the full attended cleanup reserve. Confirm
-   emergency deallocation can be invoked by the separate principal; it does not
-   count as clean drain.
+2. Use the existing allowlisted S4 state path to create a fresh schedule-only
+   Terraform plan; the current host is blocked by the storage network rules.
+   Verify the exact native schedule plan, notification settings, Terraform
+   `operations` window, App host cutoff, delivery/release flags, NSG inventory,
+   single operator source, and emergency principal. Stop admitting work by
+   `T0+100m`; use the final 20 minutes for normal drain, restoration, and
+   deallocation, with the native schedule bound to the `T0+120m` hard cutoff.
+   Read back schedules before startup. Emergency deallocation is fallback only
+   and does not count as clean drain.
 3. Start each same VM once only after the preceding checks pass. Poll both
    instance views every 15 seconds for at most 15 minutes until provisioning,
    PowerState/running, Guest Agent Ready, and no unresolved prior Run Command
@@ -213,24 +233,27 @@ in this order and retain complete command outputs and exit statuses:
    `astra-attempt-secret` is restored after each maintenance batch.
 7. Recheck exact A/B/C receipt and private-image retrievability with existing
    credentials, current telemetry storage identity, reader capability and all
-   staging deployment request inputs. Verify only the previously approved
-   single App TCP443 rule shape can be applied with one freshly verified operator
-   source `/32`; do not carry forward an old public-IP binding. No mutation if
-   the candidate source or destination has changed.
+   staging deployment request inputs. The Dec 9 HTTPS plan binds a stale source,
+   destination and window. Prepare a new single-rule candidate only after the
+   authenticated-browser source and current App private address are proven.
+   No mutation if either `/32` changes after owner approval.
 
 ## Session budget and stop conditions
 
-Request a single fresh owner decision for the exact source/package/maintenance
-checks above and the complete recover A → conditional separate B forward or
-verified B → C sequence. The proposed ceiling is **120 minutes from actual pair
-startup, no more than 2 pair-hours, and USD 1 incremental spend**, with **at
-least 20 minutes reserved for normal drain, restoration and independent
-deallocation**. Request a fresh one-session off-time exception only if the owner
-intends to waive the 12-hour minimum; the prior one-time waiver was consumed.
-The latest saved deallocation is Dec 10 at `11:00:58Z`; absent a fresh waiver,
-the earliest possible 12-hour threshold is Dec 10 `23:00:58Z` (Dec 11
-`06:00:58` Ho Chi Minh time), subject to continuous off-time and fresh activity
-checks.
+The consolidated request draft is
+[`s2-authorization-draft-20261210.md`](s2-authorization-draft-20261210.md).
+Submit one fresh owner decision only after the exact schedule plan and current
+HTTPS rule bindings can be sealed. The request will cover the complete recover A
+→ conditional separate B forward or verified B → C sequence and unchanged Task
+6.2 acceptance. Its ceiling is **120 minutes from first VM start, at most 2
+pair-hours and USD 1 incremental spend**, with **at least 20 minutes reserved
+for normal drain, restoration and independent deallocation**. Immediate startup
+requires a fresh one-session exception to the 12-hour off-time minimum; the
+prior exception was consumed. Activity Logs currently show the later
+deallocation at `2026-12-10T11:00:58.099Z`; without an exception, the earliest
+12-hour point is `2026-12-10T23:00:58.099Z`, only if a fresh check finds no later
+activity. Current source disagreement and state-firewall denial must be resolved
+before the request is presented as executable.
 
 Proposed maximum phase budget: 15 minutes for Guest Agent readiness; 20 minutes
 for read-only guest probes, retained-state reconciliation and bounded quiet-host

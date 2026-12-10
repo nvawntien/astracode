@@ -272,3 +272,18 @@ and a local diagnostic wrapper mishandled byte/text output. The corrected
 `guest_maintenance.py`/synthetic fixtures exercise these exact failure classes;
 they have not been run against a guest. No source release, host reader, admission,
 Journal, schema, or canonical artifact is changed. Task6.2 remains open at7/8.
+
+The restored CLI profiles were then read with explicit S2 subscription targeting.
+At `2026-12-10T14:09:39Z`, both exact VM identities were still deallocated and
+provisioned, and Activity Logs showed no later VM Compute activity. The 12-hour
+off interval had not elapsed. Both native shutdown schedules remained at 11:00Z,
+and the App NSG still had no inbound TCP443 rule; its current rule inventory had
+no intervening NSG Activity Log event. The current S4 state path remains blocked
+from this host by its existing storage network rules, and latest public-egress
+probes split two-to-two without establishing the authenticated browser's source.
+No Azure mutation or startup occurred. See the
+[fresh live preflight](m0-14-delivery-recovery/s2-live-preflight-20261210.md)
+and [consolidated request draft](m0-14-delivery-recovery/s2-authorization-draft-20261210.md).
+The draft is not ready for owner decision until an existing authorized S4 state
+path produces the reviewed cutoff plan and the browser's actual single `/32` is
+bound into the App-only HTTPS plan.
