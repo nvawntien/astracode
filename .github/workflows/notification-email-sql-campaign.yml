@@ -100,10 +100,30 @@ jobs:
           set -euo pipefail
           timeout --signal=TERM --kill-after=5s 55s bash -euo pipefail <<'PREFETCH'
           mkdir -m 700 "$RUNNER_TEMP/email-fixture"
-          curl --fail --silent --show-error --retry 0 --connect-timeout 10 --max-time 25             https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64             -o "$RUNNER_TEMP/email-fixture/goose"
+          # Bound redirects and prohibit HTTPS downgrade; curl errors stay numeric.
+          : > "$RUNNER_TEMP/email-fixture/goose"
+          set +e
+          curl --fail --silent --location --max-redirs 3 --proto '=https' --proto-redir '=https' --retry 0 --connect-timeout 10 --max-time 25 --max-filesize 43765920 \
+            https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64 \
+            --output "$RUNNER_TEMP/email-fixture/goose" --write-out '%{http_code} %{num_redirects} %{size_download}\n' > "$RUNNER_TEMP/email-goose-response.raw"
+          download_exit=$?
+          set -e
           # Preserve digest/size on checksum failure without retaining or executing the binary.
           sha256sum "$RUNNER_TEMP/email-fixture/goose" > "$RUNNER_TEMP/email-goose-observed.sha256"
           wc -c < "$RUNNER_TEMP/email-fixture/goose" > "$RUNNER_TEMP/email-goose-observed.bytes"
+          python3 - "$download_exit" <<'PYCODE'
+          import json,os,sys
+          from pathlib import Path
+          folder=Path(os.environ['RUNNER_TEMP'])
+          status,redirects,transferred=map(int,(folder/'email-goose-response.raw').read_text().split())
+          observed={'curl_exit_code':int(sys.argv[1]),'http_status':status,'redirect_count':redirects,'downloaded_bytes':transferred,
+                    'observed_bytes':int((folder/'email-goose-observed.bytes').read_text()),
+                    'sha256':(folder/'email-goose-observed.sha256').read_text().split()[0]}
+          (folder/'email-goose-response.json').write_text(json.dumps(observed,sort_keys=True)+'\n')
+          print(json.dumps(observed,sort_keys=True))
+          if observed['curl_exit_code']!=0 or status!=200 or not 0<=redirects<=3 or transferred!=43765920 or observed['observed_bytes']!=43765920:
+              raise SystemExit('Incomplete or unsuccessful Goose download; binary execution denied')
+          PYCODE
           printf '%s  %s\n' cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548 "$RUNNER_TEMP/email-fixture/goose" | sha256sum --check
           chmod 700 "$RUNNER_TEMP/email-fixture/goose"
           test "$(go env GOVERSION)" = go1.25.8
@@ -258,6 +278,7 @@ jobs:
             ${{ runner.temp }}/email-image.json
             ${{ runner.temp }}/email-goose-observed.sha256
             ${{ runner.temp }}/email-goose-observed.bytes
+            ${{ runner.temp }}/email-goose-response.json
             ${{ runner.temp }}/email-reviewed-workflow.yml
             ${{ runner.temp }}/email-approval.json
             ${{ runner.temp }}/email-preflight-cleanup.json
