@@ -129,3 +129,8 @@ D09 internal storage preparation additionally includes `internal/application/por
 ### P1-A source authority (current Notification completion session)
 
 The actual user, acting as Orchestrator, answered **"Approve P1-A producers only"** to the specific b981faf2 P1-A/P1-B boundary question. Only P1-A's existing dormant source slice is granted: reviewed pkg/outbox pin3ce3892b, accepted Problem local registry problem-notification-v1/lane content-review.v1, immutable owning fact/publication records and same-owning-transaction bridge. No P1-B contract/handler Apply, routes, migration promotion, activation or resources are granted. Continue source implementation without repeated ordinary-operation permission. Record actual owner mapping and migration dispositions separately; a candidate number reserves no version.
+
+
+### Corrected Orchestrator P1-A and P1-B authority
+
+The user corrected the earlier answer explicitly: **"Approve both bounded dormant source slices and the existing detail contract as Orchestrator."** This supersedes only the earlier P1-B exclusion. The exact NON-BREAKING historical-detail contract SHA256904572ec9ae820d154b31c8d546da8e5e7c8df21d7279bf754d5bbabb203be59 is now the dormant implementation target. Enforce current ownership, staff authorization, deletion, visibility, TrackAccess and no-store on every read; missing authority remains unavailable. Independent disjoint writers implement the two approved slices. No public route registration, active migration promotion, runtime activation, resources or deployment is approved. Outstanding external-owner contracts/lifecycle/formal review gates remain; Counts unavailable until complete authority.
