@@ -90,6 +90,10 @@ row=json.loads(path.read_text());row.update(result='passed' if os.environ['PREFE
 path.write_text(json.dumps(row,sort_keys=True,indent=2)+'\n')
 (folder/'prefetch-current-stage.json').write_text(json.dumps({'stage':row['stage'],'result':row['result']})+'\n')
 FINISH_PY
+  # Publish only after the last integrity gate and final receipt writes succeed.
+  if test "$result" -eq 0; then
+    printf 'GOWORK=%s\n' "$GOWORK" >> "$GITHUB_ENV"
+  fi
   exit "$result"
 }
 source_integrity() {
@@ -215,4 +219,3 @@ python3 "$PREFETCH_CONTROL_DIR/image_identity.py" \
 begin_stage workspace_export
 # Recheck before publishing GOWORK to subsequent fixture steps.
 source_integrity
-printf 'GOWORK=%s\n' "$GOWORK" >> "$GITHUB_ENV"
