@@ -1,21 +1,29 @@
-"""Execute the actual embedded postflight with fake /proc/Docker only; no processes."""
-import contextlib,io,json,os,re,sys,tempfile,textwrap,types,unittest
+"""Execute the shared hosted cleanup verifier with fake /proc/Docker only; no resources."""
+import contextlib,io,json,os,sys,tempfile,types,unittest
 from pathlib import Path
 from unittest.mock import patch
 from repository import ROOT
 
 WORKFLOW=ROOT/'.github/workflows/notification-frozen-sql-campaign.yml'
 SHARED_PREFETCH=ROOT/'scripts/notification/prefetch.sh'
+CLEANUP=ROOT/'scripts/notification/verify_hosted_cleanup.py'
 TOKEN='123-1-coordination-candidate'
 MARKER=b'NOTIFICATION_FROZEN_INVOCATION='+TOKEN.encode()
 
 class HostedCleanupGuard(unittest.TestCase):
-    def invoke(self,processes=(),*,denied=False,exited=False,zombie=False,reused=False,containers='',expired=False,replacement=False,two_generations=False,replacement_zombie=False):
-        raw=WORKFLOW.read_text()
-        block=re.search(r'timeout 8s python3 .*?<<\'PYCODE\'\n(.*?)\n          PYCODE',raw,re.S)[1]
-        code=textwrap.dedent(block)
+    def invoke(self,processes=(),*,denied=False,exited=False,zombie=False,reused=False,containers='',expired=False,replacement=False,two_generations=False,replacement_zombie=False,all_containers=False,profile=False,stage='postflight',token=TOKEN,overrides=None,symlink_destination=False):
+        code=CLEANUP.read_text()
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp);proc=folder/'proc';proc.mkdir();evidence=folder/'evidence';evidence.mkdir()
+            destination=evidence/'coordination' if profile else evidence
+            if profile:
+                if symlink_destination:
+                    (folder/'other').mkdir();destination.symlink_to(folder/'other',target_is_directory=True)
+                else:destination.mkdir()
+            enrollment={'RUNNER_TEMP':str(evidence),'SOURCE_SHA':'a'*40}
+            if all_containers:enrollment['CLEANUP_ALL_CONTAINERS']='1'
+            if profile:enrollment['CLEANUP_EVIDENCE_DIR']=str(destination)
+            enrollment.update(overrides or {})
             for number,comm,state,environment in processes:
                 entry=proc/str(number);entry.mkdir()
                 (entry/'stat').write_text(f'{number} ({comm}) {state} '+' '.join(['0']*18+['123']))
@@ -48,10 +56,12 @@ class HostedCleanupGuard(unittest.TestCase):
                 return proc if parts==('/proc',) else Path(*parts)
             fake_pathlib=types.SimpleNamespace(Path=fixture_path)
             captured=io.StringIO();error=None
-            with patch.dict(os.environ,{'RUNNER_TEMP':str(evidence),'SOURCE_SHA':'a'*40},clear=True),patch.object(sys,'argv',['cleanup','postflight',TOKEN]),patch.dict(sys.modules,{'pathlib':fake_pathlib}),patch('subprocess.check_output',return_value=containers),patch.object(type(proc),'open',fake_open),patch.object(type(proc),'read_text',fake_read),patch('time.monotonic',side_effect=[0,4] if expired else lambda:0),contextlib.redirect_stdout(captured):
-                try:exec(compile(code,str(WORKFLOW),'exec'),{})
+            with patch.dict(os.environ,enrollment,clear=True),patch.object(sys,'argv',['cleanup',stage,token]),patch.dict(sys.modules,{'pathlib':fake_pathlib}),patch('subprocess.check_output',return_value=containers) as docker,patch.object(type(proc),'open',fake_open),patch.object(type(proc),'read_text',fake_read),patch('time.monotonic',side_effect=[0,4] if expired else lambda:0),contextlib.redirect_stdout(captured):
+                try:exec(compile(code,str(CLEANUP),'exec'),{})
                 except SystemExit as exc:error=exc
-            status=evidence/'frozen-postflight-cleanup.json'
+            self.docker_calls=docker.call_args_list
+            status=destination/('frozen-'+stage+'-cleanup.json')
+            if profile:self.assertFalse((evidence/('frozen-'+stage+'-cleanup.json')).exists())
             return error,json.loads(status.read_text()) if status.exists() else None,captured.getvalue()
 
     def test_clean_and_unrelated_processes_pass_without_environment_disclosure(self):
@@ -87,6 +97,35 @@ class HostedCleanupGuard(unittest.TestCase):
     def test_remaining_container_fails(self):
         error,status,_=self.invoke(containers='container\n')
         self.assertIsNotNone(error);self.assertEqual(status['containers'],1)
+    def test_default_container_scope_retains_exact_frozen_source_filter(self):
+        error,status,_=self.invoke()
+        self.assertIsNone(error);self.assertEqual(status['containers'],0)
+        args=self.docker_calls[0].args[0]
+        self.assertEqual(args,['docker','--context','default','ps','--all','--quiet','--filter','label=astracode.notification.fixture='+'a'*40])
+    def test_all_container_preparation_scope_does_not_hide_unlabelled_containers(self):
+        error,status,output=self.invoke(all_containers=True,containers='unlabelled\nforeign-label\n')
+        self.assertIsNotNone(error);self.assertEqual(status['containers'],2)
+        self.assertEqual(self.docker_calls[0].args[0],['docker','--context','default','ps','--all','--quiet'])
+        self.assertNotIn('unlabelled',output);self.assertNotIn('foreign-label',output)
+    def test_profile_evidence_is_written_only_to_the_selected_private_folder(self):
+        error,status,output=self.invoke(profile=True,stage='prefetch-postflight',all_containers=True)
+        self.assertIsNone(error);self.assertEqual(status['stage'],'prefetch-postflight')
+        self.assertEqual(status['fixture_processes'],0);self.assertNotIn(TOKEN,output)
+    def test_profile_evidence_cannot_follow_a_symlink(self):
+        error,status,output=self.invoke(profile=True,symlink_destination=True)
+        self.assertIsNotNone(error);self.assertIsNone(status);self.assertEqual(output,'');self.assertEqual(self.docker_calls,[])
+    def test_unsafe_stage_token_source_mode_or_destination_reject_before_inspection(self):
+        cases=[{'stage':'../postflight'},{'stage':'postflight\nsecret'},{'token':'bad\nmarker'},
+               {'token':'x'*129},{'overrides':{'SOURCE_SHA':'branch-name'}},
+               {'overrides':{'CLEANUP_ALL_CONTAINERS':'true'}},
+               {'overrides':{'CLEANUP_EVIDENCE_DIR':'relative'}},
+               {'overrides':{'CLEANUP_EVIDENCE_DIR':'/line\nbreak'}},
+               {'overrides':{'CLEANUP_EVIDENCE_DIR':'/outside-runner-temp'}}]
+        for case in cases:
+            with self.subTest(case=case):
+                error,status,output=self.invoke(**case)
+                self.assertIsNotNone(error);self.assertIsNone(status);self.assertEqual(output,'')
+                self.assertEqual(self.docker_calls,[])
     def test_marker_only_applies_to_timed_invocation(self):
         text=WORKFLOW.read_text()
         self.assertEqual(text.count('env NOTIFICATION_FROZEN_INVOCATION="$invocation_marker"'),1)
