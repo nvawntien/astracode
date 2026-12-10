@@ -7,8 +7,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import policy
+# Resolve the release fixture before policy adds the lifecycle package path.
 from test_observability import expanded, old_module
+import policy
 from test_policy import fixture
 from release_catalog import Catalog
 from node_state import RecoveryRequired

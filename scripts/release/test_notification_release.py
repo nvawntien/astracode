@@ -1,7 +1,9 @@
 """Version-aware release invariants; synthetic payloads, no registry/database/runtime."""
 import copy,base64,json,unittest
-from test_policy import fixture
+# Resolve the release fixture before policy adds the lifecycle package path;
+# that directory also has its own test_observability module.
 from test_observability import expanded
+from test_policy import fixture
 from policy import envelope,verify_record,validate_payload,Refused,digest,canonical,ARTIFACT_V3
 import release_profile as profiles
 
