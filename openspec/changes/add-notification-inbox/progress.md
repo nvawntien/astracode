@@ -1,29 +1,30 @@
 # progress.md — add-notification-inbox
 
 ## Verified state
-- Branch/worktree: feature/add-notification-inbox / astracode-add-notification-inbox. Member2 HEAD5e830784 and approved DEV-READY baseba3a36e preserved; tested immutable source:d4c5c012e63f9db9aaed6d3b8885d6035270ba1c.
-- A01/A02/A03 complete (3/6), matching child checkboxes and namespaced task receipts. A04/A05/A06 remain incomplete; no full Gate2 claim.
-- Independent backend acceptance PASS atb6aba930 supplied by Orchestrator: A01–A03 and INBOX-01–05 resolved in reviewed scope; actual SQL/resource/independent cleanup accepted. No full Gate2; accepted implementation and SQL assertions unchanged.
-- Actual owning SQL: TestInboxSnapshotConsistency and TestReadRetryAfterMutation PASS, all16 subtests/no skips. Supervisor11.798272s including cleanup; preflight through independently verified cleanup69.863904s (<300).
-- Original receipt/logs/pins/window/cleanup evidence: evidence/postgres-d4c5c012/README.md. Observed PG15.6/1CPU/512MiB/tmpfs/loopback, frozen schema2; no other SQL groups or migration down/reapply.
+- Candidate branch/worktree: campaign/codex3-inbox / /tmp/codex3-inbox; parent PR99 remains 89d202af7b22473e2eb64875ffbf1c9a6b022939. Implementation source 660164c022963f414017217ae48a1628ee1288da; draft integration candidate PR119 targets PR99's feature branch.
+- A01–A03 remain accepted/complete (3/6), independent backend PASS supplied by Orchestrator at b6aba930; actual tested SQL source d4c5c012e63f9db9aaed6d3b8885d6035270ba1c unchanged.
+- TestInboxSnapshotConsistency and TestReadRetryAfterMutation: two actual owning PostgreSQL groups,16 subtests,PASS/no skips; supervisor11.798272s, preflight through independent cleanup69.863904s. Original pins/logs/cleanup preserved at evidence/postgres-d4c5c012/README.md; consumed shared-host exception remains closed.
+- A05 accepted backend conformance TestInboxFrozenRESTConformance:41 registered examples/19 real HTTP paths, all6notice kinds/no-store. Backend source, migrations, SQL tests and accepted receipts unchanged; no accepted SQL replay.
+- PR99 baseline own CI48105878369 and strict OpenSpec48105878383 PASS at89d202af; shared CI correction independently accepted. This is baseline evidence, not candidate-head acceptance.
 
 ## Last session
-- Added only Inbox-owned contract_test.go: validates registered artifact hashes through existing publication/archive registry,41 request/response examples and19 actual Inbox response paths against frozen JSON Schemas, including all6 notice kinds and no-store. Existing Go dependencies only; external schema loading denied.
-- Actual new check: services/notification, GOTOOLCHAIN=go1.25.8 GOMAXPROCS=2 go test -p=1 -count=1 -timeout=60s ./internal/adapter/inbound/http/handler/inbox -run '^TestInboxFrozenRESTConformance$' -v → PASS0.012s. Initial test-loader inline-SSE assumption corrected; no backend defect found or implementation change.
-- Problem/SSE candidate examples are schema checks only, not owner/server/browser/live acceptance. Prior accepted SQL was not repeated; consumed shared-host exception remains closed.
-- Adopted Central CI-only descendant8cca12aa per PR95 comment7521823457/Issue96 comment7521911290; normal merge preserves local test commit1433b161 and all remote/member commits. No Foundation/develop runtime/history import or protected merge.
+- Adopted exact accepted separate Core Auth source e080a0c69e14402a45cfd45b59c612f28de7173f via provenance-preserving46ecf40c; all three blobs equal accepted812d4b9d. Preserved typed credentialInvalidation versus hard lifetime cancellation.
+- Adopted Member4 ten-file A04 commit928a23ffb270bca86054e0edc3f0fa51d8e69f16 via9a1c741c; only feature-local UI/API/state/types/templates/version and four tests. Original author/provenance retained; no whole dependency branch import.
+- Source review found full-page equal-version count contradictions bypassed protection after read/SSE advanced watermark beyond the last page.879ab396 adds the missing watermark count guard;660164c0 also prevents overwriting a confirmed first read_at with a contradictory list result. Three regression cases preserve state and recover on coherent refetch.
+- Added deterministic joint test in notifications-api.test.ts: actual Inbox/hook/scoped REST API through fetch doubles; SSE-shaped changed→refetch→mark-read→stale snapshot rejection, exact >2^53 versions/body/URL and subscription cleanup. It supplies client composition evidence only, not live SQL/SSE/browser/persistence acceptance.
+- Actual local checks: strict child OpenSpec PASS; git diff --check PASS; pinned Prettier3.10.1 formatting of changed source/tests PASS. No local Go/build/SQL/container/resource execution.
+- Member4 original handoff Issue96 comments7552305190/7552318723 reports51focused tests,41Core tests,typecheck/lint/format PASS; local production build blocked Google Fonts EACCES. Prior author results are preserved, not mislabeled as candidate verification.
+- Candidate hosted CI requested through PR119. Intermediate879ab396 run48587586832 and source660164c0 run48587885448 were in progress/pending when this record was written; current evidence-head CI supersedes both. Final actual results/source/checkout will be recorded in PR119/PR99 comments without claiming pending checks PASS.
 
 ## Broken or unverified
-- CI structural integration PASS: unique-key YAML; semantic delta exactly two upstream M0-14 steps; Notification module matrix/separate contracts job preserved; merge-tree clean against develop55d86739. Current exact-head hosted results must be verified after push; historical green checks are not current-head evidence.
-- A04 remains exclusive Member4; remote UI refdf123fff contains only the central CI patch above basee2631dc4, no UI contribution/evidence handoff. Issue96 updated with actual backend SQL readiness; live Auth/browser/Problem-detail/public integration and joint A05 criteria remain real gates.
-- A05 backend SQL/HTTP and frozen-example/schema conformance evidence supplied, but UI/least-privilege/remaining joint verification is not blanket-complete. A06 full quick/full/race/contracts/OpenSpec/current CI and independent complete Gate2 remain pending; current broad shared-host hold resumes after consumed one-shot exception.
+- A04–A06 remain unchecked. Actual hosted candidate frontend typecheck/lint/full tests/Next production build, module/race/contracts and full repository verification are pending; strict local child validation alone does not replace them.
+- Core shared correction independent PASS remains accepted; new feature corrections/client composition still require independent cross-tool/human review. Same-tool source inspection is not Gate2 approval.
+- Codex2 owns Header/AppShell/routes, live credential composition and production REST/Realtime adapters. No shared shell/route/backend/runtime/registry/migration changed here; no live producer required for isolated development verification.
+- Historical detail contract/route stays Codex8-owned and unavailable safely; live browser/scope/security/public integration and current Foundation lifecycle remain genuine separate criteria.
 
 ## Next action
-- Inspect actual current-head hosted checks for the reconciled branch; correct substantive failures with owning coordination while preserving every accepted backend/SQL assertion. Do not repeat accepted SQL without a real reason/applicable authority.
-- Coordinate Member4 actual source/tests/limits and complete remaining joint A05/A06 criteria before full Gate2. Standing permission covers eligible contributor-machine operations; any new shared-host fixture needs applicable authority, not reuse of the consumed exception.
-- M1-03/PR92 suspended and untouched; no merge to protected branches/force-push/staging/deployment/activation/archive/Azure/self-approval.
+- Inspect actual final-head hosted frontend build and full checks; correct substantive candidate failures, preserve accepted backend/SQL and Member4/Core provenance. Hand exact source/results to Codex2, Member2 and Member4 through PR99/PR119/Issue94.
+- Codex2 integrates the combined tree after applicable reviews and shared-file coordination. No member branch overwritten, protected merge, staging, deployment, activation, archive, Azure or M1-03/PR92 action authorized/performed.
 
 ## Notes for reviewer
-- SHA256 stores: inbox.go7dd01e8a0bef9f8fcb27288832368f1a3770399613e6345cd0e0e6f089f24192; inbox_read.go b3fc7840577ae228491ab13f4ee153fd04de9922b4a28233ecb92be951336f83.
-- SHA256 live tests: inbox_live_test.go cff2ca108ede50d6dc790462b4eabeb0b9de33b2f17ed94f485a367b692d806e; inbox_read_live_test.go658031192cb4ab3d282304e2c5ed28b4bea3aab6831056e9a85ddda484cb5030.
-- Adopted supervisor d7dbb009ab0a5ddd4b388ffaacd1503355f8c8ef2d2ed0c31cd8d2d4727ee06d; safety61b51530ef8edb4bd5498ea14daae79b73f865cb90f064134e9169634e6e9609 match authorized5ec244fc. Frozen migration/grant hashes and exact image identity are in the preserved original receipt/preflight; no contracts or schema changed.
+- Candidate commits:46ecf40c accepted Core adoption;9a1c741c exact Member4 adoption;879ab396 count guard;660164c0 first-read guard and deterministic joint flow. Only own progress additionally changes in this checkpoint; no task completion or native/resource authority inferred.
