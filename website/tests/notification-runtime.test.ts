@@ -46,17 +46,16 @@ function Observe({ index }: { index: number }) {
 }
 
 function tree(enabled?: boolean) {
-  return createElement(NotificationRuntimeProvider, {
-    enabled,
-    api,
-    invalidationAdapter: adapter,
-    children: createElement(
+  return createElement(
+    NotificationRuntimeProvider,
+    { enabled, api, invalidationAdapter: adapter },
+    createElement(
       'div',
       null,
       createElement(Observe, { index: 0 }),
       createElement(Observe, { index: 1 }),
     ),
-  });
+  );
 }
 
 async function changeScope(next: object | null) {

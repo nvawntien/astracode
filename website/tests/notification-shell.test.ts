@@ -66,10 +66,11 @@ function page(version = '1', unread = 1, read_at: string | null = null): InboxPa
 }
 
 function tree(enabled?: boolean) {
-  return createElement(AppShell, {
-    children: createElement('p', null, 'Existing page'),
-    notificationRuntime: { enabled, api, invalidationAdapter: adapter },
-  });
+  return createElement(
+    AppShell,
+    { notificationRuntime: { enabled, api, invalidationAdapter: adapter } },
+    createElement('p', null, 'Existing page'),
+  );
 }
 
 function notificationButton() {

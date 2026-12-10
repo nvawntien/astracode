@@ -18,7 +18,7 @@ export function AppShell({
   style,
   notificationRuntime,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   maxWidth?: number;
   flush?: boolean;
   style?: CSSProperties;

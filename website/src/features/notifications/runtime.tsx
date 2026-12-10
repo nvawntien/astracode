@@ -10,7 +10,7 @@ import { useNotificationInbox, type NotificationInboxController } from './useNot
 const NotificationRuntimeContext = createContext<NotificationInboxController | null>(null);
 
 export interface NotificationRuntimeProviderProps {
-  children: ReactNode;
+  children?: ReactNode;
   enabled?: boolean;
   api?: ScopedNotificationApi;
   invalidationAdapter?: NotificationInvalidationAdapter;
