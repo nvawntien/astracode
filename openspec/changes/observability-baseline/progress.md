@@ -1,31 +1,29 @@
 # progress.md — observability-baseline
 
 ## Verified state
-- 7/8 accepted; Task6.2 OPEN. No canonical C staging acceptance,8/8,archive or Foundation F-READY.
-- Takeover mergef485cdc4 preserves PR118f2cdf171 and newer local preparation8ce23273, including all prior failed operations/accepted evidence. Original worktrees/uncommitted files untouched.
-- Actual retained B failure target from the latest committed record:55da224d-4e09-405c-953d-ffecd3a407b3; workflow48346408797 failed. Current guest state remains unobserved.
-- PR95 is frozen at49c510288c2febb0ce2744d32c7ace3dd31f5ef2. No Foundation implementation/QA/CI repeated.
+- Dedicated Platform branch `fix/s2-delivery-diagnostics`, isolated worktree `/tmp/astracode-s2-delivery-diagnostics`, base b92548f3. Historical progress/evidence preserved in base ancestry.
+- M0-14 remains 7/8; Task6.2 OPEN. Retained B operation55da224d-4e09-405c-953d-ffecd3a407b3 requires fresh authorized observation/recovery, never state reset.
+- Base hosted CI48599093683/strict48599093547 SUCCESS; focused pre-edit delivery3tests/policy22tests and strict change PASS.
 
 ## Last session
-- Read AGENTS, Team Workflow, existing OpenSpec artifacts, published M0-14 PRs and newer committed local preparation. Previous published PR118 is historical to the later B failure.
-- Baseline synthetic guest-maintenance suite:21PASS in5.039s. Corrected sourceea08a10c:23PASS in4.801s using temporary synthetic certificates/fake kubectl/systemctl; no real guest/API/service operation.
-- Enforced integer phase/cleanup budgets and the already required1200-second cleanup minimum, including CLI regressions; registered focused suite in existing Platform hosted CI.
-- Corrected recover-A wording for the current B failure: production requires exact retained B release; observed1/1/1 must seal forward-required before separate B-forward on the same verified epochs.
-- Prepared takeover-handoff.md with exact A/B/C/reader identities, current-state uncertainty, coherent120-minute budget, source/authority prerequisites, actual acceptance and V3 ordering/publication boundaries.
-- Static Git comparison confirms sandbox Dockerfile, monitoring lock and three legacy migration directories unchanged between canonical C55d86739 and Foundation49c51028. No native/benchmark/resource campaign repeated.
+- Actual Orchestrator assigns dedicated DevOps/Platform engineering; authored changes need another reviewer. Codex2 notified in Issue94:7595676468; single shared image/prefetch writer remains Codex2.
+- Corrected protected guest-command diagnostics: fixed timeout/invocation/invalid-response/missing-marker classifications and safe retained-operation recovery instructions; raw stderr captured, no retries or admission changes.
+- Incomplete/malformed receipts refuse without unhandled key errors; fixed App command, targeting, approval binding and725s/90s timeouts preserved.
+- Added synthetic failure/privacy/no-retry/incomplete-receipt regressions and short troubleshooting table in existing release runbook.
+- Post-edit delivery6tests/policy22tests, strict OpenSpec and whitespace PASS. Scoped independent Codex peer source review PASS; cross-tool/human review remains separate.
+- Isolated integration at Foundationd8d60130: patch applies, delivery6/policy23 PASS, explicit V3 four-owner recovery input PASS. Integration632bfca7: patch applies, delivery6/policy22 PASS. No branch/worktree changed by probes.
+- Initial partial extraction lacked release_profile/workflow fixture dependencies; repaired temporary source closure and reran successfully. Those setup failures are not product regressions.
 
 ## Broken or unverified
-- Guest agents/commands, units, journal, owner histories/fences, Job/Pod/CRI, certificates/CSRs/backups, telemetry mount and current network/source remain to be read in a separately authorized window.
-- Stop-confirmation failure cause is unknown; no database defect or actual termination proof is inferred. Last saved histories1/1/1 are dated, not current acceptance.
-- New helper/preflight source requires hosted CI and independent review. Synthetic tests are not real signer/TLS/guest/runtime acceptance.
-- No old session/off-time exception/source-rule/guest/runtime grant transfers. No Azure query/mutation/startup, protected dispatch, migration, deployment or activation performed.
-- Fresh schedule/state/browser bindings and proven independent absolute-cutoff path are required before any startup. Current main/CI pins also need separate approved V3-compatible transition before Foundation publication.
+- New exact-head hosted CI pending; local make quick/full unrun under preserved shared-host resource restrictions. Targeted offline suites above are not full repository acceptance.
+- No Azure/cloud/guest command, startup, deployment, migration, controlled SQL, restart or shutdown executed. No new operational authorization inferred.
+- S2 actual retained state, Guest Agent/unit/cert/CSR/backups/Job/CRI/fences/current epochs/off-time/network/cutoff remain unverified. Existing failed histories remain preserved.
+- Operator convenience interface intentionally waits for restored S2 path. Actual repeatable staging/recovery/deallocation/data retention proof and short final operator runbook remain unfinished.
 
 ## Next action
-- Obtain focused exact-source review/hosted checks in existing PR118; Codex2 coordinates release ordering and current operation-bound authority.
-- Once genuine PR95 cross-tool/human Gate2 arrives, recheck protected merge prerequisites and advance eligible source merge/publication; do not mutate its frozen candidate.
-- After fresh exact runtime authority, follow recover B→conditional separate forward B→verified B→C and actual900-second acceptance/drain/independent deallocation. No automatic retry.
+- Independent review + hosted checks on dedicated diagnostic PR; Codex2 adopts only reviewed narrow delta, preserving Notification V3 delivery extension.
+- Coordinate actual bounded S2 read/recovery/start/deploy/restart/shutdown authority and exact source/epochs/release/cutoff inputs before executing any runtime sequence.
+- Preserve accepted Foundation/Notification implementation, required CI/protections, recovery safeguards and original contributor worktrees. No shared CI or image/prefetch edits here.
 
-## Notes for reviewer
-- Actual execution/acceptance plan:takeover-handoff.md. It grants no runtime authority and keeps Task6.2 unchecked.
-- Original dirty probe adds two lines and caches; original feature tree has untracked az/jq. None was changed, executed, incorporated into helper payloads or deleted.
+## Notes for the reviewer
+- This is a first corrective increment, not restored S2 or operational readiness. Existing topology, formats, migration history and Task6.2 acceptance criteria unchanged.

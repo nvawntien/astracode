@@ -70,35 +70,52 @@ def guest_command(slot, subscription, verb, payload):
             encoded,
         ]
     )
-    raw = subprocess.check_output(
-        [
-            "az",
-            "vm",
-            "run-command",
-            "invoke",
-            "--ids",
-            target(slot, subscription),
-            "--command-id",
-            "RunShellScript",
-            "--scripts",
-            fixed,
-            "-o",
-            "json",
-        ],
-        timeout=725 if verb == "submit" else 90,
+    # A failed client invocation does not prove the guest command stopped.
+    # Keep raw Azure/guest output private; report only fixed classifications.
+    recovery = (
+        "Guest completion is unconfirmed; do not retry or admit testers. "
+        "Inspect the retained operation and guest command status under the "
+        "approved operating window, then use the reviewed recovery path."
     )
-    rows = json.loads(raw)["value"]
-    if not rows or any(row["level"] != "Info" for row in rows):
-        raise Refused("Azure guest command failed")
-    found = [
-        json.loads(line.removeprefix("ASTRA_DELIVERY="))
-        for row in rows
-        for line in row["message"].splitlines()
-        if line.startswith("ASTRA_DELIVERY=")
-    ]
-    if len(found) != 1:
-        raise Refused("missing protected guest delivery result")
-    return found[0]
+    try:
+        raw = subprocess.check_output(
+            [
+                "az", "vm", "run-command", "invoke", "--ids",
+                target(slot, subscription), "--command-id", "RunShellScript",
+                "--scripts", fixed, "-o", "json",
+            ],
+            stderr=subprocess.PIPE,
+            timeout=725 if verb == "submit" else 90,
+        )
+    except subprocess.TimeoutExpired:
+        raise Refused("Azure guest-command timeout. " + recovery) from None
+    except subprocess.CalledProcessError:
+        raise Refused("Azure guest-command invocation failed. " + recovery) from None
+    except OSError:
+        raise Refused("Azure CLI could not be executed; check its installation. " + recovery) from None
+    try:
+        rows = json.loads(raw)["value"]
+        if not isinstance(rows, list) or not rows or any(
+            not isinstance(row, dict) or row.get("level") != "Info"
+            or not isinstance(row.get("message"), str) for row in rows
+        ):
+            raise ValueError()
+        markers = [
+            line.removeprefix("ASTRA_DELIVERY=")
+            for row in rows for line in row["message"].splitlines()
+            if line.startswith("ASTRA_DELIVERY=")
+        ]
+    except (ValueError, KeyError, TypeError):
+        raise Refused("Azure guest-command response is invalid or unsuccessful. " + recovery) from None
+    if len(markers) != 1:
+        raise Refused("Missing or ambiguous protected guest delivery result. " + recovery)
+    try:
+        result = json.loads(markers[0])
+        if not isinstance(result, dict):
+            raise ValueError()
+    except (ValueError, TypeError):
+        raise Refused("Protected guest delivery result is invalid. " + recovery) from None
+    return result
 
 
 def dispatch(value, run, attempt, subscription):
@@ -110,14 +127,16 @@ def dispatch(value, run, attempt, subscription):
     guest.setdefault("recovery", None)
     result = guest_command(slot, subscription, "submit", guest)
     if (
-        result["environment"] != slot
-        or result["source"] != request["source"]
-        or result["bundle"] != request["digest"]
-        or result["run"] != run
-        or result["smoke"] != "passed"
-        or not result["operation"]
+        result.get("environment") != slot
+        or result.get("source") != request["source"]
+        or result.get("bundle") != request["digest"]
+        or result.get("run") != run
+        or result.get("smoke") != "passed"
+        or not result.get("operation")
     ):
-        raise Refused("protected guest result differs from the approved release")
+        raise Refused("Protected guest result differs from the approved release; "
+                      "do not retry or admit testers. Inspect the retained operation "
+                      "before requesting reviewed recovery.")
     return result
 
 
