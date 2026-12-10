@@ -29,7 +29,7 @@
 ## Next action
 - Preserve accepted runtime f2437072 and actual independent PASS recorded in PR110 comment7548834793. Complete exact-artifact r2 owner/security review before typed adoption, promotion or generation; all six tasks remain unchecked.
 - E05 pending: E01 native approval/pinned generation and adapter conformance, E02–E04 owning persistence and fence/cutoff acceptance, and registered/authorized PostgreSQL plus joint Contest serialization of same-attempt recovery. Deterministic tests cover the typed client and recovery boundary. Runtime delivery remains gated.
-- No member branches/source, frozen migrations, registries, shared ports or conditional SQL candidates changed. Codex1 priority and shared-host hold preserved.
+- E06 draft handoff: [handoff.md](handoff.md) records exact E01–E05 source/CI, the bounded Contest SQL evidence, the joint checklist and owner decisions. E06 and all prerequisites remain pending.
 
 ## Focused E01 candidate preparation
 - Prepared one child-scoped r2 proto and64 explicit in-app/email conformance vectors; original enum/field numbers preserved, new category9/10/11 and binding starts_at field11 only.
