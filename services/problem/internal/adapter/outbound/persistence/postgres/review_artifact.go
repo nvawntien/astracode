@@ -23,7 +23,8 @@ func NewReviewTestcaseReferences(primary *sql.DB) (*ReviewTestcaseReferences, er
 	return &ReviewTestcaseReferences{primary: primary}, nil
 }
 
-const reviewArtifactReferences = `SELECT zip_object_key FROM public.test_cases UNION SELECT object_key FROM public.problem_testcase_revisions`
+const reviewArtifactReferences = `SELECT zip_object_key FROM public.test_cases UNION SELECT object_key FROM public.problem_testcase_revisions UNION SELECT testcase_object_key FROM public.review_legacy_publications WHERE testcase_object_key IS NOT NULL`
+const reviewArtifactSchemaSQL = `SELECT to_regclass('public.review_contents') IS NOT NULL OR to_regclass('public.problem_testcase_revisions') IS NOT NULL OR to_regclass('public.review_legacy_publications') IS NOT NULL`
 
 func (r *ReviewTestcaseReferences) ListAllZipObjectKeys(ctx context.Context) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, reviewUnitBudget)
@@ -31,7 +32,11 @@ func (r *ReviewTestcaseReferences) ListAllZipObjectKeys(ctx context.Context) ([]
 	if r == nil || r.primary == nil {
 		return nil, reviewlifecycle.ErrInvalid
 	}
-	rows, err := r.primary.QueryContext(ctx, reviewArtifactReferences)
+	return readTestcaseReferenceKeys(ctx, r.primary, reviewArtifactReferences)
+}
+
+func readTestcaseReferenceKeys(ctx context.Context, primary *sql.DB, query string) ([]string, error) {
+	rows, err := primary.QueryContext(ctx, query)
 	if err != nil {
 		return nil, reviewUnitError(ctx, err)
 	}
