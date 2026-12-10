@@ -24,4 +24,4 @@
 
 ## Next action
 
-- Focused independent source review requested in [7592997470](https://github.com/nvawntien/astracode/pull/116#issuecomment-7592997470). Future integrated fixture candidate cf0e3b3a has exact scheduler-source-sha256.txt inventory and reviewable recipe. Obtain the actual source/recipe review and new exact-source resource decision; execute no new fixture without it. Preserve accepted source/evidence and frozen inputs.
+- Focused independent source review requested in [7592997470](https://github.com/nvawntien/astracode/pull/116#issuecomment-7592997470). Future integrated fixture candidate cf0e3b3a has exact scheduler-source-sha256.txt inventory, recipe60eeefc6 and non-executing contracts/scheduler-sql-controller.candidate.yml bytes35a07e1f (local controller73291a96). Obtain the actual source/recipe review and new exact-source resource decision; execute no new fixture without it. Preserve accepted source/evidence and frozen inputs.
