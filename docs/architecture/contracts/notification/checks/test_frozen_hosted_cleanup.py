@@ -9,7 +9,7 @@ TOKEN='123-1-coordination-candidate'
 MARKER=b'NOTIFICATION_FROZEN_INVOCATION='+TOKEN.encode()
 
 class HostedCleanupGuard(unittest.TestCase):
-    def invoke(self,processes=(),*,denied=False,exited=False,zombie=False,reused=False,containers='',expired=False,replacement=False):
+    def invoke(self,processes=(),*,denied=False,exited=False,zombie=False,reused=False,containers='',expired=False,replacement=False,two_generations=False,replacement_zombie=False):
         raw=WORKFLOW.read_text()
         block=re.search(r'timeout 8s python3 .*?<<\'PYCODE\'\n(.*?)\n          PYCODE',raw,re.S)[1]
         code=textwrap.dedent(block)
@@ -21,17 +21,23 @@ class HostedCleanupGuard(unittest.TestCase):
                 (entry/'environ').write_bytes(environment)
             original_open=type(proc).open;original_read=type(proc).read_text;reads={}
             def fake_open(path,*args,**kwargs):
-                if path.name=='environ' and denied:raise PermissionError('synthetic')
-                if path.name=='environ' and (exited or replacement):
+                if path.name=='environ' and args and args[0]=='rb' and denied:raise PermissionError('synthetic')
+                if path.name=='environ' and args and args[0]=='rb' and (exited or replacement):
                     if replacement:
                         child=proc/'99';child.mkdir()
-                        (child/'stat').write_text('99 (detached child) S '+' '.join(['0']*18+['456']))
+                        (child/'stat').write_text('99 (detached child) '+('Z' if replacement_zombie else 'S')+' '+' '.join(['0']*18+['456']))
                         (child/'environ').write_bytes(MARKER+b'\0')
                     path.unlink();(path.parent/'stat').unlink();path.parent.rmdir();raise FileNotFoundError('synthetic')
-                if path.name=='environ' and zombie:
+                if path.name=='environ' and args and args[0]=='rb' and zombie:
                     state=path.parent/'stat';state.write_text(state.read_text().replace(') S ',') Z '));raise PermissionError('synthetic')
                 return original_open(path,*args,**kwargs)
             def fake_read(path,*args,**kwargs):
+                if path.name=='stat' and path.parent.name=='99' and two_generations and path.exists():
+                    grandchild=proc/'100';grandchild.mkdir()
+                    (grandchild/'stat').write_text('100 (detached grandchild) S '+' '.join(['0']*18+['789']))
+                    (grandchild/'environ').write_bytes(MARKER+b'\0')
+                    path.unlink();(path.parent/'environ').unlink();path.parent.rmdir()
+                    raise FileNotFoundError('synthetic final child exit')
                 value=original_read(path,*args,**kwargs)
                 if path.name=='stat' and reused:
                     reads[str(path)]=reads.get(str(path),0)+1
@@ -97,3 +103,12 @@ class HostedCleanupGuard(unittest.TestCase):
             self.assertLess(text.index('> "$RUNNER_TEMP/'+name+'"'),gate)
             self.assertIn('${{ runner.temp }}/'+name,text)
         self.assertIn('cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548',text)
+
+    def test_final_census_child_exit_hiding_unlisted_grandchild_fails_closed(self):
+        error,status,_=self.invoke([(12,'compile','S',MARKER)],replacement=True,two_generations=True)
+        self.assertIsNotNone(error);self.assertEqual(status['fixture_processes'],0)
+        self.assertEqual(status['new_live_identities'],0)
+        self.assertEqual(status['process_inspection_uncertain'],1)
+    def test_new_final_census_zombie_is_unstable(self):
+        error,status,_=self.invoke([(12,'compile','S',MARKER)],replacement=True,replacement_zombie=True)
+        self.assertIsNotNone(error);self.assertEqual(status['new_live_identities'],1)
