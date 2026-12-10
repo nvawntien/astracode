@@ -173,24 +173,53 @@ jobs:
             export AUTH_DIRECTORY_FIXTURE_ALLOW=1
             export AUTH_DIRECTORY_RESOURCE_AUTH_REF="$NOTIFICATION_RESOURCE_AUTH_REF"
           fi
+          invocation_marker="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${SLICE}"
           started=$SECONDS
           cleanup_check() {
             local stage=$1
-            timeout 8s python3 - "$stage" <<'PYCODE'
-          import json,os,subprocess,sys
+            timeout 8s python3 - "$stage" "$invocation_marker" <<'PYCODE'
+          import json,os,subprocess,sys,time
           from pathlib import Path
           raw=subprocess.check_output(['docker','--context','default','ps','--all','--quiet','--filter','label=astracode.notification.fixture='+os.environ['SOURCE_SHA']],text=True,timeout=4)
-          evidence=Path(os.environ['RUNNER_TEMP'],'frozen-fixture')
-          rows=subprocess.check_output(['ps','-eo','pid=,stat=,comm=,args='],text=True,timeout=2).splitlines()
-          processes=[row for row in rows if len(row.split(None,3))==4 and not row.split(None,3)[1].startswith('Z') and (row.split(None,3)[2] in ('go','tests','goose') and (str(evidence) in row.split(None,3)[3] or './services/'+os.environ['TARGET_MODULE']+'/internal/adapter/outbound/persistence/postgres' in row.split(None,3)[3]))]
-          status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':len(processes)}
+          # The marker is inherited by the timed invocation and every compiler/test child,
+          # even after setsid/reparenting. The scanner itself never inherits it.
+          marker=('NOTIFICATION_FROZEN_INVOCATION='+sys.argv[2]).encode()
+          root=Path('/proc');deadline=time.monotonic()+3;processes=0;uncertain=0
+          entries=list(root.iterdir())
+          if len(entries)>32768:raise SystemExit('Process inspection bound exceeded')
+          def identity(entry):
+              # comm can contain spaces or parentheses; starttime detects PID reuse.
+              fields=(entry/'stat').read_text()[:8192].rsplit(') ',1)[1].split()
+              return fields[0],fields[19]
+          def gone_or_zombie(entry):
+              try:return identity(entry)[0]=='Z'
+              except FileNotFoundError:return not entry.exists()
+              except (OSError,ValueError,IndexError):return False
+          for entry in entries:
+              if time.monotonic()>deadline:raise SystemExit('Process inspection deadline exceeded')
+              if not entry.name.isdigit():continue
+              try:
+                  if entry.stat().st_uid!=os.getuid():continue
+                  before=identity(entry)
+                  if before[0]=='Z':continue
+                  with (entry/'environ').open('rb') as stream:environment=stream.read(2097153)
+                  if len(environment)>2097152:raise ValueError('Process environment exceeds inspection bound')
+                  after=identity(entry)
+                  if after[0]=='Z':continue
+                  if before[1]!=after[1]:raise ValueError('Process identity changed during inspection')
+                  if marker in environment.split(b'\0'):processes+=1
+              except (OSError,ValueError,IndexError):
+                  # A confirmed exit/zombie is harmless; permission/read/identity uncertainty
+                  # on any same-UID live process cannot establish complete cleanup.
+                  if not gone_or_zombie(entry):uncertain+=1
+          status={'stage':sys.argv[1],'containers':len(raw.split()),'fixture_processes':processes,'process_inspection_uncertain':uncertain}
           print(json.dumps(status));(Path(os.environ['RUNNER_TEMP'])/('frozen-'+sys.argv[1]+'-cleanup.json')).write_text(json.dumps(status,indent=2)+'\n')
-          if raw.strip() or processes:raise SystemExit('Independent process/container cleanup not verified')
+          if raw.strip() or processes or uncertain:raise SystemExit('Independent process/container cleanup not verified')
           PYCODE
           }
           cleanup_check preflight
           set +e
-          /usr/bin/time -v -o "$RUNNER_TEMP/frozen-process-usage.txt"             setsid timeout --signal=TERM --kill-after=25s 250s python3 - <<'PYCODE' > "$RUNNER_TEMP/frozen-campaign.log" 2>&1
+          env NOTIFICATION_FROZEN_INVOCATION="$invocation_marker" /usr/bin/time -v -o "$RUNNER_TEMP/frozen-process-usage.txt"             setsid timeout --signal=TERM --kill-after=25s 250s python3 - <<'PYCODE' > "$RUNNER_TEMP/frozen-campaign.log" 2>&1
           import importlib.util,os,signal,sys
           from pathlib import Path
           path=Path('scripts/notification/postgres_fixture.py').resolve()

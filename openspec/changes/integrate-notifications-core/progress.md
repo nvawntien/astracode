@@ -1,35 +1,24 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- 0/7 tasks; all I01–I07 checkboxes unchanged. Full Integration Apply/lifecycle acceptance remains gated; only explicitly bounded early source scopes are implemented.
-- Branch work/notification-integration-early starts at frozen Directory candidate aae00850; original fixture worktree and its branch remain untouched.
-- Directory DIR-R01/DIR-R02 accepted runtime2372c80d/candidateaae00850; Auth-email accepted67bbdcc5/final4b8d4dc9. Existing accepted Core, Reminder, C06, SMTP, precision and V3 sources preserved.
+- 0/7 tasks; I01–I07 unchanged. Accepted inert runtime adbf4bba/e2a31c23, Directory2372c80d/aae00850, Auth-email67bbdcc5/4b8d4dc9 and other prior accepted source/evidence remain preserved; no feature acceptance is inferred from this controller correction.
+- Isolated Codex7 branch starts from prepared hosted controller f16a452633d67e4b9405aeecbde854234a1548ec. Shared PR112 branch and frozen Coordinationad1259589eebe443fd6405c6d4d68b44ffafaae5/Directoryaae00850ccc897f1bd4e698d7bfc9d21af62826e are unchanged.
+- Actual original-head hosted CI48304548451/OpenSpec48304548361 succeeded. These checks never executed either candidate SQL campaign.
 
 ## Last session
-- Orchestrator authorized independent inert Integration preparation during M0-14 priority. Source adbf4bba638d35bacb172f38667f3045c4fb24ec adds only new application/usecase/integration and contracttest/integration files.
-- Bindings.Validate checks all frozen application-port bindings, including typed nil, without invoking dependencies, opening connections or enabling features. Success establishes binding completeness only, never server or runtime readiness.
-- Prepared tests cover every missing/typed-nil binding, execution tripwires, unavailable native doubles, actual health-only container/default-off routes and rejection of enable flags before schema access.
-- Prepared cross-boundary tests use actual trusted ingress/Actor/ticket/visibility/revocation APIs and existing deterministic transaction/frontier doubles. They do not implement or verify member features.
-- gofmt parsed/formatted all three files; strict child OpenSpec PASS; git diff --cached --check PASS. No local Go compilation/tests/vet or resource execution; hosted results are recorded below; final exact-head CI remains in the PR.
-- Existing Auth candidate SQL, grants, private adapter, Auth-email, shared frontend, contracts, schema2 and all fixture/supervisor files unchanged.
-
-- Hosted source checkpoint f7d3fe30e4f171f7ec9d6e886ae6f8e67a4014a7: Notification Go1.25.8 `go test ./...`, `go test -race ./...`, `go vet ./...` PASS (CI48283962820); strict OpenSpec PASS (run48283962664). Overall exact-head results are retained in the PR; no SQL/physical/runtime acceptance is inferred.
+- Actual campaign hosted replacement decision recorded by Orchestrator in PR1047592073514; QA-CAMPAIGN-01 from independent Codex10 review PR1127592074520/PR1047592075736 subsequently blocks execution. Approval of the old controller hash never transfers to corrected source.
+- Replaced command-name/path cleanup filtering with an invocation-only inherited NOTIFICATION_FROZEN_INVOCATION marker. The timed invocation and compiler/test descendants inherit it; independent scanner does not. Same-UID /proc environment inspection covers compile/asm/link and detached/reparented descendants without depending on names, paths or sessions.
+- Scanner fails closed on live-process read/permission/PID-reuse uncertainty and bounded environment/scan limits. Confirmed exits and zombies are handled explicitly; reports contain aggregate counts only, never environment contents. Existing Docker cleanup and source-specific caps/order/evidence gates remain.
+- Before edits: `python3 -m unittest discover -s docs/architecture/contracts/notification/checks -p 'test_frozen_hosted_approval.py' -v` PASS5 tests. No shared-host Go/build/resource operation.
+- After edits: `python3 -m unittest discover -s docs/architecture/contracts/notification/checks -p 'test_frozen_hosted_*.py' -v` PASS16 tests (5 existing approval plus11 new cleanup groups). Actual embedded postflight executes against mocked /proc/Docker records only; includes compiler/asm/link/detached children, permission uncertainty, exit/zombie races, PID reuse, size/deadline bounds, unrelated processes and marker scoping/privacy.
+- Embedded Python AST6 blocks, YAML parse and every embedded shell `bash -n` PASS. `openspec validate integrate-notifications-core --strict --no-interactive` PASS. `git diff --check` PASS.
 
 ## Broken or unverified
-- Inert Integration runtimeadbf4bba/head e2a31c23 has genuine independent ChatGPT PASS; no unchanged-source re-review requested. It is not SQL/Kafka/browser/SMTP/physical deadline or managed acceptance.
-- Coordination ad125958 and Directory aae00850 grants remain separate, source-pinned and unconsumed; actual Codex1 release/capacity/exclusive-lock/cached-artifact preflight required. No grant transfers to this branch.
-- Approved initial Directory caps (4 new identities/caller/day,1024 retained headers), stable protected signer and bounded minimization remain source/policy settings, not proven production capacity. Secret provisioning/rotation, maintenance identity/grants/cadence and managed activation remain separate.
-- Candidate Auth migration/catalog/startup/grants/dedicated-pool and real SQL acceptance remain pending; dormant private listener is not activated. Auth-email security/native/adapter and actual capacity remain separately gated.
-- Foundation F-READY/V3 Platform/lifecycle, SMTP archive, external Problem/Quiz ownership and Contest native representation remain distinct dependencies. Asymmetric browser marker-publication limitation and live/browser gates remain explicit.
+- Correction needs independent focused review and actual owner source/workflow-hash repin before any campaign. No campaign branch creation, fixture invocation, SQL acceptance or migration promotion occurred.
+- Hosted checks of this correction remain pending. Repository Go/full checks were not run on the shared host; existing campaign resource restrictions remain. Mocked process records do not constitute actual SQL/process/container cleanup acceptance.
+- Coordination must run first exactly once; preserve actual source evidence and independently verified cleanup, then advance the actual promotion/Member3 scoped handoff decision before Directory's separately bound predecessor-evidence invocation. No local grant reuse/transfer.
+- Existing managed catalog/version/grant/startup/persistence promotion, private Directory security/pool/capacity/signing/maintenance, counts/producers, browser and lifecycle gates remain separate. All seven task checkboxes remain unchecked.
 
 ## Next action
-- Keep all seven tasks unchecked. Accepted inert source is frozen; no further eligible cross-feature assembly before reviewed member handoffs and actual server/security/runtime gates.
-- After actual host release, execute unchanged authorized coordination candidate first, independently verify cleanup, then separately preflight Directory candidate. No retries or promotion without authority.
-- Preserve all member branches/source/evidence and Codex1 priority. No resource execution, migration promotion, merge, staging, archive, deployment or activation authorized here.
-
-## Conditional hosted critical-path alternative
-- Orchestrator authorized preparation of a consolidated hosted replacement decision. New one-shot workflow reuses each ORIGINAL supervisor at coordinationad125958 or Directoryaae00850; no source/SQL/grant/helper overlay. Local grants remain unconsumed and unchanged unless explicitly superseded.
-- Fixed new-branch/run-attempt1 guards, exact owner approval/source/workflow/input hashes before prefetch, immutable PostgreSQL index/platform/config, Go1.25.8 and checksum-pinned Goose; no protected merge or default-branch workflow deployment required.
-- Two separately triggered campaigns serialize. Directory additionally requires actual successful coordination campaign with identical controller bytes; applicable promotion-decision/Member3 handoff advancement remains owning work, never automatic migration promotion.
-- Proposed hosted-only prefetch<=180s; each compile/test/termination/independent process+container check<=300s, no retry. Hard PostgreSQL1CPU/512MiB+swap/256MiBtmpfs; compilerGOMAXPROCS1/256MiBheap settings are soft and observed RSS is separate.
-- Actual checks: YAML parse, embedded Python AST, shell syntax and whitespace PASS only. Neither campaign is authorized/executed; original pinned worktrees/inputs, accepted Auth/Core/application source and Platform machinery remain unchanged.
+- Give Codex2 an immutable scoped correction handoff for integration; request Codex10 focused QA-CAMPAIGN-01 re-review and Orchestrator exact corrected-source repin. Do not edit shared PR112 independently or execute either frozen fixture before these actual prerequisites.
+- Preserve all member evidence, Platform ownership and frozen sources. No deployment, production configuration, staging, archive or protected merge.
