@@ -1,0 +1,6 @@
+$ openspec validate observability-baseline --type change --strict
+exit=0
+stdout:
+Change 'observability-baseline' is valid
+
+stderr:

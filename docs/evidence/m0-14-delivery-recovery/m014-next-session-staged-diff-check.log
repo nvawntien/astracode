@@ -1,0 +1,5 @@
+$ git diff --cached --check
+exit=0
+stdout:
+
+stderr:
