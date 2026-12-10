@@ -231,6 +231,10 @@ describe('Notification Inbox UI', () => {
       markRead: vi.fn(async () => {}),
     };
     view = await renderReact(createElement(InboxView, { inbox }));
+    expect(view.container.querySelector('main')).toBeNull();
+    expect(
+      view.container.querySelector('section[aria-labelledby="notification-inbox-title"]'),
+    ).not.toBeNull();
     const loadMore = [...view.container.querySelectorAll('button')].find(
       (button) => button.textContent === 'Load more',
     )!;

@@ -34,9 +34,10 @@ const buttonStyle = {
 
 export function Inbox({ credentialSource, api, invalidationAdapter }: NotificationInboxProps) {
   const inbox = useNotificationInbox({ credentialSource, api, invalidationAdapter });
-  return createElement(InboxView, { inbox });
+  return createElement('main', null, createElement(InboxView, { inbox }));
 }
 
+/** Compose the existing inbox with the shell's single scope-bound controller. */
 export function InboxView({ inbox }: { inbox: NotificationInboxController }) {
   const { state } = inbox;
   const [loadingMore, setLoadingMore] = useState(false);
@@ -54,7 +55,7 @@ export function InboxView({ inbox }: { inbox: NotificationInboxController }) {
   };
 
   return createElement(
-    'main',
+    'section',
     { style: panelStyle, 'aria-labelledby': 'notification-inbox-title' },
     createElement(
       'header',

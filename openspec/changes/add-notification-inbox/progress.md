@@ -9,7 +9,7 @@
 
 ## Last session
 - Executed Codex2 bounded InboxView request PR112 comment7592477451 under actual user continuation; no new semantics or shared ownership.
-- Inbox(props) retains useNotificationInbox and delegates to exported InboxView({inbox: NotificationInboxController}); rendering and loading-more state live in the view. Hook/API/version/cancellation/pagination logic unchanged.
+- Inbox(props) retains useNotificationInbox and delegates to exported InboxView({inbox: NotificationInboxController}); rendering/loading-more stay in the view. Adopted exact central92df7813 Inbox.tsx adjustment: standalone retains main, shared view uses section to avoid nesting main inside Header. Added view landmark assertion; hook/API/version/cancellation/pagination unchanged.
 - Added focused existing UI regressions for one parent controller/subscription across count display/read/refresh/view remount, supplied-controller pagination and pending presentation without independent API/state authority.
 - New-head824ac233 hosted CI48591679083: typecheck/lint/format PASS; shared-controller regression PASS; pagination regression failed only incorrect expected existing label (Loading… vs Loading more…). Corrected the test to preserve actual UI wording;725tests/724passed at first run, build skipped, no false PASS. Strict OpenSpec48591679069 PASS. Corrected-head hosted tests/build pending; no local build/resources.
 - PR99 is the sole authoritative child PR. Normal push824ac233 preserved6c718693 ancestry; GitHub marks PR119 MERGED. Confirmed origin ancestry before deleting the clean legacy campaign/codex3-inbox local/remote branch/worktree; review/CI/commits remain preserved. No new branch or PR.
@@ -27,4 +27,4 @@
 - Preserve backend/SQL/Core/A04 evidence; do not edit Header/AppShell/provider/runtime, canonical specs or shared ledgers; no protected merge, deployment, staging, archive, tag or activation without actual prerequisites.
 
 ## Notes for the reviewer
-- New seam scope is only Inbox.tsx, existing notifications-ui.test.ts and own progress; no new dependency, subscription, business state, route or contract. Earlier accepted history/evidence is preserved.
+- New seam scope is only Inbox.tsx, existing notifications-ui.test.ts and own progress; central92df7813 source adopted only the exact feature file. No new dependency/subscription/business state/route/contract; source-only review/CI pending and prior accepted evidence preserved.
