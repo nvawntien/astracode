@@ -266,6 +266,10 @@ export function useNotificationInbox({
           current.watermarkVersion !== null &&
           !samePageSnapshot(pageSnapshot, response);
         const oldItemsById = new Map(current.items.map((item) => [item.id, item]));
+        const readTimeConflict = response.items.some((item) => {
+          const oldItem = oldItemsById.get(item.id);
+          return oldItem?.read_at != null && oldItem.read_at !== item.read_at;
+        });
         const overlappingItemConflict =
           equalVersion &&
           hasSnapshot &&
@@ -274,7 +278,13 @@ export function useNotificationInbox({
             const oldItem = oldItemsById.get(item.id);
             return oldItem !== undefined && JSON.stringify(oldItem) !== JSON.stringify(item);
           });
-        if (countConflict || metadataConflict || itemConflict || overlappingItemConflict) {
+        if (
+          countConflict ||
+          metadataConflict ||
+          itemConflict ||
+          overlappingItemConflict ||
+          readTimeConflict
+        ) {
           const conflictError: NotificationError = {
             kind: 'version_conflict',
             message: 'Notification snapshots disagree at the same version',

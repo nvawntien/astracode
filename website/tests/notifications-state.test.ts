@@ -329,6 +329,25 @@ describe('notification inbox state and request lifecycle', () => {
     expect(latest.state.snapshotVersion).toBe('2');
   });
 
+  it('keeps a confirmed first read time when a list has matching version and count but regresses read state', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    vi.mocked(api.listMyNotifications).mockResolvedValueOnce(page('1', [item(id)]));
+    await mount();
+    await act(async () => latest.markRead(id));
+    const retry = deferred<InboxPage>();
+    vi.mocked(api.listMyNotifications)
+      .mockResolvedValueOnce(page('2', [item(id)], { unread_count: 0 }))
+      .mockReturnValueOnce(retry.promise);
+    await act(async () => latest.refresh());
+    expect(latest.state.conflictError?.kind).toBe('version_conflict');
+    expect(latest.state.unreadCount).toBe(0);
+    expect(latest.state.items[0].read_at).toBe('2026-12-06T03:00:00Z');
+    await act(async () =>
+      retry.resolve(page('2', [item(id, '2026-12-06T03:00:00Z')], { unread_count: 0 })),
+    );
+    expect(latest.state.conflictError).toBeNull();
+  });
+
   it('rejects a list count contradicting an equal-version SSE watermark', async () => {
     const id = '11111111-1111-4111-8111-111111111111';
     let emit!: (event: NotificationInvalidationEvent) => void;
