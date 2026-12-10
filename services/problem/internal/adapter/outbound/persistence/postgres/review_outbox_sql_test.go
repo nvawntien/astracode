@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	producer "go-judge-system/services/problem/internal/adapter/outbound/outbox"
 	"go-judge-system/services/problem/internal/application/port/outbound"
+	digest "go-judge-system/services/problem/internal/domain/reviewdigest"
 	"go-judge-system/services/problem/internal/domain/reviewlifecycle"
 )
 
@@ -276,6 +277,24 @@ func (f *publicationSQLCase) commandFor(purpose, actor string) reviewlifecycle.C
 	return c
 }
 
+// Audited counts remain a private fixture observation. This function does not
+// register the observer or enable the public constructor's unavailable branch.
+func publicationSQLCounts(t *testing.T, db *sql.DB) (int64, int64) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		t.Fatal("read-only queue observation transaction unavailable")
+	}
+	defer tx.Rollback()
+	observed, err := observeReviewLifecycleQueue(ctx, tx, digest.Binding{})
+	if err != nil {
+		t.Fatal("audited fixture queue observation unavailable")
+	}
+	return observed.ProblemCount, observed.QuizCount
+}
+
 func TestReviewLifecycleSQLProducerConformance(t *testing.T) {
 	db := reviewPublicationSQLDatabase(t)
 	t.Run("commit-and-stable-replay", func(t *testing.T) {
@@ -526,6 +545,65 @@ func TestReviewLifecycleSQLProducerConformance(t *testing.T) {
 				}
 			})
 		}
+	})
+
+	t.Run("audited-queue-transitions", func(t *testing.T) {
+		// Prior subtests retain their own immutable fixture history; compare both
+		// audited populations relative to this actual single-statement baseline.
+		baselineProblem, baselineQuiz := publicationSQLCounts(t, db)
+		assertCounts := func(quizDelta int64) {
+			t.Helper()
+			problems, quizzes := publicationSQLCounts(t, db)
+			if problems != baselineProblem || quizzes != baselineQuiz+quizDelta {
+				t.Fatal("audited queue population changed incorrectly")
+			}
+		}
+		f := newPublicationSQLCase(t, db)
+		u, w := f.submitCommitted(t)
+		assertCounts(0) // Admitted precheck reservation is not Pending membership.
+		precheckCommand := f.commandFor("complete-precheck", f.author)
+		precheckID := uuid.NewString()
+		if _, err := u.Execute(context.Background(), precheckCommand, func(ctx context.Context, _ outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+			return f.precheck(ctx, w, precheckID, false)
+		}); err != nil {
+			t.Fatal("synthetic audited Pending transition rejected")
+		}
+		assertCounts(1)
+		staff := uuid.NewString()
+		claimCommand := f.commandFor("claim", staff)
+		if _, err := u.Execute(context.Background(), claimCommand, func(ctx context.Context, unit outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+			if err := unit.Claim(ctx, f.binding()); err != nil {
+				return reviewlifecycle.Outcome{}, err
+			}
+			return reviewlifecycle.Outcome{ID: f.review}, nil
+		}); err != nil {
+			t.Fatal("synthetic audited claim rejected")
+		}
+		assertCounts(1) // A claim retains waiting-review membership.
+		decisionID := uuid.NewString()
+		decisionCommand := f.commandFor("decide", staff)
+		comment := "Synthetic private queue fixture comment"
+		decision := reviewlifecycle.Decision{ID: decisionID, Type: "changes_requested", Comment: &comment}
+		if _, err := u.Execute(context.Background(), decisionCommand, func(ctx context.Context, unit outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+			receipt, e := unit.Decide(ctx, f.binding(), decision)
+			if e != nil {
+				return reviewlifecycle.Outcome{}, e
+			}
+			item := f.input
+			item.Type = producer.Decided
+			item.OccurrenceID = decision.ID
+			item.DecisionID = decision.ID
+			item.Decision = decision.Type
+			item.OccurredAt = receipt.DecidedAt
+			if e = w.Publish(ctx, []outbound.ReviewPublication{item}); e != nil {
+				return reviewlifecycle.Outcome{}, e
+			}
+			return reviewlifecycle.Outcome{ID: decision.ID}, nil
+		}); err != nil {
+			t.Fatal("synthetic audited final decision rejected")
+		}
+		assertCounts(0)
+		f.assertCounts(t, 4, 4, "decided")
 	})
 
 }
