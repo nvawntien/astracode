@@ -55,9 +55,10 @@ approval dependency. Shared delivery wiring is not implemented without it. No st
 
 Independent R09/R11 PASS and R10 scope PASS at b058120 were supplied by the Orchestrator; source implementation
 is now authorized within F08/F09. Historical records remain untouched. The earlier unmerged Notification-only v2 profile now conflicts with
-merged M0-14 monitoring V2. The Orchestrator approves preparation of explicit combined V3 while preserving
-historical V1/V2 exactly; shared runtime correction remains gated by focused Platform/release and independent
-review. See the [proposed V3 compatibility contract](../../../docs/architecture/notification/delivery/README.md#proposed-v3-compatibility-contract--review-required). Notification remains S2-only and inactive. Protected-main executor promotion, OCI publication,
+merged M0-14 monitoring V2. The Orchestrator explicitly reassigns accountable V3 Platform/Foundation technical ownership to Codex1 and
+authorizes source-only runtime Apply and semantic reconciliation. Codex1 accepts the unchanged independent
+technical-PASS direction33ddf57a; exact-source independent implementation review and protected Gate2 remain
+required. Preserve historical V1/V2 exactly. See the [proposed V3 compatibility contract](../../../docs/architecture/notification/delivery/README.md#proposed-v3-compatibility-contract--review-required). Notification remains S2-only and inactive. Protected-main executor promotion, OCI publication,
 managed bootstrap/migrations, actual certificates/role/fencing/admission/shutdown/staging and normal lifecycle
 remain separately gated. DEV-READY is separately approved for local A/B/C after each own Gate1/Apply, with
 no feature merge/staging/archive/activation before required Foundation dependencies. See permanent onboarding.
@@ -254,8 +255,8 @@ skip required checks to compensate. Central shared-host builds/tests remain held
 The existing delivery contract draft now explicitly preserves the single approved privileged executor digest
 across candidate/fallback/source reuse and separates it from reader-package/workflow/release identities.
 V2/V3 monitoring dispatch must preserve M0-14 core independence, expiring telemetry authority and separately
-authorized physical retirement/detach; no new core drain or emergency dependency. These detailed runtime
-corrections still need focused Platform/release and independent contract review before Apply. Frozen schema2
+authorized physical retirement/detach; no new core drain or emergency dependency. These runtime corrections are within the explicitly authorized source Apply;
+independent exact-source implementation review remains required. Frozen schema2
 and successful historical SQL/image receipts are untouched; no shared runtime conflict is resolved by this draft.
 
 ### Focused V3-R01 correction
@@ -267,7 +268,9 @@ requires a genuine separately reviewed V3 forward fallback with the same four-ow
 map; actual separately authorized fourth-owner bootstrap/observations; retained markers/forward recovery
 for incomplete migration; and rejects direct V3-to-legacy rollback. Historical V1/V2 receipts and strict
 equality guards remain unchanged. No new transition framework or fabricated Notification version is added.
-Focused Platform/release-owner and independent re-review remain required before runtime Apply.
+Independent technical contract PASS33ddf57a resolved V3-R01. The Orchestrator reassigned Platform technical
+ownership and explicitly authorized runtime source Apply to Codex1; see [technical disposition](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984).
+This is not independent implementation approval, executor promotion or staging authority.
 
 ### F07 follow-up — isolated C06 performance enrollment
 

@@ -2,27 +2,32 @@
 
 Historical M0-13 V1 and merged M0-14 V2 releases retain their exact accepted contracts. The earlier,
 unmerged R10 source used the V2 media type for a different Notification-only inventory; that provisional
-meaning collides with M0-14 and is **not** the merged V2 contract. The Orchestrator now approves preparation
-of explicit combined **V3**, subject to focused Platform/release and independent technical review **before**
-shared runtime correction. Existing R10 source/evidence below is historical where it mentions Notification V2.
-No runtime conflict, historical manifest, receipt or resource has been changed by this preparation.
+meaning collides with M0-14 and is **not** the merged V2 contract. The Orchestrator explicitly reassigned
+V3 Platform compatibility and Foundation reconciliation to Codex1 and authorized source-only runtime Apply
+at Foundation checkpoint `823d6243c160ac4ad94ae26244809b5cd42cf99a`.
+[Accountable technical disposition](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984)
+accepts the existing independent technical-PASS direction `33ddf57a`; implementation requires its own exact-source
+independent review and protected Gate 2. Historical manifests, receipts and resource authority remain unchanged.
 The Notification-owned [Dockerfile](../../../../services/notification/Dockerfile) and exec probe are prepared;
 [staging-only workload](../../../../infra/kubernetes/overlays/staging/notification.yaml) is registered only in
 the existing protected staging render. It remains inactive and must never be applied through a separate path. Normal Foundation staging remains mandatory.
 
-## Proposed V3 compatibility contract — review required
+<a id="proposed-v3-compatibility-contract--review-required"></a>
+
+## V3 compatibility contract — source Apply authorized
 
 Baseline: merged develop `55d867396df0a3d3a1d5d6f961d7ed1f860d9214`, plus the reviewed R10 intent.
 This is a **NON-BREAKING extension** for existing V1/V2 readers and artifacts: their validation branches,
 exact inventories, capability proofs and immutable receipts remain unchanged. V3 is a new explicitly selected
 format, not reinterpretation of provisional Notification V2, monitoring V2 or a historical source manifest.
-The ten PR95/104 runtime conflicts remain unresolved until the reviews below; preparation is not Apply.
+The ten PR95 runtime conflicts are reconciled under this source-only authority. PR104 adoption remains its own
+source-pinned integration operation; no migration promotion or managed activation follows from reconciliation.
 
 | Contract | Media type | Exact image inventory | Exact database owners | Verification |
 |---|---|---|---|---|
 | V1, historical | `application/vnd.astracode.release.v1+json` | Existing 13 images / six applications | auth, problem, submission | Existing V1 checks/receipt semantics unchanged |
 | V2, merged M0-14 | `application/vnd.astracode.release.v2+json` | V1 plus alloy, victorialogs, prometheus, grafana: 17 images | Same three | Existing monitoring lock/plugin, reader, CI and native acceptance semantics unchanged |
-| V3, proposed | `application/vnd.astracode.release.v3+json` | Exact V2 inventory plus notification-service: 18 images / seven applications | Same three plus notification | All V2 verification plus Notification module/contracts/image and fourth-owner catalog/schema/disabled-stage evidence |
+| V3 | `application/vnd.astracode.release.v3+json` | Exact V2 inventory plus notification-service: 18 images / seven applications | Same three plus notification | All V2 verification plus Notification module/contracts/image and fourth-owner catalog/schema/disabled-stage evidence |
 
 V3 rules for the existing Python policy/catalog implementation, not a parallel schema framework:
 
@@ -68,7 +73,7 @@ V3 rules for the existing Python policy/catalog implementation, not a parallel s
 |---|---|---|---|
 | Historical V1 executor | Existing eligibility | Existing rejection | Reject before mutation |
 | M0-14 V2 executor/capability | Existing eligibility | Existing exact eligibility | Reject before mutation |
-| Proposed V3 executor with verified capability | Same historical validation | Same monitoring validation | Exact 18-image/four-owner/V3 receipt and admission checks |
+| V3 executor with verified capability | Same historical validation | Same monitoring validation | Exact 18-image/four-owner/V3 receipt and admission checks |
 | Four-owner V3 target rollback | Reject direct three-owner target | Reject direct three-owner target | Exact four-owner fallback, compatible histories, existing fencing |
 
 ### First V3 admission, failure recovery and backward boundary (V3-R01)
@@ -162,10 +167,11 @@ reader capability versus executor identity confusion, preserved non-monitoring c
 failure, V3 monitoring dispatch, old operator-session invalidation and retired-versus-detached uncertainty.
 Use the existing test suites and historical fixtures; these are pending review/implementation cases, not passes.
 
-### Exact proposed implementation and verification surfaces
+### Implementation and verification surfaces
 
-These are the reviewed-scope candidates, **not files changed by this proposal checkpoint**. Keep one shared
-version dispatch and existing runner/pipeline; do not patch each feature branch with divergent policy.
+These are the accepted implementation boundaries. The candidate diff and exact-source verification record identify
+which files changed; unchanged transitive consumers retain their tests. Keep one shared version dispatch and
+existing runner/pipeline; do not patch each feature branch with divergent policy.
 
 | Obligation | Exact existing files for the focused correction |
 |---|---|

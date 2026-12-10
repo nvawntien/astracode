@@ -98,7 +98,7 @@ jobs:
   notification-contracts:
     name: Notification foundation contracts
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -122,6 +122,10 @@ jobs:
         run: npm install -g @fission-ai/openspec@1.13.0
       - name: Permanent contracts, lifecycle and isolated archive verification
         run: bash scripts/notification/check-contracts.sh
+      - name: Repository quick verification
+        run: make test-quick
+      - name: Repository full verification
+        run: make test
 
   frontend:
     name: Frontend checks
@@ -277,6 +281,7 @@ jobs:
           python3 scripts/deploy-release-transition_test.py
           python3 -B scripts/release/test_policy.py
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_notification_release.py
+          PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_v3_compatibility.py
           python3 -B scripts/release/test_delivery.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
           bash -n infra/azure/cloud-init/install-k3s.sh
