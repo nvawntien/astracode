@@ -82,6 +82,55 @@ class Delivery(unittest.TestCase):
         ):
             dispatch(dict(self.request, slot="s2"), "42", "1", self.sub)
 
+    def test_guest_failures_are_actionable_private_and_never_retried(self):
+        sentinel = "PRIVATE_GUEST_OUTPUT_DO_NOT_PRINT"
+        failures = [
+            subprocess.TimeoutExpired([sentinel], 725, output=sentinel, stderr=sentinel),
+            subprocess.CalledProcessError(1, [sentinel], output=sentinel, stderr=sentinel),
+            FileNotFoundError(sentinel),
+        ]
+        for failure in failures:
+            with self.subTest(failure=type(failure).__name__), patch.object(
+                subprocess, "check_output", side_effect=failure
+            ) as execute:
+                with self.assertRaises(Refused) as caught:
+                    dispatch(self.request, "42", "1", self.sub)
+                message = str(caught.exception)
+                self.assertNotIn(sentinel, message)
+                self.assertIn("do not retry or admit testers", message)
+                self.assertIn("retained operation", message)
+                execute.assert_called_once()
+                self.assertEqual(execute.call_args.kwargs["stderr"], subprocess.PIPE)
+
+    def test_incomplete_receipt_is_refused_before_admission(self):
+        with patch.object(subprocess, "check_output", return_value=json.dumps({
+            "value": [{"level": "Info", "message": "ASTRA_DELIVERY={}"}]
+        })) as execute:
+            with self.assertRaisesRegex(Refused, "do not retry or admit testers"):
+                dispatch(self.request, "42", "1", self.sub)
+            execute.assert_called_once()
+
+    def test_invalid_missing_and_ambiguous_guest_results_refuse(self):
+        sentinel = "PRIVATE_GUEST_OUTPUT_DO_NOT_PRINT"
+        responses = [sentinel, "{}", '{"value":null}',
+                     json.dumps({"value": [{"level": "Error", "message": sentinel}]}),
+                     json.dumps({"value": [{"level": "Info", "message": sentinel}]}),
+                     json.dumps({"value": [{"level": "Info", "message":
+                         "ASTRA_DELIVERY={}\nASTRA_DELIVERY={}"}]}),
+                     json.dumps({"value": [{"level": "Info", "message":
+                         "ASTRA_DELIVERY=" + sentinel}]}),
+                     json.dumps({"value": [{"level": "Info", "message":
+                         "ASTRA_DELIVERY=[]"}]})]
+        for response in responses:
+            with self.subTest(response=response), patch.object(
+                subprocess, "check_output", return_value=response
+            ) as execute:
+                with self.assertRaises(Refused) as caught:
+                    dispatch(self.request, "42", "1", self.sub)
+                self.assertNotIn(sentinel, str(caught.exception))
+                self.assertIn("completion is unconfirmed", str(caught.exception))
+                execute.assert_called_once()
+
     def test_only_protected_successful_s2_receipt_with_native_review_can_promote(self):
         check_run(self.run, "org/project", "staging-deploy.yml", True)
         approved = dict(

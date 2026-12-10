@@ -117,3 +117,19 @@ Use the [Gate 2 handoff](../../docs/evidence/m0-14-gate2-handoff.md) for the pro
 maintenance/package provenance and the [S2 sequence](../../docs/evidence/m0-14-s2-acceptance-plan.md)
 for remaining operational prerequisites. Neither is permission to merge, publish
 or install. M0-13's explicit owner-only exception does not apply to M0-14.
+
+### Guest delivery fails or returns no receipt
+
+The delivery command reports the failed boundary without printing raw Azure or guest output:
+
+| Reported boundary | Operator action |
+| --- | --- |
+| Azure CLI could not execute | Check the runner's Azure CLI installation before a new approved attempt. |
+| Invocation failed or timed out | Treat guest completion as unknown. Do not rerun or admit testers. Have the scoped operator inspect the current command and retained operation during the approved window. |
+| Invalid response, absent/duplicate marker, or incomplete/mismatched receipt | Do not infer deployment, smoke or shutdown success. Preserve the failed workflow and reconcile the retained operation before requesting recovery. |
+
+A client timeout does not terminate the guest operation. Do not reset the journal or substitute an
+older release. For the current retained-B S2 incident, use the reviewed
+[M0-14 recovery sequence](../../openspec/changes/observability-baseline/takeover-handoff.md#recovery-sequence-required-by-production-code).
+Recovery and any subsequent deployment each require their actual applicable approval. This diagnostic
+change does not install new host readers, restore S2, or establish operational readiness.
