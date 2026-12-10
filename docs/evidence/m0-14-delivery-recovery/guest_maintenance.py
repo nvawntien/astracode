@@ -40,7 +40,7 @@ def _run(args, *, input_bytes=None):
 
 def _view(kubectl, kubeconfig):
     raw = _run([
-        kubectl, "--kubeconfig", str(kubeconfig), "config", "view", "--raw",
+        *([kubectl] if isinstance(kubectl, str) else kubectl), "--kubeconfig", str(kubeconfig), "config", "view", "--raw",
         "--minify", "-o", "json",
     ])
     value = json.loads(raw)
@@ -185,7 +185,8 @@ def _same_except_certificate(before, after, expected_user, certificate_bytes):
 
 def install(kubeconfig, certificate, *, expected_user, expected_subject,
             expiry_cutoff, minimum_remaining_seconds, backup, kubectl="kubectl",
-            openssl="openssl", apply=False, now=None):
+            openssl="openssl", apply=False, now=None, client_ca=None,
+            client_ca_sha256=None, expected_issuer=None):
     kubeconfig = Path(kubeconfig)
     certificate = Path(certificate)
     backup = Path(backup)
@@ -204,6 +205,15 @@ def install(kubeconfig, certificate, *, expected_user, expected_subject,
     original_sha = hashlib.sha256(original).hexdigest()
     before = _view(kubectl, kubeconfig)
     user, private_key, ca_bytes = _selected_user(before, expected_user)
+    if client_ca is not None:
+        client_ca_path = Path(client_ca)
+        if client_ca_path.is_symlink() or not client_ca_path.is_file():
+            raise ValueError("regular client CA certificate required")
+        ca_bytes = client_ca_path.read_bytes()
+        if not re.fullmatch(r"[0-9a-f]{64}", client_ca_sha256 or "") or hashlib.sha256(ca_bytes).hexdigest() != client_ca_sha256:
+            raise ValueError("client CA certificate does not match its verified fingerprint")
+    elif client_ca_sha256 is not None:
+        raise ValueError("client CA path is required with its fingerprint")
     certificate_bytes = certificate.read_bytes()
     if not certificate_bytes.endswith(b"\n"):
         raise ValueError("issued certificate must be a complete PEM file ending in newline")
@@ -214,6 +224,10 @@ def install(kubeconfig, certificate, *, expected_user, expected_subject,
         openssl, certificate, ca_bytes, expected_subject, deadline.astimezone(timezone.utc),
         minimum_remaining_seconds, now=now,
     )
+    if expected_issuer is not None:
+        issuer = _openssl_text(openssl, ['x509', '-in', str(certificate), '-noout', '-issuer', '-nameopt', 'RFC2253']).removeprefix('issuer=')
+        if issuer != expected_issuer:
+            raise ValueError('issued certificate issuer differs')
     cert_der, key_der = _public_key_der(openssl, certificate, private_key)
     if cert_der != key_der:
         raise ValueError("issued certificate public key does not match the existing private key")
@@ -248,7 +262,7 @@ def install(kubeconfig, certificate, *, expected_user, expected_subject,
             _preserve_owner(output.fileno(), info.st_uid, info.st_gid)
             os.fsync(output.fileno())
         subprocess.run(
-            [kubectl, "--kubeconfig", str(candidate), "config", "set-credentials", expected_user,
+            [*([kubectl] if isinstance(kubectl, str) else kubectl), "--kubeconfig", str(candidate), "config", "set-credentials", expected_user,
              "--client-certificate=" + str(certificate), "--embed-certs=true"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=15,
         )
@@ -345,14 +359,25 @@ def _response_texts(raw):
     raise ValueError("guest response must contain bytes, text, or Azure command result fields")
 
 
-def parse_guest_result(raw, *, expected_operation_id=None,
-                       allowed_statuses=("installed", "already-installed")):
-    """Require one successful guest marker from Azure CLI bytes, text, or JSON."""
+def parse_operation_marker(raw, *, prefix, expected_operation_id, allowed_statuses, expected_csr_name=None):
+    """Require one exact operation marker and reject Azure guest errors."""
+    parsed = raw
+    if isinstance(parsed, bytes):
+        parsed = parsed.decode('utf-8', 'strict')
+    if isinstance(parsed, str) and parsed.lstrip().startswith('{'):
+        parsed = json.loads(parsed)
+    if isinstance(parsed, dict) and 'value' in parsed:
+        rows = parsed['value']
+        if not isinstance(rows, list) or not rows or any(
+            not isinstance(row, dict) or row.get('level') != 'Info' or
+            row.get('code') != 'ProvisioningState/succeeded' for row in rows
+        ):
+            raise ValueError('Azure Run Command did not report successful guest execution')
     matches = [
-        line[len(RESULT_PREFIX):]
+        line[len(prefix):]
         for text in _response_texts(raw)
         for line in text.splitlines()
-        if line.startswith(RESULT_PREFIX)
+        if line.startswith(prefix)
     ]
     if len(matches) != 1:
         raise ValueError("guest response must contain exactly one maintenance result marker")
@@ -363,7 +388,16 @@ def parse_guest_result(raw, *, expected_operation_id=None,
         raise ValueError("guest maintenance did not report a successful terminal state")
     if expected_operation_id is not None and value.get("operation_id") != expected_operation_id:
         raise ValueError("guest result is bound to a different maintenance operation")
+    if expected_csr_name is not None and value.get('csr_name') != expected_csr_name:
+        raise ValueError('guest result is bound to a different CSR')
     return value
+
+
+def parse_guest_result(raw, *, expected_operation_id=None,
+                       allowed_statuses=("installed", "already-installed")):
+    """Require one successful guest marker from Azure CLI bytes, text, or JSON."""
+    return parse_operation_marker(raw, prefix=RESULT_PREFIX, expected_operation_id=expected_operation_id,
+                                  allowed_statuses=allowed_statuses)
 
 
 def deadline_gate(cutoff, phase_seconds, cleanup_reserve_seconds, *, now=None):
@@ -388,6 +422,9 @@ def build_run_command_payload(source_path, install_arguments, operation_id):
         raise ValueError("payload must contain the approved kubeconfig install arguments and --apply")
     if "--operation-id" in arguments or ("--service" not in arguments and "--already-quiesced" not in arguments):
         raise ValueError("payload must bind its operation and protected-service quiescence")
+    for flag in ("--client-ca", "--client-ca-sha256", "--expected-issuer"):
+        if arguments.count(flag) != 1 or arguments.index(flag) + 1 >= len(arguments) or arguments[arguments.index(flag) + 1].startswith('--'):
+            raise ValueError("payload must bind the client signer CA and issuer")
     if any("\x00" in item or "\n" in item or "\r" in item for item in arguments):
         raise ValueError("payload arguments must be single-line values")
     source = Path(source_path).read_text(encoding="utf-8")
@@ -411,7 +448,11 @@ def main(argv=None):
     command.add_argument("--minimum-remaining-seconds", required=True, type=int)
     command.add_argument("--backup", required=True)
     command.add_argument("--kubectl", default="kubectl")
+    command.add_argument("--k3s", action="store_true")
     command.add_argument("--openssl", default="openssl")
+    command.add_argument("--client-ca")
+    command.add_argument("--client-ca-sha256")
+    command.add_argument("--expected-issuer")
     command.add_argument("--systemctl", default="systemctl")
     command.add_argument("--service", action="append", default=[])
     command.add_argument("--already-quiesced", action="store_true")
@@ -458,8 +499,9 @@ def main(argv=None):
             args.kubeconfig, args.certificate, expected_user=args.username,
             expected_subject=args.subject, expiry_cutoff=args.expiry_cutoff,
             minimum_remaining_seconds=args.minimum_remaining_seconds,
-            backup=args.backup, kubectl=args.kubectl, openssl=args.openssl,
-            apply=args.apply,
+            backup=args.backup, kubectl=[args.kubectl, 'kubectl'] if args.k3s else args.kubectl, openssl=args.openssl,
+            apply=args.apply, client_ca=args.client_ca,
+            client_ca_sha256=args.client_ca_sha256, expected_issuer=args.expected_issuer,
         )
         result = with_services_quiesced(args.service, operation, systemctl=args.systemctl) if args.service else operation()
         result["operation_id"] = args.operation_id
