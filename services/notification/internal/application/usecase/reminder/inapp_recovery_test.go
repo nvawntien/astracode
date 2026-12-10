@@ -55,6 +55,7 @@ func (inAppExecutorTrap) CommitAuthorized(context.Context, entity.ReminderBindin
 func inAppFixture() (entity.ReminderBinding, entity.AttemptState) {
 	b := binding()
 	b.Channel = entity.InApp
+	b.StartsAt = time.Now().UTC().Add(time.Hour)
 	return b, granted(b, 2)
 }
 func primaryDouble(t *testing.T, b entity.ReminderBinding, state entity.AttemptState) *InAppRecovery {
@@ -254,5 +255,98 @@ func TestInAppBarrierAndPrimaryCancellationAreBounded(t *testing.T) {
 	}}, nil)
 	if _, recovering, err := r.Recover(primaryCtx, b, s); !errors.Is(err, context.Canceled) || !recovering {
 		t.Fatalf("cancelled primary advertised evidence: %v", err)
+	}
+}
+
+func TestInAppAdmissionUsesEarliestCutoff(t *testing.T) {
+	b, s := inAppFixture()
+	grant := *s.Decision.Grant
+	earlier := grant.NotAfter.Add(-10 * time.Second)
+	later := grant.NotAfter.Add(time.Minute)
+
+	for _, tc := range []struct {
+		name                        string
+		now, callerDeadline, cutoff time.Time
+		wantErr                     error
+	}{
+		{"before caller cutoff", earlier.Add(-time.Nanosecond), earlier, earlier, domain.ErrUnapproved},
+		{"at caller cutoff", earlier, earlier, time.Time{}, domain.ErrDeadline},
+		{"after caller cutoff", earlier.Add(time.Nanosecond), earlier, time.Time{}, domain.ErrDeadline},
+		{"grant remains earlier", grant.NotAfter.Add(-time.Nanosecond), later, grant.NotAfter, domain.ErrUnapproved},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithDeadline(context.Background(), tc.callerDeadline)
+			defer cancel()
+			called := false
+			barrier := inAppBarrierDouble{admit: func(call context.Context, cutoff time.Time) (time.Duration, error) {
+				called = true
+				if !cutoff.Equal(tc.cutoff) {
+					t.Errorf("barrier cutoff = %v, want %v", cutoff, tc.cutoff)
+				}
+				if deadline, ok := call.Deadline(); !ok || deadline.After(cutoff) {
+					t.Error("barrier call exceeds the effective cutoff")
+				}
+				return time.Second, nil
+			}}
+			got, err := ExecuteInApp(ctx, b, s, tc.now, barrier, inAppExecutorTrap{})
+			expectError(t, err, tc.wantErr)
+			wantBarrier := !tc.cutoff.IsZero()
+			if called != wantBarrier || got != (entity.OutcomeEvidence{}) || !sameGrant(s.Decision.Grant, &grant) {
+				t.Fatal("unexpected barrier call, outcome or grant mutation")
+			}
+		})
+	}
+}
+
+func TestInAppAdmissionDoesNotUseExpiredGrantAfterClockSample(t *testing.T) {
+	b, _ := inAppFixture()
+	b.StartsAt = time.Now().UTC().Add(-time.Hour)
+	s := granted(b, 2)
+	barrier := inAppBarrierDouble{admit: func(context.Context, time.Time) (time.Duration, error) {
+		t.Error("expired grant reached admission barrier")
+		return time.Second, nil
+	}}
+	got, err := ExecuteInApp(context.Background(), b, s, s.Decision.Grant.NotAfter.Add(-time.Nanosecond), barrier, inAppExecutorTrap{})
+	expectError(t, err, context.DeadlineExceeded)
+	if got != (entity.OutcomeEvidence{}) {
+		t.Fatal("expired grant yielded evidence")
+	}
+}
+
+func TestInAppUnresolvedPrimaryWaitRecoversOriginalCommitAfterExpiry(t *testing.T) {
+	b, _ := inAppFixture()
+	b.StartsAt = time.Now().UTC().Add(-time.Hour)
+	s := granted(b, 2)
+	committed := outcome(s, entity.EffectCommitted, 0)
+
+	var calls int
+	r := NewInAppRecovery(inAppStoreDouble{recover: func(_ context.Context, fence entity.Fence) (entity.AttemptState, error) {
+		if fence != b.Fence {
+			t.Fatal("primary queried a different fence")
+		}
+		calls++
+		switch calls {
+		case 1:
+			return s, nil // No outcome is visible while the old execution is unresolved.
+		case 2:
+			return entity.AttemptState{}, context.DeadlineExceeded // Model an expired lock-wait budget.
+		default:
+			return committed, nil
+		}
+	}}, authorityDouble{})
+
+	// While the COMMIT result is uncertain, recovery must neither report an
+	// outcome to Contest nor allocate or launch another attempt.
+	got, recovering, err := r.RecoverAndReport(context.Background(), b, s)
+	if err != nil || !recovering || got.Outcome != nil {
+		t.Fatalf("absence changed the recovery state: recovering=%v err=%v", recovering, err)
+	}
+	got, recovering, err = r.RecoverAndReport(context.Background(), b, s)
+	if !errors.Is(err, context.DeadlineExceeded) || !recovering || got.Outcome != nil {
+		t.Fatalf("primary wait timeout manufactured evidence: recovering=%v err=%v", recovering, err)
+	}
+	got, recovering, err = r.Recover(context.Background(), b, s)
+	if err != nil || recovering || got.Outcome == nil || !sameOutcome(*got.Outcome, *committed.Outcome) || calls != 3 {
+		t.Fatalf("read-only recovery did not return the original commit: recovering=%v err=%v", recovering, err)
 	}
 }

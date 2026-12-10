@@ -111,15 +111,25 @@ func ExecuteInApp(ctx context.Context, b entity.ReminderBinding, durable entity.
 		return entity.OutcomeEvidence{}, domain.ErrUnapproved
 	}
 	grant := durable.Decision.Grant
-	if !timestamp(now) || now.Before(grant.AuthorizedAt) || !now.Before(grant.NotAfter) {
+	// Grant validation already bounds NotAfter by the captured StartsAt.
+	cutoff := grant.NotAfter
+	if deadline, ok := ctx.Deadline(); ok && deadline.Before(cutoff) {
+		cutoff = deadline
+	}
+	if !timestamp(now) || now.Before(grant.AuthorizedAt) || !now.Before(cutoff) {
 		return entity.OutcomeEvidence{}, domain.ErrDeadline
 	}
 	if barrier == nil || executor == nil {
 		return entity.OutcomeEvidence{}, domain.ErrUnavailable
 	}
-	call, cancel := context.WithTimeout(ctx, 2*time.Second)
+	bounded, stop := context.WithDeadline(ctx, cutoff)
+	defer stop()
+	call, cancel := context.WithTimeout(bounded, 2*time.Second)
 	defer cancel()
-	remaining, err := barrier.Admit(call, grant.NotAfter)
+	if err := call.Err(); err != nil {
+		return entity.OutcomeEvidence{}, err
+	}
+	remaining, err := barrier.Admit(call, cutoff)
 	if call.Err() != nil {
 		return entity.OutcomeEvidence{}, call.Err()
 	}
