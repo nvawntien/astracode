@@ -45,17 +45,20 @@ def verify_image(inspect, index_bytes, manifest_bytes, config_bytes):
     _require(index.get('schemaVersion') == 2 and index.get('mediaType') == INDEX_MEDIA,
              'index_schema_invalid')
     _require(isinstance(index.get('manifests'), list), 'index_descriptors_invalid')
+    _require(all(isinstance(item, dict) and isinstance(item.get('platform'), dict)
+                 for item in index['manifests']), 'index_descriptor_invalid')
     selected = [item for item in index['manifests'] if isinstance(item, dict)
                 and item.get('platform', {}).get('os') == 'linux'
                 and item.get('platform', {}).get('architecture') == 'amd64']
     _require(len(selected) == 1, 'platform_selection_not_unique')
     descriptor = selected[0]
-    _require(descriptor.get('digest') == MANIFEST and descriptor.get('size') == len(manifest_bytes)
+    _require(descriptor.get('digest') == MANIFEST and type(descriptor.get('size')) is int and descriptor.get('size') == len(manifest_bytes)
              and descriptor.get('mediaType') == MANIFEST_MEDIA, 'platform_manifest_mismatch')
     _require(manifest.get('schemaVersion') == 2 and manifest.get('mediaType') == MANIFEST_MEDIA,
              'manifest_schema_invalid')
     descriptor = manifest.get('config', {})
-    _require(descriptor.get('digest') == CONFIG and descriptor.get('size') == len(config_bytes)
+    _require(isinstance(descriptor, dict), 'manifest_config_invalid')
+    _require(descriptor.get('digest') == CONFIG and type(descriptor.get('size')) is int and descriptor.get('size') == len(config_bytes)
              and descriptor.get('mediaType') == CONFIG_MEDIA, 'manifest_config_mismatch')
     _require(config.get('os') == 'linux' and config.get('architecture') == 'amd64',
              'config_platform_mismatch')
@@ -63,7 +66,8 @@ def verify_image(inspect, index_bytes, manifest_bytes, config_bytes):
     _require(inspect.get('Os') == 'linux' and inspect.get('Architecture') == 'amd64',
              'observed_platform_mismatch')
     rootfs = config.get('rootfs', {})
-    _require(rootfs.get('type') == 'layers' and isinstance(rootfs.get('diff_ids'), list)
+    _require(isinstance(rootfs, dict) and isinstance(manifest.get('layers'), list)
+             and rootfs.get('type') == 'layers' and isinstance(rootfs.get('diff_ids'), list)
              and len(rootfs['diff_ids']) == len(manifest.get('layers', [])), 'config_rootfs_invalid')
     observed_rootfs = inspect.get('RootFS', {})
     _require(isinstance(observed_rootfs, dict), 'observed_rootfs_invalid')
@@ -74,8 +78,11 @@ def verify_image(inspect, index_bytes, manifest_bytes, config_bytes):
     observed_config = inspect.get('Config')
     _require(isinstance(expected_config, dict) and isinstance(observed_config, dict),
              'observed_config_missing')
-    _require({key: value for key, value in observed_config.items() if value is not None}
-             == {key: value for key, value in expected_config.items() if value is not None},
+    # Python equality treats True and 1 alike; JSON types are part of image identity.
+    # Only null fields declared in the actual config may be omitted by Docker.
+    _require(set(observed_config) <= set(expected_config)
+             and json.dumps({key: value for key, value in observed_config.items() if value is not None}, sort_keys=True)
+             == json.dumps({key: value for key, value in expected_config.items() if value is not None}, sort_keys=True),
              'observed_config_mismatch')
     digests = inspect.get('RepoDigests')
     _require(isinstance(digests, list) and any(value in (
@@ -87,6 +94,7 @@ def verify_image(inspect, index_bytes, manifest_bytes, config_bytes):
         _require(isinstance(observed_descriptor, dict)
                  and observed_descriptor.get('digest') == INDEX
                  and observed_descriptor.get('mediaType') == INDEX_MEDIA
+                 and type(observed_descriptor.get('size')) is int
                  and observed_descriptor.get('size') == len(index_bytes),
                  'observed_index_descriptor_mismatch')
         representation = 'index_backed'

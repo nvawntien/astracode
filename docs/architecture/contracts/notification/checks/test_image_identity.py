@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from repository import ROOT
 
 SCRIPT = ROOT / 'scripts/notification/image_identity.py'
@@ -101,3 +102,53 @@ class ImageIdentity(unittest.TestCase):
             report = output.read_text()
             self.assertEqual(json.loads(report)['category'], 'observed_config_mismatch')
             self.assertNotIn(marker, result.stdout + result.stderr + report)
+
+
+    def test_observed_config_types_and_unknown_null_fields_fail_closed(self):
+        for field, value in [('ArgsEscaped', 1), ('UnrecognizedField', None)]:
+            with self.subTest(field=field):
+                observation = copy.deepcopy(self.observation)
+                observation['Config'][field] = value
+                with self.assertRaisesRegex(identity.IdentityError, 'observed_config_mismatch'):
+                    self.verify(observation)
+        # Docker omission of a null field actually present in the pinned config
+        # is the established normalization; unknown null fields are not.
+        observation = copy.deepcopy(self.observation)
+        observation['Config']['OnBuild'] = None
+        self.verify(observation)
+
+    def test_observed_descriptor_size_requires_integer(self):
+        for value in [9019.0, True, '9019', None]:
+            with self.subTest(value=value):
+                observation = copy.deepcopy(self.observation)
+                observation['Descriptor']['size'] = value
+                with self.assertRaisesRegex(identity.IdentityError, 'descriptor_mismatch'):
+                    self.verify(observation)
+
+    def test_graph_semantics_after_independent_exact_byte_verification(self):
+        # The preceding exact-byte tests exercise actual digest/size rejection.
+        # These negative controls isolate semantic guards after that boundary;
+        # they cannot change the production constants or accept alternate bytes.
+        originals = [json.loads(raw) for raw in self.references]
+        amd64 = next(i for i, item in enumerate(originals[0]['manifests'])
+                     if item.get('platform') == {'architecture': 'amd64', 'os': 'linux'})
+        cases = [
+            ('duplicate platform', lambda g: g[0]['manifests'].append(copy.deepcopy(g[0]['manifests'][amd64])), 'platform_selection_not_unique'),
+            ('malformed platform', lambda g: g[0]['manifests'][amd64].update(platform=None), 'index_descriptor_invalid'),
+            ('malformed manifest descriptor', lambda g: g[0]['manifests'].append(None), 'index_descriptor_invalid'),
+            ('wrong manifest digest', lambda g: g[0]['manifests'][amd64].update(digest=identity.CONFIG), 'platform_manifest_mismatch'),
+            ('float manifest size', lambda g: g[0]['manifests'][amd64].update(size=float(len(self.references[1]))), 'platform_manifest_mismatch'),
+            ('null config descriptor', lambda g: g[1].update(config=None), 'manifest_config_invalid'),
+            ('wrong config digest', lambda g: g[1]['config'].update(digest=identity.INDEX), 'manifest_config_mismatch'),
+            ('float config size', lambda g: g[1]['config'].update(size=float(len(self.references[2]))), 'manifest_config_mismatch'),
+            ('null rootfs', lambda g: g[2].update(rootfs=None), 'config_rootfs_invalid'),
+            ('null manifest layers', lambda g: g[1].update(layers=None), 'config_rootfs_invalid'),
+            ('wrong config architecture', lambda g: g[2].update(architecture='arm64'), 'config_platform_mismatch'),
+        ]
+        for name, mutate, category in cases:
+            with self.subTest(name=name):
+                graph = copy.deepcopy(originals)
+                mutate(graph)
+                with mock.patch.object(identity, '_json_bytes', side_effect=graph):
+                    with self.assertRaisesRegex(identity.IdentityError, category):
+                        self.verify()
