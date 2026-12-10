@@ -83,3 +83,18 @@ The system SHALL treat hidden-draft visibility independently from review eligibi
 #### Scenario: Dormant component is adopted
 - **WHEN** source components are adopted without authorized private activation and lifecycle coverage
 - **THEN** existing public behavior and track containment are preserved and no active digest dependency is claimed
+
+### Requirement: CM-29 Dormant immutable lifecycle foundations
+The system SHALL validate complete immutable Quiz revisions with four distinct nonblank options, exactly one correct option and an explanation. It SHALL bind each admitted review to its exact immutable submitted inputs and enforce the accepted at-most-three cross-kind reservation interval through precheck uncertainty. Dormant policy and storage preparation SHALL NOT establish trusted eligibility, successful precheck or complete queue coverage. Existing DSA-only containment SHALL remain in force.
+
+#### Scenario: Quiz revision is malformed or changed after construction
+- **WHEN** a Quiz payload is blank, duplicated after outer whitespace normalization, invalid UTF-8 or exceeds approved byte limits, or a caller mutates retained input/output collections
+- **THEN** invalid payload is rejected and a valid immutable revision remains unchanged
+
+#### Scenario: Retry and unresolved execution retain reservations
+- **WHEN** an author already has three live Problem/Quiz reservations or repeats a review with changed immutable inputs
+- **THEN** a new reservation or changed binding is refused and uncertainty never silently releases a slot
+
+#### Scenario: Only dormant foundations exist
+- **WHEN** immutable policy/schema source exists without accepted external authority and complete lifecycle mutation coverage
+- **THEN** admission and counts authority remain unavailable and no active migration or public behavior is inferred

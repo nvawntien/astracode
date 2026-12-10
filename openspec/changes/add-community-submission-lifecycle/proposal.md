@@ -28,3 +28,7 @@ None.
 Application/domain, owning PostgreSQL repository and dormant gRPC adapter additions in `services/problem`; three approved native/generated files in `proto/problem/v1` and `pkg/pb/problem/v1`; unpromoted migration candidates and evidence in this change folder. Exact paths, gates and test selections are in `design.md` and `authorization-request.md`.
 
 No Notification implementation/ledgers, Inbox worktree, existing listener registration, gateway, schema version, released migration, provisioning, deployment or production configuration changes. P1 producer implementation and historical-detail endpoint remain separately gated. M1-04 entitlement prerequisites and M1-03 DSA containment remain mandatory.
+
+## Approved dormant LCQ follow-up
+
+The actual Orchestrator approved the proposed business choices and dormant D09 slice at LCQ packet b981faf2; exact authority is recorded in design.md. This adds dormant owning lifecycle values, immutable Problem/Quiz revision storage candidates and meaningful test preparation. It does not grant external-owner contract decisions, successful admission/precheck/counts, active schema promotion or P1 producers/history. Work remains within M1-07; no full M1-08 roadmap or unrelated community work.
