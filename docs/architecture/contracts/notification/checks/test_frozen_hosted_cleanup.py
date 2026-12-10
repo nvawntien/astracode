@@ -9,7 +9,7 @@ TOKEN='123-1-coordination-candidate'
 MARKER=b'NOTIFICATION_FROZEN_INVOCATION='+TOKEN.encode()
 
 class HostedCleanupGuard(unittest.TestCase):
-    def invoke(self,processes=(),*,denied=False,exited=False,zombie=False,reused=False,containers='',expired=False):
+    def invoke(self,processes=(),*,denied=False,exited=False,zombie=False,reused=False,containers='',expired=False,replacement=False):
         raw=WORKFLOW.read_text()
         block=re.search(r'timeout 8s python3 .*?<<\'PYCODE\'\n(.*?)\n          PYCODE',raw,re.S)[1]
         code=textwrap.dedent(block)
@@ -22,7 +22,11 @@ class HostedCleanupGuard(unittest.TestCase):
             original_open=type(proc).open;original_read=type(proc).read_text;reads={}
             def fake_open(path,*args,**kwargs):
                 if path.name=='environ' and denied:raise PermissionError('synthetic')
-                if path.name=='environ' and exited:
+                if path.name=='environ' and (exited or replacement):
+                    if replacement:
+                        child=proc/'99';child.mkdir()
+                        (child/'stat').write_text('99 (detached child) S '+' '.join(['0']*18+['456']))
+                        (child/'environ').write_bytes(MARKER+b'\0')
                     path.unlink();(path.parent/'stat').unlink();path.parent.rmdir();raise FileNotFoundError('synthetic')
                 if path.name=='environ' and zombie:
                     state=path.parent/'stat';state.write_text(state.read_text().replace(') S ',') Z '));raise PermissionError('synthetic')
@@ -81,3 +85,15 @@ class HostedCleanupGuard(unittest.TestCase):
         self.assertEqual(text.count('env NOTIFICATION_FROZEN_INVOCATION="$invocation_marker"'),1)
         self.assertNotIn('export NOTIFICATION_FROZEN_INVOCATION',text)
         self.assertNotIn('NOTIFICATION_FROZEN_INVOCATION:',text)
+
+    def test_new_detached_child_after_census_parent_exit_fails_closed(self):
+        error,status,_=self.invoke([(12,'compile','S',MARKER)],replacement=True)
+        self.assertIsNotNone(error);self.assertEqual(status['fixture_processes'],0)
+        self.assertEqual(status['new_live_identities'],1)
+    def test_download_diagnostics_precede_unchanged_pin_and_are_uploaded(self):
+        text=WORKFLOW.read_text();gate=text.index("printf '%s  %s")
+        for suffix in ['sha256','bytes']:
+            name='frozen-goose-download.'+suffix
+            self.assertLess(text.index('> "$RUNNER_TEMP/'+name+'"'),gate)
+            self.assertIn('${{ runner.temp }}/'+name,text)
+        self.assertIn('cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548',text)
