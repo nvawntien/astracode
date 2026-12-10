@@ -1,31 +1,28 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Branch/current worktree: feature/add-community-submission-lifecycle; base93dd209ebc9eef85680711887c3d43d8b678e8b8; reviewed baseline d8e302fa.
-- Checkpoint A source:c6dcaaee208629a2fed39407110ca59cad7508e1; Checkpoint B packet/tested head:b981faf246677ae93a82c7d3b4b563a1ba40f465.
-- Actual merge:0d41d38c775d4091664ebc613863c51f8ffb5065; checkout/command proof in evidence/hosted-problem-corrections.txt.
-- CI48290277433/OpenSpec48290276736 SUCCESS19checks/3conditional skips/0failures; Go1.25.8 Problem test/vet/race and pkg PASS.
-- Lightweight events206/206, strict OpenSpec16/16,19 implementation hashes and whitespace/scope PASS; native/released migration bytes unchanged.
-- Tasks14/14 authorized P0 source/correction/proposal-preparation/handoff complete; no LCQ/P1 business implementation or lifecycle completion.
+- Campaign branch `campaign/codex8-lifecycle-20261210`, original PR114 head `4da80d196554e3d67178aed8c65b578192f43ee0` preserved; original feature worktree untouched.
+- Existing corrected P0 source `c6dcaaee208629a2fed39407110ca59cad7508e1`, packet `b981faf246677ae93a82c7d3b4b563a1ba40f465`; all19 implementation hashes rechecked PASS.
+- Preserved exact-head CI48291744043/OpenSpec48291744026:19SUCCESS/3conditionalSKIPPED. Hosted Go1.25.8 Problem test/race/vet evidence applies only to unchanged P0 source.
+- Actual Orchestrator response: **"Approve as Orchestrator: proposed business choices and dormant D09 slice"**; exact receipt PR114:7592075248. D03/D05/D07/D08 and dormant D09 approved; no external-owner acceptance inferred.
+- Planning/tasks authority recorded `1ad6fbca`; dormant domain source/tests `d6a73360` plus reservation corruption regressions. Strict OpenSpec16/16, whitespace and gofmt parsing PASS. New Go tests have not yet run; no PASS claimed for dormant additions.
+- Tasks15/20 complete: prior approved P0/preparation14/14 plus6.2 candidate preparation;6.1/6.3–6.6 pending required evidence.
 
 ## Last session
-- Five bounded assignments completed in two waves within3-child capacity. SA1/SA2 exclusive source writes; SA3–SA5 read-only; lead sole shared writer/committer.
-- S01: real DB-time retention, canonical prepared/ready tombstones, TRUNCATE guard and fixed retention clock; runtime grant/DDL-bypass requirements explicit.
-- S02: final successful-return ctx checks, final-clock cancellation/deadline regressions, permit release and unchanged2s/auth/status behavior.
-- Inventory66 functions:48 ordinary unit groups passed;17 actual SQL groups/private TLS fixture compiled but unexecuted.
-- LCQ-01 one packet:9 decisions, exact dormant/blocked source, immutable revisions/retention, writer cutover/audited query, separate P1 producers/history.
-- B decision request: Issue94:7549314663 / PR114:7549315501. A focused re-review: PR114:7549423868 / Issue94:7549424503 / PR100:7549425229.
+- Isolated domain implements immutable Quiz v1 normalized payload/byte limits, exact frozen review bindings and cross-kind reservation/retry/topology policies. Eight test groups cover invalid UTF-8/bounds/alias safety, fourth reservation, unresolved precheck retention, terminal replay, changed input and duplicate live cycle.
+- Lead source `fc6977f0` integrated as `f4f16452`: partial immutable storage candidate and rollback-only actual SQL acceptance script prepared. PostgreSQL syntax/PLpgSQL parsing passed; actual SQL remains unexecuted. No success-capable admission/precheck/counts, application/RPC authority contract or active schema/composition added.
+- Existing review/decision requests routed to Codex10/actual Orchestrator/external owners at PR114:7592036035 and Issue94:7592042428; review request updated with actual subsequent authority, without duplicate request.
 
 ## Broken or unverified
-- No independent S01/S02 re-review PASS yet. SQL/private/grant/security/capacity acceptance and migration promotion remain gated.
-- Complete real Problem/Quiz lifecycle remains absent; counts UNAVAILABLE. LCQ-01 and external contracts still require applicable approval.
-- Local make test-quick/make test, Go builds/tests and every resource fixture skipped under Codex1 shared-host priority; no grant transferred.
+- New dormant source needs existing hosted Go1.25.8 tests/race/vet and focused independent review. Codex10 focused independent Codex S01/S02 PASS at PR114:7592142958; cross-tool/human gates remain separate.
+- D01/D02/D04/D06 authority contracts, complete review/command/reservation transaction persistence, all writer/cutover/backfill proof and audited actual counts remain absent. Counts UNAVAILABLE.
+- Prior17 SQL groups/private TLS fixture remain unexecuted; new candidate SQL/grants also unexecuted. No migration version allocation/promotion or runtime activation.
+- Local make test-quick/make test and Go builds/tests/resources remain skipped under preserved shared-host hold; skipped is not PASS.
 
 ## Next action
-- Coordinator independently re-reviews corrected P0 and decides exact LCQ-01 business/dormant-source scope; reuse the agents with disjoint files after approval.
-- Preserve PR99/member evidence/shared ledgers/Codex2, existing listener/config, frozen wires/released migrations and all activation restrictions.
+- Integrate disjoint candidate source once, push the existing PR114 head by fast-forward, obtain exact hosted results and record immutable handoff. Tick only fully evidenced tasks. Task6.2 records storage/test preparation and static parsing only, not actual SQL acceptance.
+- Resolve actual external-owner and focused independent review decisions through existing channels; preserve P1/history separate source/contract gates.
 
 ## Notes for the reviewer
-- A/B commits were pushed together once; no duplicate intermediate subagent CI. Receipt-only successor changes no listed implementation artifact or packet.
-- Trigger/SQLmock preparation is not actual DB/runtime privilege acceptance. No caller GUC/fixture clock can authorize retention.
-- No self-approval, B04/B05 completion, merge, deployment, activation or archive.
+- Dormant policy values are not verified external authority or concurrency proof. Reservation helper requires a complete owning serialized author transaction; topology does not authorize an actor or establish successful precheck.
+- Preserve Counts unavailable constructor, native/released migration bytes, all consumer task/evidence ownership and no deployment/merge/archive.

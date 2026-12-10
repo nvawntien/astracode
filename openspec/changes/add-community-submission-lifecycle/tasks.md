@@ -40,10 +40,12 @@ Correction evidence: CheckpointA c6dcaaee, tested combined Bhead b981faf2/merge0
 Actual Orchestrator authority: design.md and PR114 comment7592075248; packet b981faf2. No external-owner acceptance inferred.
 
 - [ ] 6.1 Implement immutable bounded Quiz v1 revisions, frozen review input binding validation and cross-kind reservation/state policy with malformed/overflow/replay/uncertainty regressions; verify hosted Go1.25.8 Problem tests/race/vet. No admission endpoint or claim of trusted evidence.
-- [ ] 6.2 Prepare the candidate immutable owning anchors/content revisions/Quiz payload/frozen dataset/reference-solution schema, with constraint/immutability verification preparation. Preserve released migrations/pins; distinguish static checks from unexecuted real SQL/grants. This is a partial storage boundary, not full lifecycle persistence.
+- [x] 6.2 Prepare the candidate immutable owning anchors/content revisions/Quiz payload/frozen dataset/reference-solution schema, with constraint/immutability verification preparation. Preserve released migrations/pins; distinguish static checks from unexecuted real SQL/grants. This is a partial storage boundary, not full lifecycle persistence.
 - [ ] 6.3 Implement owning review/admission/precheck/reservation/command/decision persistence and transaction tests under accepted authority contracts. Keep blocked real dependencies explicit and no successful admission until D01/D02/D04/D06 prerequisites.
 - [ ] 6.4 Implement approved mutation compatibility across author/staff edits, publication/hide, deletion, testcase/backfill/cleanup and revision retention, preserving existing public behavior until reviewed cutover.
 - [ ] 6.5 Establish both-kind authoritative coverage with complete backfill/writer proofs and accepted one-statement audit/count query. Counts remain UNAVAILABLE until all prerequisites and actual SQL evidence pass.
 - [ ] 6.6 Publish exact immutable dormant source/hashes, hosted evidence and focused independent review request. Preserve all remaining lifecycle, real SQL/private/grants/capacity and activation gates.
 
 P1 producers/history, external native contracts, actual resource execution, active migration/version promotion and runtime activation are not authorized by section6. No unchecked full obligation may be ticked because a partial domain/schema subset passes.
+
+Task6.2 evidence: contracts/00004_review_lifecycle_verification.md; source fc6977f0 integrated as f4f16452. Static PostgreSQL/PLpgSQL parsing PASS; prepared rollback-only actual SQL tests UNEXECUTED. No lifecycle/counts authority inferred.

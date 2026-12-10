@@ -49,3 +49,11 @@ The 43 new ordinary unit functions are enumerated in [test-inventory.md](test-in
 ## Handoff and review
 
 [handoff.md](handoff.md) provides concrete consumer instructions and gates; [lifecycle-quiz-scope.md](lifecycle-quiz-scope.md) is the proposed minimum business follow-up, not authorized implementation. Immutable source fc487c05 is sent through existing Issue94/PR100 coordination with a request for focused independent coordinator source review. Member3 retains B04/B05 and no checkbox/evidence was changed on their behalf. The subsequent evidence checkpoint records those exact coordination URLs in progress.md.
+
+## Campaign dormant LCQ source checkpoint
+
+Actual Orchestrator D03/D05/D07/D08 and dormant D09 authority: PR114 comment7592075248; verbatim decision in design.md. Planning1ad6fbca; domain d6a73360 plus6db22213; candidate fc6977f0 integrated as f4f16452. Eight new ordinary domain test groups are prepared for existing hosted Go1.25.8 checks; no local Go execution. No success-capable application or queue source introduced.
+
+Partial storage verification and exact hashes: contracts/00004_review_lifecycle_verification.md. Static PostgreSQL syntax/PLpgSQL parsing PASS; actual acceptance SQL script prepared but UNEXECUTED. Source hash shape checks do not establish actual frozen bytes. Legacy insert-time owner matching is not a complete writer-cutover proof.
+
+Actual independent Codex10 focused P0-S01/S02 review PASS: https://github.com/nvawntien/astracode/pull/114#issuecomment-7592142958. Scope is c6dcaaee correction against d8e302fa only. This supersedes the prior pending focused Codex verdict, preserving required cross-tool/human approval and actual SQL/grant/private-security/capacity/integration gates. Counts remain UNAVAILABLE.
