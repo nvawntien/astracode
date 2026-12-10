@@ -59,6 +59,10 @@ def main():
             directories.append(directory)
         if snapshots[0] != snapshots[1]:
             raise SystemExit("native generation is not reproducible")
+        for name, data in snapshots[0].items():
+            committed = ROOT / name
+            if not committed.is_file() or committed.read_bytes() != data:
+                raise SystemExit("committed native output differs from pinned generation: " + name)
         env = dict(os.environ, GOTOOLCHAIN="local", GOWORK="off")
         files = [str(p) for p in sorted(directories[0].rglob("*.go"))]
         run(["go", "test", "-mod=readonly", *files], cwd=ROOT / "pkg", env=env)
