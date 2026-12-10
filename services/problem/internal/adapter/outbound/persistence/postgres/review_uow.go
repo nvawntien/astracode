@@ -198,6 +198,49 @@ func (t *reviewTransaction) Reserve(ctx context.Context, b reviewlifecycle.Froze
 	return ctx.Err()
 }
 
+const reviewClaimSQL = `UPDATE public.content_reviews r SET state='claimed', claimed_by=$4, claimed_at=clock_timestamp()
+ WHERE r.id=$1 AND r.content_id=$2 AND r.revision_id=$3 AND r.state='pending'
+ AND r.kind=$5 AND r.dataset_id IS NOT DISTINCT FROM $6::uuid
+ AND r.reference_solution_revision_id IS NOT DISTINCT FROM $7::uuid
+ AND r.validator_revision IS NOT DISTINCT FROM $8::text AND r.successful_precheck_id IS NOT NULL
+ AND EXISTS (SELECT 1 FROM public.review_contents c WHERE c.id=r.content_id AND c.current_review_id=r.id AND c.author_id=$9)`
+
+func (t *reviewTransaction) Claim(ctx context.Context, b reviewlifecycle.FrozenBinding) (err error) {
+	defer func() {
+		if err != nil && t.failed == nil {
+			t.failed = err
+		}
+	}()
+	if t.failed != nil {
+		return t.failed
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	if t.command.Purpose != "claim" || b.Validate() != nil || b.ContentID != t.command.ContentID || b.RevisionID != t.command.RevisionID {
+		return reviewlifecycle.ErrInvalid
+	}
+	var dataset, solution, validator any
+	if b.Kind == reviewlifecycle.Problem {
+		dataset = b.DatasetID
+		solution = b.ReferenceSolutionRevisionID
+	} else {
+		validator = b.ValidatorRevision
+	}
+	r, err := t.tx.ExecContext(ctx, reviewClaimSQL, b.ReviewID, b.ContentID, b.RevisionID, t.command.ActorID, string(b.Kind), dataset, solution, validator, t.command.AuthorID)
+	if err != nil {
+		return reviewUnitError(ctx, err)
+	}
+	n, err := r.RowsAffected()
+	if err != nil {
+		return reviewUnitError(ctx, err)
+	}
+	if n != 1 {
+		return reviewlifecycle.ErrConflict
+	}
+	return ctx.Err()
+}
+
 func reviewWorkError(ctx context.Context, err error) error {
 	if e := ctx.Err(); e != nil {
 		return e

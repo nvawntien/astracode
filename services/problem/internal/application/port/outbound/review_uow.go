@@ -10,6 +10,9 @@ import (
 // eligibility, successful precheck or digest coverage.
 type ReviewTransaction interface {
 	Reserve(context.Context, reviewlifecycle.FrozenBinding) error
+	// Claim preserves queue membership. The application must establish current
+	// staff permission before entering the transaction; IDs grant no access.
+	Claim(context.Context, reviewlifecycle.FrozenBinding) error
 }
 
 // ReviewUnitOfWork journals one immutable logical command in the same transaction

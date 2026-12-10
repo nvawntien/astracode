@@ -208,3 +208,33 @@ func TestReviewUnitOfWorkCanceledAndInvalidInput(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReviewUnitOfWorkClaimHasOneWinnerAndRetainsReservation(t *testing.T) {
+	for _, affected := range []int64{0, 1} {
+		t.Run(string(rune('0'+affected)), func(t *testing.T) {
+			u, m, c, o := reviewUnitFixture(t)
+			c.Purpose = "claim"
+			expectReviewLocks(m, c)
+			expectReviewMissing(m, c)
+			b := reviewlifecycle.FrozenBinding{ReviewID: o.ID, ContentID: c.ContentID, RevisionID: c.RevisionID, Kind: reviewlifecycle.Quiz, ValidatorRevision: reviewlifecycle.QuizValidatorRevision}
+			m.ExpectExec(regexp.QuoteMeta(reviewClaimSQL)).WithArgs(b.ReviewID, b.ContentID, b.RevisionID, c.ActorID, "quiz", nil, nil, b.ValidatorRevision, c.AuthorID).WillReturnResult(sqlmock.NewResult(0, affected))
+			if affected == 1 {
+				expectReviewJournal(m, c, o)
+				m.ExpectCommit()
+			} else {
+				m.ExpectRollback()
+			}
+			_, err := u.Execute(context.Background(), c, func(ctx context.Context, tx outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+				_ = tx.Claim(ctx, b)
+				return o, nil
+			})
+			if affected == 1 && err != nil {
+				t.Fatal(err)
+			}
+			if affected == 0 && err != reviewlifecycle.ErrConflict {
+				t.Fatalf("losing claim committed: %v", err)
+			}
+			// No reservation DELETE is expected: claimed-undecided stays waiting.
+		})
+	}
+}
