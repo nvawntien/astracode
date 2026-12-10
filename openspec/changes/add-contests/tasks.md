@@ -3,7 +3,7 @@
 - [x] 1.1 Implement the transport-independent Contest foundation and recoverable reservation-confirmation seam. Verify stable identity, registration uniqueness, stale/pending reservation evidence and immutable revision transitions with deterministic tests.
 - [x] 1.2 Implement ADR0014 Authorize and Resolve over the owning transaction. Verify competing attempts, authorization versus reschedule or seal in both orders, terminal immutability, lost responses, exact deadline and deferred same-attempt reevaluation.
 - [x] 1.3 Implement outcome reporting and predecessor validation. Verify legal outcomes per channel, independence, unknown and stale predecessors, lost report recovery, duplicate evidence and sanitized conflicts.
-- [ ] 1.4 Prepare additive candidate SQL, owning PostgreSQL repositories and executable SQL tests for the above invariants. Verify both race orders, lock waits crossing start and repeated transaction rollback/recovery using the approved disposable SQL fixture when authorized.
+- [x] 1.4 Prepare additive candidate SQL, owning PostgreSQL repositories and executable SQL tests for the above invariants. Verify both race orders, lock waits crossing start and repeated transaction rollback/recovery using the approved disposable SQL fixture when authorized.
 - [x] 1.5 Submit the exact bounded source for focused independent review and hosted verification. Record actual test names, commit and check results, and send the immutable dependency handoff to PR110 and Issue94.
 
 ## 2. Follow-on authority required
