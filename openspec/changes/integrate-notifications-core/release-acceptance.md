@@ -3,7 +3,7 @@
 Checkpoint: 2026-12-10; I05–I07 coordination evidence, not task completion or an executable release receipt.
 The [integration queue](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592111900) tracks logical
 owners without transferring member or human accountability. Source before this documentation increment is
-`f16a452633d67e4b9405aeecbde854234a1548ec`; reviewed UI source is now assembled only as explicitly authorized disabled development composition, not protected release integration.
+`85619d3a764a550c97f0c3559fc8d43ef54a98aa`; reviewed UI source is assembled only as explicitly authorized disabled development composition, not protected release integration.
 
 ## Actual verification boundary
 
@@ -19,7 +19,7 @@ Three conditional release checks were skipped. This is neither current-develop a
 |---|---|---|
 | I01 | Inert bindings, typed-nil rejection, health-only/default-off tests | Reviewed feature handoffs and actual container/DI/config composition |
 | I02 | Dormant Directory/email eligibility source and unit evidence | Owning SQL, approved migration/catalog/grants, private security and reserved capacity |
-| I03 | Shared Auth/Core plus bounded disabled Header/AppShell/controller/ticket adapter source | New default-adapter joint test, actual public routes and real browser/session acceptance |
+| I03 | Shared Auth/Core plus bounded disabled Header/AppShell/controller/ticket adapter source | Actual public routes and real browser/session acceptance; joint/default-adapter/AuthProvider tests are synthetic |
 | I04 | Deterministic transaction/frontier/Actor/ticket compatibility | Combined SQL/Kafka/SMTP/Auth/frontend concurrency, recovery and replica/session acceptance |
 | I05 | Owner-specific immutable source and dependency queue | Actual producer/server, security, deadline and capacity evidence |
 | I06 | Sole REST draft and approved pre-merge accounting | Composed API/examples/errors/authorization evidence and reviewed publication/runbook package |
@@ -41,9 +41,15 @@ Caller-owned same-transaction enqueue, rollback on every error, stable recovery 
 lock order remain mandatory. Transaction-local 2s lock/3s statement limits require owning compatibility tests.
 Fixture SQL is not a migration. Bounded producer Apply, owning allocation and actual bridge tests remain open.
 
-Notification active schema remains 2. Coordination's exported 00003 is an unapplied candidate with no accepted
-schema3 catalog fingerprint. Central reservation7592589550 assigns Notification00004 to coordinated delivery/attempt recovery; it is not an active migration or schema acceptance. Auth Directory candidate numbering is not an active Auth allocation. Preserve released
-SQL; recheck actual owning histories and allocate/promote only through the existing owner-reviewed path.
+Notification active schema remains2. Actual independent ChatGPT P2 at Foundation49c51028 reopens F02:
+later INSERTs can create an ambiguous effect target. Source-only candidatee9e6dab6/PR95 head9b433730 adds
+reverse INSERT checks and a private MVCC guard plus three unexecuted SQL groups; old Foundation/V3 receipts
+are preserved as historical evidence. Actual Orchestrator decision on [PR95](https://github.com/nvawntien/astracode/pull/95#issuecomment-7594474350)
+allocates additive repair00003, shifting ONLY unpromoted Coordination reservation→00004 and Delivery→00005.
+Focused review precedes source/catalog/pin preparation; no active version or execution grant follows from allocation.
+Frozen00001/00002 and existing candidate/fixture Git objects remain unchanged; new successors must bind the
+reviewed migration order, guard ACL/catalog/startup and recovery boundaries. Auth Directory candidate numbering
+is not an active Auth allocation. No fingerprint or old-source acceptance is fabricated for the new schema.
 
 ## Controlled SQL decision
 
@@ -61,10 +67,21 @@ Actual user binding is PR1047593056549, incremental review PASS7593064315 and ad
 CI48594029166/OpenSpec48594029114 PASS. Sole Codex7 Coordination execution handoff is
 [recorded](https://github.com/nvawntien/astracode/pull/104#issuecomment-7593125795); Directory remains held. Frozen fixture/supervisor bytes and input manifests remain unchanged.
 
-Coordination executes first, exactly once with all five actual groups and no skips. Preserve diagnostics,
-independently verify process/container/lock cleanup, and advance the explicit promotion/scoped Member3 handoff
-decision. Directory then requires its separate eligible invocation and actual successful predecessor evidence.
-Neither SQL PASS automatically promotes migrations, starts a listener or completes member tasks.
+The sole Coordination run [48595705202](https://github.com/nvawntien/astracode/actions/runs/48595705202)
+actually FAILED prefetch after Goose HTTP200/43765920bytes/one HTTPS redirect/official digest verification.
+All five SQL groups are UNEXECUTED; independent postflight cleanup evidence is absent. The grant is consumed,
+not reusable. The metadata-only campaign commit3a0d665f retains parentbe512626 and frozen fixturead125958;
+actual trailer7593056549 and later same-grant canonical binding7593135772 are both preserved honestly.
+No definitive later silent gate is inferred from timing. Directory remains HOLD and unconsumed, requiring actual
+successful Coordination/complete independent cleanup and promotion/handoff decision before a fresh eligible invocation.
+
+Email run48596951705 also failed prefetch after Goose: actual containerd Id=index differs from assumed config Id.
+The pinned public index→platform manifest→config/ordered RootFS proof is preserved, never a fabricated config Id.
+Codex9 now owns the ONE shared image verifier/complete preparation correction, superseding the unavailable
+Codex7 allocation; original dirty work is preserved at /tmp/notification-prefetch-handoff-57f8c969 with manifest
+a6ff4be16960fa25ff67081dcd33c895864df68f9517ab3064684769e7a11a0b. No competing supervisor/verifier.
+Reviewed complete-path preflight and NEW actual source/environment-bound authority precede any new SQL attempt.
+Neither source PASS nor eventual SQL PASS promotes migrations, starts listeners or completes member tasks.
 
 ## Staging, archive and production decisions
 
@@ -72,7 +89,7 @@ Current decision: **not ready for staging execution or production activation**. 
 and F-READY remain open; SMTP retains its independent lifecycle. Actual bounded I03 source approval is
 [recorded](https://github.com/nvawntien/astracode/pull/112#issuecomment-7592455012); this permits frontend
 source/tests behind disabled defaults, not full Apply, task acceptance or gateway/server activation. Foundation
-V3 ownership is now Codex1 under PR95 decision7592242984; the former Codex4 verdict dependency is closed.
+ownership is now Codex2 under the final M1-10 allocation; preserved Codex1/Codex4 source/receipts and closed verdicts remain intact. Necessary M0-14b92548f3 has focused Codex6 PASS7593857508; actual recovery operation55da224d-4e09-405c-953d-ffecd3a407b3 still requires its scoped operational authority. No resource grant transfers.
 
 GOV-01 permits reviewed disabled child merges before archives and one approved immutable staged assembly with
 evidence separately mapped to actual child scenarios. Foundation/SMTP independent staging, resource authorization,
@@ -95,8 +112,12 @@ d1b119ae, shell/runtime regression source ab77ccdf, and central shared-shell/vie
 AppShell defaults off; enabling it is an explicit injected composition choice. Header and InboxView consume one
 controller; the standalone Inbox wrapper remains available. The view is a section so the Header dialog contains
 no nested main landmark. Stream reconnects acquire fresh tickets, respect at least3000ms retry, reject malformed
-metadata and close on scope retirement without self-aborting admitted Auth refresh. Actual be9c29c1 and be512626 hosted frontend runs pass33files/741tests/typecheck/lint/format/build;
-Codex10 new-source PASS7592897811 is recorded. Tested be512626 merge is
-86c04da49ef6803251cfa1589697588d017516de into9b3c1f7c. Newly adopted owning view regressions and
-default-adapter joint client test fromaa1deff2/ec322fc7 now need their own hosted result. Real browser/SQL/SSE
-acceptance remains outstanding; no local frontend tests/build were run. No new route, environment enable flag or backend is introduced.
+metadata and close on scope retirement without self-aborting admitted Auth refresh. Historical be9c29c1/be512626741-test checks and Codex10 PASS7592897811 remain preserved.
+New owning-view/default-adapter source57f8c969 has [CI48595992360](https://github.com/nvawntien/astracode/actions/runs/48595992360)
+SUCCESS,744tests/build, tested merge129e7adf7736f90ebc7b020f66a61e4ec19124d2 into9b3c1f7c.
+Actual AuthProvider composition source85619d3a adds six cases using the real opaque credential source/default
+adapters and explicit WebLocks/storage/HTTP/EventSource doubles. [CI48597628536](https://github.com/nvawntien/astracode/actions/runs/48597628536)
+and [strict48597629201](https://github.com/nvawntien/astracode/actions/runs/48597629201) SUCCESS:
+21successful checks/3conditional skips,35files/750tests/typecheck/lint/format/build23pages. Cases include same-user
+login retirement, stale responses/events, anonymous,401/403, disabled defaults and unavailable historical detail.
+Real browser/SQL/SSE acceptance remains outstanding; no local frontend tests/build were run. No new route, environment enable flag or backend is introduced.

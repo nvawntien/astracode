@@ -1,34 +1,28 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Tasks0/7; all I01–I07 unchecked. No runtime/lifecycle/task receipt fabricated.
-- Worktree codex2; private helper fix/notification-shell-composition; authoritative destination feature/integrate-notifications-core/PR112. Naming/provenance preserved.
-- Actual bounded I03 source approval PR1127592455012; runtime, schemas, public routes, private listeners/resources/activation are separately gated.
-- Actual composed sourcebe9c29c1 CI48592603181/OpenSpec48592603180 PASS21successes/3skips; tested merge9d9a36ca0ae6a8f7b81ea38d610e2a2d1cb8d728 into9b3c1f7c. Frontend741tests/typecheck/lint/build PASS.
-- Local checks:23 actual controller/download mocked regressions PASS; contracts40examples/14cases/62docs/260links PASS; lifecycle8children/52tasks/46scenarios PASS; strict OpenSpec23/23 PASS; YAML/4embedded Python/all shell syntax/whitespace PASS.
+- Tasks0/7; I01–I07 remain unchecked. Private helper fix/notification-shell-composition publishes only to authoritative feature/integrate-notifications-core/PR112.
+- Actual bounded I03 source approval [7592455012](https://github.com/nvawntien/astracode/pull/112#issuecomment-7592455012); disabled frontend source/tests only, no gateway/server activation or task acceptance.
+- Actual source `85619d3a764a550c97f0c3559fc8d43ef54a98aa`: [CI48597628536](https://github.com/nvawntien/astracode/actions/runs/48597628536)/[strict48597629201](https://github.com/nvawntien/astracode/actions/runs/48597629201) SUCCESS21checks/3conditional skips; frontend35files/750tests/typecheck/lint/format/build23pages PASS.
+- Source57f8c969 previous744tests/build and C3/C6 source verdicts preserved. Real AuthProvider/default-adapter six-case successor85619d3a adds synthetic browser/HTTP/EventSource integration coverage, not actual live browser/SQL acceptance.
 
-## Last session
-- Established queue Issue947592111900, technical Contest7592166999 and Problem7592588737 pin/mapping acceptance after owning concurrence; no producer Apply/SQL/Kafka acceptance inferred.
-- Reserved Notification00003 coordination/00004 shared delivery recovery in7592589550; active schema2/released SQL/catalog/grants untouched.
-- Narrowly adopted reviewed UI6c718693 source via2b373172/9bc3c1e9/e8c39365, preserving original author and correction provenance; accepted Core blobs identical, no duplicate import.
-- Two isolated scoped writers delivered provider/stream d1b119ae (sourcefb170b1f) and test ab77ccdf (source3d201d25); central shell/view composition44caa90f shares one controller behind disabled defaults.
-- Added minimal pure InboxView seam preserving standalone main wrapper; central Header dialog uses section, authoritative badge/read state, no second hook/controller.
-- Stream uses existing ticket/events contracts, fresh ticket on bounded reconnect, >=3000ms retry, scoped metadata/retirement checks and typed invalidation separate from Auth refresh hard cancellation.
-- Adopted exact final controllerba4b7ea7 as a47bdc7f after Codex10 PASS7592595117; workflowfc830699, frozen supervisors/fixtures/inputs unchanged. QA01/02 original findings/history retained.
-- Fixed download redirect defect be512626/c0e3af43; actual corrected binding7593056549 plus Codex10 PASS7593064315 and CI48594029166/strict48594029114 PASS. Codex7 sole Coordination operator/HOLD released7593125795/7593126545; Directory remains gated.
-- Initial validator import failure recovered with existing venv; no install. Corrected two actual hosted React children-prop lint errors without suppression atbe9c29c1; all frontend checks then PASS.
+## Implemented and preserved
+- Reviewed UI6c718693/660164c0 adopted narrowly with original authors; accepted Auth/Core blobs identical. Default-off runtime/stream + Header/AppShell/InboxView share one controller.
+- Fresh tickets, minimum3000ms bounded reconnect, exact int64 metadata, credential retirement and admitted Auth refresh separation remain reviewed; no route/environment enable flag added.
+- Actual controller adoptiona47bdc7f preserves ba4b7ea7 cleanup provenance; download fixbe512626 workflowc0e3af43 has Codex10 PASS7593064315,23offline guards and exact hosted checks.
+- One authoritative [completion queue](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592111900) now assigns ALL remaining M1-10 tasks to active owners. Only minimum Notification dependencies remain on the critical path; no full Contest expansion.
 
-## Broken or unverified
-- Runtime/shell source has Codex10 PASS7592897811; actualbe512626 hosted33files/741PASS/build and required checks all green. No local make/Go/frontend test/build or real resource run.
-- Foundation V3 ownership reassigned to Codex1 by actual PR957592242984; former Codex4 verdict dependency CLOSED. Runtime reconciliation/F-READY/lifecycle remain pending.
-- I03 full actual gateway/browser/session acceptance, owning candidate SQL/promotion, private security/capacity, real producers/Counts/detail, Reminder shared ports/native/lossless persistence and SMTP/Email lifecycle remain open.
-- New joint/default-adapter test is prepared, not yet executed. Source review/741doubled tests are not physical fencing, real browser/persistence→SSE evidence or protected integration of unmerged children.
+## Actual failures and pending acceptance
+- Sole Coordination operation48595705202 attempt1 FAILED during prefetch after successful verified Goose download; ALL five SQL groups unexecuted and independent postflight cleanup absent. Grant consumed; no retry. Directory HOLD, no grant transfer.
+- Actual Email prefetch failure48596951705 and original consumed failures preserved. Codex9 now owns the ONE shared image verifier/complete preparation correction; unavailable Codex7 dirty work snapshotted/read-only, never reset or imported as accepted source.
+- Foundation PR95 actual ChatGPT P2 at49c51028 reopens ONLY F02: later INSERT/concurrent target ambiguity. Corrective head9b433730/candidatee9e6dab6 prepared, three SQL groups UNEXECUTED; accepted V3/old receipts preserved, no active schema change.
+- Actual Orchestrator approves Foundation repair00003 and shifts ONLY unpromoted Coordination→00004/Delivery→00005, conditional on focused review before source/catalog/pin preparation. Frozen00001/00002/old fixture objects and active schema2 remain unchanged; no execution grant.
+- Reminder evidence fixca48fc68 corrects generation reference using actual artifacts; CI48600868461/native48600868749/strict48600868425 SUCCESS. E01 remains unchecked; focused Codex6 evidence verdict pending.
+- Necessary Platformb92548f3 retains Codex6 PASS7593857508 and actual CI; recovery operation55da224d-4e09-405c-953d-ffecd3a407b3 still needs actual scoped operational authority. No cloud/guest/resource action performed.
 
-## Next action
-- Await sole Codex7 actual Coordination run/results and independent cleanup; review applicable promotion/scoped handoff before any Directory binding. Do not duplicate operator execution.
-- Verify newly adopted owning view tests22c7e8d0 and default-adapter joint test310c0d07 in hosted CI; prepared sourcesaa1deff2/ec322fc7 preserved. No new runtime/controller change from those tests.
-- Preserve Foundation/SMTP independent lifecycle and GOV-01 separately mapped common staging; no deployment/tag/production/activation.
-- Keep member branches/accounting, canonical specs, released migrations and active Platform execution untouched.
-
-## Notes for the reviewer
-- See release-acceptance.md for source/test boundaries and exact later staging/archive/operator prerequisites. All child protected/cross-tool/human approval gates remain.
+## Next eligible actions and gates
+- Focused Foundation candidate QA, reviewed additive promotion/catalog/role/pin boundary and separately authorized owning SQL negative-control/repaired concurrency/cleanup; then focused ChatGPT re-review. F-READY null.
+- Codex3 delivered first-slice SQL/TLS fixturefd236e4c source only; independent review/hosted compilation and central enrolled source-bound authority precede its ONE new group. Existing successful Inbox/C05 tests are not rerun.
+- Codex8 minimum moderation handoffa77c5efc/tested40e90f9e retains scoped verdicts; Counts/authority tasks stay open/unavailable. Coordinate Member3 persistence after the first slice, no broad branch import.
+- Preserve Foundation/SMTP independent lifecycle, GOV-01 actual scenario mapping, required cross-tool/eligible human/last-push approval and protected merge controls. No staging/archive/tag/production/deployment/activation performed.
+- No local Go/frontend build, Docker, SQL or browser resource run under the shared-host hold. See release-acceptance.md for exact evidence and operator boundaries.
