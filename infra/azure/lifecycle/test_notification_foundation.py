@@ -31,6 +31,19 @@ class NotificationFoundation(unittest.TestCase):
   for field in ['schema_version','role','features_disabled','listen_address','counts','fingerprints']:
    value=copy.deepcopy(sample);del value[field]
    with self.assertRaises(RecoveryRequired):verify_snapshot(value)
+ def test_snapshot_schema_is_exact_supported_integer_and_guard_is_private(self):
+  sample=dict(schema_version=2,role='notification_service',features_disabled=True,listen_address='127.0.0.1:8084',counts=dict.fromkeys(TABLES,0),fingerprints=dict.fromkeys(TABLES,'a'*32))
+  self.assertEqual(len(TABLES),11)
+  for expected in (2,3):
+   value=copy.deepcopy(sample);value['schema_version']=expected;verify_snapshot(value,expected)
+   for actual in (5-expected,True,False,2.0,3.0,4,None):
+    value=copy.deepcopy(sample);value['schema_version']=actual
+    with self.subTest(expected=expected,actual=actual),self.assertRaises(RecoveryRequired):verify_snapshot(value,expected)
+   for field in ('counts','fingerprints'):
+    value=copy.deepcopy(sample);value['schema_version']=expected;value[field]['notification_effect_target_guards']=0 if field=='counts' else 'a'*32
+    with self.subTest(expected=expected,private_inventory=field),self.assertRaises(RecoveryRequired):verify_snapshot(value,expected)
+  for expected in (True,2.0,3.0,4,None):
+   with self.subTest(invalid_expected=expected),self.assertRaises(RecoveryRequired):verify_snapshot(sample,expected)
  def test_staging_render_and_testing_isolation(self):
   renders={s:list(yaml.safe_load_all(subprocess.check_output(['kustomize','build','infra/kubernetes/overlays/'+s],cwd=ROOT))) for s in ['staging','testing']}
   self.assertFalse(any(o['metadata']['name']=='notification-service' for o in renders['testing']))
@@ -52,16 +65,17 @@ class Clock:
  def __call__(self):return self.now
  def sleep(self,n):self.now+=max(n,.01)
 class LocalEffect:
- def __init__(self,mode='valid'):
+ def __init__(self,mode='valid',notification_schema=2):
   self.request={'environment':'s2','app_epoch':'epoch'};self.sides={'app':self};self.authority=self;self.mode=mode;self.running=True;self.serial=1;self.snapshots=0;self.events=[]
-  self.release={'contract_version':3,'source':'a'*40,'images':{'notification-service':'test.invalid/notification@sha256:'+'a'*64},'environments':{'s2':{'configmaps':{}}}}
+  self.snapshot_schema=notification_schema
+  self.release={'contract_version':3,'source':'a'*40,'versions':{'notification':notification_schema},'images':{'notification-service':'test.invalid/notification@sha256:'+'a'*64},'environments':{'s2':{'configmaps':{}}}}
  def observation(self):
   row={'workload':'notification-service','uid':str(self.serial),'container':'process'+str(self.serial),'image':self.release['images']['notification-service']}
   if self.mode=='wrong_image':row['image']='wrong'
   return {'epoch':'changed' if self.mode=='wrong_epoch' else 'epoch','containers':[row] if self.running else [],'exited':[dict(row,finished_at=1,exit_code=137 if self.mode=='forced_exit' else 0)] if not self.running else []}
  def notification_snapshot(self,uid):
   self.snapshots+=1
-  x=dict(schema_version=2,role='notification_service',features_disabled=True,listen_address='127.0.0.1:8084',counts=dict.fromkeys(TABLES,0),fingerprints=dict.fromkeys(TABLES,'a'*32))
+  x=dict(schema_version=self.snapshot_schema,role='notification_service',features_disabled=True,listen_address='127.0.0.1:8084',counts=dict.fromkeys(TABLES,0),fingerprints=dict.fromkeys(TABLES,'a'*32))
   if self.mode=='mutated' and self.snapshots>1:x['counts']['event_receipts']=1
   return x
  def close_workload(self,*args):self.events.append('revoke')
@@ -70,6 +84,34 @@ class LocalEffect:
  def replace_images(self,*args):self.serial+=1;self.running=True;self.events.append('restart')
  def wait_ready(self,*args):pass
 class SmokeRecovery(unittest.TestCase):
+ def test_exact_release_schema2_and_schema3_are_returned_after_recovery(self):
+  from notification_smoke import run
+  for schema in (2,3):
+   with self.subTest(schema=schema):
+    clock=Clock();effects=LocalEffect(notification_schema=schema)
+    out=run(effects,effects.release,lambda:None,clock=clock,sleep=clock.sleep)
+    self.assertIs(type(out['schema']),int);self.assertEqual(out['schema'],schema);self.assertEqual(effects.snapshots,3)
+ def test_mismatched_schema_at_every_observation_is_rejected(self):
+  from notification_smoke import run
+  for schema in (2,3):
+   for phase in (1,2,3):
+    with self.subTest(release_schema=schema,snapshot_phase=phase):
+     clock=Clock();effects=LocalEffect(notification_schema=schema);original=effects.notification_snapshot
+     def snapshot(uid):
+      value=original(uid)
+      if effects.snapshots==phase:value['schema_version']=5-schema
+      return value
+     with patch.object(effects,'notification_snapshot',side_effect=snapshot),self.assertRaises(RecoveryRequired):run(effects,effects.release,lambda:None,clock=clock,sleep=clock.sleep)
+     self.assertEqual(effects.snapshots,phase)
+ def test_missing_future_or_noninteger_release_schema_fails_before_effects(self):
+  from notification_smoke import run
+  for schema in ('missing',None,True,False,2.0,3.0,4):
+   with self.subTest(schema=schema):
+    clock=Clock();effects=LocalEffect()
+    if schema=='missing':del effects.release['versions']
+    else:effects.release['versions']['notification']=schema
+    with self.assertRaises(RecoveryRequired):run(effects,effects.release,lambda:None,clock=clock,sleep=clock.sleep)
+    self.assertEqual(effects.snapshots,0);self.assertEqual(effects.events,[])
  def test_clean_shutdown_restart_and_no_effects(self):
   from notification_smoke import run
   clock=Clock();effects=LocalEffect();out=run(effects,effects.release,lambda:None,clock=clock,sleep=clock.sleep)
