@@ -153,3 +153,51 @@ func TestPublicationRequiresOwningTransactionAndHonorsCancellation(t *testing.T)
 		t.Fatal("nil database admitted")
 	}
 }
+
+func TestPublicationValidatesUTCYearAndPreservesNanoseconds(t *testing.T) {
+	p, v := publicationFixture(t)
+	// These offsets present an in-range local year around an out-of-range UTC instant.
+	for name, at := range map[string]time.Time{
+		"UTC year zero":         time.Date(1, 1, 1, 0, 30, 0, 123456789, time.FixedZone("east", 3600)),
+		"UTC year ten thousand": time.Date(9999, 12, 31, 23, 30, 0, 123456789, time.FixedZone("west", -3600)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if validPublicationTime(at) {
+				t.Fatal("accepted out-of-range UTC instant")
+			}
+			_, err := p.prepareRegistration(domain.RegistrationPublication{ContestID: pubContest, Registration: domain.Registration{ID: pubFact, UserID: pubUser}, OccurredAt: at}, pubID)
+			if err == nil {
+				t.Fatal("serialized out-of-range UTC year")
+			}
+		})
+	}
+	// Valid UTC instants remain valid even when the same instant's local year is 0/10000.
+	for name, at := range map[string]time.Time{
+		"local year zero":         time.Date(1, 1, 1, 0, 30, 0, 123456789, time.UTC).In(time.FixedZone("west", -3600)),
+		"local year ten thousand": time.Date(9999, 12, 31, 23, 30, 0, 123456789, time.UTC).In(time.FixedZone("east", 3600)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			prepared, err := p.prepareRegistration(domain.RegistrationPublication{ContestID: pubContest, Registration: domain.Registration{ID: pubFact, UserID: pubUser}, OccurredAt: at}, pubID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var envelope struct {
+				Time string `json:"time"`
+			}
+			if json.Unmarshal(prepared.Records()[0].Input.Payload, &envelope) != nil || envelope.Time != at.UTC().Format(time.RFC3339Nano) {
+				t.Fatal("UTC precision changed", envelope.Time)
+			}
+			if !strings.HasSuffix(envelope.Time, ".123456789Z") {
+				t.Fatal("nanoseconds lost")
+			}
+		})
+	}
+	// The schedule timestamps use the same UTC-instant validation as the envelope.
+	v.StartsAt = time.Date(1, 1, 1, 0, 30, 0, 123456789, time.FixedZone("east", 3600))
+	v.RemindAt = v.StartsAt.Add(-30 * time.Minute)
+	v.ExpiresAt = v.StartsAt
+	v.OccurredAt = v.StartsAt.Add(-time.Minute)
+	if _, err := p.prepareReminder(v); err == nil {
+		t.Fatal("accepted out-of-range UTC reminder binding")
+	}
+}

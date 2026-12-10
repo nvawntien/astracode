@@ -94,7 +94,10 @@ func (p *Publisher) prepareReminder(v domain.ReminderPublication) (outbox.Prepar
 	r := v.Reminder
 	return p.prepare(reminderType, r.ContestID, r.FactID, v.PublicationID, v.OccurredAt, map[string]string{"contest_id": r.ContestID, "user_id": r.UserID, "reminder_id": r.ID, "schedule_revision": strconv.FormatInt(r.Revision, 10), "starts_at": v.StartsAt.UTC().Format(time.RFC3339Nano), "remind_at": v.RemindAt.UTC().Format(time.RFC3339Nano), "expires_at": v.ExpiresAt.UTC().Format(time.RFC3339Nano)})
 }
-func validPublicationTime(v time.Time) bool { return !v.IsZero() && v.Year() >= 1 && v.Year() <= 9999 }
+func validPublicationTime(v time.Time) bool {
+	utc := v.UTC()
+	return !utc.IsZero() && utc.Year() >= 1 && utc.Year() <= 9999
+}
 func (p *Publisher) prepare(typ, contestID, factID, publicationID string, at time.Time, data map[string]string) (outbox.Prepared, error) {
 	if p == nil || p.registry == nil || !validPublicationTime(at) || !domain.IsCanonicalUUID(contestID) || !domain.IsCanonicalUUID(factID) || !domain.IsCanonicalUUID(publicationID) {
 		return outbox.Prepared{}, application.ErrInvalid
