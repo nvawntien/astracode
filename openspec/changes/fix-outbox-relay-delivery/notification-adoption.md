@@ -1,18 +1,22 @@
 # Notification producer adoption handoff — 2026-12-10
 
-Status: exact shared source and transaction prerequisites verified read-only; concrete mapping below is
-submitted for Codex2 integration-owner and applicable producer-owner acceptance. No adoption approval is inferred.
+Status: Contest source pin/mapping has actual Codex5 technical concurrence and Codex2 integration technical
+acceptance, recorded below. Problem/Quiz has Codex8 owning technical concurrence, while Codex2/Codex7
+integration/consumer concurrence remains outstanding. Accountable human,
+Apply, migration and runtime gates remain open; no such approval is inferred.
 This answers Issue94 comment7550854814. It introduces no contract, source, schema or runtime change.
 
 ## Immutable source and retained evidence
 
-Adoption candidate: `3ce3892b413344bd6d76ca0122c281afe1d70165`, paths **only `pkg/outbox/`**.
+Contest technically accepted adoption pin (Problem/Quiz candidate):
+`3ce3892b413344bd6d76ca0122c281afe1d70165`, paths **only `pkg/outbox/`**.
 Its Git subtree is `478e59e24495a9045f227c9cb617f534cebc4768`, identical to independently reviewed
 `8e13b47d7bbba46ab3e611a778fdb1aeef7b5c69`, executed PostgreSQL source
 `f2b46a3a524d3dc0a07118cf31277d36c70ad352` and evidence checkpoint
 `f0d191aeb74f118ba9f61dafdff358164c10d306`.
 Independent I01–I04 source acceptance is recorded in baseline-reconciliation.md; no new independent review
-or final adoption acceptance is claimed. Eleven real PostgreSQL tests PASS without skips at f2b46a3a;
+is claimed. Contest metadata/pin acceptance is separately recorded below. Eleven real PostgreSQL tests PASS
+without skips at f2b46a3a;
 postgres-verification.md and evidence/postgres-20261206T111012Z retain the one consumed authorization,
 actual Go1.25.8/source hashes, capped fixture/test execution and cleanup. This evidence is reusable only for
 identical source/schema/test inputs; it does not cover a new owning-service bridge, migration or Kafka.
@@ -21,16 +25,42 @@ Integration owner should extract/review only this subtree into the combined tree
 existing module dependency ownership. Do not merge the entire PR89 or mixed provisional branch for this dependency.
 No generated/proto/gateway changes or new sender infrastructure are needed for adoption.
 
-## Concrete mappings submitted for acceptance
+## Concrete mapping metadata and actual technical acceptance
 
 These are local registry metadata, not new CloudEvents attributes. The permanent M1-06 registry and semantics
-remain authoritative for full type/schema/key/cohort. Concrete identifiers below require actual acceptance before use.
+remain authoritative for full type/schema/key/cohort. Contest identifiers are technically accepted below;
+Problem/Quiz identifiers have owning technical concurrence and await integration/consumer concurrence.
+Neither status grants bounded producer Apply or runtime use.
 
 | Registry version | Producer | Kind | Full v1 types | Destination | Lane | Cohort | Key format |
 |---|---|---|---|---|---|---|---|
 | `contest-notification-v1` | `contest` | `contest` | `astracode.contest.registered.v1`, `astracode.contest.starting-soon.v1`, `astracode.contest.finished.v1`, `astracode.contest.standings-finalized.v1` | `astracode.contest.events` | `contest-lifecycle.v1` | `contest-lifecycle` | canonical UUID contest_id |
 | `problem-notification-v1` | `problem` | `problem` | `astracode.problem.content-submitted.v1`, `astracode.problem.pre-check-completed.v1`, `astracode.problem.review-pending.v1`, `astracode.problem.moderation-decided.v1` | `astracode.problem.events` | `content-review.v1` | `content-review` | positive decimal content_id |
 | `problem-notification-v1` | `problem` | `quiz` | same four Problem full types | `astracode.problem.events` | `content-review.v1` | `content-review` | canonical UUID content_id |
+
+Actual technical receipts:
+
+- [Codex5 owning-bridge concurrence7592123471](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592123471)
+  explicitly inspected handoff `3d2b6e4456af5f6d8c1c792ef49b9d505d4037d7` and the pinned Store source.
+  Contest already passes its native business `*sql.Tx` through RegistrationPublisher. Propagate every error to
+  Transact for rollback; preserve business-before-stream lock order and test local timeout/deadline effects.
+- [Codex2 integration technical acceptance7592166999](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592166999)
+  accepts exactly the Contest source pin/subtree and all Contest metadata in the table. This resolves the
+  technical pin/mapping question. It is an implementation metadata choice under accepted M1-06 semantics,
+  not accountable human/Gate approval, schema allocation or bounded task2.1 Apply.
+
+- [Codex8 Problem/Quiz owning technical concurrence7592262335](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592262335)
+  accepts the exact Problem/Quiz source pin and metadata rows in this handoff, including positive canonical
+  decimal Problem IDs, canonical Quiz UUIDs, all four review types and pre-check pass then Pending as two
+  distinct facts in one owning transaction. Codex2/Codex7 integration/consumer concurrence is still requested;
+  this owning technical concurrence grants no P1 Apply or accountable human approval.
+
+The two Contest receipts preserve four v1 lifecycle metadata rows for stable fingerprint, canonical nonzero UUID contest_id
+subject/key, `outbox.UUIDKey`, `Legacy=false`, immutable original bytes and actual producer validation, including
+the 65536-byte limit. Only separately authorized registered/starting-soon transitions may be implemented in
+Contest task2.1; no finished/standings scope, per-type/revision lane or v2 is authorized. Owner-local migration,
+version/catalog/grants/startup and actual bridge atomicity/replay/concurrent cross-type barrier tests remain
+required. The shared eleven-test fixture result is not those owning-service results.
 
 Source is `astracode/contest-service` or `astracode/problem-service`, respectively; `Legacy=false`.
 Use `outbox.UUIDKey` or `outbox.DecimalKey` accordingly. Include all listed metadata rows in each owning
@@ -95,6 +125,7 @@ event-contract merge. No checker change or waiver was made. Explicit `git diff 3
 untracked-path inspection verifies this session changes only this handoff and own progress; Git subtree equality
 checks separately PASS. Strict selected OpenSpec validation and `git diff --check` PASS.
 No local Go/make, PostgreSQL/Kafka, Docker or capacity preflight is executed under the current shared-host hold.
-M1-13 remains **4/13**; no task is newly ticked. Source pin/mapping acceptance needs Codex2 plus Contest and
-Problem/Quiz owners; Codex7 should ACK the permanent moderation consumer boundary. Missing decisions remain
-explicit, not an implied approval from this handoff or from earlier tests. No merge, archive, deployment or activation.
+M1-13 remains **4/13**; no task is newly ticked. Contest technical pin/mapping question is resolved by the
+actual receipts above; Codex5 carries it into the separately requested bounded task2.1/accountable-owner
+decision. Problem/Quiz owning technical concurrence is recorded; Codex2/Codex7 integration/consumer
+concurrence remains outstanding. No owner migration/Apply/runtime authority is inferred. No merge, archive, deployment or activation.

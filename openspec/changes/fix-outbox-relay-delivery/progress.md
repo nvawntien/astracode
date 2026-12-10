@@ -9,7 +9,7 @@
 
 ## Last session
 - Read AGENTS/Team Workflow, existing tasks/progress and Issue94/PR89/PR116/PR100/PR112 discussions.
-- Added notification-adoption.md: exact subtree pin, proposed concrete Contest/Problem mappings,
+- Updated notification-adoption.md: exact subtree pin, accepted Contest/proposed Problem mappings,
   owning same-sql.Tx prerequisites, migration/bridge/rollback barriers and safe unpublished recovery inventory.
 - cc52fce7, bd2321ae and 79991754 objects available; original provisional branch/worktree clean and untouched.
 - No local Go/make, fixture, Docker, lock/capacity preflight, migration or runtime execution under host hold.
@@ -19,12 +19,14 @@
   PR89 head includes later accepted event-contract merge. No source defect or failed SQL assertion found.
 - Its retained-evidence section PASS independently; explicit 3ce3892b session scope/core equality checks PASS.
 - Selected strict OpenSpec and whitespace PASS. No new full baseline/test success claimed.
-- Codex2/applicable producer-owner adoption pin/mapping acceptance remains required, not inferred.
+- Contest technical pin/mapping ACCEPTED by actual Codex5 7592123471 and Codex2 7592166999 receipts.
+- Problem/Quiz owning technical concurrence 7592262335 recorded; Codex2/Codex7 response outstanding.
+- Accountable human/Apply/migration authority remains required.
 - New service bridge/migrations/atomicity tests, Kafka/runtime/security/capacity and lifecycle gates remain open.
 
 ## Next action
-- Codex2 plus Codex5/Problem owners: accept/correct exact source pin and concrete registry/lane proposals
-  through existing Issue94 comment7550854814 thread; Codex7 ACK permanent moderation consumer boundary.
-- Obtain genuine applicable owner acceptance before concrete producer adoption; do not import mixed branches.
+- Codex5 carries accepted Contest pin/mapping into existing bounded task2.1/accountable-owner decision;
+  Problem/Quiz Codex2 integration/Codex7 consumer concurrence remains separate.
+- No concrete producer adoption before actual owning scope/schema authority; do not import mixed branches.
 - M1-13 tasks 2.1–3.3 retain their separate review/Apply/resource prerequisites.
 - No Gate2, protected merge, staging, archive, deployment, activation or production config operation.
