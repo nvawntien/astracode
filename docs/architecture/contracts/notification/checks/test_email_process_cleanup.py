@@ -58,14 +58,72 @@ class EmailProcessCleanup(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.observe(['101 1'])
 
-    def test_missing_or_uncertain_supervisor_cleanup_receipt_is_rejected(self):
+    def validate_receipt(self, state, independent):
         block = next(block for block in BLOCKS if "required={'TestEmailCandidateSQLPostLockDeadline'" in block)
-        for value in [None, False, 'true']:
-            with self.subTest(value=value), tempfile.TemporaryDirectory() as tmp:
-                state = Path(tmp) / 'email-fixture'
-                state.mkdir()
-                (state / 'receipt.json').write_text(json.dumps({'result': 'passed',
-                    'cleanup_verified': True, 'process_cleanup_verified': value}))
-                with patch.dict(os.environ, {'RUNNER_TEMP': tmp}):
-                    with self.assertRaisesRegex(SystemExit, 'Incomplete fixture or cleanup evidence'):
-                        exec(compile(block, str(WORKFLOW), 'exec'), {})
+        if independent is not None:
+            (state.parent / 'email-postflight-cleanup.json').write_text(json.dumps(independent))
+        with patch.dict(os.environ, {'RUNNER_TEMP': str(state.parent)}):
+            exec(compile(block, str(WORKFLOW), 'exec'), {})
+
+    def clean_postflight(self):
+        return {'stage': 'postflight', 'containers': 0, 'fixture_processes': 0,
+                'process_observation_uncertain': False}
+
+    def supervisor_success(self):
+        # Use the actual frozen supervisor/EmailFake producer, never a fabricated
+        # success receipt. Only command responses and independent observations are fake.
+        from test_email_fixture_safety import EmailFixtureSafety, EmailFake
+        case = EmailFixtureSafety()
+        self.addCleanup(case.doCleanups)
+        supervisor, fake = case.fixture()
+        original = EmailFake.__call__
+        groups = {'TestEmailCandidateSQLPostLockDeadline': ['claim', 'launch'],
+            'TestEmailCandidateSQLDurableInvariants': ['runtime_privileges',
+                'concurrent_claim_and_stale_owner', 'relay_accepted', 'indeterminate',
+                'transient_not_accepted']}
+        def commands(instance, args, **kwargs):
+            output = original(instance, args, **kwargs)
+            if '-test.run' in args:
+                name = args[args.index('-test.run') + 1].strip('^$')
+                output += ''.join('--- PASS: ' + name + '/' + sub + ' (0.01s)\n'
+                                  for sub in groups.get(name, []))
+            return output
+        with patch.object(EmailFake, '__call__', commands):
+            self.assertEqual(supervisor.run(), 0)
+        self.assertNotIn('process_cleanup_verified', supervisor.receipt)
+        self.assertFalse(fake.exists)
+        # Consumer expects its fixed workflow path; fixture's private temp dir
+        # keeps all test observations isolated without real processes/resources.
+        target = supervisor.state.parent / 'email-fixture'
+        supervisor.state.rename(target)
+        return target
+
+    def test_actual_frozen_supervisor_success_requires_independent_postflight(self):
+        self.validate_receipt(self.supervisor_success(), self.clean_postflight())
+
+    def test_missing_independent_postflight_is_rejected(self):
+        with self.assertRaises(FileNotFoundError):
+            self.validate_receipt(self.supervisor_success(), None)
+
+    def test_uncertain_or_unsupported_independent_postflight_is_rejected(self):
+        for change in [{'process_observation_uncertain': True},
+                       {'process_observation_uncertain': None}, {'containers': 1},
+                       {'fixture_processes': 1}, {'stage': 'preflight'}, {}]:
+            with self.subTest(change=change):
+                proof = self.clean_postflight() if change else {}
+                proof.update(change)
+                with self.assertRaisesRegex(SystemExit, 'Independent cleanup evidence'):
+                    self.validate_receipt(self.supervisor_success(), proof)
+
+    def test_failed_uncertain_or_unsupported_supervisor_receipt_is_rejected(self):
+        for change in [{'result': 'failed'}, {'cleanup_verified': False},
+                       {'process_cleanup_verified': None},
+                       {'process_cleanup_verified': False},
+                       {'process_cleanup_verified': 'true'}]:
+            with self.subTest(change=change):
+                state = self.supervisor_success()
+                receipt = json.loads((state / 'receipt.json').read_text())
+                receipt.update(change)
+                (state / 'receipt.json').write_text(json.dumps(receipt))
+                with self.assertRaisesRegex(SystemExit, 'Incomplete fixture or cleanup evidence'):
+                    self.validate_receipt(state, self.clean_postflight())

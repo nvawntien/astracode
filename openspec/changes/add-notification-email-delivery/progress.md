@@ -1,7 +1,7 @@
 # progress.md — add-notification-email-delivery
 
 ## Verified state
-- Branch/worktree: Codex9 `codex9/email-acceptance`; accepted runtime ff007b55 and fixture4778618820f1cbfd9f14a2cdd4c07239e901b032 unchanged. 0/6 D tasks complete.
+- Authoritative branch: `feature/add-notification-email-delivery`; accepted runtime ff007b55 and fixture4778618820f1cbfd9f14a2cdd4c07239e901b032 unchanged. 0/6 D tasks complete.
 - EMAIL-R01/R02 independent ChatGPT PASS remains PR108#7550799735; prior prepared-head CI48304549255/OpenSpec48304549177:21 successes/3 intentional skips.
 - Actual resource-owner one-shot grant: PR108#7592064095. Metadata-only invocation263908a927fdaa72fb02e38a7d6a1ba657fddcc4 has the identical tree to reviewed dc991e35.
 - Run48587580523 attempt1 FAILED at Goose prefetch checksum; SQL/compile/image pull/container/fixture steps did not run. Grant consumed; no retry.
@@ -13,11 +13,13 @@
 - Official release API asset731752655 still advertises expected cce6e637…/43765920 bytes; observed download digest/size absent from prior artifact, cause unresolved. Keep checksum gate unchanged.
 - Added pre-checksum observed digest/size retention, never binary retention/execution.
 - Addressed Codex10 EMAIL-C01 source finding: independent session/group/marker/live-descendant inspection including compiler/linker/assembler; fail closed on inaccessible observations/missing session/uncertain supervisor cleanup. Accepted supervisor/fixture bytes unchanged.
-- Added7 offline cleanup regressions. Actual17 Email tests PASS; initial new-test selector error corrected. Permanent contracts/lifecycle, strict child OpenSpec, YAML/shell/Python syntax and whitespace PASS.
+- Added10 offline cleanup/composed receipt regressions. Actual20 Email tests and95 permanent Python checks PASS; initial new-test selector error corrected. Permanent contracts/lifecycle, strict child OpenSpec, YAML/shell/Python syntax and whitespace PASS.
+- EMAIL-C02: consume actual frozen-supervisor success (key absent) with mandatory independent clean postflight; explicit uncertain/unsupported supervisor evidence still rejects. Composed tests use actual frozen supervisor with fake commands, never a fabricated success receipt. No supervisor/source-pin change.
+- Removed unpublished local agent-name branch alias; existing feature PR reused and titles conventional. Historical commits/campaign bindings preserved.
 - Local default Python lacks jsonschema; existing validation venv used read-only successfully. Wrong initial discovery paths ran no tests. Shared-host Go/fixtures were not run; default Go is1.27, not pinned1.25.8.
 
 ## Broken or unverified
-- No actual SQL lock-deadline/durable/privilege acceptance; no new-source hosted CI or independent correction PASS yet. Codex peer review is not cross-tool/human Gate2.
+- No actual SQL lock-deadline/durable/privilege acceptance; c5c039a1 CI48588736091/strict48588735885 PASS (21 success/3 skips), but independent review REQUEST_CHANGES EMAIL-C02; corrected-source hosted CI/re-review pending. Codex peer review is not cross-tool/human Gate2.
 - No independent process/container cleanup measurement from failed prefetch; no fixture was requested. New cleanup logic has offline evidence only.
 - Frozen campaign branch is consumed. Changed controller/workflow requires focused re-review and fresh exact execution authority before any new branch/attempt; old request/hashes cannot authorize this source.
 - Physical SMTP fencing, unknown-fence/start precision, production evidence-DML hardening, quota and reserved Auth capacity remain unproven.

@@ -207,7 +207,11 @@ jobs:
           state=Path(os.environ['RUNNER_TEMP'],'email-fixture')
           receipt=json.loads((state/'receipt.json').read_text())
           required={'TestEmailCandidateSQLPostLockDeadline':['claim','launch'],'TestEmailCandidateSQLDurableInvariants':['runtime_privileges','concurrent_claim_and_stale_owner','relay_accepted','indeterminate','transient_not_accepted']}
-          if receipt.get('result')!='passed' or receipt.get('cleanup_verified') is not True or receipt.get('process_cleanup_verified') is not True:raise SystemExit('Incomplete fixture or cleanup evidence')
+          # Frozen supervisor reports process cleanup only after command exceptions.
+          # A normal success omits that key; the independent postflight supplies proof.
+          independent=json.loads(Path(os.environ['RUNNER_TEMP'],'email-postflight-cleanup.json').read_text())
+          if receipt.get('result')!='passed' or receipt.get('cleanup_verified') is not True or ('process_cleanup_verified' in receipt and receipt['process_cleanup_verified'] is not True):raise SystemExit('Incomplete fixture or cleanup evidence')
+          if independent.get('stage')!='postflight' or independent.get('containers')!=0 or independent.get('fixture_processes')!=0 or independent.get('process_observation_uncertain') is not False:raise SystemExit('Independent cleanup evidence missing or uncertain')
           for name,subtests in required.items():
               text=(state/(name+'.log')).read_text()
               if '--- SKIP:' in text or any('--- PASS: '+item+' (' not in text for item in [name,*[name+'/'+sub for sub in subtests]]):raise SystemExit('Missing real non-skipped SQL acceptance')
