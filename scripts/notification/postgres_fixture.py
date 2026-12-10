@@ -135,7 +135,7 @@ class Supervisor:
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
             if email:
                 if source!=self.env.get('NOTIFICATION_EMAIL_SOURCE_SHA'):raise FixtureFailure('Email candidate source differs from authorized SHA')
-                files=['openspec/changes/add-notification-email-delivery/contracts/email-delivery.candidate.sql','openspec/changes/add-notification-email-delivery/contracts/email-fixture-grants.candidate.sql','services/notification/internal/adapter/outbound/persistence/postgres/email_delivery_candidate_sql_test.go','services/notification/internal/adapter/outbound/persistence/postgres/email_delivery_campaign_sql_test.go','scripts/notification/postgres_fixture.py']
+                files=['openspec/changes/add-notification-email-delivery/contracts/email-delivery.candidate.sql','openspec/changes/add-notification-email-delivery/contracts/email-fixture-grants.candidate.sql','services/notification/internal/adapter/outbound/persistence/postgres/email_delivery_candidate_sql_test.go','services/notification/internal/adapter/outbound/persistence/postgres/email_delivery_campaign_sql_test.go','scripts/notification/postgres_fixture.py','scripts/notification/image_identity.py',*[f'scripts/notification/testdata/postgres-15.6/{name}.json' for name in ('index','manifest','config')]]
                 self.receipt.update(slice='email-candidate',candidate_only=True,registry_index='sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec',platform_manifest='sha256:96c1413ba7871a0f3480034a41aca641f0ad1f724eb50f5d8ed668a51b9b22ad',artifact_sha256={name:hashlib.sha256((self.root/name).read_bytes()).hexdigest() for name in files})
                 if self.command('candidate_source_clean',['git','status','--porcelain','--',*files],limit=5).strip():raise FixtureFailure('Commit email candidate fixture inputs before execution')
                 if not (self.state/'goose').is_file():raise FixtureFailure('Hosted prefetch must supply cached pinned Goose before the bounded invocation')
@@ -143,7 +143,11 @@ class Supervisor:
             dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification'],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
-            if email and (image_id!='sha256:555a3df232f5944f0ba21fe76ed49c731e34fd8510325d0c4cb41d3c965685fe' or image.get('Architecture')!='amd64' or image.get('Os')!='linux'):raise FixtureFailure('Pinned linux/amd64 PostgreSQL 15.6 configuration differs')
+            # Verify immutable content while retaining the daemon's real Id.
+            import runpy
+            verifier=runpy.run_path(str(self.root/'scripts/notification/image_identity.py'))['verify_image']
+            references=self.root/'scripts/notification/testdata/postgres-15.6'
+            self.receipt['image_identity']=verifier(image,*[(references/(name+'.json')).read_bytes() for name in ('index','manifest','config')])
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
             compile_args=['go','test','-race','-c','-o',str(self.state/'tests'),'./services/notification/internal/adapter/outbound/persistence/postgres']
             if email:

@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,7 +51,8 @@ if name=='docker':
     if operation=='pull':sys.exit(20 if case=='pull' else 0)
     if operation=='tag':sys.exit(21 if case=='tag' else 0)
     if args[2:4]==['image','inspect']:
-        print(json.dumps([{'Id':'observed-index-backed-identity'}]));sys.exit(22 if case=='inspect' else 0)
+        observation=json.loads(Path(os.environ['ACTUAL_IMAGE_INSPECT']).read_text()) if os.environ.get('ACTUAL_IMAGE_INSPECT') else {'Id':'observed-index-backed-identity'}
+        print(json.dumps([observation]));sys.exit(22 if case=='inspect' else 0)
     raise SystemExit('Forbidden Docker operation')
 raise SystemExit('Unexpected fake command')
 '''
@@ -65,7 +67,7 @@ Path(args[args.index('--output')+1]).write_text(json.dumps({'observed_id':image[
 '''
 
 class SharedPrefetch(unittest.TestCase):
-    def invoke(self, case='success', *, mode='workspace', target='notification', overrides=None):
+    def invoke(self, case='success', *, mode='workspace', target='notification', overrides=None, real_identity=False):
         with tempfile.TemporaryDirectory(prefix='notification-prefetch-offline-') as temp:
             folder=Path(temp);root=folder/'source';root.mkdir();control=folder/'control';control.mkdir()
             state=folder/'state';state.mkdir();evidence=folder/'evidence';evidence.mkdir();binpath=folder/'bin';binpath.mkdir()
@@ -82,11 +84,15 @@ class SharedPrefetch(unittest.TestCase):
             (control/'image_identity.py').write_text(HELPER)
             refs=control/'testdata/postgres-15.6';refs.mkdir(parents=True)
             for name in ['index','manifest','config']:(refs/(name+'.json')).write_text('{}')
+            if real_identity:
+                shutil.copyfile(ROOT/'scripts/notification/image_identity.py',control/'image_identity.py')
+                for name in ['index','manifest','config']:shutil.copyfile(ROOT/'scripts/notification/testdata/postgres-15.6'/(name+'.json'),refs/(name+'.json'))
             for name in ['go','curl','docker']:
                 path=binpath/name;path.write_text(FAKE);path.chmod(0o700)
             if case=='initial_dirty':(root/'tracked.txt').write_text('already dirty\n')
             if case=='workspace':(root/'go.work').write_text('unsupported\n');git('add','.');git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','unsupported')
             env={**os.environ,'PATH':str(binpath)+os.pathsep+os.environ['PATH'],'PREFETCH_CONTROL_DIR':str(control),'PREFETCH_STATE_DIR':str(state),'PREFETCH_EVIDENCE_DIR':str(evidence),'PREFETCH_WORKSPACE_MODE':mode,'PREFETCH_TARGET_MODULE':target,'GOWORK':str(root/'go.work'),'GITHUB_ENV':str(folder/'environment'),'CASE':case,'SOURCE_ROOT':str(root)}
+            if real_identity:env['ACTUAL_IMAGE_INSPECT']=str(ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json')
             env.update(overrides or {})
             run=subprocess.run(['bash',str(script)],cwd=root,env=env,capture_output=True,text=True,timeout=10)
             stages=[json.loads(line) for line in (evidence/'prefetch-stages.jsonl').read_text().splitlines()] if (evidence/'prefetch-stages.jsonl').exists() else []
@@ -109,6 +115,18 @@ class SharedPrefetch(unittest.TestCase):
                 self.assertEqual([row['args'] for row in go],[['env','GOVERSION'],['mod','download'],['list','-m','all'],['list','-deps','-test','-mod=readonly','./internal/adapter/outbound/persistence/postgres']])
                 self.assertTrue(all(row['proxy']=='off' and row['sumdb']=='off' for row in go[2:]))
                 self.assertEqual([row['args'][2] for row in result['commands'] if row['command']=='docker'],['pull','tag','image'])
+
+    def test_three_profiles_compose_actual_verifier_and_public_metadata(self):
+        for mode,target in [('workspace','notification'),('workspace','auth'),('module','notification')]:
+            with self.subTest(mode=mode,target=target):
+                run,result=self.invoke(mode=mode,target=target,real_identity=True)
+                self.assertEqual(run.returncode,0,run.stderr)
+                self.assertEqual(result['proof']['observed_id'],result['proof']['verified_index'])
+                self.assertNotEqual(result['proof']['observed_id'],result['proof']['verified_config'])
+                self.assertEqual(result['proof']['rootfs_layers'],9)
+                self.assertTrue(result['clean'])
+                self.assertTrue(result['integrity']['metadata_unchanged'])
+                self.assertNotIn('image-inspect.json',result['evidence_files'])
 
     def test_every_execution_gate_fails_without_export(self):
         gates={'initial_dirty':'source_clean_before','download':'goose_download','response':'goose_response','size':'goose_response','redirects':'goose_response','checksum':'goose_checksum','version':'go_version','workspace':'workspace_prepare','dependency':'dependency_download','modules':'module_closure','packages':'test_dependency_closure','metadata':'source_clean_after','module_metadata':'source_clean_after','created_metadata':'source_clean_after','source':'source_clean_after','head_changed':'source_clean_after','pull':'image_pull','tag':'image_tag','inspect':'image_inspect','identity':'image_identity'}

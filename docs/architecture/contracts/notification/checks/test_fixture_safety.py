@@ -27,7 +27,7 @@ class Fake:
         if command=='container':return json.dumps({'ID':'b'*64}) if self.exists else ''
         if command=='inspect':
             return json.dumps([{'Config':{'Labels':{'astracode.notification.owner':'foreign' if self.foreign else self.supervisor.token,'astracode.notification.fixture':'a'*40}},'HostConfig':{'NanoCpus':1000000000,'Memory':536870912,'MemorySwap':536870912,'Tmpfs':{'/var/lib/postgresql/data':'rw,nosuid,nodev,size=268435456'},'Binds':None,'PidsLimit':128,'ShmSize':67108864},'Mounts':[{'Type':'tmpfs'}]}])
-        if command=='image':return json.dumps([{'Id':'sha256:'+'c'*64}])
+        if command=='image':return json.dumps([json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())])
         if command=='port':return '127.0.0.1:54321'
         if command=='rm':
             if self.fail=='cleanup':raise module.FixtureFailure('synthetic removal failure')

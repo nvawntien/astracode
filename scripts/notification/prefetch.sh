@@ -85,7 +85,8 @@ begin_stage goose_checksum
 printf '%s  %s\n' cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548 "$PREFETCH_STATE_DIR/goose" | sha256sum --check --status
 chmod 700 "$PREFETCH_STATE_DIR/goose"
 begin_stage go_version
-test "$(GOTOOLCHAIN=local go env GOVERSION 2>/dev/null)" = go1.25.8
+GOTOOLCHAIN=local go env GOVERSION > "$PREFETCH_EVIDENCE_DIR/go-version.txt" 2>/dev/null
+test "$(cat "$PREFETCH_EVIDENCE_DIR/go-version.txt")" = go1.25.8
 begin_stage workspace_prepare
 if [[ "$PREFETCH_WORKSPACE_MODE" == workspace ]]; then
   python3 - <<'PY'

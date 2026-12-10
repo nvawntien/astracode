@@ -12,7 +12,7 @@ class EmailFake(Fake):
     def __call__(self,args,**kwargs):
         if args[:4]==['docker','--context','default','image']:
             self.calls.append((args,kwargs['timeout']))
-            return json.dumps([{'Id':IMAGE,'Os':'linux','Architecture':'amd64'}])
+            return json.dumps([json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())])
         return super().__call__(args,**kwargs)
 
 class EmailFixtureSafety(unittest.TestCase):
