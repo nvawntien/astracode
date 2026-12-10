@@ -17,12 +17,12 @@ gates; they must not be treated as PASS before inspection.
   `0855e6bb8cf66af1484294952048c0170c427dc7`, bundle
   `sha256:b79f0f041eb1a6d86015d546371cdd552c5c381e4a2ea63bfd9b040fecd3ad78`,
   owning schemas 1/2/1.
-- A recovery source, only if fresh live histories and protected proofs allow it:
+- Historical A source, which cannot replace B as the retained recovery release:
   `a72fb5ba40162e6bdba34276846125b90d73c131`, bundle
   `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179`.
 - Re-read the actual retained failed B operation
-  `55da224d-4e09-405c-953d-ffecd3a407b3`. Recover A only when authoritative
-  state and the production recovery proof permit it. If recovery returns
+  `55da224d-4e09-405c-953d-ffecd3a407b3`. Production requires recover B with
+  exact B source/digest, even if fresh histories remain1/1/1. If recovery returns
   `forward-required`, require its complete durable sealed B-bound proof and
   matching epochs, then dispatch the separate B forward operation on those
   same epochs. Verify actual B at 1/2/1 before deploying unchanged C. Never
@@ -35,8 +35,9 @@ gates; they must not be treated as PASS before inspection.
   subscription `83cf29a4-d5b3-4248-9b87-ee4803a3ae28`.
 - One attended session, maximum 120 minutes from the first VM start request,
   no more than two pair-hours and USD 1 incremental spend. Stop admitting
-  acceptance work by `T0+100m`; preserve the final 20 minutes for normal drain,
-  settings restoration, shutdown and independent deallocation. The exact
+  acceptance work by `T0+80m`; preserve20minutes for normal drain/restoration,
+  then15minutes for the independent emergency path and5minutes contingency.
+  Native shutdown targets `T0+100m`, before the absolute `T0+120m` cutoff. The exact
   absolute cutoff and native schedules must be sealed to the selected `T0`
   before startup.
 - Without a fresh one-session owner exception, earliest start is

@@ -11,7 +11,7 @@ Reuse the published artifacts without rebuild or republication:
 
 | Role | Source | Canonical bundle | Schema | Permitted use |
 | --- | --- | --- | --- | --- |
-| A | `a72fb5ba40162e6bdba34276846125b90d73c131` | `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179` | 1/1/1 | Recover the exact interrupted B operation only if fresh history is still 1/1/1 and the existing recovery proof passes. |
+| A | `a72fb5ba40162e6bdba34276846125b90d73c131` | `sha256:7c6b2602128242e68ab15f5e86e3017d5b1cf199090dcc5a5654e876cc612179` | 1/1/1 | Historical verified release only; while the retained failed release is B, production recovery must name B, even if fresh histories remain1/1/1. |
 | B | `0855e6bb8cf66af1484294952048c0170c427dc7` | `sha256:b79f0f041eb1a6d86015d546371cdd552c5c381e4a2ea63bfd9b040fecd3ad78` | 1/2/1 | Published V1 bridge. Verify actual runtime history before using as C fallback. Receipt body SHA256 `828a29223ad0b12dd8d6e671588f49796ca9958cc0602b4d2dec8eefaf997955`. |
 | C | `55d867396df0a3d3a1d5d6f961d7ed1f860d9214` | `sha256:21ed38e2b8d33414d1edabed2b19f3bc169e4f69ead6fdcae486d436da1bdb6e` | 1/2/1 | Unchanged canonical M0-14 V2 target; deploy only after B is actually verified. |
 
@@ -217,9 +217,10 @@ read and the prepared, unsubmitted single-session request are recorded in
 5. Reconcile the exact live failed B operation and retained Job/Pod/CRI state.
    If the Journal, epochs, histories, fences, prior Job exit or unresolved
    commands differ from the approved request, stop before changing state. Use
-   the production recover-A transition for the exact B failure when fresh
-   histories and all protected proofs allow it. Do not replay recovery A from an
-   older operation, edit Journal state, clear fences, force migration, or bypass
+   production recover with exact B source/digest and retained B operation, as
+   enforced by Journal.submit and recovery_request.py. At observed1/1/1, a
+   successful seal must remain forward-required until a separate B deployment
+   on the same verified epochs reaches1/2/1. Do not request A for the B failure, edit Journal state, clear fences, force migration, or bypass
    a dry-run. Establish fresh same-epoch observations before admission; capture
    the `stopped` RPC's inner reason and observation payload if it fails.
 6. Renew the same five client identities only via the existing CSR signer and
@@ -243,8 +244,10 @@ read and the prepared, unsubmitted single-session request are recorded in
 The consolidated request draft is
 [`s2-authorization-draft-20261210.md`](s2-authorization-draft-20261210.md).
 Seal the exact schedule plan and current HTTPS bindings before execution. The
-master directive covers the complete recover A
-→ conditional separate B forward or verified B → C sequence and unchanged Task
+historical master directive described recovery and B/C delivery; the current
+source-correct sequence is recover exact B → conditional separate B forward
+or actually verified B → C. No historical session grant transfers to the takeover.
+The new separately bound operation would cover that sequence and unchanged Task
 6.2 acceptance. Its ceiling is **120 minutes from first VM start, at most 2
 pair-hours and USD 1 incremental spend**, with **at least 20 minutes reserved
 for normal drain, restoration and independent deallocation**. Immediate startup
@@ -255,20 +258,15 @@ deallocation at `2026-12-10T11:00:58.099Z`; without an exception, the earliest
 activity. Current source disagreement and state-firewall denial must be resolved
 before the request is presented as executable.
 
-Proposed maximum phase budget: 15 minutes for Guest Agent readiness; 20 minutes
-for read-only guest probes, retained-state reconciliation and bounded quiet-host
-maintenance; 45 minutes for up to four protected operations (recover A, optional
-separate B forward, actual B verification, and C); 20 minutes for real S2
-acceptance including at least 900 seconds of ordinary observations; and 20
-minutes for clean application drain, restoration, and independent shutdown.
-These are maxima, not permission to exceed a protected workflow's own deadline.
-The phase gate must be checked before each bounded phase; refuse new work unless
-the full phase budget and cleanup reserve still fit. Install and verify native
-shutdown schedules to deallocate at least 20 minutes before the absolute owner
-cutoff. Stop admitting work when that reserve is reached. If a protected step,
-credential renewal, guest probe, runbook state or acceptance check fails, retain
-evidence and use only the authorized safe shutdown path; no replacement session
-is automatic.
+The historical phase maxima consumed all120minutes and did not reserve the
+independent emergency path. They are superseded by the source-only takeover plan
+in `openspec/changes/observability-baseline/takeover-handoff.md`: first25minutes
+for startup/probes/maintenance, up to35minutes for the three possible protected
+B-recovery/B-forward/C requests,15minutes of actual C observations,5minutes for
+operator-expiry denial,20minutes normal cleanup,15minutes independent emergency
+and5minutes contingency. Bind actual UTC/native/host deadlines and prove the
+independent timer before any newly authorized startup. No previous one-shot grant
+transfers. Phase gates must preserve all later reserves; uncertainty stops work.
 
 The subsequent acceptance remains unchanged: actual canonical C deployment,
 submission-to-persisted-verdict correlation, central App/Judge logs, HTTP/RPC
