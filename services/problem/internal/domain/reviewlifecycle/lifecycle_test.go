@@ -108,3 +108,34 @@ func TestReviewLifecycleTransitionTopology(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewReservationCreationAndCorruption(t *testing.T) {
+	binding := quizBinding(id1, id1)
+	created, err := Reserve(id5, binding, nil)
+	if err != nil || len(created) != 1 || created[0] != (Reservation{id5, binding, Precheck}) {
+		t.Fatalf("new reservation: %v", err)
+	}
+	if _, err := Reserve("invalid", binding, nil); err != ErrInvalid {
+		t.Fatalf("invalid author: %v", err)
+	}
+	if _, err := Reserve(id5, FrozenBinding{}, nil); err != ErrInvalid {
+		t.Fatalf("invalid binding: %v", err)
+	}
+	corrupt := []Reservation{
+		{id5, quizBinding(id1, id1), Pending},
+		{id5, quizBinding(id2, id2), Claimed},
+		{id5, quizBinding(id3, id3), Precheck},
+		{id5, quizBinding(id4, id4), Precheck},
+	}
+	if _, err := Reserve(id5, binding, corrupt); err != ErrInvalid {
+		t.Fatalf("already violated limit: %v", err)
+	}
+	// A corrupt duplicate live content must also fail when reserving another item.
+	corrupt = []Reservation{
+		{id5, quizBinding(id1, id1), Pending},
+		{id5, quizBinding(id2, id1), Precheck},
+	}
+	if _, err := Reserve(id5, quizBinding(id3, id3), corrupt); err != ErrInvalid {
+		t.Fatalf("duplicate live content: %v", err)
+	}
+}
