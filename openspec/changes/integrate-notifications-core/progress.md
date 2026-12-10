@@ -4,8 +4,8 @@
 - Tasks0/7; all I01–I07 unchecked. No runtime/lifecycle/task receipt fabricated.
 - Worktree codex2; private helper fix/notification-shell-composition; authoritative destination feature/integrate-notifications-core/PR112. Naming/provenance preserved.
 - Actual bounded I03 source approval PR1127592455012; runtime, schemas, public routes, private listeners/resources/activation are separately gated.
-- Retained prior source CI has21successes/3skips at actual mergeea374e62 into596f65f8; new composed-head hosted tests are pending, never inferred from that evidence.
-- Local checks:20 actual controller mocked regressions PASS; contracts40examples/14cases/62docs/260links PASS; lifecycle8children/52tasks/46scenarios PASS; strict OpenSpec23/23 PASS; YAML/4embedded Python/all shell syntax/whitespace PASS.
+- Actual composed sourcebe9c29c1 CI48592603181/OpenSpec48592603180 PASS21successes/3skips; tested merge9d9a36ca0ae6a8f7b81ea38d610e2a2d1cb8d728 into9b3c1f7c. Frontend741tests/typecheck/lint/build PASS.
+- Local checks:23 actual controller/download mocked regressions PASS; contracts40examples/14cases/62docs/260links PASS; lifecycle8children/52tasks/46scenarios PASS; strict OpenSpec23/23 PASS; YAML/4embedded Python/all shell syntax/whitespace PASS.
 
 ## Last session
 - Established queue Issue947592111900, technical Contest7592166999 and Problem7592588737 pin/mapping acceptance after owning concurrence; no producer Apply/SQL/Kafka acceptance inferred.
@@ -15,18 +15,18 @@
 - Added minimal pure InboxView seam preserving standalone main wrapper; central Header dialog uses section, authoritative badge/read state, no second hook/controller.
 - Stream uses existing ticket/events contracts, fresh ticket on bounded reconnect, >=3000ms retry, scoped metadata/retirement checks and typed invalidation separate from Auth refresh hard cancellation.
 - Adopted exact final controllerba4b7ea7 as a47bdc7f after Codex10 PASS7592595117; workflowfc830699, frozen supervisors/fixtures/inputs unchanged. QA01/02 original findings/history retained.
-- Actual hosted replacement7592073514 supersedes BOTH old local grants. Changed-hash execution authority remains required; no campaign branch/invocation started.
-- Initial system-Python validator import failure recovered with existing Codex5 venv; no package installation. Cached offline Prettier3.10.1 parses/formats new TS/tests.
+- Actual final binding7592624416 covers adopted controllerfc830699 and supersedes prior/local grants; no redundant approval requested. Newly discovered download redirect defect now blocks consumption; no campaign started.
+- Initial validator import failure recovered with existing venv; no install. Corrected two actual hosted React children-prop lint errors without suppression atbe9c29c1; all frontend checks then PASS.
 
 ## Broken or unverified
-- New JS/runtime/shell tests, typecheck/build and exact adopted-head CI/review pending. No local make/Go/frontend test/build or real resource run under host hold.
+- New runtime/shell tests execute hosted:33files/741PASS, including18new runtime/stream/shell cases. Independent new-source review remains pending. No local make/Go/frontend test/build or real resource run.
 - Foundation V3 ownership reassigned to Codex1 by actual PR957592242984; former Codex4 verdict dependency CLOSED. Runtime reconciliation/F-READY/lifecycle remain pending.
 - I03 full actual gateway/browser/session acceptance, owning candidate SQL/promotion, private security/capacity, real producers/Counts/detail, Reminder shared ports/native/lossless persistence and SMTP/Email lifecycle remain open.
 - Code/source review is not physical fencing, real browser/persistence→SSE evidence or protected integration of unmerged children.
 
 ## Next action
-- Push complete disabled assembly to existing PR112 for actual hosted verification and independent focused review; fix any real failures without weakening tests.
-- Reconcile actual owner authority to reviewed/adopted workflow hash before coordinated one-shot SQL; no old local route or automatic retry.
+- Preserve green be9c29c1 source evidence; obtain exact new controller-head CI and incremental review, then sole-operator handoff through PR104/Issue94. Continue disjoint frontend work.
+- Review/verify minimal HTTPS redirect correction and reconcile its changed hash before sole Codex7 Coordination operation. Frozen inputs/checksum unchanged; old local routes superseded, no retries.
 - Preserve Foundation/SMTP independent lifecycle and GOV-01 separately mapped common staging; no deployment/tag/production/activation.
 - Keep member branches/accounting, canonical specs, released migrations and active Platform execution untouched.
 

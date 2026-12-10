@@ -142,9 +142,16 @@ jobs:
           set -euo pipefail
           timeout --signal=TERM --kill-after=5s 55s bash -euo pipefail <<'PREFETCH'
           mkdir -m 700 "$RUNNER_TEMP/frozen-fixture"
-          curl --fail --silent --show-error --retry 0 --connect-timeout 10 --max-time 25             https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64             -o "$RUNNER_TEMP/frozen-fixture/goose"
-          sha256sum "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.sha256"
-          wc -c < "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.bytes"
+          download_result=0
+          curl --location --proto '=https' --proto-redir '=https' --max-redirs 5 --max-filesize 43765920 --fail --silent --show-error --retry 0 --connect-timeout 10 --max-time 25             --write-out '%{http_code} %{size_download} %{num_redirects}\n' https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64             -o "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.response" || download_result=$?
+          if test -f "$RUNNER_TEMP/frozen-fixture/goose"; then
+            sha256sum "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.sha256"
+            wc -c < "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.bytes"
+          fi
+          test "$download_result" -eq 0
+          read -r download_status download_bytes download_redirects < "$RUNNER_TEMP/frozen-goose-download.response"
+          test "$download_status" = 200
+          test "$download_bytes" -eq 43765920
           printf '%s  %s\n' cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548 "$RUNNER_TEMP/frozen-fixture/goose" | sha256sum --check
           chmod 700 "$RUNNER_TEMP/frozen-fixture/goose"
           test "$(go env GOVERSION)" = go1.25.8
@@ -283,6 +290,7 @@ jobs:
             ${{ runner.temp }}/frozen-image.json
             ${{ runner.temp }}/frozen-goose-download.sha256
             ${{ runner.temp }}/frozen-goose-download.bytes
+            ${{ runner.temp }}/frozen-goose-download.response
             ${{ runner.temp }}/frozen-reviewed-workflow.yml
             ${{ runner.temp }}/frozen-approval.json
             ${{ runner.temp }}/frozen-preflight-cleanup.json

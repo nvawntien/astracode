@@ -112,3 +112,82 @@ class HostedCleanupGuard(unittest.TestCase):
     def test_new_final_census_zombie_is_unstable(self):
         error,status,_=self.invoke([(12,'compile','S',MARKER)],replacement=True,replacement_zombie=True)
         self.assertIsNotNone(error);self.assertEqual(status['new_live_identities'],1)
+
+
+class HostedDownloadGuard(unittest.TestCase):
+    def invoke_download(self, scenario):
+        import hashlib, subprocess
+        raw = WORKFLOW.read_text()
+        start = raw.index('          download_result=0\n')
+        end = raw.index('          test "$(go env GOVERSION)"', start)
+        block = textwrap.dedent(raw[start:end])
+        # Substitute only immutable fixture bindings, exercising the actual shell gates
+        # with a three-byte artifact and the real sha256sum implementation, no network.
+        pin = 'cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548'
+        self.assertIn(pin, block)
+        block = block.replace(pin, hashlib.sha256(b'abc').hexdigest()).replace('43765920', '3')
+        fake = r'''
+curl() {
+  local output='' followed=0
+  while test "$#" -gt 0; do
+    case "$1" in
+      --location) followed=1; shift ;;
+      -o) output=$2; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  if test "$followed" -eq 0; then
+    : > "$output"; printf '302 0 0\n'; return 0
+  fi
+  if test "$CASE" = digest; then printf bad > "$output"; else printf abc > "$output"; fi
+  case "$CASE" in
+    status) printf '302 3 1\n' ;;
+    size) printf '200 2 1\n' ;;
+    *) printf '200 3 1\n' ;;
+  esac
+  if test "$CASE" = transfer; then return 28; fi
+  return 0
+}
+chmod() { printf 'executed\n' > "$RUNNER_TEMP/executed"; }
+'''
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            (folder / 'frozen-fixture').mkdir()
+            result = subprocess.run(
+                ['bash', '-euo', 'pipefail', '-c', fake + '\n' + block],
+                env={**os.environ, 'RUNNER_TEMP': temporary, 'CASE': scenario},
+                capture_output=True, text=True, timeout=5,
+            )
+            return result.returncode, (folder / 'executed').exists(), {
+                suffix: (folder / ('frozen-goose-download.' + suffix)).read_text()
+                for suffix in ['response', 'bytes', 'sha256']
+            }
+
+    def test_https_redirect_success_reaches_checksum_before_execution(self):
+        code, executed, metadata = self.invoke_download('success')
+        self.assertEqual(code, 0)
+        self.assertTrue(executed)
+        self.assertEqual(metadata['response'], '200 3 1\n')
+        self.assertEqual(metadata['bytes'].strip(), '3')
+        self.assertNotIn('https:', ''.join(metadata.values()))
+
+    def test_transfer_status_size_and_checksum_fail_before_execution(self):
+        for scenario in ['transfer', 'status', 'size', 'digest']:
+            with self.subTest(scenario=scenario):
+                code, executed, metadata = self.invoke_download(scenario)
+                self.assertNotEqual(code, 0)
+                self.assertFalse(executed)
+                self.assertTrue(metadata['sha256'])
+                self.assertTrue(metadata['response'])
+
+    def test_redirect_limits_protocol_and_sanitized_metadata_are_pinned(self):
+        import shlex
+        raw = WORKFLOW.read_text()
+        command = shlex.split(next(line.strip() for line in raw.splitlines() if line.strip().startswith('curl ')))
+        for flag, value in [('--proto', '=https'), ('--proto-redir', '=https'), ('--max-redirs', '5'),
+                            ('--max-filesize', '43765920'), ('--retry', '0'), ('--max-time', '25')]:
+            self.assertEqual(command[command.index(flag) + 1], value)
+        self.assertIn('--location', command)
+        self.assertEqual(command[command.index('--write-out') + 1], '%{http_code} %{size_download} %{num_redirects}\\n')
+        self.assertNotIn('%{url_effective}', raw)
+        self.assertIn('${{ runner.temp }}/frozen-goose-download.response', raw)
