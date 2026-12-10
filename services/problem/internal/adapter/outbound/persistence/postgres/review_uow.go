@@ -168,6 +168,7 @@ const reviewChangesDraftSQL = `UPDATE public.review_contents SET draft_revision_
 const reviewDecisionPublicationSQL = `SELECT EXISTS (SELECT 1 FROM public.review_publication_facts j JOIN public.review_decisions d ON d.review_id=j.review_id
  WHERE j.review_id=$1 AND j.full_type='astracode.problem.moderation-decided.v1' AND j.occurrence_id=$2 AND d.id=$2 AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'decision_id')=d.id::text
  AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'decision')=d.decision_type
+ AND (convert_from(j.payload,'UTF8')::jsonb->'data'->>'reason_category') IS NOT DISTINCT FROM d.category
  AND (convert_from(j.payload,'UTF8')::jsonb->>'time')::timestamptz=d.decided_at)`
 
 func (t *reviewTransaction) Decide(ctx context.Context, b reviewlifecycle.FrozenBinding, d reviewlifecycle.Decision) (receipt reviewlifecycle.DecisionReceipt, err error) {
