@@ -7,7 +7,7 @@ class Clock:
     def __init__(self):self.value=0
     def __call__(self):return self.value
 class Fake:
-    def __init__(self,clock):self.clock=clock;self.calls=[];self.supervisor=None;self.exists=False;self.fail=None;self.started=False;self.foreign=False;self.timeout=None;self.create_uncertain_absent=False
+    def __init__(self,clock):self.clock=clock;self.calls=[];self.supervisor=None;self.exists=False;self.fail=None;self.started=False;self.foreign=False;self.timeout=None;self.create_uncertain_absent=False;self.image_observation=None
     def __call__(self,args,*,timeout,env,cwd,input=None):
         self.calls.append((args,timeout));self.clock.value+=0.1
         if self.timeout and self.timeout in args:
@@ -27,7 +27,7 @@ class Fake:
         if command=='container':return json.dumps({'ID':'b'*64}) if self.exists else ''
         if command=='inspect':
             return json.dumps([{'Config':{'Labels':{'astracode.notification.owner':'foreign' if self.foreign else self.supervisor.token,'astracode.notification.fixture':'a'*40}},'HostConfig':{'NanoCpus':1000000000,'Memory':536870912,'MemorySwap':536870912,'Tmpfs':{'/var/lib/postgresql/data':'rw,nosuid,nodev,size=268435456'},'Binds':None,'PidsLimit':128,'ShmSize':67108864},'Mounts':[{'Type':'tmpfs'}]}])
-        if command=='image':return json.dumps([json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())])
+        if command=='image':return json.dumps(self.image_observation if self.image_observation is not None else [json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())])
         if command=='port':return '127.0.0.1:54321'
         if command=='rm':
             if self.fail=='cleanup':raise module.FixtureFailure('synthetic removal failure')
@@ -37,8 +37,8 @@ class Fake:
             name=args[args.index('-test.run')+1].strip('^$');return '--- PASS: '+name+' (0.01s)\n'
         return ''
 class Safety(unittest.TestCase):
-    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False):
-        temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain
+    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,image=None):
+        temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain;fake.image_observation=image
         supervisor=module.Supervisor({'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':'foundation'},runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock');fake.supervisor=supervisor
         code=supervisor.run();return code,supervisor,fake
     def test_success_observes_resources_and_records_elapsed(self):
@@ -80,3 +80,22 @@ class Safety(unittest.TestCase):
     def test_generic_wrapper_rejects_mixed_notification_window(self):
         result=subprocess.run(['bash','scripts/test-postgres-integration.sh','TestFoundationSchemaInvariants','OtherSuite'],cwd=ROOT,capture_output=True,text=True,timeout=5)
         self.assertEqual(result.returncode,2);self.assertIn('exclusive bounded invocation',result.stderr)
+
+    def test_image_observation_count_and_graph_reject_before_fixture_or_compile(self):
+        actual=json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())
+        for image in [[],[actual,actual],actual,[{'Id':actual['Id']}]]:
+            with self.subTest(shape=type(image).__name__):
+                code,s,f=self.execute(image=image)
+                self.assertNotEqual(code,0)
+                self.assertTrue(s.receipt['cleanup_verified'])
+                self.assertFalse(any(c[:4]==['docker','--context','default','create'] or c[:2]==['go','test'] for c,_ in f.calls))
+
+    def test_common_image_call_preserves_actual_index_id_in_create_and_receipt(self):
+        code,s,f=self.execute()
+        self.assertEqual(code,0)
+        identity=s.receipt['image_identity']
+        self.assertEqual(identity['representation'],'index_backed')
+        self.assertEqual(identity['observed_id'],s.receipt['image_id'])
+        self.assertNotEqual(identity['observed_id'],identity['verified_config'])
+        create=next(c for c,_ in f.calls if c[:4]==['docker','--context','default','create'])
+        self.assertEqual(create[-1],identity['observed_id'])

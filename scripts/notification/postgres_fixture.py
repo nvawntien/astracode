@@ -142,12 +142,15 @@ class Supervisor:
                 if self.env.get('GOPROXY')!='off' or self.env.get('GOSUMDB')!='off':raise FixtureFailure('Email invocation requires prefetched offline Go dependencies')
             dirty=self.command('source_clean',['git','status','--porcelain','--','services/notification','scripts/test-notification-postgres.sh','scripts/test-postgres-integration.sh','scripts/notification'],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
-            image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
+            images=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))
+            if not isinstance(images,list) or len(images)!=1:raise FixtureFailure('Pinned image observation count differs')
+            image=images[0]
             # Verify immutable content while retaining the daemon's real Id.
             import runpy
             verifier=runpy.run_path(str(self.root/'scripts/notification/image_identity.py'))['verify_image']
             references=self.root/'scripts/notification/testdata/postgres-15.6'
             self.receipt['image_identity']=verifier(image,*[(references/(name+'.json')).read_bytes() for name in ('index','manifest','config')])
+            image_id=self.receipt['image_identity']['observed_id'];self.receipt['image_id']=image_id
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
             compile_args=['go','test','-race','-c','-o',str(self.state/'tests'),'./services/notification/internal/adapter/outbound/persistence/postgres']
             if email:
