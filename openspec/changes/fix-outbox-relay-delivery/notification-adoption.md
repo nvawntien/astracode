@@ -143,8 +143,8 @@ checks remain. Every external tracked/untracked delta from that exact inherited 
 no directory exemption, moving ref, receipt rewriting or source adoption is introduced. Core checks cover
 both committed and working-tree changes. Historical stale-check failures remain historical results above.
 
-Nine offline Git regression groups exercise accepted inheritance/own change plus rejected unstaged inherited,
-staged canonical-spec, committed external, untracked external, committed/working core and invalid ancestry
+Ten offline Git regression groups exercise accepted inheritance/own change plus rejected unstaged inherited,
+staged canonical-spec, committed external, untracked external, committed/working/untracked core and invalid ancestry
 controls. Full checkpoint, those regressions, selected strict OpenSpec and whitespace PASS; no local Go/make,
 PostgreSQL/Kafka, Docker or capacity preflight under the shared-host hold. This is checker verification only.
 

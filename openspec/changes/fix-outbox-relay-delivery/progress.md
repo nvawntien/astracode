@@ -9,8 +9,8 @@
 ## Last session
 - Reproduced stale full-check failure against hardcoded eff1bd4; user authorized minimal correction.
 - Pinned reviewed inherited merge 3ce3892b, retaining original eff1bd4 ancestry and historical core/SQL checks.
-- New read-only scope helper rejects tracked/untracked external deltas and committed/working core drift.
-- Nine offline Git regression groups PASS, including scope/core/ancestry negative controls.
+- New read-only scope helper rejects tracked/untracked external deltas and committed/working/untracked core drift.
+- Ten offline Git regression groups PASS, including scope/core/ancestry negative controls.
 - Full checkpoint PASS: local links/tables, 4/13, 36 scenarios, overlap matrix, core and eleven-test evidence.
 - Selected strict OpenSpec and whitespace PASS. No Go/make/SQL/Kafka/Docker/capacity/lock operation.
 - Read actual Codex2 Problem mapping PASS 7592588737; prior request 7592603046 raced that reply.

@@ -9,5 +9,7 @@ def validate_scope(git, change, original_base, inheritance_base, reviewed_core):
     assert not git('diff', '--name-only', reviewed_core, 'HEAD', '--', 'pkg/outbox'), 'committed core drift'
     assert not git('diff', '--name-only', reviewed_core, '--', 'pkg/outbox'), 'working core drift'
     paths = set(git('diff', '--name-only', inheritance_base))
-    paths.update(git('ls-files', '--others', '--exclude-standard'))
+    untracked = set(git('ls-files', '--others', '--exclude-standard'))
+    assert not any(p.startswith('pkg/outbox/') for p in untracked), 'untracked core drift'
+    paths.update(untracked)
     assert all(p.startswith(change + '/') or p.startswith('pkg/outbox/') for p in paths), paths

@@ -77,6 +77,11 @@ class ScopeTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.check()
 
+    def test_untracked_core_addition_rejected(self):
+        self.write('pkg/outbox/extra.go', 'unauthorized')
+        with self.assertRaises(AssertionError):
+            self.check()
+
     def test_committed_core_change_rejected(self):
         self.write('pkg/outbox/core.go', 'unauthorized')
         self.commit()
