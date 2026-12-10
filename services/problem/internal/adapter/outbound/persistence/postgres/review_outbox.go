@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	shared "go-judge-system/pkg/outbox"
 	store "go-judge-system/pkg/outbox/postgres"
 	producer "go-judge-system/services/problem/internal/adapter/outbound/outbox"
 	"go-judge-system/services/problem/internal/application/port/outbound"
