@@ -84,6 +84,40 @@ stops only approved M0-14 units and restores each prior active state on success
 or failure. It never edits RBAC or deletes retained backups/CSRs. A bounded
 `gate` subcommand requires the remaining phase budget plus cleanup reserve.
 
+For Azure delivery, the `package` subcommand makes a mode0600 shell payload that
+embeds the exact reviewed Python source in a quoted heredoc and runs it with
+`python3 -`. It adds the unique operation ID and rejects payloads without
+`--apply` and either exact service quiescence or an externally verified
+quiescence assertion. The generated payload passes `bash -n` and local shell
+execution before it is supplied with the local CLI's supported
+`--scripts @<file>` input. This was tested as a local fixture only; no Azure
+command was sent. Parse the actual Run Command JSON with exactly one successful
+marker and the expected operation ID; provisioning state alone is insufficient.
+Keep verbose diagnostics in private guest files and retrieve/hash them separately
+because Run Command returns only a bounded output tail. Do not issue overlapping
+Run Commands to one VM.
+
+The future invocation shape is:
+
+```bash
+python3 -B docs/evidence/m0-14-delivery-recovery/guest_maintenance.py package \
+  --output "$M014_PAYLOAD" --operation-id "$M014_OPERATION_ID" -- \
+  --kubeconfig /etc/astracode/activation.kubeconfig \
+  --certificate "$M014_ISSUED_CERT" --username astra-activation \
+  --subject "$M014_EXPECTED_FULL_SUBJECT" \
+  --expiry-cutoff "$M014_APPROVED_CUTOFF_UTC" \
+  --minimum-remaining-seconds "$M014_REQUIRED_REMAINING_SECONDS" \
+  --backup "$M014_UNIQUE_BACKUP_PATH" --service astra-activation --apply
+bash -n "$M014_PAYLOAD"
+az vm run-command invoke --ids "$M014_VM_RESOURCE_ID" --command-id RunShellScript \
+  --scripts "@$M014_PAYLOAD" --output json > "$M014_RUN_COMMAND_RESULT"
+```
+
+Use the exact service set for the selected kubeconfig, unique operation/backup
+names, current guest certificate path and new cutoff. Read the complete private
+response and pass its bytes to `parse_guest_result` with that same operation ID;
+do not infer install success from the ARM command's provisioning code.
+
 `parse_guest_result` accepts actual ARM result bytes, text, or JSON-shaped
 `value[].message` and requires exactly one successful marker for the expected
 operation ID. ARM `ProvisioningState/succeeded` alone is not guest success.
@@ -96,10 +130,11 @@ python3 -B docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py
 ```
 
 The fixture generates temporary synthetic certificates with local OpenSSL and
-uses a fake kubectl/systemctl executable. Its 11 focused tests exercise actual helper execution,
-atomic install/backup/mode preservation, idempotency, wrong subject/key, expiry,
-failed candidate preservation, service restoration after both outcomes,
-bytes/text/Azure-result parsing, operation-ID binding and exact deadline reserve.
+uses fake kubectl/systemctl executables. Its 12 focused tests exercise actual
+helper execution and Azure shell payload packaging/interpretation, atomic
+install/backup/mode preservation, idempotency, wrong subject/key, expiry, failed
+candidate preservation, service restoration after both outcomes, bytes/text/
+Azure-result parsing, operation-ID binding and exact deadline reserve.
 It does **not** prove actual guest tool availability, S2 API permissions,
 certificate issuance, service health, or live compatibility. No tracked
 production reader, release, admission, Journal, or schema artifact changed.
@@ -114,7 +149,7 @@ outputs and exit statuses:
 | --- | --- | --- |
 | A/B/C canonical receipts, source/bundle/schema identities, V1 compatibility, B/C migration SQL/catalogs and protected rollback path | **Verified** in the committed release/bridge evidence; identities above are frozen. | Existing App receipt reader and private registry credentials must retrieve exact B/C receipt/image; current owner catalogs, system IDs, fingerprints and recovery point must still match. |
 | Host reader archive | **Verified** source `1a8bebcc5e8214e9a048244e06bdd44ccfe9d307`, archive `docs/evidence/m0-14-delivery-recovery/host-readers.tar`, SHA256 `79cd19a0d54d553c611828967086ac0fec611f8bdfeab2e4e1fd89fba90f585f`, 389120 bytes; package provenance is committed. | Verify both installed capability records, exact package/source, no pending marker, executable bytes and service-user path traversal. Reuse accepted storage and install package. The earlier package did not pass a service-user traversal probe until known root-owned public directories were corrected; verify this live. |
-| Guest maintenance helper | Corrected local source SHA256 `1ffd6b03fee4d96de788476dfe119dc6455b78d71d53e9da37f8d98aa1a07614`; 11 offline tests pass. | Verify guest Python, kubectl/OpenSSL/systemd availability and supported versions before executing. No guest invocation has used this helper. |
+| Guest maintenance helper | Corrected local source SHA256 `f58a35b162c6708582403369c600b79ffa8664b5ceac2eca0b6a665a19ffad0a`; test source SHA256 `c33afb7abbf0f60dbcdc699af8f4d3b4bacca19dcc9b25ec9da840d2b78155c1`; 12 offline tests pass. | Verify guest Python, kubectl/OpenSSL/systemd availability and supported versions before executing. No guest invocation has used this helper. |
 | Browser and resource acceptance scripts | Previously frozen source SHA256: `staging-browser.mjs` `47a8f1e006249bcc080be16224ea7aa940e138ba55eafe95c5c985bbccb802e0`; `staging-resource-snapshot.py` `373f953c1bcffa2e3802f1e3cc2c651129e67b664171eda738f28ad90a8d903e`. | Parse fresh exact inputs, confirm existing Playwright/browser inputs, current SAN/source binding, release-bound operator grant, expiry time and reader telemetry endpoints. Run the real browser and sampler only in the approved window. |
 | Protected delivery | The existing main `staging-deploy.yml`, first-attempt flow, request parser and native `s2-delivery` environment are in prior committed workflow evidence. | Build fresh request IDs/source/fallback/operation/history inputs from actual state; run the production request parser; verify required Environment approval and exact delivery flag before dispatch. Old `actual-delivery-requests.json` is dated and is not reusable. |
 | Credentials and named RBAC | Source manifests have the exact namespaced `get` of `configmaps/node-observation`; no broad permission is part of the package. | Dec 10 scoped clients are expired. Verify retained backup/CSR ownership and active config first; renew all five with original keys, actual deadline and exact scopes. Test positive and negative permissions. Confirm poller GET works in both namespaces. |

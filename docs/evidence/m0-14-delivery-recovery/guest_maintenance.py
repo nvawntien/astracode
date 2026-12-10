@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess
 import tempfile
@@ -378,6 +379,25 @@ def deadline_gate(cutoff, phase_seconds, cleanup_reserve_seconds, *, now=None):
             "phase_seconds": phase_seconds, "cleanup_reserve_seconds": cleanup_reserve_seconds}
 
 
+def build_run_command_payload(source_path, install_arguments, operation_id):
+    """Build a single noninteractive shell payload for Azure CLI's @file input."""
+    if not re.fullmatch(r"[A-Za-z0-9._-]{8,80}", operation_id):
+        raise ValueError("unique maintenance operation ID is invalid")
+    arguments = list(install_arguments)
+    if not arguments or arguments[0] != "--kubeconfig" or "--apply" not in arguments:
+        raise ValueError("payload must contain the approved kubeconfig install arguments and --apply")
+    if "--operation-id" in arguments or ("--service" not in arguments and "--already-quiesced" not in arguments):
+        raise ValueError("payload must bind its operation and protected-service quiescence")
+    if any("\x00" in item or "\n" in item or "\r" in item for item in arguments):
+        raise ValueError("payload arguments must be single-line values")
+    source = Path(source_path).read_text(encoding="utf-8")
+    token = "M014_GUEST_SOURCE_" + hashlib.sha256((operation_id + source).encode()).hexdigest()[:24]
+    if any(line == token for line in source.splitlines()):
+        raise ValueError("guest source conflicts with the generated heredoc delimiter")
+    argv = ["install", *arguments, "--operation-id", operation_id]
+    return "set -eu\npython3 - " + shlex.join(argv) + " <<'" + token + "'\n" + source + "\n" + token + "\n"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -400,6 +420,10 @@ def main(argv=None):
     gate.add_argument("--cutoff", required=True)
     gate.add_argument("--phase-seconds", required=True, type=int)
     gate.add_argument("--cleanup-reserve-seconds", required=True, type=int)
+    package = sub.add_parser("package")
+    package.add_argument("--output", required=True)
+    package.add_argument("--operation-id", required=True)
+    package.add_argument("install_arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
         if args.command == "gate":
@@ -408,6 +432,26 @@ def main(argv=None):
             return 0
         if not re.fullmatch(r"[A-Za-z0-9._-]{8,80}", args.operation_id):
             raise ValueError("unique maintenance operation ID is invalid")
+        if args.command == "package":
+            install_args = args.install_arguments
+            if install_args and install_args[0] == "--":
+                install_args = install_args[1:]
+            payload = build_run_command_payload(Path(__file__).resolve(), install_args, args.operation_id).encode()
+            output = Path(args.output)
+            fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                os.fchmod(fd, 0o600)
+                with os.fdopen(fd, "wb", closefd=False) as stream:
+                    stream.write(payload)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            finally:
+                os.close(fd)
+            print("M014_PACKAGE_RESULT=" + json.dumps({
+                "status": "prepared", "operation_id": args.operation_id,
+                "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest(),
+            }, sort_keys=True, separators=(",", ":")))
+            return 0
         if args.apply and not args.service and not args.already_quiesced:
             raise ValueError("installation requires an explicit protected-service quiescence assertion")
         operation = lambda: install(
@@ -422,8 +466,8 @@ def main(argv=None):
         print(RESULT_PREFIX + json.dumps(result, sort_keys=True, separators=(",", ":")))
         return 0
     except Exception as error:
-        prefix = GATE_PREFIX if args.command == "gate" else RESULT_PREFIX
-        status = "blocked" if args.command == "gate" else "failed"
+        prefix = GATE_PREFIX if args.command == "gate" else ("M014_PACKAGE_RESULT=" if args.command == "package" else RESULT_PREFIX)
+        status = "blocked" if args.command == "gate" else ("refused" if args.command == "package" else "failed")
         print(prefix + json.dumps({"status": status, "error": type(error).__name__}, separators=(",", ":")))
         return 1
 

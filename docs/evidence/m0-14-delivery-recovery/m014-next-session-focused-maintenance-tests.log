@@ -3,6 +3,7 @@ exit=0
 stdout:
 
 stderr:
+test_azure_shell_payload_passes_bash_syntax_and_runs_bound_guest_install (__main__.GuestMaintenance.test_azure_shell_payload_passes_bash_syntax_and_runs_bound_guest_install) ... ok
 test_deadline_cli_reports_continue_or_blocked_with_gate_marker (__main__.GuestMaintenance.test_deadline_cli_reports_continue_or_blocked_with_gate_marker) ... ok
 test_deadline_gate_preserves_cleanup_reserve_at_exact_boundary (__main__.GuestMaintenance.test_deadline_gate_preserves_cleanup_reserve_at_exact_boundary) ... ok
 test_dry_run_and_repeat_are_non_mutating_and_idempotent (__main__.GuestMaintenance.test_dry_run_and_repeat_are_non_mutating_and_idempotent) ... ok
@@ -16,6 +17,6 @@ test_service_wrapper_rejects_unapproved_units_before_mutation (__main__.GuestMai
 test_wrong_key_and_wrong_subject_refuse_without_mutation (__main__.GuestMaintenance.test_wrong_key_and_wrong_subject_refuse_without_mutation) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 1.544s
+Ran 12 tests in 1.818s
 
 OK

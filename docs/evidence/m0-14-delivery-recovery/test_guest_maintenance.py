@@ -2,6 +2,7 @@
 """Executable fixtures for the M0-14 scoped guest maintenance utility."""
 
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -180,6 +181,36 @@ else:
         self.assertEqual(parsed["status"], "installed")
         self.assertEqual(parsed["username"], "astra-activation")
         self.assertEqual(self.backup.read_bytes(), self.original)
+
+    def test_azure_shell_payload_passes_bash_syntax_and_runs_bound_guest_install(self):
+        operation_id = "m014-payload-20261210-01"
+        arguments = [
+            "--kubeconfig", str(self.config), "--certificate", str(self.certificate),
+            "--username", "astra-activation", "--subject", self.expected_subject,
+            "--expiry-cutoff", (datetime.now(timezone.utc) + timedelta(days=3)).isoformat().replace("+00:00", "Z"),
+            "--minimum-remaining-seconds", "600", "--backup", str(self.backup),
+            "--kubectl", str(self.kubectl), "--openssl", self.openssl,
+            "--already-quiesced", "--apply",
+        ]
+        payload_path = self.directory / "payload.sh"
+        packaged = subprocess.run([
+            sys.executable, "-B", str(HERE / "guest_maintenance.py"), "package",
+            "--output", str(payload_path), "--operation-id", operation_id, "--", *arguments,
+        ], capture_output=True, text=True, check=True)
+        package_line = next(line for line in packaged.stdout.splitlines() if line.startswith("M014_PACKAGE_RESULT="))
+        package_result = json.loads(package_line[len("M014_PACKAGE_RESULT="):])
+        self.assertEqual(package_result["status"], "prepared")
+        self.assertEqual(payload_path.stat().st_mode & 0o777, 0o600)
+        payload = payload_path.read_text()
+        self.assertEqual(package_result["sha256"], hashlib.sha256(payload.encode()).hexdigest())
+        syntax = subprocess.run(["bash", "-n"], input=payload, text=True, capture_output=True)
+        self.assertEqual(syntax.returncode, 0, syntax.stderr)
+        executed = subprocess.run(["bash"], input=payload, text=True, capture_output=True, check=True)
+        parsed = maintenance.parse_guest_result(executed.stdout, expected_operation_id=operation_id)
+        self.assertEqual(parsed["status"], "installed")
+        self.assertEqual(self.backup.read_bytes(), self.original)
+        with self.assertRaises(ValueError):
+            maintenance.build_run_command_payload(HERE / "guest_maintenance.py", ["--kubeconfig", str(self.config)], operation_id)
 
     def test_dry_run_and_repeat_are_non_mutating_and_idempotent(self):
         result = self.invoke()

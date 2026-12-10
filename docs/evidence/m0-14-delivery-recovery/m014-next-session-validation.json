@@ -33,6 +33,17 @@
       "exit": 0
     },
     {
+      "name": "azure-cli-run-command-help",
+      "command": [
+        "az",
+        "vm",
+        "run-command",
+        "invoke",
+        "--help"
+      ],
+      "exit": 0
+    },
+    {
       "name": "staged-diff-check",
       "command": [
         "git",
@@ -51,5 +62,13 @@
       "docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py"
     ]
   },
-  "fixtures": "Synthetic OpenSSL CA/client certificates; fake kubectl/systemctl; no real credentials or kubeconfig."
+  "fixtures": "Synthetic OpenSSL CA/client certificates; fake kubectl/systemctl; generated shell payload executed locally; no real credentials or kubeconfig.",
+  "azure_cli_interface": "Local az vm run-command invoke --help confirms --scripts @file input; no Azure invocation.",
+  "artifact_sha256": {
+    "guest_maintenance.py": "f58a35b162c6708582403369c600b79ffa8664b5ceac2eca0b6a665a19ffad0a",
+    "test_guest_maintenance.py": "c33afb7abbf0f60dbcdc699af8f4d3b4bacca19dcc9b25ec9da840d2b78155c1",
+    "host_readers.tar": "79cd19a0d54d553c611828967086ac0fec611f8bdfeab2e4e1fd89fba90f585f",
+    "staging_browser.mjs": "47a8f1e006249bcc080be16224ea7aa940e138ba55eafe95c5c985bbccb802e0",
+    "staging_resource_snapshot.py": "373f953c1bcffa2e3802f1e3cc2c651129e67b664171eda738f28ad90a8d903e"
+  }
 }
