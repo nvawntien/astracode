@@ -123,6 +123,11 @@ class Supervisor:
                 files=[live,self.root/'services/auth/migrations/00001_initial_schema.sql',self.root/'scripts/notification/postgres_fixture.py',*sorted((self.root/AUTH_DIRECTORY_CANDIDATE).glob('*.sql'))]
                 self.receipt.update(slice=selected,test_groups=AUTH_DIRECTORY_TESTS,artifact_sha256={str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files},candidate_only=True,clock='test-controlled, not physical deadline evidence')
             image=json.loads(self.docker('image','image','inspect','postgres:15.6-alpine',limit=5))[0];image_id=image['Id'];self.receipt['image_id']=image_id
+            # Verify immutable content while retaining the daemon's real Id.
+            import runpy
+            verifier=runpy.run_path(str(self.root/'scripts/notification/image_identity.py'))['verify_image']
+            references=self.root/'scripts/notification/testdata/postgres-15.6'
+            self.receipt['image_identity']=verifier(image,*[(references/(name+'.json')).read_bytes() for name in ('index','manifest','config')])
             self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
             package='./services/auth/internal/adapter/outbound/persistence/postgres' if auth else './services/notification/internal/adapter/outbound/persistence/postgres'
             self.command('compile',['go','test','-race','-c','-o',str(self.state/'tests'),package],limit=120)
