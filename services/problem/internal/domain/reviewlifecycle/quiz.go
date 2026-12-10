@@ -13,9 +13,10 @@ import (
 const QuizValidatorRevision = "quiz-v1"
 
 var (
-	ErrInvalid  = errors.New("invalid review lifecycle value")
-	ErrConflict = errors.New("review lifecycle conflict")
-	ErrLimit    = errors.New("review reservation limit")
+	ErrUnavailable = errors.New("review lifecycle unavailable")
+	ErrInvalid     = errors.New("invalid review lifecycle value")
+	ErrConflict    = errors.New("review lifecycle conflict")
+	ErrLimit       = errors.New("review reservation limit")
 )
 
 // QuizRevision is an immutable complete payload. Accessors return values, so a
@@ -71,5 +72,13 @@ func canonicalUUID(value string) bool {
 }
 
 func validText(value string, maxBytes int) bool {
-	return value != "" && len(value) <= maxBytes && utf8.ValidString(value)
+	return value != "" && len(value) <= maxBytes && utf8.ValidString(value) && !strings.ContainsRune(value, 0)
+}
+
+// Validate rejects the zero value before any persistence. It does not establish
+// admission authority or immutable storage acceptance.
+func (r QuizRevision) Validate() error {
+	options := r.Options()
+	_, err := NewQuizRevision(r.id, r.contentID, r.number, "dsa", r.question, options[:], r.correct, r.explanation)
+	return err
 }

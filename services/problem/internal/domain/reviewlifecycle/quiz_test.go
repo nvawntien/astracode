@@ -38,6 +38,9 @@ func TestQuizRevisionValidation(t *testing.T) {
 		return input{id1, id2, "dsa", "question", "explanation", 1, []string{"a", "b", "c", "d"}, 1}
 	}
 	cases := map[string]func(*input){
+		"NUL question":             func(v *input) { v.question = "a\x00b" },
+		"NUL option":               func(v *input) { v.options[0] = "a\x00b" },
+		"NUL explanation":          func(v *input) { v.explanation = "a\x00b" },
 		"zero uuid":                func(v *input) { v.id = "00000000-0000-0000-0000-000000000000" },
 		"noncanonical uuid":        func(v *input) { v.id = "11111111111141118111111111111111" },
 		"malformed content":        func(v *input) { v.content = "1" },
