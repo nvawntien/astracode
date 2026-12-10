@@ -190,6 +190,10 @@ class V3Monitoring(unittest.TestCase):
         self.journal.save(state)
         self.fixture.release.update(release_format=V3, contract_version=3)
         self.fixture.release['config_digest'] = 'synthetic-config-digest'
+        # activate() installs each monitoring workload using its owning ConfigMap.
+        from configuration import MONITORING
+        self.fixture.release['environments']['s3']['configmaps'] = {
+            name: name + '-config-synthetic' for name in MONITORING}
 
     def test_v3_bindings_preserve_exact_monitoring_and_expiring_mount(self):
         from configuration import MONITORING

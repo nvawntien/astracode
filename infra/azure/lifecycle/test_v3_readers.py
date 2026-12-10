@@ -3,6 +3,8 @@
 import copy
 import io
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tarfile
 import tempfile
@@ -52,6 +54,61 @@ class V3ReaderPackages(unittest.TestCase):
             self.assertIn(key, files)
         self.assertEqual(files['app/release_profile.py'], files['node/release_profile.py'])
 
+    def test_current_source_default_emits_format2_and_explicit_format1_is_rejected(self):
+        read = lambda name: (ROOT / name).read_bytes()
+        raw = package.encode(SOURCE, read)
+        manifest, _ = package.decode(raw, package.sha(raw), SOURCE)
+        self.assertEqual(manifest['format'], 2)
+        with self.assertRaises(ValueError):
+            package.encode(SOURCE, read, format=1)
+
+    def test_actual_default_and_historical_package_modules_import_in_isolated_processes(self):
+        current = package.encode(SOURCE, lambda name: (ROOT / name).read_bytes())
+        historical = (ROOT / 'docs/evidence/m0-14-delivery-recovery/host-readers.tar').read_bytes()
+        self.assertEqual(package.sha(historical), HISTORICAL_PACKAGE)
+        for label, raw, source, expected_format in (
+            ('current-default', current, SOURCE, 2),
+            ('actual-historical', historical, HISTORICAL_SOURCE, 1),
+        ):
+            manifest, files = package.decode(raw, package.sha(raw), source)
+            self.assertEqual(manifest['format'], expected_format)
+            with tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                # Only already-validated exact package entries are materialized;
+                # no archive extraction or installer/real host path is involved.
+                for name, content in files.items():
+                    destination = root / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes(content)
+                for role in ('app', 'node'):
+                    directory = root / role
+                    modules = sorted(path.stem for path in directory.glob('*.py')
+                                     if path.stem.isidentifier())
+                    script = """
+import importlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(root))
+def prohibit_operations(event, args):
+    if event in {'subprocess.Popen', 'os.system', 'socket.connect', 'socket.bind'}:
+        raise RuntimeError('packaged import must not execute host/resource operations: ' + event)
+sys.addaudithook(prohibit_operations)
+names = json.loads(sys.argv[2])
+for name in names:
+    module = importlib.import_module(name)
+    if pathlib.Path(module.__file__).resolve().parent != root:
+        raise RuntimeError('module escaped isolated package: ' + name)
+print(json.dumps(names))
+"""
+                    with self.subTest(package=label, role=role):
+                        result = subprocess.run(
+                            [sys.executable, '-I', '-S', '-B', '-c', script,
+                             str(directory), json.dumps(modules)],
+                            cwd=root, capture_output=True, text=True, timeout=20)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(json.loads(result.stdout), modules)
+                        self.assertEqual((directory / 'release_profile.py').exists(),
+                                         expected_format == 2)
+
     def test_partial_tampered_or_relabelled_format2_manifest_cannot_decode(self):
         raw = self.encode(2)
         manifest, files = package.decode(raw, package.sha(raw), SOURCE)
@@ -89,9 +146,16 @@ class V3ReaderCapability(unittest.TestCase):
     def installation(self, format):
         # This read double isolates exact installed-byte validation from native
         # root ownership/permissions, which remain covered by their owning suite.
-        raw = package.encode(SOURCE, lambda name: (ROOT / name).read_bytes(), format=format)
+        if format == 1:
+            # Use genuine historical source; current modules require format2.
+            raw = (ROOT / 'docs/evidence/m0-14-delivery-recovery/host-readers.tar').read_bytes()
+            source = HISTORICAL_SOURCE
+            self.assertEqual(package.sha(raw), HISTORICAL_PACKAGE)
+        else:
+            raw = package.encode(SOURCE, lambda name: (ROOT / name).read_bytes(), format=format)
+            source = SOURCE
         pin = package.sha(raw)
-        manifest, files = package.decode(raw, pin, SOURCE)
+        manifest, files = package.decode(raw, pin, source)
         contents = {'etc/astracode/node-role': b'judge\n'}
         for name, content in files.items():
             if name.startswith('node/'):
@@ -101,7 +165,7 @@ class V3ReaderCapability(unittest.TestCase):
         contents[str(package.PREFIX / ('node-' + pin) / 'reader-package.json')] = package.canonical(manifest)
         for service in package.SERVICES['judge']:
             contents['etc/systemd/system/' + service + '.service.d/20-reader-maintenance.conf'] = package.GUARD.encode()
-        value = dict(format=format, source=SOURCE, role='judge', package_sha256=pin,
+        value = dict(format=format, source=source, role='judge', package_sha256=pin,
                      formats=manifest['formats'], files=package.destinations(manifest, pin, 'judge'))
         contents[str(package.CAP)] = package.canonical(value)
         def read(path):

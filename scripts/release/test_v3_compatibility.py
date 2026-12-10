@@ -33,6 +33,9 @@ def combined():
     payload['images']['notification-service'] = (
         'ghcr.io/fixture/notification-service@' + policy.digest(b'notification'))
     payload['versions']['notification'] = 2
+    # expanded() retains the historical fixture's S2/S3 alias. Add only the
+    # S2 workload while preserving the genuine monitoring-only S3 inventory.
+    payload['environments']['s2'] = copy.deepcopy(payload['environments']['s2'])
     environment = payload['environments']['s2']
     environment['workloads']['notification-service'] = policy.digest(policy.canonical({}))
     environment['digest'] = policy.digest(policy.canonical(environment['workloads']))
