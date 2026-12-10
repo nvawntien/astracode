@@ -3,7 +3,7 @@
 import { createElement, useState } from 'react';
 import type { NotificationCredentialSource, ScopedNotificationApi } from './api';
 import type { NotificationInvalidationAdapter } from './types';
-import { useNotificationInbox } from './useNotificationInbox';
+import { useNotificationInbox, type NotificationInboxController } from './useNotificationInbox';
 import { getNotificationTemplate } from './templates';
 
 export interface NotificationInboxProps {
@@ -34,6 +34,11 @@ const buttonStyle = {
 
 export function Inbox({ credentialSource, api, invalidationAdapter }: NotificationInboxProps) {
   const inbox = useNotificationInbox({ credentialSource, api, invalidationAdapter });
+  return createElement('main', null, createElement(InboxView, { inbox }));
+}
+
+/** Compose the existing inbox with the shell's single scope-bound controller. */
+export function InboxView({ inbox }: { inbox: NotificationInboxController }) {
   const { state } = inbox;
   const [loadingMore, setLoadingMore] = useState(false);
   const canLoadMore = state.page < state.totalPages;
@@ -50,7 +55,7 @@ export function Inbox({ credentialSource, api, invalidationAdapter }: Notificati
   };
 
   return createElement(
-    'main',
+    'section',
     { style: panelStyle, 'aria-labelledby': 'notification-inbox-title' },
     createElement(
       'header',

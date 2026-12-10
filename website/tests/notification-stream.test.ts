@@ -86,14 +86,14 @@ describe('notification invalidation transport', () => {
     });
     f.connections[0].onerror?.();
     expect(f.connections[0].close).toHaveBeenCalledOnce();
-    await vi.advanceTimersByTimeAsync(999);
+    await vi.advanceTimersByTimeAsync(2999);
     expect(f.requestTicket).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(f.requestTicket).toHaveBeenCalledTimes(2);
     expect(f.connections[1].url).toContain('ticket=opaque-1');
     f.connections[1].onopen?.();
     expect(onReconnect).toHaveBeenCalledOnce();
-    for (const delay of [2000, 4000, 8000]) {
+    for (const delay of [6000, 12000, 24000]) {
       f.connections.at(-1)?.onerror?.();
       await vi.advanceTimersByTimeAsync(delay);
     }

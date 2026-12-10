@@ -19,7 +19,8 @@ export interface NotificationStreamOptions {
   now?: () => number;
 }
 
-const RETRY_DELAYS = [1000, 2000, 4000, 8000] as const;
+// Preserve the service contract's 3000ms minimum retry interval.
+const RETRY_DELAYS = [3000, 6000, 12000, 24000] as const;
 
 function malformed(): NotificationApiError {
   return new NotificationApiError({
