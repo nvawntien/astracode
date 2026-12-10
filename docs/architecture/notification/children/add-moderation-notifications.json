@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "change_id": "add-moderation-notifications",
+  "tasks": {
+    "B01": {
+      "status": "complete",
+      "evidence": "moderation.B01.436c7336c513"
+    },
+    "B02": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B03": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B04": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B05": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B06": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B07": {
+      "status": "pending",
+      "evidence": null
+    }
+  },
+  "evidence": {
+    "moderation.B01.436c7336c513": {
+      "kind": "task_acceptance",
+      "task_id": "B01",
+      "change_id": "add-moderation-notifications",
+      "subject_sha": "436c7336c513a33432c47fa333359365f10f5700",
+      "reference": "openspec/changes/add-moderation-notifications/progress.md",
+      "verified_by": "Codex executing and inspecting the local B01 checks",
+      "verified_at": "2026-12-07T17:35:37Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "B01 pure outcome mapping against accepted event contracts and the Foundation decoder",
+      "commands": [
+        "Windows Go 1.25.8, services/notification: go test -count=1 ./... (PASS before and after B01)",
+        "Windows Go 1.25.8, services/notification: go vet ./... (PASS)",
+        "Windows Go 1.25.8, services/notification: go test -race -count=1 ./... (PASS; separately gated Foundation SQL fixtures skipped)",
+        "Windows Go 1.25.8, services/notification: go test -race -count=1 ./internal/application/usecase/moderation/... ./internal/adapter/inbound/kafka/... ./internal/contracttest/moderation (PASS; no B01 skips)",
+        "OpenSpec 1.13.0: openspec validate add-moderation-notifications --strict --no-interactive (PASS)",
+        "OpenSpec 1.13.0: openspec validate --all --strict --no-interactive (21 passed)"
+      ],
+      "synthetic": false
+    }
+  },
+  "implementation_base": "b058120a8845833122b91b5f9778e4873cd7ba8a"
+}
