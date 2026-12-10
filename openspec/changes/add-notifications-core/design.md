@@ -58,7 +58,7 @@ is now authorized within F08/F09. Historical records remain untouched. The earli
 merged M0-14 monitoring V2. The Orchestrator explicitly reassigns accountable V3 Platform/Foundation technical ownership to Codex1 and
 authorizes source-only runtime Apply and semantic reconciliation. Codex1 accepts the unchanged independent
 technical-PASS direction33ddf57a; exact-source independent implementation review and protected Gate2 remain
-required. Preserve historical V1/V2 exactly. See the [proposed V3 compatibility contract](../../../docs/architecture/notification/delivery/README.md#proposed-v3-compatibility-contract--review-required). Notification remains S2-only and inactive. Protected-main executor promotion, OCI publication,
+required. Preserve historical V1/V2 exactly. See the [proposed V3 compatibility contract](../../../docs/architecture/notification/delivery/README.md#v3-compatibility-contract--source-apply-authorized). Notification remains S2-only and inactive. Protected-main executor promotion, OCI publication,
 managed bootstrap/migrations, actual certificates/role/fencing/admission/shutdown/staging and normal lifecycle
 remain separately gated. DEV-READY is separately approved for local A/B/C after each own Gate1/Apply, with
 no feature merge/staging/archive/activation before required Foundation dependencies. See permanent onboarding.
