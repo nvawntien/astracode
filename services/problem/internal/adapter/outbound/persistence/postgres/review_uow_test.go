@@ -238,3 +238,24 @@ func TestReviewUnitOfWorkClaimHasOneWinnerAndRetainsReservation(t *testing.T) {
 		})
 	}
 }
+
+func TestReviewUnitOfWorkIgnoredPublicationFailureRollsBack(t *testing.T) {
+	u, m, c, o := reviewUnitFixture(t)
+	expectReviewLocks(m, c)
+	expectReviewMissing(m, c)
+	m.ExpectRollback()
+	_, err := u.Execute(context.Background(), c, func(ctx context.Context, _ outbound.ReviewTransaction) (reviewlifecycle.Outcome, error) {
+		tx, e := owningReviewSQLTx(ctx)
+		if e != nil || tx == nil {
+			t.Fatal("lost owning tx")
+		}
+		failReviewSQLTx(ctx, errors.New("private publication transport cause"))
+		if tx, e := owningReviewSQLTx(ctx); e != reviewlifecycle.ErrUnavailable || tx != nil {
+			t.Fatal("poisoned tx remained usable")
+		}
+		return o, nil
+	})
+	if err != reviewlifecycle.ErrUnavailable {
+		t.Fatalf("ignored publication failure committed: %v", err)
+	}
+}

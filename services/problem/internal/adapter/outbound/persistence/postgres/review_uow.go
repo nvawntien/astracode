@@ -110,7 +110,8 @@ func (u *ReviewUnitOfWork) Execute(ctx context.Context, c reviewlifecycle.Comman
 		return reviewlifecycle.Outcome{}, reviewUnitError(ctx, err)
 	}
 	unit := &reviewTransaction{tx: tx, command: c}
-	o, err := work(ctx, unit)
+	workCtx := context.WithValue(ctx, reviewSQLTxKey{}, unit)
+	o, err := work(workCtx, unit)
 	if err != nil {
 		return reviewlifecycle.Outcome{}, reviewWorkError(ctx, err)
 	}

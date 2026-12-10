@@ -62,3 +62,34 @@ func TestOwningProblemSQLBridgeRefusesFallback(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestOwningPublicationBridgeRequiresFailureLatch(t *testing.T) {
+	db, m, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	m.ExpectBegin()
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.WithValue(context.Background(), problemTxKey{}, &gorm.DB{Statement: &gorm.Statement{ConnPool: tx}})
+	if got, err := owningReviewSQLTx(ctx); got != nil || err != reviewlifecycle.ErrUnavailable {
+		t.Fatal("unlatched legacy bridge accepted")
+	}
+	latch := &reviewFailure{}
+	ctx = context.WithValue(ctx, reviewFailureKey{}, latch)
+	if got, err := owningReviewSQLTx(ctx); got != tx || err != nil {
+		t.Fatal("lost exact legacy tx")
+	}
+	failReviewSQLTx(ctx, reviewlifecycle.ErrConflict)
+	if latch.err != reviewlifecycle.ErrConflict {
+		t.Fatal("legacy commit latch missing")
+	}
+	m.ExpectRollback()
+	_ = tx.Rollback()
+	if err := m.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
