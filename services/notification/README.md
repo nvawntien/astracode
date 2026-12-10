@@ -83,9 +83,19 @@ pre-publication checkpoint. No deployment, activation, merge or archive is autho
 
 ## Disabled staging dependency
 
-The self-owned Dockerfile and local exec health/schema probe are prepared. No image is registered in release
-or Kubernetes yet. The existing six-image/three-owner M0-13 pipeline requires the explicit bounded
-[platform/release extension](../../docs/architecture/notification/delivery/README.md).
-Offline check: `python3 scripts/notification/check-packaging.py` (locked Python environment); no container.
-Image/managed-role/staging integration is pending separate approval. Neither old six-image CI nor a local
-probe proves Notification staging. F08/F09 and actual F-READY remain pending.
+The owning Dockerfile and local exec health/schema probe are registered in the combined V3 release
+inventory and the protected S2 staging render. Notification remains at zero replicas, default-disabled,
+with no public Service/Ingress/route or business worker. Historical V1 and M0-14 V2 retain their own exact
+inventories; V3 adds Notification/schema2 as the fourth database owner and preserves monitoring behavior.
+See the [release compatibility contract](../../docs/architecture/notification/delivery/README.md).
+
+Reconciled source `5060de6ca718474ac9f20cfd253e99fe3b06f3cc` passed
+[hosted CI](https://github.com/nvawntien/astracode/actions/runs/48591974646), including actual Go1.25.8
+`make test-quick` and `make test`, release/reader/admission regressions and immutable image builds.
+New packages default to complete reader format2; historical format1 artifacts remain readable, while
+incompatible current-source format1 emission rejects. No host package or protected executor was installed.
+
+F01–F09 historical source acceptance remains9/9; the new reconciliation still requires independent
+implementation review and protected Gate2. Actual managed identities/TLS, bootstrap, same-map V3 fallback,
+reader/executor promotion, disabled staging, archive/postmerge and F-READY publication remain separately gated.
+Source checks and image builds do not prove managed or staging acceptance. No old resource grant is reused.

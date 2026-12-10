@@ -53,7 +53,7 @@ V3 rules for the existing Python policy/catalog implementation, not a parallel s
    workload in S3/testing or production, no public Service/Ingress/route, business listeners or managed worker.
    A V3 S3 metadata/render must retain its existing non-Notification workload set and fail execution admission
    if its required four-owner migration/security prerequisites are unavailable. Nothing here grants that execution.
-6. Reuse the protected reader-package/capability mechanism. Proposed package manifest/capability **format 2**
+6. Reuse the protected reader-package/capability mechanism. Current package manifest/capability **format 2**
    explicitly lists V1/V2/V3 and the exact combined file inventory. Retain the existing format1 V1/V2 validation
    path and historical package identities; do not globally change `FORMATS` so old exact manifests fail.
    Old V1/V2-only executors reject V3 before mutation. V3 admission requires independently verified installed
@@ -165,7 +165,7 @@ Preserve M0-14's distinction between core readiness, logical telemetry retiremen
 Add focused tests for same approved executor reuse across V1/V2/V3, candidate/fallback mismatched digest,
 reader capability versus executor identity confusion, preserved non-monitoring core progress during telemetry
 failure, V3 monitoring dispatch, old operator-session invalidation and retired-versus-detached uncertainty.
-Use the existing test suites and historical fixtures; these are pending review/implementation cases, not passes.
+The exact-source CI/review evidence below distinguishes executed regressions from separately gated native and staging acceptance.
 
 ### Implementation and verification surfaces
 
@@ -337,6 +337,24 @@ platform integrator, validate offline exact-source image build/catalog/role/rend
 then independently review those changes and exact-head CI. Only a later explicitly authorized staging window
 can produce the health/schema/no-effects/shutdown and existing-service evidence above. Source evidence is recorded separately from those future runtime results.
 Foundation staging/archive and F-READY remain pending. DEV-READY has separate limited local approval.
+
+## Verified V3 source and historical transition notes
+
+Reconciled source `5060de6ca718474ac9f20cfd253e99fe3b06f3cc` passed actual
+[CI48591974646](https://github.com/nvawntien/astracode/actions/runs/48591974646) and
+[strict OpenSpec48591974850](https://github.com/nvawntien/astracode/actions/runs/48591974850).
+The tested merge is `856170d4aa934442888da31b0107a5b37b0471ae` into develop `9b3c1f7c`.
+Actual hosted `make test-quick`/`make test`, V3 release checks and lifecycle/reader regressions pass.
+Ten protected-filesystem tests are explicitly skipped on the unprivileged runner; this is not native
+installation acceptance. Exact-source independent implementation re-review remains required.
+
+Current reader encode/build and `reader_install.py build` default to complete **format2**. Explicit
+format1 emission rejects current source that requires unavailable V3 dependencies. Genuine historical
+format1 packages retain exact validation/decoding; the archived actual package and current format2 both
+pass isolated packaged-module imports. This neither installs readers nor promotes protected executor pins.
+
+The Notification-only V2 prose below records the earlier R10 checkpoint. It is historical and is superseded
+by the explicit combined V3 contract above; it must not be used to reinterpret the merged monitoring V2.
 
 ## Version transition and execution gates
 

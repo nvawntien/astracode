@@ -1,30 +1,31 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Authoritative branch: `feature/add-notifications-core`; OpenSpec reports F01–F09 accepted9/9. Existing acceptance `f437e1b6`, schema2/Goose00001/00002, immutable resource/native/image receipts and member evidence remain preserved.
-- Semantic merge `25a8b155ce9520d88173f4017c28b5255248fd4f` retains Foundation823d6243 and develop9b3c1f7c ancestry; all ten conflicts resolved. GitHub reports PR95 mergeable, with protected approval gates still unsatisfied.
-- V3 contract technical PASS33ddf57a remains accepted. Actual Orchestrator reassignment/source-only runtime Apply and accountable technical disposition: [PR95](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984). Former Codex4 verdict dependency is closed.
-- F-READY remains null. No protected merge, executor promotion, staging, archive, resource campaign or activation occurred.
+- Authoritative branch `feature/add-notifications-core`; F01–F09 historical acceptance9/9 atf437e1b6, schema2/00001/00002 and existing SQL/native/image/member evidence preserved.
+- Verified runtime/test source: `5060de6ca718474ac9f20cfd253e99fe3b06f3cc`; semantic merge25a8b155 retains Foundation823d6243 + develop9b3c1f7c. All ten conflicts resolved; PR95 is mergeable.
+- Actual tested merge856170d4aa934442888da31b0107a5b37b0471ae, tree01c1eb307b767dfe38769e7e66a1ecbb5d1ecf46; fetched PR merge and hosted checkout agree.
+- [CI48591974646](https://github.com/nvawntien/astracode/actions/runs/48591974646) SUCCESS:21successful jobs/1conditional skip/0failures; [strict OpenSpec48591974850](https://github.com/nvawntien/astracode/actions/runs/48591974850) SUCCESS. Separate rehearsal verify/strict skips are not acceptance.
+- Existing Notification contracts job149314098600 actually passes `make test-quick` and `make test` with Go1.25.8, six-module unit/vet/race, frontend26files/668tests/build, permanent108tests and strict OpenSpec.
+- Deployment job149314098814: V3 release8PASS; lifecycle129tests with119executedPASS/10existing protected-filesystem skips; common native safety113PASS; policy23PASS. New V3 tests are executed, not skipped.
 
 ## Last session
-- Implemented explicit V3 media/payload/CI dispatch,18 images/four owners, schema2, S2-only disabled Notification and preserved V1/V2 artifact/receipt behavior.
-- Preserved M0-14 monitoring/config/identity/admission/core independence and its actual recovery evidence. New format2 exact reader inventory/capability gates V3; historical format1 inventory/archives remain supported.
-- Added same-map SQL/prefix/catalog fallback admission, separately reviewed first-V3 fallback, retained-four-owner legacy3+3 rejection, and existing controlled bootstrap/forward-required recovery protections.
-- Scoped test handoffs108cefd6/2087f004 add27 new methods across release/admission/readers, plus existing fixture updates and explicit rehearsal-evidence regression04b3cf43. Producer/source audit completed; main executor/workflow pins unchanged.
-- Hosted CI [48590067355](https://github.com/nvawntien/astracode/actions/runs/48590067355), tested sourceb7da845a: all six Go1.25.8 module test/vet/race jobs, frontend, PostgreSQL suites, benchmark and seven image builds passed. Strict OpenSpec48590067435 passed.
-- That run exposed two real failures: release/lifecycle test module-name collision and stale documentation anchor. Corrected in8f31df92/77e4af3e without weakening assertions or validators. It is NOT an overall PASS; candidate quick/full stopped before execution.
-- Registered actual hosted `make test-quick`/`make test` in existing Notification contracts job and V3 release suite in existing deployment checks. Lightweight syntax/shell/whitespace checks pass; local shared-host builds/tests remain held.
+- Explicit V3 media/payload/CI,18images/four owners/schema2; preserved historical V1/V2 receipts, exact inventories/executor, M0-14 monitoring/admission/core/retirement/operator behavior and actual recovery history.
+- Same-map SQL/prefix/catalog fallback, separately reviewed first-V3 fallback, retained-four-owner legacy3+3 denial and controlled bootstrap/forward-required recovery implemented.
+- New reader format2 exact inventories/capabilities gate V3. Current emission defaults2 and rejects incompatible format1; pinned genuine format1 archive remains unchanged/readable. Isolated packaged imports and tampered/stale/partial capability regressions pass.
+- Actual Codex10 QA01–QA03 REQUEST_CHANGES atb7da845a preserved; package-emission defect, fixture import collision, incomplete monitoring fixture, S2/S3 alias and archive-stable documentation links corrected. No assertions/guards weakened.
+- [Focused exact-source re-review](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592816406) requested at5060de6c. Actual [ownership/Apply reassignment](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592242984) closes the former Codex4 verdict dependency; accepted33ddf57a contract PASS unchanged.
+- Final documentation/evidence synchronization changes no verified runtime/test inputs; exact-head hosted CI follows normal protected PR checks. No current native/Notification resource campaign repeated.
 
 ## Broken or unverified
-- Corrected exact-head hosted quick/full, V3 regressions, complete CI and independent source review remain pending. No source-readiness claim from compilation/skips/historical evidence.
-- [Standing host restriction](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848) remains; no old source/environment-bound grant transfers. Pinned Go1.25.8 is supplied by hosted setup, not the local default Go1.27.
-- Actual M0-14 failed S2 operation/recovery evidence remains unchanged; managed staging and resources are separate gates. No shared host release inferred from quota exhaustion/deallocation.
+- Independent corrected-source verdict, required cross-tool/human Gate2, eligible formal/last-push approval and protected merge remain outstanding. Author+CI is not independent acceptance.
+- Native root installation, actual managed bootstrap/identities/TLS, same-map releases/executor promotion and disabled staging remain separately gated. Ten skipped tests are not native PASS.
+- Shared M0-14 host restriction remains; no local builds/tests/resource operation or old grant transfer. Codex4 trees, recovery operation and evidence are untouched.
+- F-READY/ready_commit remains null; no staging, official archive, postmerge publication or activation performed.
 
 ## Next action
-- Obtain corrected exact-head CI, fix actual findings, then exact-source Codex10 review and required cross-tool/human Gate2. No author self-approval.
-- Deliver reviewed immutable candidate to Codex2 through PR95/Issue94; use ordinary protected merge only when reviews/CI/dependencies/protections genuinely pass.
-- Follow separately authorized disabled staging, official archive and actual postmerge publication before F-READY.
+- Resolve actual re-review findings; hand off reviewed immutable source to Codex2. Keep member ownership/accounting and migration allocation unchanged.
+- Once actual CI/reviews/protections pass, use normal protected merge; then separately authorized disabled staging, archive and postmerge verification/publication before F-READY.
 
 ## Notes for reviewer
-- Helper branches are unpublished and purpose-named; only the existing authoritative feature branch/PR is published. Existing contributor history/attribution is unchanged.
-- No new migration allocation, canonical-spec edit, member accounting/implementation takeover or accepted fixture campaign rerun. All9 task checkboxes remain unchanged.
+- All9 checkboxes remain unchanged. No canonical-spec edit, new schema version, protected executor pin transition, deployment or production action.
+- Only existing authoritative PR95 is published; helper branches are private/purpose-named, future commits/titles follow Conventional Commits. Prior accepted history is preserved.
