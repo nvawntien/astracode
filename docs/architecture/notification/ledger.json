@@ -46,7 +46,7 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Implemented",
+      "status": "Implementing",
       "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
@@ -185,6 +185,13 @@
           "to": "Implemented",
           "evidence": "foundation.F09.8467bacae6f6",
           "at": "2026-12-08T07:57:38Z"
+        },
+        {
+          "from": "Implemented",
+          "to": "Implementing",
+          "evidence": "foundation-effect-target-insert-correction",
+          "at": "2026-12-10T17:23:36Z",
+          "reviewed_sha": "49c510288c2febb0ce2744d32c7ace3dd31f5ef2"
         }
       ],
       "receipts": {
@@ -1507,6 +1514,19 @@
       "result": "approved",
       "scope": "Only shared Auth Core scope-invalidation versus hard cancellation correction, deterministic regressions and corrected consumer contract. No Member4 UI/branch/evidence, broader Integration Apply, I03 completion, resource fixture, route/activation/merge/deployment authority.",
       "synthetic": false
+    },
+    "foundation-effect-target-insert-correction": {
+      "kind": "correction_authorization",
+      "subject_sha": "49c510288c2febb0ce2744d32c7ace3dd31f5ef2",
+      "reference": "https://github.com/nvawntien/astracode/pull/95#issuecomment-7594037192",
+      "verified_by": "Codex2 recording the actual Orchestrator-supplied independent ChatGPT REQUEST_CHANGES and focused correction instruction",
+      "verified_at": "2026-12-10T17:23:36Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "review_verdict": "REQUEST_CHANGES",
+      "scope": "F02 effect target reverse INSERT exclusivity and relevant concurrency only; no active migration allocation, frozen hash/pin change or resource execution approval",
+      "synthetic": false,
+      "change_id": "add-notifications-core"
     }
   },
   "adrs": {

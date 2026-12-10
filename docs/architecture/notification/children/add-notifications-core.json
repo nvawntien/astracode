@@ -7,14 +7,20 @@
       "evidence": "foundation.F01.b67b4c102454"
     },
     "F02": {
-      "status": "complete",
-      "evidence": "foundation.F02.df327d26828d",
+      "status": "pending",
+      "evidence": null,
       "history": [
         {
           "status": "complete",
           "evidence": "foundation.F02.b67b4c102454",
           "superseded_by": "R09 corrected schema unexecuted",
           "reviewed_sha": "83bea89e4ce665e4c3da39a97599ce6cb419320d"
+        },
+        {
+          "status": "complete",
+          "evidence": "foundation.F02.df327d26828d",
+          "superseded_by": "Focused ChatGPT P2: later INSERT target ambiguity; corrective acceptance pending",
+          "reviewed_sha": "49c510288c2febb0ce2744d32c7ace3dd31f5ef2"
         }
       ]
     },
