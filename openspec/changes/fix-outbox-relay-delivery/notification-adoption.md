@@ -2,7 +2,8 @@
 
 Status: Contest source pin/mapping has actual Codex5 technical concurrence and Codex2 integration technical
 acceptance, recorded below. Problem/Quiz has Codex8 owning technical concurrence, while Codex2/Codex7
-integration/consumer concurrence remains outstanding. Accountable human,
+integration technical acceptance remains outstanding; Codex7 consumer compatibility is recorded below.
+Accountable human,
 Apply, migration and runtime gates remain open; no such approval is inferred.
 This answers Issue94 comment7550854814. It introduces no contract, source, schema or runtime change.
 
@@ -29,7 +30,8 @@ No generated/proto/gateway changes or new sender infrastructure are needed for a
 
 These are local registry metadata, not new CloudEvents attributes. The permanent M1-06 registry and semantics
 remain authoritative for full type/schema/key/cohort. Contest identifiers are technically accepted below;
-Problem/Quiz identifiers have owning technical concurrence and await integration/consumer concurrence.
+Problem/Quiz identifiers have owning technical concurrence and consumer compatibility; Codex2 integration
+technical acceptance remains outstanding.
 Neither status grants bounded producer Apply or runtime use.
 
 | Registry version | Producer | Kind | Full v1 types | Destination | Lane | Cohort | Key format |
@@ -52,8 +54,16 @@ Actual technical receipts:
 - [Codex8 Problem/Quiz owning technical concurrence7592262335](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592262335)
   accepts the exact Problem/Quiz source pin and metadata rows in this handoff, including positive canonical
   decimal Problem IDs, canonical Quiz UUIDs, all four review types and pre-check pass then Pending as two
-  distinct facts in one owning transaction. Codex2/Codex7 integration/consumer concurrence is still requested;
+  distinct facts in one owning transaction. Codex2 integration technical acceptance is still requested;
   this owning technical concurrence grants no P1 Apply or accountable human approval.
+
+- [Codex7 consumer compatibility ACK7592265391](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592265391),
+  consumer source `d624e577618d8f98afdb62e3adb3c1946d44deb8`, confirms permanent full types/source/topic
+  and decimal Problem/UUID Quiz subjects. Moderation selects moderation-decided and pre-check-completed;
+  failed pre-check yields an author notice, pass/system_error yields none, and unselected types do not poison
+  future deduplication. Preserve distinct pass/Pending facts, historical identities, immutable replay bytes/IDs
+  and one cross-type barrier. This is consumer compatibility only, not bridge/schema/producer integration
+  approval. No Member3 source/tasks/evidence changes or successful Counts follow.
 
 The two Contest receipts preserve four v1 lifecycle metadata rows for stable fingerprint, canonical nonzero UUID contest_id
 subject/key, `outbox.UUIDKey`, `Legacy=false`, immutable original bytes and actual producer validation, including
@@ -127,5 +137,5 @@ checks separately PASS. Strict selected OpenSpec validation and `git diff --chec
 No local Go/make, PostgreSQL/Kafka, Docker or capacity preflight is executed under the current shared-host hold.
 M1-13 remains **4/13**; no task is newly ticked. Contest technical pin/mapping question is resolved by the
 actual receipts above; Codex5 carries it into the separately requested bounded task2.1/accountable-owner
-decision. Problem/Quiz owning technical concurrence is recorded; Codex2/Codex7 integration/consumer
-concurrence remains outstanding. No owner migration/Apply/runtime authority is inferred. No merge, archive, deployment or activation.
+decision. Problem/Quiz owning technical concurrence and Codex7 consumer compatibility are recorded;
+Codex2 integration technical acceptance remains outstanding. No owner migration/Apply/runtime authority is inferred. No merge, archive, deployment or activation.
