@@ -3,6 +3,7 @@ package reminder
 import (
 	"context"
 	"errors"
+	"math"
 	"reflect"
 	"sync"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"go-judge-system/services/notification/internal/adapter/inbound/kafka/base"
 	"go-judge-system/services/notification/internal/domain"
 	"go-judge-system/services/notification/internal/domain/entity"
+	"go-judge-system/services/notification/internal/testkit"
 )
 
 func logicalFixture() LogicalReminder {
@@ -244,5 +246,80 @@ func TestLogicalLostCommitResponseRecoversSameReceipt(t *testing.T) {
 	result, err := CommitLogicalReminder(context.Background(), u, r, r.RemindAt, logicalDisposition(1))
 	if err != nil || !result.Existing || len(u.obligations) != 2 {
 		t.Fatalf("recovery replaced logical receipt: %v", err)
+	}
+}
+
+func TestLogicalCommitRejectsOffsetWithoutRepresentableSuccessor(t *testing.T) {
+	r := logicalFixture()
+	u := newLogicalUOW()
+	_, err := CommitLogicalReminder(context.Background(), u, r, r.RemindAt, logicalDisposition(math.MaxInt64))
+	if !errors.Is(err, domain.ErrConflict) || u.calls != 0 {
+		t.Fatalf("unacknowledgeable position reached the transaction: err=%v, calls=%d", err, u.calls)
+	}
+}
+
+func TestLogicalExpiredReplayCommitsDispositionWithoutEffects(t *testing.T) {
+	r := logicalFixture()
+	u := testkit.NewTransactions()
+	ctx := context.Background()
+	u.FailNext()
+	_, err := CommitLogicalReminder(ctx, u, r, r.ExpiresAt, logicalDisposition(1))
+	if !errors.Is(err, domain.ErrUnavailable) {
+		t.Fatalf("unexpected failure: %v", err)
+	}
+	if facts, effects, dispositions := u.Counts(); facts != 0 || effects != 0 || dispositions != 0 {
+		t.Fatalf("failed transaction persisted counts %d/%d/%d", facts, effects, dispositions)
+	}
+	for offset := int64(1); offset <= 2; offset++ {
+		result, err := CommitLogicalReminder(ctx, u, r, r.ExpiresAt, logicalDisposition(offset))
+		if err != nil || result.Existing != (offset == 2) {
+			t.Fatalf("unexpected replay result %+v, %v", result, err)
+		}
+	}
+	if facts, effects, dispositions := u.Counts(); facts != 1 || effects != 0 || dispositions != 2 {
+		t.Fatalf("expired fact or duplicate wrote wrong counts %d/%d/%d", facts, effects, dispositions)
+	}
+}
+
+func TestLogicalRevokedClaimCannotAcknowledgeLateCommit(t *testing.T) {
+	r := logicalFixture()
+	u := newLogicalUOW()
+	const oldGeneration, newGeneration, offset = 7, 8, 10
+	old := base.NewFrontier(oldGeneration, 1)
+	if err := old.Observe(oldGeneration, offset); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	u.afterCommit = func() {
+		old.Revoke(oldGeneration)
+		cancel()
+	}
+	if _, err := CommitLogicalReminder(ctx, u, r, r.RemindAt, logicalDisposition(offset)); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled claim reported success: %v", err)
+	}
+	if err := old.Durable(oldGeneration, offset); err == nil {
+		t.Fatal("revoked claim accepted a late completion")
+	}
+	var marks []int64
+	mark := func(next int64) { marks = append(marks, next) }
+	if err := old.Acknowledge(oldGeneration, mark); err == nil || len(marks) != 0 {
+		t.Fatal("revoked claim acknowledged an offset")
+	}
+
+	u.afterCommit = nil
+	next := base.NewFrontier(newGeneration, 1)
+	if err := next.Observe(newGeneration, offset); err != nil {
+		t.Fatal(err)
+	}
+	result, err := CommitLogicalReminder(context.Background(), u, r, r.RemindAt, logicalDisposition(offset))
+	if err != nil || !result.Existing || len(u.obligations) != 2 {
+		t.Fatalf("new claim failed to recover the committed receipt without new obligations: %v", err)
+	}
+	if err := next.Durable(newGeneration, offset); err != nil {
+		t.Fatal(err)
+	}
+	if err := next.Acknowledge(newGeneration, mark); err != nil || !reflect.DeepEqual(marks, []int64{offset + 1}) {
+		t.Fatalf("new claim did not acknowledge the recovered offset: marks=%v, err=%v", marks, err)
 	}
 }

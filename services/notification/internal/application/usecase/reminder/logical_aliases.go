@@ -2,6 +2,7 @@ package reminder
 
 import (
 	"context"
+	"math"
 	"strconv"
 	"time"
 
@@ -91,7 +92,7 @@ func CommitLogicalReminder(ctx context.Context, uow outbound.EffectUnitOfWork, r
 	if err != nil {
 		return entity.CommitResult{}, err
 	}
-	if disposition.Category != "completed" || disposition.Position.Topic != "astracode.contest.events" || disposition.Position.Partition < 0 || disposition.Position.Offset < 0 || disposition.Digest == ([32]byte{}) || !timestamp(disposition.SeenAt) {
+	if disposition.Category != "completed" || disposition.Position.Topic != "astracode.contest.events" || disposition.Position.Partition < 0 || disposition.Position.Offset < 0 || disposition.Position.Offset == math.MaxInt64 || disposition.Digest == ([32]byte{}) || !timestamp(disposition.SeenAt) {
 		return entity.CommitResult{}, domain.ErrConflict
 	}
 	result, err := uow.ApplyFactOnce(ctx, r.Fact, plan.Effects, disposition)
