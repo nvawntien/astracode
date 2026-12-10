@@ -27,7 +27,7 @@
 - Foundation F-READY, full Apply, real SQL/clock/fencing, Contest/security and joint acceptance remain mandatory; email independently requires SMTP Archived. No task/lifecycle receipt marked complete.
 
 ## Next action
-- Preserve accepted runtime f2437072 and actual independent PASS recorded in PR110 comment7548834793. Complete exact-artifact r2 owner/security review before typed adoption, promotion or generation; all six tasks remain unchecked.
+- Preserve accepted runtime f2437072, independent PASS PR110 comment7548834793 and later source6b6f286c/CI48494863267 (21successes/3conditional skips). Review branch codex5/reminder-r2-concurrence adds documentation only. No shared-host Go/resource execution; quick/full remain unrun under retained resource hold. Initial missing system jsonschema resolved with locked isolated temporary venv.
 - E05 pending: E01 native approval/pinned generation and adapter conformance, E02–E04 owning persistence and fence/cutoff acceptance, and registered/authorized PostgreSQL plus joint Contest serialization of same-attempt recovery. Deterministic tests cover the typed client and recovery boundary. Runtime delivery remains gated.
 - E06 draft handoff: [handoff.md](handoff.md) records exact E01–E05 source/CI, the bounded Contest SQL evidence, the joint checklist and owner decisions. E06 and all prerequisites remain pending.
 
@@ -36,4 +36,4 @@
 - Strict-exclusive retry-hint disposition follows actual Orchestrator PR110 comment7550800517. Candidate semantics preserve immutable grant/terminal/outcome recovery and independent revisions; no generation/runtime/registry change.
 - Historical candidate SHA2565c1cf02c806223102bd6d774dd823e2dfb3f2e5e50f8e6aa4523f3c40e1dc453 remains identical. Revised artifact SHA25608309cdfcc07e4959ccb30bda488a685155a23143a4a947029f096047c23a383 is bound in the conformance JSON and PR110 review request.
 - Static append-only number/presence, exact timestamp/hint vectors, JSON syntax, strict OpenSpec and whitespace checks are recorded at this source; actual wire/client/server conformance is not claimed.
-- Codex5 earlier semantic concurrence7548891763 is preserved; exact revised-artifact concurrence remains pending until an actual reply. Platform/security and promotion/generation decisions remain pending. All six task checkboxes remain unchanged.
+- Codex5 exact-r2 technical concurrence recorded in PR110 comment7592072500; see [exact review evidence](contracts/r2-contest-concurrence.md). Hash/append-only,64-vector integer-nanosecond assertions, permanent contracts/lifecycle,75 validator tests, strict child OpenSpec and whitespace PASS. Platform/security, accountable owner and promotion/generation decisions remain pending. All six task checkboxes remain unchanged.
