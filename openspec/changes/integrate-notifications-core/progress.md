@@ -1,34 +1,34 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Tasks: 0/7; all I01–I07 unchecked. No implementation/lifecycle receipt fabricated.
-- Worktree codex2; branch docs/notification-release-acceptance from f16a452633d67e4b9405aeecbde854234a1548ec. Original Integration/fixture worktrees preserved.
-- Retained CI48304548451/OpenSpec48304548361: 21 successes/3 conditional skips; actual merge ea374e62fdb03ebaabebfd36c914c38df8187689 into base596f65f87255a6c98dd5faaa9c767a42d0668b3f, not current develop9b3c1f7c.
-- Accepted inert runtimeadbf4bba, Directory2372c80d/aae00850, Auth-email67bbdcc5/4b8d4dc9, Core and prior independent reviews unchanged.
-- Static baseline: permanent contracts PASS (40 examples/14 cases/62 docs/260 links); lifecycle PASS (8 children/52 tasks/46 scenarios); strict OpenSpec23/23 PASS; outbox equality/whitespace PASS.
+- Tasks0/7; all I01–I07 unchecked. No runtime/lifecycle/task receipt fabricated.
+- Worktree codex2; private helper fix/notification-shell-composition; authoritative destination feature/integrate-notifications-core/PR112. Naming/provenance preserved.
+- Actual bounded I03 source approval PR1127592455012; runtime, schemas, public routes, private listeners/resources/activation are separately gated.
+- Retained prior source CI has21successes/3skips at actual mergeea374e62 into596f65f8; new composed-head hosted tests are pending, never inferred from that evidence.
+- Local checks:20 actual controller mocked regressions PASS; contracts40examples/14cases/62docs/260links PASS; lifecycle8children/52tasks/46scenarios PASS; strict OpenSpec23/23 PASS; YAML/4embedded Python/all shell syntax/whitespace PASS.
 
 ## Last session
-- Established Issue94 integration queue7592111900 and central shared-shell/Auth ownership ACK PR1127592129801.
-- Two scoped agents checked composition and actual hosted provenance without source/resource writes; current handoffs read before consumption.
-- Accepted Contest technical pin/mapping in Issue94 decision7592166999 after Codex8 handoff3d2b6e44 and Codex5 concurrence; no import or migration allocation.
-- Prepared release-acceptance.md with I01–I07 evidence gaps, actual SQL order, GOV-01 staging mapping and later operator prerequisites.
-- Actual hosted decision PR1047592073514 supersedes BOTH old local grants. Neither local route may run.
-- Reviewed QA-CAMPAIGN-01 handoff7bdda5c6: 11 cleanup/5 approval mocks PASS; requested census-race correction PR1217592265921 before adoption/re-review/hash-bound execution. No source imported.
-- Initial system-Python validator failed: missing jsonschema/pip. Existing Codex5 venv recovered permanent checks without installation; then PASS.
+- Established queue Issue947592111900, technical Contest7592166999 and Problem7592588737 pin/mapping acceptance after owning concurrence; no producer Apply/SQL/Kafka acceptance inferred.
+- Reserved Notification00003 coordination/00004 shared delivery recovery in7592589550; active schema2/released SQL/catalog/grants untouched.
+- Narrowly adopted reviewed UI6c718693 source via2b373172/9bc3c1e9/e8c39365, preserving original author and correction provenance; accepted Core blobs identical, no duplicate import.
+- Two isolated scoped writers delivered provider/stream d1b119ae (sourcefb170b1f) and test ab77ccdf (source3d201d25); central shell/view composition44caa90f shares one controller behind disabled defaults.
+- Added minimal pure InboxView seam preserving standalone main wrapper; central Header dialog uses section, authoritative badge/read state, no second hook/controller.
+- Stream uses existing ticket/events contracts, fresh ticket on bounded reconnect, >=3000ms retry, scoped metadata/retirement checks and typed invalidation separate from Auth refresh hard cancellation.
+- Adopted exact final controllerba4b7ea7 as a47bdc7f after Codex10 PASS7592595117; workflowfc830699, frozen supervisors/fixtures/inputs unchanged. QA01/02 original findings/history retained.
+- Actual hosted replacement7592073514 supersedes BOTH old local grants. Changed-hash execution authority remains required; no campaign branch/invocation started.
+- Initial system-Python validator import failure recovered with existing Codex5 venv; no package installation. Cached offline Prettier3.10.1 parses/formats new TS/tests.
 
 ## Broken or unverified
-- No local make quick/full or Go build under shared-host hold; default Go1.27.0 is not required1.25.8. No Docker/capacity/lock preflight or fixture run.
-- Corrected controller handoff/re-review/hash-bound execution decision pending; frozen supervisors/SQL/grants/manifests untouched.
-- Foundation823d6243 evidence successor preserves c2b0e074 source; all10 conflicts require actual V3/Platform verdict/runtime authority. F-READY null.
-- UI/Realtime handoffs and actual I03 source approval precede central shell/routes/production composition; no unapproved child import.
-- Candidate SQL/promotion/catalog/grants, native/private security/listener/capacity, LCQ owner choices and actual producer/Counts/detail conformance remain open.
-- Reminder exact-r2 Contest concurrence supplied; Notification/Platform/shared lossless persistence/ports remain separate. SMTP archive/Email runtime/physical acceptance still gated.
+- New JS/runtime/shell tests, typecheck/build and exact adopted-head CI/review pending. No local make/Go/frontend test/build or real resource run under host hold.
+- Foundation V3 ownership reassigned to Codex1 by actual PR957592242984; former Codex4 verdict dependency CLOSED. Runtime reconciliation/F-READY/lifecycle remain pending.
+- I03 full actual gateway/browser/session acceptance, owning candidate SQL/promotion, private security/capacity, real producers/Counts/detail, Reminder shared ports/native/lossless persistence and SMTP/Email lifecycle remain open.
+- Code/source review is not physical fencing, real browser/persistence→SSE evidence or protected integration of unmerged children.
 
 ## Next action
-- Adopt narrow QA-CAMPAIGN-01 handoff, verify static/hosted results, obtain focused review and matching actual execution authority before campaign creation.
-- Continue reviewed handoffs within actual authority; no redundant review of unchanged source or mock-only readiness increment.
-- Preserve Foundation/SMTP independent lifecycle; use GOV-01 staging only with separately mapped actual child evidence.
-- Do not touch member branches/accounting, canonical specs, released migrations, production configuration or Platform execution.
+- Push complete disabled assembly to existing PR112 for actual hosted verification and independent focused review; fix any real failures without weakening tests.
+- Reconcile actual owner authority to reviewed/adopted workflow hash before coordinated one-shot SQL; no old local route or automatic retry.
+- Preserve Foundation/SMTP independent lifecycle and GOV-01 separately mapped common staging; no deployment/tag/production/activation.
+- Keep member branches/accounting, canonical specs, released migrations and active Platform execution untouched.
 
 ## Notes for the reviewer
-- This checkpoint changes only Integration coordination/evidence documents; no task completion, runtime readiness or release receipt is claimed.
+- See release-acceptance.md for source/test boundaries and exact later staging/archive/operator prerequisites. All child protected/cross-tool/human approval gates remain.

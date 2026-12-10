@@ -3,7 +3,7 @@
 Checkpoint: 2026-12-10; I05–I07 coordination evidence, not task completion or an executable release receipt.
 The [integration queue](https://github.com/nvawntien/astracode/issues/94#issuecomment-7592111900) tracks logical
 owners without transferring member or human accountability. Source before this documentation increment is
-`f16a452633d67e4b9405aeecbde854234a1548ec`; no child implementation is newly assembled here.
+`f16a452633d67e4b9405aeecbde854234a1548ec`; reviewed UI source is now assembled only as explicitly authorized disabled development composition, not protected release integration.
 
 ## Actual verification boundary
 
@@ -19,7 +19,7 @@ Three conditional release checks were skipped. This is neither current-develop a
 |---|---|---|
 | I01 | Inert bindings, typed-nil rejection, health-only/default-off tests | Reviewed feature handoffs and actual container/DI/config composition |
 | I02 | Dormant Directory/email eligibility source and unit evidence | Owning SQL, approved migration/catalog/grants, private security and reserved capacity |
-| I03 | Shared Auth/Core source and deterministic authorization tests | Public-route/Header/AppShell composition and real browser/session acceptance |
+| I03 | Shared Auth/Core plus bounded disabled Header/AppShell/controller/ticket adapter source | New combined-source tests/review, actual public routes and real browser/session acceptance |
 | I04 | Deterministic transaction/frontier/Actor/ticket compatibility | Combined SQL/Kafka/SMTP/Auth/frontend concurrency, recovery and replica/session acceptance |
 | I05 | Owner-specific immutable source and dependency queue | Actual producer/server, security, deadline and capacity evidence |
 | I06 | Sole REST draft and approved pre-merge accounting | Composed API/examples/errors/authorization evidence and reviewed publication/runbook package |
@@ -42,7 +42,7 @@ lock order remain mandatory. Transaction-local 2s lock/3s statement limits requi
 Fixture SQL is not a migration. Bounded producer Apply, owning allocation and actual bridge tests remain open.
 
 Notification active schema remains 2. Coordination's exported 00003 is an unapplied candidate with no accepted
-schema3 catalog fingerprint. Auth Directory candidate numbering is not an active Auth allocation. Preserve released
+schema3 catalog fingerprint. Central reservation7592589550 assigns Notification00004 to coordinated delivery/attempt recovery; it is not an active migration or schema acceptance. Auth Directory candidate numbering is not an active Auth allocation. Preserve released
 SQL; recheck actual owning histories and allocate/promote only through the existing owner-reviewed path.
 
 ## Controlled SQL decision
@@ -51,10 +51,11 @@ The [actual hosted replacement decision](https://github.com/nvawntien/astracode/
 supersedes both old local grants; do not execute either local route. It binds original coordination source
 `ad1259589eebe443fd6405c6d4d68b44ffafaae5` and Directory source
 `aae00850ccc897f1bd4e698d7bfc9d21af62826e` to the specified hosted environment and limits.
-[QA-CAMPAIGN-01](https://github.com/nvawntien/astracode/pull/112#issuecomment-7592074520) blocks execution:
-the current controller can miss compiler descendants during independent cleanup. Codex7 owns the isolated
-controller/regression correction; Codex2 adopts, Codex10 re-reviews, and the actual owner must bind any changed
-workflow hash before execution. Frozen fixture/supervisor bytes and input manifests must remain unchanged.
+QA-CAMPAIGN-01/02 are corrected in source ba4b7ea773fd274c1dcec041e4fcef0572a346b2, independently
+[accepted by Codex10](https://github.com/nvawntien/astracode/pull/121#issuecomment-7592595117) and narrowly
+adopted as a47bdc7f. Workflow hash is fc830699904774899be949acf1f06ac7e8d14a3982c4cd11af23f65a0e06b3ab.
+Twenty actual mocked cleanup/approval tests pass; actual adopted-head hosted checks and owner binding to this
+changed hash still gate execution. Frozen fixture/supervisor bytes and input manifests remain unchanged.
 
 Coordination executes first, exactly once with all five actual groups and no skips. Preserve diagnostics,
 independently verify process/container/lock cleanup, and advance the explicit promotion/scoped Member3 handoff
@@ -64,8 +65,10 @@ Neither SQL PASS automatically promotes migrations, starts a listener or complet
 ## Staging, archive and production decisions
 
 Current decision: **not ready for staging execution or production activation**. Foundation V3/Platform acceptance
-and F-READY remain open; SMTP retains its independent lifecycle. Shared I03 composition needs actual bounded/full
-source approval rather than inference from the earlier Auth-only exception.
+and F-READY remain open; SMTP retains its independent lifecycle. Actual bounded I03 source approval is
+[recorded](https://github.com/nvawntien/astracode/pull/112#issuecomment-7592455012); this permits frontend
+source/tests behind disabled defaults, not full Apply, task acceptance or gateway/server activation. Foundation
+V3 ownership is now Codex1 under PR95 decision7592242984; the former Codex4 verdict dependency is closed.
 
 GOV-01 permits reviewed disabled child merges before archives and one approved immutable staged assembly with
 evidence separately mapped to actual child scenarios. Foundation/SMTP independent staging, resource authorization,
@@ -79,3 +82,15 @@ Request production execution separately against the accepted immutable release, 
 operator identity/window and reviewed recovery plan. Unproven capabilities stay disabled. No deployment, tag,
 production configuration, protected merge, staging, archive or activation is authorized or executed by this document.
 All seven I task checkboxes remain unchecked.
+
+## Bounded frontend assembly
+
+Reviewed UI6c718693/implementation660164c0 is adopted through separate provenance-preserving commits
+2b373172,9bc3c1e9,e8c39365; accepted Core blobs already match. New runtime/controller/stream source is
+d1b119ae, shell/runtime regression source ab77ccdf, and central shared-shell/view composition44caa90f.
+AppShell defaults off; enabling it is an explicit injected composition choice. Header and InboxView consume one
+controller; the standalone Inbox wrapper remains available. The view is a section so the Header dialog contains
+no nested main landmark. Stream reconnects acquire fresh tickets, respect at least3000ms retry, reject malformed
+metadata and close on scope retirement without self-aborting admitted Auth refresh. New JS tests/typecheck/build
+are prepared for actual hosted verification, not claimed executed locally. Real browser/SQL/SSE acceptance and
+independent new-source review remain outstanding. No new route, environment enable flag or backend is introduced.
