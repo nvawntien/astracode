@@ -5,6 +5,7 @@ from unittest.mock import patch
 from repository import ROOT
 
 WORKFLOW=ROOT/'.github/workflows/notification-frozen-sql-campaign.yml'
+SHARED_PREFETCH=ROOT/'scripts/notification/prefetch.sh'
 TOKEN='123-1-coordination-candidate'
 MARKER=b'NOTIFICATION_FROZEN_INVOCATION='+TOKEN.encode()
 
@@ -96,13 +97,13 @@ class HostedCleanupGuard(unittest.TestCase):
         error,status,_=self.invoke([(12,'compile','S',MARKER)],replacement=True)
         self.assertIsNotNone(error);self.assertEqual(status['fixture_processes'],0)
         self.assertEqual(status['new_live_identities'],1)
-    def test_download_diagnostics_precede_unchanged_pin_and_are_uploaded(self):
-        text=WORKFLOW.read_text();gate=text.index("printf '%s  %s")
-        for suffix in ['sha256','bytes']:
-            name='frozen-goose-download.'+suffix
-            self.assertLess(text.index('> "$RUNNER_TEMP/'+name+'"'),gate)
-            self.assertIn('${{ runner.temp }}/'+name,text)
-        self.assertIn('cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548',text)
+    def test_shared_prefetch_evidence_is_uploaded_without_raw_inspection(self):
+        text=WORKFLOW.read_text()
+        self.assertIn('${{ runner.temp }}/notification-prefetch/',text)
+        self.assertIn('${{ runner.temp }}/notification-control/scripts/notification/prefetch-inputs/control.sha256',text)
+        self.assertNotIn('${{ runner.temp }}/frozen-image.json',text)
+        self.assertNotIn('${{ runner.temp }}/frozen-goose-download.',text)
+        self.assertNotIn('${{ runner.temp }}/frozen-fixture/goose',text)
 
     def test_final_census_child_exit_hiding_unlisted_grandchild_fails_closed(self):
         error,status,_=self.invoke([(12,'compile','S',MARKER)],replacement=True,two_generations=True)
@@ -117,10 +118,10 @@ class HostedCleanupGuard(unittest.TestCase):
 class HostedDownloadGuard(unittest.TestCase):
     def invoke_download(self, scenario):
         import hashlib, subprocess
-        raw = WORKFLOW.read_text()
-        start = raw.index('          download_result=0\n')
-        end = raw.index('          test "$(go env GOVERSION)"', start)
-        block = textwrap.dedent(raw[start:end])
+        raw = SHARED_PREFETCH.read_text()
+        start = raw.index('download_result=0\n')
+        end = raw.index('begin_stage go_version', start)
+        block = raw[start:end]
         # Substitute only immutable fixture bindings, exercising the actual shell gates
         # with a three-byte artifact and the real sha256sum implementation, no network.
         pin = 'cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548'
@@ -149,17 +150,19 @@ curl() {
   return 0
 }
 chmod() { printf 'executed\n' > "$RUNNER_TEMP/executed"; }
+begin_stage() { :; }
 '''
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             (folder / 'frozen-fixture').mkdir()
+            (folder / 'evidence').mkdir()
             result = subprocess.run(
                 ['bash', '-euo', 'pipefail', '-c', fake + '\n' + block],
-                env={**os.environ, 'RUNNER_TEMP': temporary, 'CASE': scenario},
+                env={**os.environ, 'RUNNER_TEMP': temporary, 'PREFETCH_STATE_DIR':str(folder/'frozen-fixture'), 'PREFETCH_EVIDENCE_DIR':str(folder/'evidence'), 'CASE': scenario},
                 capture_output=True, text=True, timeout=5,
             )
             return result.returncode, (folder / 'executed').exists(), {
-                suffix: (folder / ('frozen-goose-download.' + suffix)).read_text()
+                suffix: (folder / 'evidence' / ('goose-' + suffix + '.txt')).read_text()
                 for suffix in ['response', 'bytes', 'sha256']
             }
 
@@ -182,12 +185,13 @@ chmod() { printf 'executed\n' > "$RUNNER_TEMP/executed"; }
 
     def test_redirect_limits_protocol_and_sanitized_metadata_are_pinned(self):
         import shlex
-        raw = WORKFLOW.read_text()
-        command = shlex.split(next(line.strip() for line in raw.splitlines() if line.strip().startswith('curl ')))
-        for flag, value in [('--proto', '=https'), ('--proto-redir', '=https'), ('--max-redirs', '5'),
+        raw = SHARED_PREFETCH.read_text()
+        command = shlex.split(raw[raw.index('curl --location'):raw.index('printf',raw.index('curl --location'))].replace('\\\n',' '))
+        for flag, value in [('--proto', '=https'), ('--proto-redir', '=https'), ('--max-redirs', '3'),
                             ('--max-filesize', '43765920'), ('--retry', '0'), ('--max-time', '25')]:
             self.assertEqual(command[command.index(flag) + 1], value)
         self.assertIn('--location', command)
         self.assertEqual(command[command.index('--write-out') + 1], '%{http_code} %{size_download} %{num_redirects}\\n')
         self.assertNotIn('%{url_effective}', raw)
-        self.assertIn('${{ runner.temp }}/frozen-goose-download.response', raw)
+        self.assertIn('$PREFETCH_EVIDENCE_DIR/goose-response.txt', raw)
+        self.assertNotIn('--show-error',raw)

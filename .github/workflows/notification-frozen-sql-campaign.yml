@@ -29,6 +29,7 @@ jobs:
     env:
       SOURCE_SHA: ${{ github.ref_name == 'campaign/notification-coordination-ad125958-once' && 'ad1259589eebe443fd6405c6d4d68b44ffafaae5' || 'aae00850ccc897f1bd4e698d7bfc9d21af62826e' }}
       INPUT_MANIFEST_SHA256: ${{ github.ref_name == 'campaign/notification-coordination-ad125958-once' && '6e76943f2e337b3e8e9350fb71fe60059effcb0744f6979eb52147f1f8f7ab2a' || 'e104ca4a50d32fb32e83dbface14ef138e62348e57d7e62930ca84c7a6c6e3af' }}
+      CONTROL_MANIFEST_SHA256: CONTROL_MANIFEST_SHA
       GOMAXPROCS: '1'
       GOMEMLIMIT: '256MiB'
       GOFLAGS: '-p=1'
@@ -109,7 +110,7 @@ jobs:
           from pathlib import Path
           folder=Path(os.environ['RUNNER_TEMP']);approval=json.loads((folder/'frozen-approval.json').read_text())
           workflow_hash=hashlib.sha256((folder/'frozen-reviewed-workflow.yml').read_bytes()).hexdigest()
-          required=['NOTIFICATION_FROZEN_SQL_REPLACEMENT_APPROVED','source='+os.environ['SOURCE_SHA'],'workflow_sha256='+workflow_hash,'input_manifest_sha256='+os.environ['INPUT_MANIFEST_SHA256']]
+          required=['NOTIFICATION_FROZEN_SQL_REPLACEMENT_APPROVED','source='+os.environ['SOURCE_SHA'],'workflow_sha256='+workflow_hash,'input_manifest_sha256='+os.environ['INPUT_MANIFEST_SHA256'],'control_manifest_sha256='+os.environ['CONTROL_MANIFEST_SHA256']]
           if approval['html_url']!=(folder/'frozen-auth-ref').read_text() or approval['user']['login']!='nvawntien' or approval.get('author_association')!='OWNER':raise SystemExit('Actual accountable owner approval record is required')
           if not approval['body'].splitlines() or approval['body'].splitlines()[0].strip()!=required[0]:raise SystemExit('A request, quoted example or technical review is not execution approval')
           if any(value not in approval['body'] for value in required):raise SystemExit('Approval does not bind the exact source/workflow/input manifest')
@@ -128,6 +129,41 @@ jobs:
           print('Exact source/workflow/inputs bound to actual owner approval; no runtime readiness inferred')
           PYCODE
 
+          python3 - <<'CONTROL'
+          import base64,hashlib,os,re,subprocess
+          from pathlib import Path
+          def fetch_controls(root,expected,revision,fetch):
+              if not re.fullmatch(r'[0-9a-f]{64}',expected) or not re.fullmatch(r'[0-9a-f]{40}',revision):raise ValueError('Unbound preparation controls')
+              manifest_name='scripts/notification/prefetch-inputs/control.sha256'
+              manifest=fetch(manifest_name,revision)
+              if hashlib.sha256(manifest).hexdigest()!=expected:raise ValueError('Preparation control manifest differs')
+              allowed={'scripts/notification/prefetch.sh','scripts/notification/image_identity.py',
+                       'scripts/notification/testdata/postgres-15.6/index.json','scripts/notification/testdata/postgres-15.6/manifest.json',
+                       'scripts/notification/testdata/postgres-15.6/config.json'}
+              entries={}
+              for line in manifest.decode('ascii').splitlines():
+                  match=re.fullmatch(r'([0-9a-f]{64})  ([A-Za-z0-9_./-]+)',line)
+                  if not match or match[2] not in allowed or match[2] in entries:raise ValueError('Unexpected preparation control input')
+                  entries[match[2]]=match[1]
+              if set(entries)!=allowed:raise ValueError('Incomplete preparation control manifest')
+              # Verify the complete package before writing any executable input.
+              payloads={name:fetch(name,revision) for name in sorted(entries)}
+              if any(hashlib.sha256(payloads[name]).hexdigest()!=digest for name,digest in entries.items()):raise ValueError('Preparation control input digest differs')
+              for name,payload in dict(payloads,**{manifest_name:manifest}).items():
+                  target=root/name
+                  if target.is_symlink() or not target.resolve().is_relative_to(root.resolve()):raise ValueError('Unsafe preparation control destination')
+                  target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);target.write_bytes(payload)
+          def fetch(name,revision):
+              result=subprocess.run(['gh','api','repos/nvawntien/astracode/contents/'+name+'?ref='+revision,'--jq','.content'],capture_output=True,check=False)
+              if result.returncode:raise ValueError('Preparation control retrieval failed')
+              return base64.b64decode(b''.join(result.stdout.split()),validate=True)
+          try:
+              fetch_controls(Path(os.environ['RUNNER_TEMP'])/'notification-control',os.environ['CONTROL_MANIFEST_SHA256'],os.environ['WORKFLOW_SHA'],fetch)
+          except Exception:
+              raise SystemExit('Exact preparation controls unavailable or invalid; preparation denied') from None
+          print('Five exact preparation code/reference inputs verified outside frozen source')
+          CONTROL
+
       - name: Prefetch approved Go toolchain
         timeout-minutes: 2
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -140,33 +176,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 55s bash -euo pipefail <<'PREFETCH'
-          mkdir -m 700 "$RUNNER_TEMP/frozen-fixture"
-          download_result=0
-          curl --location --proto '=https' --proto-redir '=https' --max-redirs 5 --max-filesize 43765920 --fail --silent --show-error --retry 0 --connect-timeout 10 --max-time 25             --write-out '%{http_code} %{size_download} %{num_redirects}\n' https://github.com/pressly/goose/releases/download/v3.30.0/goose_linux_x86_64             -o "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.response" || download_result=$?
-          if test -f "$RUNNER_TEMP/frozen-fixture/goose"; then
-            sha256sum "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.sha256"
-            wc -c < "$RUNNER_TEMP/frozen-fixture/goose" > "$RUNNER_TEMP/frozen-goose-download.bytes"
-          fi
-          test "$download_result" -eq 0
-          read -r download_status download_bytes download_redirects < "$RUNNER_TEMP/frozen-goose-download.response"
-          test "$download_status" = 200
-          test "$download_bytes" -eq 43765920
-          printf '%s  %s\n' cce6e6371670f0654adc0ece407b81a22e53ba51e24e17a80ff7a0e25cda8548 "$RUNNER_TEMP/frozen-fixture/goose" | sha256sum --check
-          chmod 700 "$RUNNER_TEMP/frozen-fixture/goose"
-          test "$(go env GOVERSION)" = go1.25.8
-          (cd "services/$TARGET_MODULE"; GOTOOLCHAIN=local go mod download)
-          test -z "$(git status --porcelain)"
-          docker --context default pull --platform linux/amd64 postgres@sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec
-          docker --context default tag postgres@sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48f817dd581654f2aec postgres:15.6-alpine
-          docker --context default image inspect postgres:15.6-alpine > "$RUNNER_TEMP/frozen-image.json"
-          python3 - <<'PYCODE'
-          import json,os
-          from pathlib import Path
-          image=json.loads(Path(os.environ['RUNNER_TEMP'],'frozen-image.json').read_text())[0]
-          if image['Id']!='sha256:555a3df232f5944f0ba21fe76ed49c731e34fd8510325d0c4cb41d3c965685fe' or image['Architecture']!='amd64' or image['Os']!='linux':raise SystemExit('Pinned PostgreSQL platform/config differs')
-          PYCODE
-          PREFETCH
+          export PREFETCH_CONTROL_DIR="$RUNNER_TEMP/notification-control/scripts/notification"
+          export PREFETCH_STATE_DIR="$RUNNER_TEMP/frozen-fixture"
+          export PREFETCH_EVIDENCE_DIR="$RUNNER_TEMP/notification-prefetch"
+          export PREFETCH_TARGET_MODULE="$TARGET_MODULE"
+          export PREFETCH_WORKSPACE_MODE=workspace
+          export GOWORK="$PWD/go.work"
+          timeout --signal=TERM --kill-after=5s 55s bash "$PREFETCH_CONTROL_DIR/prefetch.sh"
 
       - name: Execute exactly once and independently verify cleanup
         timeout-minutes: 5
@@ -287,10 +303,8 @@ jobs:
           name: notification-frozen-sql-${{ env.SOURCE_SHA }}-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/frozen-inputs.sha256
-            ${{ runner.temp }}/frozen-image.json
-            ${{ runner.temp }}/frozen-goose-download.sha256
-            ${{ runner.temp }}/frozen-goose-download.bytes
-            ${{ runner.temp }}/frozen-goose-download.response
+            ${{ runner.temp }}/notification-control/scripts/notification/prefetch-inputs/control.sha256
+            ${{ runner.temp }}/notification-prefetch/
             ${{ runner.temp }}/frozen-reviewed-workflow.yml
             ${{ runner.temp }}/frozen-approval.json
             ${{ runner.temp }}/frozen-preflight-cleanup.json
