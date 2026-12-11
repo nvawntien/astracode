@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "change_id": "add-moderation-notifications",
+  "tasks": {
+    "B01": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B02": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B03": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B04": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B05": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B06": {
+      "status": "pending",
+      "evidence": null
+    },
+    "B07": {
+      "status": "pending",
+      "evidence": null
+    }
+  },
+  "evidence": {}
+}
