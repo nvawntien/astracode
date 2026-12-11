@@ -1,15 +1,14 @@
 # M1-10 Notification program ledger
 
-**Phase: scoped Apply and source preparation; actual lifecycle remains per-child receipts.** This is the permanent milestone index;
+**Phase: Foundation source accepted; three member children have their own approved Gate1/Apply and standing local scope below.** This is the permanent milestone index;
 the machine-readable [ledger](ledger.json) records child IDs, owner roles, requirements, tasks and real receipt
-slots. Current assignments are Member1 Realtime, Member2 accountable Inbox, Member3 Moderation/Digest and
-Member4 A04 UI; no GitHub identity is inferred. Historical supported packet: PR #95
+slots. Role assignments are in Issues96/97/98; no account identity or formal GitHub approval is invented. Historical supported packet: PR #95
 `edc70e54f0e6c4cb2a7bacbae87f5c7de6bc331a`; develop baseline remains
 `0855e6bb8cf66af1484294952048c0170c427dc7`. That proposal SHA is NOT an executable F-READY baseline.
 
 The Orchestrator directs seven single-owner functional changes plus a separate SMTP refactor, independent
 develop-targeting PRs, early human A/B/C work, and central Foundation/delivery/authorization/integration.
-No integration branch or workflow-size exception is assumed. Each change now has its own actual proposal,
+No integration branch or workflow-size exception is assumed. The explicit DEV-READY branching/review-boundary and local-scope exceptions below apply only to the three member children. Each change now has its own actual proposal,
 design, tasks and progress, and exclusive behavioral delta or explicit structural `skip_specs`.
 
 ## Child-change map
@@ -30,62 +29,17 @@ stable. Proposals are under `openspec/changes/<change-id>`; after official archi
 resolved by change ID, not hardcoded active-directory links. The planning checker supports either location.
 There is no copied behavioral requirement in two child deltas. Canonical specs/Accepted ADRs/events are untouched.
 
-## Current dependency inventory
-
-Audit uses committed PR heads, never another owner's uncommitted worktree. Categories: **A** contract/interface,
-**B** shared implementation, **C** external implementation, **D** persistence/migration, **E** fixture,
-**F** runtime verification, **G** authorization/lifecycle. SOURCE IMPLEMENTED, LOCAL VERIFIED,
-DEPENDENCY BLOCKED, INTEGRATION VERIFIED and LIFECYCLE COMPLETE are informational dimensions only;
-they change no validator, checkbox or official state. A generated interface is not a server; a lifecycle-only
-blocker does not revoke existing bounded DEV-READY/standing local source authority.
-
-| Child / inspected PR head | Recorded tasks | Source/verification and next boundary |
-|---|---|---|
-| Foundation95/c2b0e074 | 9/9 source accepted | schema2/core/harness and historical SQL/image accepted; V3 runtime conflicts/formal merge/staging/archive/F-READY pending; no current merge CI |
-| Inbox99/89d202af | 3/6 | A01–A03 accepted; SQL2groups/16subtests accepted; A04 owner handoff and A05/A06 joint criteria remain; no unrelated accepted backend rerun |
-| Moderation100/d624e577 | 1/7 | B01 accepted; B02–B05 substantial source/doubles; SQL3groups atc56bba1f and Kafka at38b24dfb PASS; promoted digest SQL/source servers/integrated Kafka-to-SQL remain |
-| Realtime101/97b1ae91 | 4/6 | C04/C05 actual SQL PASS; accepted C06 wrapper adopted at7d0031c0 and owning tagged compile verified; measurement remains gated, no missing wrapper |
-| SMTP102/3a6e8aed | 5/5 source accepted | actual technical/Auth acceptance and22checks/3skips; Foundation/formal review/merge/staging/archive still required |
-| Email108/638d746e | 0/6 | technical proposal PASS, runtime absent; Auth-email approval plus Foundation/SMTP Archived/own Apply gates |
-| Reminder110/30a47883 | 0/6 | technical proposal PASS, runtime absent; native owner/security/Apply gates; client-first work must not require deployed Contest |
-| Integration112/827e98e1 | 0/7 | bounded I02 directory/I03 Core SOURCE IMPLEMENTED; hosted verification21checks/3skips; candidate SQL/private security/capacity/assembly/lifecycle pending |
-
-| Type / consuming tasks | Missing component and accountable owner | Contract/source/verification distinction | Smallest action; independent work still allowed |
-|---|---|---|---|
-| D/F/G — B02/B03/B05, B06/B07 | Shared coordination promotion; Codex4 | accepted precision/helper14e5a70d and agreed bridge; olderac49 SQL accepted, corrected5groups not run | Pinned verification after actual release/preflight, then separate promotion authority. Unapplied export below prepares source now; Member3 keeps mapping/doubles |
-| E — same candidate run | Complete failure/timeout diagnostics in pinned14e5 supervisor; Codex4 | it still clips16384characters/loses timeout output; accepted47c4d154 Runner separately exists | Preserve14e5/grant unconsumed. Disclose limitation; any diagnostic supplement/new pin needs real authority, never silent substitution or repeated precision review |
-| B/F/G — B04/B03/B05 | Auth directory server; Codex4/Auth owner | r2 approved/generated; dormant827e98e1/hosted tests PASS, no real candidate SQL/private TLS/capacity/live server | Focused source/schema review and separately authorized SQL before promotion/activation. Member3 clients/doubles proceed now |
-| C/F — B04/B05 | Problem/Quiz count server/persistence; M1-07/M1-08 implementation assignee UNASSIGNED | counts-r2 approved/generated; no committed develop server or queue/remote conformance | Orchestrator assigns exact scope; handoff proto/problem/v1/review_digest.proto and a6f50dc. Member3 approved local client work continues |
-| C/F — B02/B06/B07 | Moderation producers; M1-07/M1-08 implementation assignee UNASSIGNED; shared outbox separately Codex2/M1-13 | M1-06 events/cohorts accepted; outbox alone is not a finished Problem/Quiz producer | Owning producer uses accepted events in own transaction/outbox; separate broker/SQL passes do not prove end-to-end delivery |
-| A/C/F — A04/A05/B07 | Historical moderation detail; Problem/M1-07 and Quiz implementation assignee UNASSIGNED | shared Problem REST candidate proposed, no approved/live owner endpoint | Assign/review owning contract/server. Notification never owns comments. Member4 mocks/safe unavailable state continue; actual detail/browser acceptance gated |
-| B/F/G — A04/A05 | Shared credentials/Core; Codex4/Auth owner | accepted812d4b9d exists; interface not missing; asymmetric availability decision/browser acceptance pending | Member4 adopts Core independently; owner decision PR112 comment7540836480; no UI-owned generation or silent Auth availability change |
-| E/F/G — C06 | Measurement; Member1 | wrapper47c4d154 accepted, owning compile verified, C04/C05 SQL preserved | No new wrapper work; F-READY/C05 acceptance/exact final grant. Preparation continues, no automatic rerun |
-| E/F — A05/B06/B07/I04 | Joint browser/Kafka-to-SQL acceptance; owning test authors + central enrollment | separate real SQL/Kafka cases exist; joint tests not inferred | Owners supply actual joint source; Central registers real names/resource plan. No placeholder PASS, resource increase or member test takeover |
-| B/F/G — D01/I02 | Auth email resolver; Auth owner/Codex4, security separately queued | exactc436abbb Auth business/source scope approved; dormant use-case/read-only source67bbdcc5 exists, ungenerated/no listener | Hosted/source review and separate Platform-security/pool/runtime acceptance; no D Apply or server readiness claim. D still requires SMTP Archived |
-| A/C/G — E01/E02/E05/E06 | Contest server/producer; M2-01 implementation assignee UNASSIGNED; Notification client Codex4 | 5c1cf02c not owner-approved/generated; Foundation types/ADR0014 approved | Assign Contest owner/review exact contract; bounded local E02/E05 request only with explicit authority, no wire adapters |
-| F/G — all final acceptance | Foundation F-READY/managed delivery; Codex4/Codex1/reviewers | source acceptance is not merge/stage/archive/publication; V3 technical PASS not Platform verdict | Queue Platform while M0-14 active. Preserve allowed local work; never relabel DEV-READY as F-READY |
-
-### Coordination promotion source package
-
-`python3 scripts/notification/prepare-coordination-promotion.py --output /tmp/<new-review-directory>` reads
-immutable14e5 Git objects and checks every SQL/grant/helper/base hash, including frozen00001/00002. It writes
-only an UNAPPLIED patch, eight exported central files and manifest outside every registered worktree. It
-prepares schema3 startup/strict grants, denies recovery INSERT/position-guard DML, preserves native timestamp
-helpers and includes a future promoted-role SQL test. No active migration/version/member source changes.
-The schema3 catalog fingerprint remains null; exact deferred Platform owner/prefix/image/coordinator/smoke
-work is listed. Review/rebase against the future Foundation source; never overwrite another owner or apply
-this artifact under the candidate verification grant. Offline negative checks exercise hash/source drift,
-ACL leakage, missing submicro grants and output isolation. SQL/promotion/catalog/image authority stays separate.
-
-Member3's stable bridge: PrepareRequest/ReserveCall before RPC; FreezeEvidence receives exact native ObservedAt;
-LoadEvidence after takeover reconstructs full precision; CommitRecipient owns daily uniqueness/inbox/version
-and returns TargetID/Exists/ObservedAt, never fabricated CommittedAt. Member3 owns its mapping and typed
-DigestInboxWriter SQL callback, not a competing persistence protocol; no network inside that transaction.
-Native handoffa6f50dc remains unchanged; no whole candidate branch or unrelated ledger import.
-
 ## Foundation Ready
 
 **Actual F-READY commit: UNPUBLISHED (`null` in ledger). Do not branch implementation from the proposal head.**
+
+The source-only V3 reconciliation is verified at `5060de6ca718474ac9f20cfd253e99fe3b06f3cc`
+against develop `9b3c1f7c`; all ten shared Platform conflicts are resolved. Actual
+[hosted quick/full and CI](https://github.com/nvawntien/astracode/actions/runs/48591974646) passed;
+[independent Codex10 implementation review](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592830408)
+returned technical PASS, closing QA01–QA03. The Orchestrator reassigned accountable source ownership to Codex1; the former Codex4 verdict
+dependency is closed. This does not replace cross-tool/human Gate2 or the Foundation lifecycle below.
+
 
 F01 registers the new Go module in quick/full scripts and CI immediately. F02/F07 supply reviewed Goose schema,
 version-before-start checks, real owning-DB harness, fixture guards and test-db registration. F03/F04 provide
@@ -165,7 +119,7 @@ for multiple child scenarios; then archive children in dependency order and veri
 This changes dependency timing, NOT the obligation to stage/archive or obtain resource/deployment approval.
 Do not treat an unarchived dependency as lifecycle complete; the approved timing permits assembly only with the recorded review/CI/disabled-feature boundaries. No unrelated staging exemption is created. Foundation uses its normal independent lifecycle.
 
-The canonical delivery plan is not edited. This ledger proposes refining M1-10's one row into these work
+The canonical delivery plan is not edited. This ledger records the approved refinement of M1-10's one row into these work
 packages and interpreting M1-10→M2-01 as contract/client checkpoint first, server/joint readiness later. The explicit Orchestrator decision records these semantics; no canonical plan edge is removed.
 
 Code/mock conformance can complete without an external server. Actual moderation details/counts/quiz producers,
@@ -178,13 +132,13 @@ separate multi-replica gate is approved; local two-replica tests are evidence on
 
 Independent focused review at `5d60b1f851f82958e49eba6fa1215951950cf720` supports M110-R01–R06 at the design/planning level. R07 is addressed for final Foundation-only review; R08 is withdrawn. ADR-0015 is Accepted and exact directory/counts-r2 owner decisions are recorded; other owner/readiness gates remain pending; digest direction, realtime/client sequencing and narrow GOV-01 are now approved. Foundation Gate 1/Apply are explicitly approved; independent technical Foundation Gate2 is accepted atf437e1b6; formal GitHub review/last-push approval and normal lifecycle remain pending. Current actual
 verification and exact pushed head are recorded in PR #95 and [refinement disposition](review-refinement.md).
-This Foundation PR records only authorized Foundation Apply/local verification; actual bounded member Apply remains separately recorded on child PRs. No deployment or managed email.
+This Foundation PR records central work and shared receipts; actual member implementation/task evidence remains separately owned on child PRs. No deployment or managed email.
 
 
 ## Foundation Apply checkpoint
 
 The Orchestrator records independent Foundation-only Gate 1 PASS and authorizes F01–F09 at
-`a354bac37ce7df7d97c6add5e12407d38d73b90a`. No other child's Apply is approved. Task status is derived from
+`a354bac37ce7df7d97c6add5e12407d38d73b90a`. At that historical checkpoint no other child Apply was approved; later member approvals and the standing scope below supersede that limitation. Task status is derived from
 its task checkbox and its exclusive `children/<change-id>.json` record. The central ledger owns only shared
 scope and gate/lifecycle receipts; child owners submit task evidence without a shared-ledger edit. Commit the
 two child-owned paths together; permanent CI rejects partial or foreign updates. See the validation README.
@@ -218,3 +172,74 @@ index does not assign members or approve work. Each existing child design.md own
 tasks.md owns task definitions/verification, and progress.md owns current blockers/evidence. Gate1 is the
 actual child draft PR under the repository workflow, not a copied review packet. Personal agent prompts are
 supplied in conversation. Existing approved DEV-READY scope and normal later lifecycle gates are unchanged.
+
+
+## Standing member development and isolated testing
+
+The Orchestrator explicitly authorizes this policy in the
+[actual standing instruction record](https://github.com/nvawntien/astracode/pull/95#issuecomment-7519537848),
+recorded by `member-standing-local-development` in ledger.json. It supplements the existing child Apply
+receipts; it does not replace child Gate1 or fabricate any review. All three child Gate1 decisions already
+exist in PR99/100/101. The original DEV-READY receipt remains historical and unchanged.
+
+| Accountable child / contributor | Standing local scope | Still selective |
+|---|---|---|
+| Inbox: Member2 | A01–A03, A05–A06 feature code, tests, evidence/review preparation | Shared migrations/ports and public wiring stay central; lifecycle acceptance still needs actual prerequisites |
+| Inbox UI: Member4, coordinated with Member2 | A04 feature UI, mocks, reviewed shared Auth adoption and local integration tests | Historical Problem detail/live route owner readiness and actual browser acceptance |
+| Moderation: Member3 | B01–B07 local code/test preparation; B04 approved digest r2 adapters/doubles | Unpromoted coordination schema/helper and BatchStore mapping review; actual producer/server/security evidence |
+| Realtime: Member1 | C01–C06 local code, owning-DB/replica test preparation and registered local fixtures | Actual C02/C05 SQL source/coverage and bounded measurements; no managed multi-replica activation |
+
+This is an explicit **DEV-READY scope extension** from the former A01–A04/B01–B02 plus logic/C01–C04
+subset. Assigned later-task implementation/test preparation need not wait for Foundation merge/archive.
+Actual prerequisite evidence and task Definition of Done are unchanged: partial work remains unchecked,
+external integration is not proved by doubles, and no member may merge/stage/archive/activate before the
+required Foundation/child lifecycle. Keep8 changes/52 IDs and one accountable owner per child. Member4
+contributes only A04 and never independently changes Inbox backend/task accounting.
+
+### Independent-machine fixture permission
+
+No per-task or per-ordinary-run Orchestrator request is needed within this scope. On an independently
+owned contributor Linux/WSL machine, use the registered supervisor with exactly one local container,
+1CPU/512MiB, tmpfs-only ephemeral data, loopback-only endpoints and300s total including independent cleanup.
+Commit source first; record source/test/harness/migration/grant hashes, policy reference, image identity,
+actual resource observations, elapsed time, PASS/no-SKIP results and cleanup. Check capacity and acquire the
+existing host-local fixture lock. No remote DB/cloud/prod credentials, unbounded Compose or automatic retry.
+After a diagnosed correction and verified cleanup, a new source-pinned manual invocation within the same
+bounds is covered; increased limits/new shared boundaries require actual approval. No consumed shared-host
+window is reused. The M0-14 reservation applies to its shared host, not independent machines, and remains
+in force there until Codex1 releases it. This policy grants no shared-host resource execution.
+
+`SLICE=inbox` selects exactly TestInboxSnapshotConsistency/TestReadRetryAfterMutation. `SLICE=realtime`
+enrolls the actual committed C04 helper via TestRealtimeReplicaAcceptance with two loopback listeners/pools
+in one bounded Go test process, using the same single PG container. Missing feature source fails before
+Docker access. Neither selector substitutes Foundation tests. The Realtime wrapper has no actual SQL/replica
+PASS until it is compiled/executed on the owning member source; ordinary central CI excludes its fixture tag.
+C02/C05 still require their own actual missing SQL scenarios. `SLICE=moderation` fails closed until Member3
+supplies actual SQL test groups and central registers them. Kafka tests may be prepared now; execution needs
+actual source plus a registered supervisor enforcing this envelope. Do not run unbounded broker/full-stack
+fixtures or raise memory to work around an absent runner. Central technical registration is a source/harness
+prerequisite, not a repeated Orchestrator authorization gate. Larger/managed campaigns remain separate.
+
+### Resolved and remaining shared dependencies
+
+- Shared Auth source8bec20c6 at reviewed f1a58698 is technically accepted; Member4 may adopt the complete
+  three source-only commits6ca46d06/e4da164f/8bec20c6. Corrected credentialScope use and asymmetric/browser
+  gates remain; no additional Auth redesign/approval is needed for this accepted bounded implementation.
+- B04 directory-r2/counts-r2 and ADR0015 have actual owner/architecture/security acceptance. Exact clients
+  from a6f50dc are adopted centrally without candidate SQL/helpers; current registry carries hashes/provenance.
+  Do not ask for already supplied owner approvals or require live servers for local client tests. Auth-email,
+  Contest and Problem historical-detail contracts retain their separate unresolved scopes.
+- B02 fail-closed conflict policy has owning approval (PR104 comment7512524123): original facts/effects remain,
+  incident holds the position, no automatic acknowledgement/skip. B03/B05 candidate sourceac49e47d has actual
+  SQL evidence; source-only promotion/catalog/grants/startup and Member3's concrete BatchStore agreement
+  remain central/affected-owner work before schema/helper adoption. Never edit00001/00002 or fabricate that agreement.
+- F01–F09 source acceptance remains9/9, not F-READY. Protected formal review/last-push approval, merge,
+  authorized staging/archive and postmerge publication remain real lifecycle blockers, not blockers to the
+  standing local member work. ready_commit stays null. Managed email and all unproven workers stay disabled.
+
+Members record blockers and exact test evidence in their own progress.md and namespaced child record;
+central owns shared ledger/migrations/interfaces/generation/selectors. Share actual committed test names and
+small failing cases on the owning PR; central resolves technical registration/adoption without waiting for
+Orchestrator availability. Continue another authorized task when one adapter is blocked. Escalate only new
+business/security/architecture/scope/budget decisions, missing external accountable-owner decisions, or
+protected lifecycle/resource/production actions. Independent reviews, CI and acceptance criteria are never waived.

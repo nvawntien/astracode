@@ -349,8 +349,8 @@ No SQL selector registration grants resource execution, child Apply expansion or
 
 ## Central-only assembly order and owner handoff gates
 
-This branch contains planning/contracts only. Historical early-I03 Auth source is available in the separately
-reviewed Foundation handoff; it is not imported or reimplemented here. Full I01–I07 Gate1/Apply is pending.
+This section preserves the historical planning-only checkpoint. The authorized minimum runtime increment below
+now assembles the reviewed shared Auth/Inbox/Realtime source; it does not complete the broader I01–I07 criteria.
 The member-owned Inbox, Realtime, Moderation and A04 UI are read-only until their exact source/task/evidence
 handoff and the Orchestrator's applicable integration authority. Inactivity or a failing test transfers no ownership.
 

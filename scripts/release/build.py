@@ -18,6 +18,7 @@ from policy import (
     APPLICATIONS,
     ARTIFACT,
     ARTIFACT_V2,
+    ARTIFACT_V3,
     OBSERVABILITY,
     Refused,
     SHA,
@@ -32,6 +33,7 @@ from transport import Registry, verify_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra/azure/lifecycle"))
+import release_profile as profiles
 from configuration import FILES, ALL_FILES, content_digest
 
 DOCKERFILES = {
@@ -42,6 +44,7 @@ DOCKERFILES = {
     "judge-worker": (".", "workers/judge/Dockerfile"),
     "go-judge": (".", "build/sandbox/Dockerfile"),
     "migrate": (".", "infra/postgres/managed/Dockerfile"),
+    "notification-service": (".", "services/notification/Dockerfile"),
     "grafana": ("build/observability", "build/observability/Dockerfile"),
 }
 
@@ -154,6 +157,11 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
         ).verify(executor_record, archive=archive)
     root = source_tree(root, sha, temporary)
     expanded = expanded_source(root)
+    profile = profiles.version(ci)
+    if (root/"services/notification/go.mod").exists() and (profile != 3 or not expanded):
+        raise Refused("Notification source requires explicit V3 exact-source CI and monitoring")
+    if profile == 3 and not (root/"services/notification/go.mod").exists():
+        raise Refused("V3 requires owning Notification source")
     grafana_context = None
     if expanded:
         lock = observability_lock()
@@ -170,6 +178,8 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
                         (root / "build/observability/Dockerfile").read_bytes())
     images = {}
     for name, (context, dockerfile) in DOCKERFILES.items():
+        if name == "notification-service" and profile != 3:
+            continue
         if name == "grafana":
             if not expanded:
                 continue
@@ -236,6 +246,8 @@ def build(root, kind, ci, merge, registry, temporary, *, executor_record=None, e
 
 
 def assemble(root, kind, ci, merge, sha, images, package):
+    profile=profiles.version(ci)
+    if profile==3 and not expanded_source(root):raise Refused("V3 requires monitoring source")
     environments = {}
     expanded = expanded_source(root)
     configured = ALL_FILES if expanded else FILES
@@ -258,7 +270,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
                     if name in images and images[name] != reference:
                         raise Refused("dependency pins differ between environments")
                     images[name] = reference
-                if name not in controlled:
+                if name not in (controlled | ({"notification-service"} if profile==3 and slot=="s2" else set())):
                     continue
                 workloads[name] = content_digest({})
                 if name in configured:
@@ -287,7 +299,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
         )
     versions = {
         o: int((package / (o + ".version")).read_text())
-        for o in ("auth", "problem", "submission")
+        for o in profiles.owners(profile)
     }
     migration_files = {
         str(p.relative_to(package)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -305,6 +317,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
         names.add(owner + ".version")
         names.update(f"{owner}.{i}.catalog" for i in range(version + 1))
     payload = dict(
+            **({"contract_version":3} if profile==3 else {}),
             kind=kind,
             source=sha,
             images=images,
@@ -323,7 +336,7 @@ def assemble(root, kind, ci, merge, sha, images, package):
     if expanded:
         lock = observability_lock()
         payload["observability"] = {"plugin": lock["plugin"], "grafana_base": lock["components"]["grafana_base"]["image"]}
-    return envelope(payload, ARTIFACT_V2 if expanded else ARTIFACT)
+    return envelope(payload, ARTIFACT_V3 if profile==3 else ARTIFACT_V2 if expanded else ARTIFACT)
 
 
 if __name__ == "__main__":
