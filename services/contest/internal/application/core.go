@@ -224,9 +224,9 @@ func validSchedule(schedule domain.Schedule) bool {
 		len(schedule.ProblemIDs) != 4 {
 		return false
 	}
-	seen := make(map[string]struct{}, len(schedule.ProblemIDs))
+	seen := make(map[int64]struct{}, len(schedule.ProblemIDs))
 	for _, id := range schedule.ProblemIDs {
-		if !domain.IsCanonicalUUID(id) {
+		if id <= 0 {
 			return false
 		}
 		seen[id] = struct{}{}
@@ -244,7 +244,7 @@ func matchesReservations(schedule domain.Schedule, evidence domain.ReservationEv
 		!schedule.EndsAt.Equal(evidence.EndsAt) || len(schedule.ProblemIDs) != len(evidence.ConfirmedProblemIDs) {
 		return false
 	}
-	expected := make(map[string]struct{}, len(schedule.ProblemIDs))
+	expected := make(map[int64]struct{}, len(schedule.ProblemIDs))
 	for _, id := range schedule.ProblemIDs {
 		expected[id] = struct{}{}
 	}

@@ -24,10 +24,10 @@ func TestCoreRecoversIntentAndRequiresCompleteProblemEvidence(t *testing.T) {
 		t.Fatalf("begin = %+v, %v", intent, err)
 	}
 
-	draft.ProblemIDs[0] = "caller-mutated"
-	intent.Schedule.ProblemIDs[0] = "response-mutated"
+	draft.ProblemIDs[0] = 99
+	intent.Schedule.ProblemIDs[0] = 98
 	intent, err = core.BeginSchedule(ctx, coreContestID, 0, coreDraft(store.now.Add(time.Hour)))
-	if err != nil || intent.OperationID != "d0000000-0000-4000-8000-000000000001" || intent.Schedule.ProblemIDs[0] != "b0000000-0000-4000-8000-000000000001" {
+	if err != nil || intent.OperationID != "d0000000-0000-4000-8000-000000000001" || intent.Schedule.ProblemIDs[0] != 1 {
 		t.Fatalf("recovered intent = %+v, %v", intent, err)
 	}
 
@@ -85,7 +85,7 @@ func TestCoreReschedulePreservesHistoryAndRejectsClosedOrStaleTransitions(t *tes
 	}
 
 	replacement := coreDraft(start.Add(15 * time.Minute))
-	replacement.ProblemIDs[0] = "b0000000-0000-4000-8000-000000000005"
+	replacement.ProblemIDs[0] = 5
 	if _, err := core.BeginSchedule(ctx, coreContestID, 1, replacement); !errors.Is(err, ErrConflict) {
 		t.Fatalf("changed reservation set returned %v", err)
 	}
@@ -127,6 +127,13 @@ func TestCoreValidatesContestScheduleShape(t *testing.T) {
 	draft.ProblemIDs[0] = draft.ProblemIDs[1]
 	if _, err := core.BeginSchedule(ctx, coreContestID, 0, draft); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("duplicate problem returned %v", err)
+	}
+	for _, id := range []int64{0, -1} {
+		draft = coreDraft(store.now.Add(time.Hour))
+		draft.ProblemIDs[0] = id
+		if _, err := core.BeginSchedule(ctx, coreContestID, 0, draft); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("nonpositive problem %d returned %v", id, err)
+		}
 	}
 }
 
@@ -194,7 +201,7 @@ func confirmCoreDraft(t *testing.T, core *Core, expectedRevision int64, schedule
 }
 
 func coreDraft(start time.Time) domain.Schedule {
-	return domain.Schedule{StartsAt: start, EndsAt: start.Add(90 * time.Minute), ProblemIDs: []string{"b0000000-0000-4000-8000-000000000001", "b0000000-0000-4000-8000-000000000002", "b0000000-0000-4000-8000-000000000003", "b0000000-0000-4000-8000-000000000004"}}
+	return domain.Schedule{StartsAt: start, EndsAt: start.Add(90 * time.Minute), ProblemIDs: []int64{1, 2, 3, 4}}
 }
 
 func coreEvidence(intent domain.Intent) domain.ReservationEvidence {

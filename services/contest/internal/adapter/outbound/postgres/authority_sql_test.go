@@ -133,8 +133,8 @@ func newAuthoritySQLFixture(t *testing.T) (context.Context, *sql.DB, domain.Bind
 const sqlIDPrefix = "b7e97d4c-88dc-4c50-9cd0-0000000000"
 const sqlCaller = application.NotificationReminderCaller
 
-func sqlProblemIDs() []string {
-	return []string{sqlIDPrefix + "70", sqlIDPrefix + "71", sqlIDPrefix + "72", sqlIDPrefix + "73"}
+func sqlProblemIDs() []int64 {
+	return []int64{70, 71, 72, 73}
 }
 
 func TestAuthorityPostgreSQLRecoversGrantOutcomeAndSeal(t *testing.T) {

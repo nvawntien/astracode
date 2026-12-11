@@ -7,6 +7,8 @@
 - Task3.4 implemented: deterministic standings over numeric Problem/Submission IDs, trusted admission time, owner-confirmed penalty categories, shared competition ranks, duplicate recovery and conflicting-snapshot rejection. TestStandingsPenaltyVerdictsAndUnsolvedProblems, TestStandingsTieRanksReplayAndArrivalOrder, TestStandingsSolvedCountBeforePenaltyAndTrustedTime, TestStandingsRejectsInvalidOrConflictingEvidence PASS; Contest unit/race/vet PASS.
 
 ## Last session
+- Added the Contest-owned admission use case and owning SQL source/candidate: same-binding recovery after closure, trusted post-lock [start,end) checks, selected numeric Problem and registration checks, 2-second/caller deadline, immutable evidence and per-submission uniqueness. Four admission test groups (membership/window; lost reply/binding; rollback/32 concurrent retries; caller/cancellation/validation) PASS with module unit/race/vet. Tagged SQL source compiles; new SQL bodies remain unexecuted.
+- Corrected unpromoted schedule/reservation references to int64 under Codex1 concurrence. Existing frozen commit/controller pins/evidence are retained, not transferred; current SQL fixture helper uses numeric IDs and requires new execution evidence. Full-runtime fields/dependency/database coordination is in contracts/contest-lifecycle.md.
 - Owner assigns full Competition stream M2-01/M2-02/M2-03; existing change artifacts updated within that assignment. User confirmed tied ranks and five penalized verdict categories; compilation/system errors excluded.
 - Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; GOTOOLCHAIN=go1.25.8 make test PASS. Subsequent new standings source checked separately by module unit/race/vet because Contest is not in root go.work.
 - Codex1 confirms numeric-ID correction for the unpromoted runtime candidate in Issue94 comment7623700329; UUID operation/user/contest identities stay separate. Sole shared native generation remains Codex1-owned.
@@ -20,5 +22,5 @@
 - PR110 Reminder native/security/persistence integration remains with Codex1/Codex9; physical execution stays disabled. No staging, deployment, merge, tag, production or archive operation.
 
 ## Next action
-- Correct unpromoted Problem references to existing numeric IDs, publish concrete public/private API and DB contract for owner review, then implement admission/management under coordinated ownership.
+- Obtain Submission-owner admission/reconciliation and Problem reservation interface agreement; allocate owning migration/runtime work with Codex1, then continue management/participation/transport integration. Admission use case and SQL adapter are source only until actual fixture and private security integration.
 - Preserve original fixture commits/hashes/evidence; do not transfer SQL acceptance to changed source. Keep unfinished reminders disabled and shared files with their owners.

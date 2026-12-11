@@ -6,7 +6,7 @@ type Schedule struct {
 	Revision   int64
 	StartsAt   time.Time
 	EndsAt     time.Time
-	ProblemIDs []string
+	ProblemIDs []int64
 }
 
 type Intent struct {
@@ -20,7 +20,7 @@ type ReservationEvidence struct {
 	Revision            int64
 	StartsAt            time.Time
 	EndsAt              time.Time
-	ConfirmedProblemIDs []string
+	ConfirmedProblemIDs []int64
 }
 
 type Contest struct {
