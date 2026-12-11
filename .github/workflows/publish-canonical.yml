@@ -22,7 +22,10 @@ concurrency:
 
 jobs:
   verify-gitops-app:
-    if: github.event_name == 'workflow_dispatch' && inputs.verify_receipts
+    if: >-
+      github.repository == 'nvawntien/astracode' && github.event_name == 'workflow_dispatch' &&
+      inputs.verify_receipts && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    environment: canonical-publication
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349

@@ -11,10 +11,11 @@ import subprocess
 import tempfile
 import time
 from urllib.parse import quote
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import uuid
 
-from coordinator import GateError, reconcile
+from coordinator import GateError, Session, reconcile
 import release_profile as profiles
 
 APPLICATIONS = {
@@ -44,13 +45,49 @@ def ready_nodes(request=api):
         raise GateError("both retained application and judge nodes must be Ready")
 
 
-def quiesce(request=api, *, timeout=120, pause=time.sleep, notification=False):
+def verify_first_notification_install(package, system_id):
+    # A missing Deployment is expected only before the first owning migration.
+    # Established schema, retained fence, wrong target or uncertain DB access
+    # must still prevent migration, even when the Deployment was deleted.
+    connection = Session("notification")
+    try:
+        connection.preflight(system_id)
+        prefixes = {"0": (package / "notification.0.catalog").read_text().strip()}
+        if connection.inspect(prefixes) != 0:
+            raise GateError("missing established Notification Deployment")
+        connection.verify_files({}, 0)
+    finally:
+        connection.close()
+
+
+def quiesce(request=api, *, timeout=120, pause=time.sleep, notification=False,
+            first_notification_install=None):
     ready_nodes(request)
     applications = dict(APPLICATIONS)
     if notification:
         applications["astracode-app"] += ("notification-service",)
     for namespace, names in applications.items():
         for name in names:
+            if name == "notification-service":
+                try:
+                    request(f"/apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale")
+                except HTTPError as error:
+                    if error.code != 404:
+                        error.close()
+                        raise
+                    try:
+                        status = json.load(error)
+                    except (ValueError, OSError):
+                        raise GateError("uncertain Notification Deployment absence") from error
+                    finally:
+                        error.close()
+                    if (status.get("reason") != "NotFound" or
+                            status.get("details") != {"name": name, "group": "apps", "kind": "deployments"}):
+                        raise GateError("unverified Notification Deployment absence") from error
+                    if first_notification_install is None:
+                        raise GateError("unverified missing Notification Deployment") from error
+                    first_notification_install()
+                    continue
             request(f"/apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", {"spec": {"replicas": 0}})
     until = time.monotonic() + timeout
     while True:
@@ -121,7 +158,8 @@ def main():
 
     signal.signal(signal.SIGTERM, terminated)
     print("Quiescing previous application Pods.", flush=True)
-    quiesce(notification=profile == 3)
+    quiesce(notification=profile == 3,
+            first_notification_install=lambda: verify_first_notification_install(package, system_id))
     operation = dict(id=str(uuid.UUID(os.environ["ASTRA_POD_UID"])), action="deploy",
         contract_version=profile,
         deadline=deadline.isoformat(), recovery_point=source, system_id=system_id,

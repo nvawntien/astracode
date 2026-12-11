@@ -1,11 +1,15 @@
 """Finite Job safety: quiescence, node uncertainty and private writer cleanup."""
 
 import os
+import io
+import json
 from pathlib import Path
 import runpy
 import signal
 import subprocess
 import sys
+import tempfile
+from urllib.error import HTTPError, URLError
 import unittest
 from unittest.mock import Mock, patch
 
@@ -21,6 +25,46 @@ def nodes(ready=True):
 
 
 class NativeMigration(unittest.TestCase):
+    def test_first_v3_rollout_requires_verified_zero_schema_and_no_pods(self):
+        for fault in (None, "established", "pods", "permission", "transport", "node-loss", "missing-core", "uncertain-404"):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as temporary:
+                package = Path(temporary)
+                (package / "notification.0.catalog").write_text("a" * 64)
+                connection = Mock()
+                connection.inspect.return_value = 3 if fault == "established" else 0
+                calls = []
+                node_reads = [0]
+                def request(path, body=None):
+                    calls.append((path, body))
+                    if path == "/api/v1/nodes":
+                        node_reads[0] += 1
+                        return nodes(not (fault == "node-loss" and node_reads[0] > 1))
+                    if fault == "missing-core" and "/auth-service/scale" in path:
+                        raise HTTPError(path, 404, "Not Found", {}, io.BytesIO(b'{}'))
+                    if "/notification-service/scale" in path:
+                        self.assertIsNone(body, "Missing first-install Deployment must not be scaled")
+                        if fault == "transport":
+                            raise URLError("fixture uncertainty")
+                        status = {"reason": "NotFound", "details": {"name": "notification-service", "group": "apps", "kind": "deployments"}}
+                        raw = b'{}' if fault == "uncertain-404" else json.dumps(status).encode()
+                        raise HTTPError(path, 403 if fault == "permission" else 404, "fixture", {}, io.BytesIO(raw))
+                    return {} if body else {"items": [{}] if fault == "pods" else []}
+                verify = module["verify_first_notification_install"]
+                with patch.dict(verify.__globals__, Session=Mock(return_value=connection)):
+                    run = lambda: quiesce(request, notification=True, timeout=0,
+                        first_notification_install=lambda: verify(package, "12345"))
+                    if fault is None:
+                        run()
+                        connection.preflight.assert_called_once_with("12345")
+                        connection.verify_files.assert_called_once_with({}, 0)
+                        connection.close.assert_called_once()
+                        self.assertEqual(node_reads[0], 2)
+                    else:
+                        with self.assertRaises((GateError, HTTPError, URLError)) as raised:
+                            run()
+                        if isinstance(raised.exception, HTTPError):
+                            raised.exception.close()
+
     def test_v3_quiesces_notification_before_four_owner_migration(self):
         def request(path, body=None):
             return nodes() if path == "/api/v1/nodes" else ({} if body else {"items": []})
