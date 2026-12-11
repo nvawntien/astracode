@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One invocation, one lock/deadline/container. No enrollment env or recursive worker entry point."""
 from decimal import Decimal
-import base64,contextlib,datetime,fcntl,hashlib,json,os,re,signal,socket,subprocess,sys,tempfile,time,uuid
+import base64,contextlib,datetime,fcntl,hashlib,json,os,re,shutil,signal,socket,subprocess,sys,tempfile,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 TOTAL_SECONDS=300
@@ -23,7 +23,13 @@ REALTIME_PACKAGE='./services/notification/internal/adapter/inbound/http/handler/
 KAFKA_PACKAGE='./services/notification/internal/adapter/inbound/kafka'
 # Reuse the repository's pinned broker; never pull/build inside an enrolled run.
 KAFKA_IMAGE='bitnamilegacy/kafka@sha256:aa0b2aee8c5610dd1d18d48b4f1df0dbe3267b5d4c338d36c9af9cbf0529c0b0'
+EFFECT_TARGET_CANDIDATE='openspec/changes/add-notifications-core/contracts/effect-target-insert-guard.candidate.sql'
 PLANS={
+ 'foundation-effect-baseline':(POSTGRES_PACKAGE,[],{'TestFoundationEffectTargetBaselineAmbiguityReproduction':'effect_target_baseline_reproduction_test.go'}),
+ 'foundation-effect-repair':(POSTGRES_PACKAGE,[],{
+  'TestFoundationEffectTargetInsertCandidate':'effect_target_insert_candidate_test.go',
+  'TestFoundationEffectTargetInsertConcurrencyCandidate':'effect_target_insert_candidate_test.go',
+  'TestFoundationEffectTargetGuardPermissionsCandidate':'effect_target_insert_candidate_test.go'}),
  'foundation':(POSTGRES_PACKAGE,[],{
   'TestFoundationSchemaInvariants':'schema_test.go',
   'TestFoundationInvariantBindings':'invariants_test.go',
@@ -225,6 +231,7 @@ class Supervisor:
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
         selected=self.env.get('SLICE') or 'foundation'
         broker=selected=='moderation-kafka'
+        effect=selected in ('foundation-effect-baseline','foundation-effect-repair')
         self.performance=selected=='realtime-performance'
         if self.performance:self.receipt.update(cleanup_scope='container_only',c06_process_listener_cleanup_verified=None)
         package,flags,tests,files=resolve_plan(self.root,selected)
@@ -235,6 +242,7 @@ class Supervisor:
         self.state=self.state or Path(tempfile.mkdtemp(prefix='astracode-notification-pg.'));self.state.mkdir(parents=True,exist_ok=True)
         self.receipt.update(started_at=utc(),resource_authorization=self.env['NOTIFICATION_RESOURCE_AUTH_REF'],authorized_seconds=TOTAL_SECONDS,cleanup_reserve_seconds=CLEANUP_SECONDS,requested_resources={'containers':1,'cpus':1,'memory_bytes':536870912,'data':'tmpfs_only'})
         artifacts=files+[self.root/'scripts/notification/postgres_fixture.py']
+        if effect:artifacts.append(self.root/EFFECT_TARGET_CANDIDATE)
         if self.performance:artifacts.extend([self.root/'docs/architecture/notification/ledger.json',self.root/'docs/architecture/notification/children/add-notification-realtime.json',self.root/'docs/architecture/contracts/notification/checks/validate-lifecycle.py'])
         if broker:artifacts.append(self.root/'scripts/test-notification-kafka.sh')
         else:artifacts.extend([self.root/'scripts/notification/fixture-roles.sql',*sorted((self.root/'services/notification/migrations').glob('*.sql'))])
@@ -315,10 +323,23 @@ class Supervisor:
                 owner_env=dict(self.env,PGPASSWORD=owner_password)
                 dsn='host=127.0.0.1 port='+port+' user=postgres dbname=notification_db sslmode=disable connect_timeout=2'
                 migrate=[str(self.state/'goose'),'-dir','services/notification/migrations','postgres',dsn]
-                log=self.command('migrate_up',migrate+['up'],env=owner_env,limit=30);(self.state/'migration.log').write_text(log)
+                log=self.command('migrate_up',migrate+(['up-to','2'] if effect else ['up']),env=owner_env,limit=30);(self.state/'migration.log').write_text(log)
+                if effect:
+                    candidate=self.root/EFFECT_TARGET_CANDIDATE
+                    if hashlib.sha256(candidate.read_bytes()).hexdigest()!='13cdd52ee4df55e3a561dfd5c5a3f33d29303bef9b230f43f3f0f4cfc018dabd':raise FixtureFailure('Accepted effect-target candidate differs')
+                    directory=self.state/'repair-migrations';directory.mkdir()
+                    for path in sorted((self.root/'services/notification/migrations').glob('0000[12]_*.sql')):shutil.copyfile(path,directory/path.name)
+                    shutil.copyfile(candidate,directory/'00003_effect_target_insert_guard.sql')
+                    repair=[str(self.state/'goose'),'-dir',str(directory),'postgres',dsn]
+                    if selected=='foundation-effect-repair':
+                        self.command('repair_up',repair+['up'],env=owner_env,limit=20)
                 roles=(self.root/'scripts/notification/fixture-roles.sql').read_text()
                 self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','pw='+runtime_password,'-v','marker=AstraCode disposable Notification fixture:'+source,input=roles,limit=10)
+                if selected=='foundation-effect-repair':
+                    self.docker('guard_private','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','REVOKE ALL ON public.notification_effect_target_guards FROM notification_app',limit=5)
                 test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
+                if effect:
+                    test_env['NOTIFICATION_EFFECT_TARGET_BASELINE_ALLOW' if selected=='foundation-effect-baseline' else 'NOTIFICATION_EFFECT_TARGET_CANDIDATE_ALLOW']='1'
                 managed=self.env.get('SLICE')=='managed'
                 if managed:
                     roles="CREATE ROLE notification_owner NOLOGIN; CREATE ROLE notification_runtime NOLOGIN; CREATE ROLE notification_service LOGIN INHERIT; CREATE ROLE astra_fencer NOLOGIN; GRANT notification_runtime TO notification_service; GRANT CONNECT ON DATABASE notification_db TO notification_runtime,notification_owner;"
@@ -351,10 +372,25 @@ class Supervisor:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
+            if effect:
+                # Existing owning supervisor, same container/deadline/cleanup. No new runner.
+                def snapshot(label):
+                    return self.docker(label,'exec',self.name,'pg_dump','-U','postgres','-d','notification_db','--no-owner','--no-privileges',limit=5)
+                before=snapshot('before_rejection')
+                try:
+                    self.command('reject_dirty_up' if selected=='foundation-effect-baseline' else 'reject_down',repair+(['up'] if selected=='foundation-effect-baseline' else ['down']),env=owner_env,limit=20)
+                except CommandFailure as err:
+                    expected='23514' if selected=='foundation-effect-baseline' else 'effect target guard requires reviewed forward recovery'
+                    if expected not in err.out+err.err:raise FixtureFailure('Unexpected owning migration rejection')
+                else:raise FixtureFailure('Owning migration unexpectedly accepted')
+                after=snapshot('after_rejection')
+                if before!=after:raise FixtureFailure('Rejected migration changed owning schema/data/ledger')
+                self.receipt['migration_rejection_atomic']=True
+                if selected=='foundation-effect-repair':self.command('repair_up_noop',repair+['up'],env=owner_env,limit=10)
             if selected=='foundation':
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
-            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)=11)::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)="+str(12 if selected=='foundation-effect-repair' else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)
