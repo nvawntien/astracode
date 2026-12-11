@@ -16,6 +16,7 @@
 - Active independent scoped review caught missing ACL enrollment/group; corrected in eb6b782d/66b91f65 and actual SQL passed. Final promotion source52b1250e active independent review PASS; unchanged candidate review not reopened.
 
 ## Broken or unverified
+- Focused release/schema correction b466bdc0 reuses adf3700f unchanged: release/policy30PASS, exact-schema smoke/recovery10PASS; only4code/test files, no F02/migration/SQL changes. Codex2 disposition requested in Issue94 comment7624730757; final ChatGPT merge PASS pending.
 - Codex2 explicitly allocated ONLY guard-revoke hunk (Issue94 comment7624212143); implemented db6e41d0. Actual TestManagedRuntimeRoleSQL PASS13subcases; sixth fixture cleaned/absence verified. Release/smoke binding adf3700f stays Codex2-owned.
 - Managed schema3 profile/catalog/release adoption and target-head CI remain pending; source promotion/local SQL are not managed/deployment/staging acceptance. F-READY remains null.
 - Required eligible formal/cross-tool/last-push protected review and normal merge/staging/archive/postmerge remain separate; no self-approval or deployment.
