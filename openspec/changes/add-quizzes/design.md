@@ -13,7 +13,7 @@ See api-contract.md: additive candidate endpoints and JSON shapes for Codex4. No
 
 ## Pending owning decisions and activation blockers
 1. Community/Problem owner must define the authoritative Quiz publication pointer and deleted/hidden checks, including serialization with hide/delete/replacement. Existing coding-Problem visibility cannot be assumed to authorize Quizzes; approved review is not publication.
-2. Owner must bind canonical Quiz identity, immutable revision persistence, classification and historical revision retention. The application requires these facts but does not invent author/moderator publication policies.
+2. The existing public/internal identity association is recorded below; the owner must implement its authoritative read together with immutable revision persistence, classification and historical revision retention. The application requires these facts but does not invent author/moderator publication policies.
 3. Persistence owner must provide primary-backed atomic attempt/result + existing Outbox intent, unique attempt identity, ambiguous-commit recovery and restart/concurrency evidence under the existing event runtime. This checkout supplies no such Quiz adapter.
 4. Trusted authentication and premium middleware readiness remain external prerequisites. DSA-only checks remain active regardless of TrackAccess's staff or entitlement result.
 
@@ -25,3 +25,6 @@ All documentation for this bounded increment stays in this change (api-contract.
 
 ## Authorized parent-owned UI scope
 The parent alone may add initial UI source/tests in `website/src/features/quizzes/**` and `website/tests/quiz-practice.test.ts`. Use the actual shared API client and amended contract. Retain one attempt ID and selection across uncertain retries; expose correct_option/explanation only after confirmed answer success. No route, flag, env or mock activation. Quiz backend agent does not edit these paths. Task 3.0 stays unchecked until parent supplies focused frontend tests/typecheck evidence. Combined full make test waits for explicit parent UI-ready to prevent overlapping .next/test runs. This authorization extends the bounded change documentation scope only as stated.
+
+## Existing public/internal identity association and cancellation
+Snapshot carries public QuizID (`quizzes.id` / `review_contents.quiz_id`) and internal ContentID (`review_contents.id`) separately. The requested public ID must match Snapshot.QuizID; current and retained historical QuizRevision.ContentID must match Snapshot.ContentID. These IDs need not equal. No schema change. Entry, storage/callback and pre-success cancellation guards suppress output even for adapters which ignore cancellation; an ambiguous/canceled commit retries the same attempt identity on the primary and never discloses feedback until a confirmed retry succeeds.

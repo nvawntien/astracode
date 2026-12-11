@@ -29,6 +29,10 @@ Answer evaluation SHALL require a verified authenticated actor, canonical nonzer
 - **WHEN** an answer or replay arrives after access expires or publication is withdrawn
 - **THEN** no result or protected content is returned
 
+#### Scenario: Public and internal identities differ
+- **WHEN** a public Quiz identity differs from its internal immutable content anchor
+- **THEN** current and replay evaluation use the owning association and reject revisions bound to another anchor
+
 #### Scenario: Revision changed
 - **WHEN** a new answer names a revision other than the current published immutable revision
 - **THEN** evaluation reports a conflict without recording an attempt
@@ -47,6 +51,10 @@ An answer SHALL succeed only after its attempt, result and existing answer-event
 #### Scenario: Persistence failure
 - **WHEN** persistence fails or the commit outcome cannot be confirmed
 - **THEN** no success is reported and no internal error detail is exposed
+
+#### Scenario: Canceled request with an ignoring adapter
+- **WHEN** cancellation is observed before processing, after a storage or transaction operation, or before a successful return
+- **THEN** no content or feedback success is returned, and a potentially committed attempt is recovered only by retrying the same identity
 
 ### Requirement: Dormant runtime boundary
 Quiz runtime SHALL remain disabled until the owning publication mapping, immutable persistence and atomic event delivery implementation are reviewed and verified. Test doubles SHALL NOT establish durable or production readiness.

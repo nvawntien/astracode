@@ -5,7 +5,7 @@ Candidate additive `/api/v1` operations for Codex4; stable payload semantics, no
 | Operation | Candidate path | Authentication | Success data |
 | --- | --- | --- | --- |
 | Published detail | GET /api/v1/quizzes/{quiz_id} | Guest or verified supported role | `{ "quiz_id": "<uuid>", "revision_id": "<uuid>", "track": "dsa", "question": "...", "options": ["A", "B", "C", "D"] }` |
-| Evaluate answer | POST /api/v1/quizzes/{quiz_id}/answers | Verified user/moderator/admin | `{ "quiz_attempt_id": "<uuid>", "quiz_id": "<uuid>", "revision_id": "<uuid>", "selected_option": 1, "correct": true, "correct_option": 2, "explanation": "..." }` |
+| Evaluate answer | POST /api/v1/quizzes/{quiz_id}/answers | Verified user/moderator/admin | `{ "quiz_attempt_id": "<uuid>", "quiz_id": "<uuid>", "revision_id": "<uuid>", "selected_option": 1, "correct": false, "correct_option": 2, "explanation": "..." }` |
 
 POST body: `{ "quiz_attempt_id": "<client-generated uuid>", "revision_id": "<read revision uuid>", "selected_option": 1 }`. Actor, role and premium expiry come only from verified identity context, never body/header values supplied directly by callers. All identities are canonical lowercase nonzero UUIDs. Options are ordered and numbered **1–4**, exactly one correct. No request-supplied question, answer key, explanation or correctness is accepted. Future handlers must reject unknown/duplicate JSON fields, null/missing/noninteger selection and oversized bodies before invocation.
 

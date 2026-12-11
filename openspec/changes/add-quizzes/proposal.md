@@ -16,4 +16,4 @@ Quiz clients need a stable safe contract while the owning Community lifecycle an
 None.
 
 ## Impact
-Only this change's artifacts, new Problem quiz use cases/tests, and explicitly authorized byte-exact reuse files. No other Community, Notification, platform, router, proto, migration, deployment or CI changes. No production activation or PR publication. Existing Quiz event schema is unchanged.
+This change's artifacts, new Problem quiz use cases/tests, explicitly authorized byte-exact reuse files, and the parent-owned initial UI paths authorized in design.md/task 3.0. No other Community, Notification, platform, router, proto, migration, deployment or CI changes. No production activation or PR publication. Existing Quiz event schema is unchanged.
