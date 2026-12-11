@@ -57,3 +57,47 @@ Authenticated learners SHALL follow or unfollow visible roadmaps idempotently, w
 #### Scenario: Personal followed roadmaps
 - **WHEN** learners follow different roadmaps and entitlement expires or publication is withdrawn
 - **THEN** each sees only their own follows with current safe access projection, and unpublished roadmaps are absent
+
+### Requirement: Bounded catalog and explicit authoring reads
+The Learning catalog SHALL page published roadmaps in stable identifier order with at most 50 entries, optional supported-track filtering and an opaque-to-client continuation identifier. Catalog entries SHALL contain only safe structure and personal progress, never reading bodies, practice identities or resource details. Staff definition reads SHALL require Moderator ownership or Admin authority independently of publication and SHALL preserve ownership.
+
+#### Scenario: Paged safe catalog
+- **WHEN** a guest or learner requests a catalog page
+- **THEN** only published safe summaries matching the supported filter are returned in stable order with a continuation identifier when more entries exist
+
+### Requirement: Separate public and authenticated HTTP journeys
+Public Learning reads SHALL use Guest access regardless of supplied identity headers. Personal reads, Continue Learning, follows and reading marks SHALL derive the actor only from verified ingress and existing authenticated session context. Staff authoring and template reads SHALL require staff authority. Mutations SHALL accept one bounded JSON value with known fields only; no learner HTTP endpoint SHALL apply solved-practice facts. API fields SHALL use snake_case and existing response envelopes.
+
+#### Scenario: Spoofed public identity
+- **WHEN** a public request supplies staff or premium headers
+- **THEN** it remains a Guest read and no premium private section is returned
+
+#### Scenario: Actual authoring and personal progress
+- **WHEN** verified staff creates and publishes a valid roadmap and a learner follows it and marks eligible reading done
+- **THEN** subsequent owning reads and Continue Learning reflect the persisted definition and only that learner's progress
+
+### Requirement: Safe runtime composition and migration policy
+Runtime construction SHALL verify the configured allocated owning schema in learning_db with bounded startup time before serving. Protected paths SHALL require a verified gateway TLS peer and existing session revocation checks, with no plaintext/header-only fallback. Requests and HTTP reads/writes SHALL have bounded deadlines. The unnumbered Learning candidate SHALL remain unnumbered until Codex1 allocation; downgrade SHALL refuse retained Learning definitions, progress or solved facts.
+
+#### Scenario: Unsafe activation rejected
+- **WHEN** schema allocation/verification, gateway TLS identity or revocation dependencies are absent
+- **THEN** runtime construction fails and no listener is activated
+
+#### Scenario: Retained data downgrade
+- **WHEN** the candidate downgrade is attempted with any retained Learning data
+- **THEN** the transaction fails without deleting any Learning data or schema
+
+### Requirement: Initial authored reading content
+The system SHALL provide original unpublished authoring drafts for DSA foundations (arrays, hash maps, two pointers and binary search) and the Beyond LeetCode OS basics pilot (processes and threads, virtual memory and synchronization). Each reading SHALL include an explanation, worked example and self-check reasoning. Drafts SHALL have stable identities and ordering, valid prerequisite graphs and independent editable copies. They SHALL contain no fabricated practice references or solved facts; empty practice SHALL retain reading-only completion. Providing these drafts SHALL NOT automatically persist, publish or expose their bodies to learners.
+
+#### Scenario: Valid unpublished reading-only drafts
+- **WHEN** an initial DSA or OS basics authoring draft is obtained
+- **THEN** it is unpublished with a valid ordered prerequisite graph and no practice references, and completing its readings requires no nonexistent problem or quiz facts
+
+#### Scenario: Independent draft edits
+- **WHEN** an author edits a returned draft's title, reading, prerequisites or attached items
+- **THEN** a later draft retains the original stable identities, content and graph
+
+#### Scenario: Original useful reading material
+- **WHEN** an author reviews the initial draft readings
+- **THEN** each of the seven topics contains original explanatory text, a worked example and self-check reasoning without third-party excerpts

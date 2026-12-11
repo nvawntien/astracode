@@ -2,8 +2,8 @@
 
 Issue [#135](https://github.com/nvawntien/astracode/issues/135), OpenSpec
 [add-learning-roadmaps](../../openspec/changes/add-learning-roadmaps/proposal.md).
-This independent module implements domain/application rules. It has no running
-server. The PostgreSQL Store adapter is implemented; its schema remains a draft
+This independent module implements domain/application rules. It has no activated server. The HTTP adapter and bounded runtime composition
+are implemented; no process or listener is started by this module. The PostgreSQL Store adapter is implemented; its schema remains a draft
 until Codex1 assigns the owning migration number in issue #135.
 
 Run from this directory (the shared go.work intentionally does not enroll it):
@@ -53,12 +53,13 @@ Before runtime integration:
   implemented. Never read another service's tables.
 - Review owner event/backfill/correction contracts, durable consumer deduplication
   and node-completed outbox. Quiz contract e9c75187 is a handoff, not runtime readiness.
-- Integrate verified gateway identity/revocation and routes/client through Codex3,
-  live metadata/access checks with content owners, process wiring and UI tests.
+- Codex2 integrates actual gateway routes/certificates; Codex3 owns the client UI.
+  The composition requires verified gateway TLS and existing revocation checks;
+  live metadata/events and process/deployment wiring remain incomplete.
 - Update canonical architecture/data/flow documentation through coordinated follow-up.
 
-No installed migration, listener, gateway, deployment, frontend or shared workspace
-changes are part of this module. Full F-15 and runtime delivery remain incomplete.
+No installed migration, activated listener, deployed gateway, deployment, frontend
+or shared workspace changes are part of this module. Full F-15 and runtime delivery remain incomplete.
 
 The full Learning feature is already authorized. The remaining integration work
 requires normal owner/contract coordination, not a new user approval gate.
@@ -79,3 +80,24 @@ Ordinary module tests skip this database suite unless the disposable runner opts
 The candidate lives at `openspec/changes/add-learning-roadmaps/contracts/learning-schema.sql`;
 it is not an allocated/applied migration. Separate official Goose v3.30.0 candidate
 up/repeat/down/reapply verification is recorded in the change progress.
+
+HTTP contract: `openspec/changes/add-learning-roadmaps/contracts/learning.openapi.yaml`
+(NON-BREAKING;13 operations). Public catalog/roadmap/node paths always use Guest;
+personal reads/Continue/follows/reading marks use `/api/v1/me/learning`, and staff
+authoring/template selection uses `/api/v1/admin/learning`. Catalog limit is1..50
+(default20) with track/after parameters and safe summaries only. Reading content
+is original Markdown text; clients must use the existing safe renderer.
+
+`internal/container.NewServer` returns a configured server without listening.
+Before construction, integration must supply the allocated expected schema version,
+Learning database pool, existing logout-all store, private bind address, server TLS
+certificate/key, client CA pool, and pinned verified gateway certificate URI. It
+requires mTLS and checks schema/columns before wiring the real adapter and router.
+Use `ListenAndServeTLS("", "")` only after normal owner integration. No new runtime
+environment variable, feature flag or implicit migration allocation is introduced.
+
+The disposable PostgreSQL suite also runs an actual HTTP authoring → publish →
+follow → reading → Continue journey with persisted state. Its injected claims are
+fixtures for handler tests, not a production authentication substitute. Separate
+TLS tests validate the actual client-certificate boundary. Catalog bytewise cursors
+and publication/track filtering are exercised on the real database.

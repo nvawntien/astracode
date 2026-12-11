@@ -10,6 +10,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
+	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/services/learning/internal/application"
 	"go-judge-system/services/learning/internal/domain"
 )
@@ -159,4 +160,33 @@ func (t *transaction) MarkSolved(userID string, item domain.Item) error {
 		return fmt.Errorf("write learning solved fact: %w", err)
 	}
 	return nil
+}
+
+// PublishedRoadmaps returns a bounded, ordered page in the same transaction as
+// personal progress. The application strips private sections from catalog output.
+func (t *transaction) PublishedRoadmaps(after string, track contenttrack.Track, limit int) ([]domain.Roadmap, error) {
+	if limit < 1 || limit > 51 || (track != "" && !track.Valid()) {
+		return nil, domain.ErrInvalid
+	}
+	rows, err := t.tx.QueryContext(t.ctx, `SELECT id,title,owner_id,track,published,nodes FROM public.learning_roadmaps WHERE published AND id COLLATE "C">$1 AND ($2='' OR track=$2) ORDER BY id COLLATE "C" LIMIT $3`, after, track, limit)
+	if err != nil {
+		return nil, fmt.Errorf("read learning catalog: %w", err)
+	}
+	defer rows.Close()
+	result := []domain.Roadmap{}
+	for rows.Next() {
+		var r domain.Roadmap
+		var nodes []byte
+		if err = rows.Scan(&r.ID, &r.Title, &r.OwnerID, &r.Track, &r.Published, &nodes); err != nil {
+			return nil, fmt.Errorf("scan learning catalog: %w", err)
+		}
+		if err = json.Unmarshal(nodes, &r.Nodes); err != nil {
+			return nil, fmt.Errorf("decode learning catalog: %w", err)
+		}
+		result = append(result, r)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return result, nil
 }

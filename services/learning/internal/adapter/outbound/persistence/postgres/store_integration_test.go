@@ -1,11 +1,17 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gin-gonic/gin"
+	"go-judge-system/pkg/auth"
+	learninghttp "go-judge-system/services/learning/internal/adapter/inbound/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -463,6 +469,125 @@ func TestLearningPostgres(t *testing.T) {
 			return tx.MarkSolved("alice", domain.Item{Kind: domain.Problem, ID: "after-cancel"})
 		}))
 	})
+	t.Run("CatalogBytewiseCursorTrackAndPublication", func(t *testing.T) {
+		store := fresh()
+		check(t, store.Transact(ctx, func(tx application.Tx) error {
+			for _, id := range []string{"é", "a", "Z", "A"} {
+				r := roadmap()
+				r.ID = id
+				r.Published = id != "A"
+				if id == "a" {
+					r.Track = contenttrack.BeyondLeetcode
+				}
+				if err := tx.PutRoadmap(r); err != nil {
+					return err
+				}
+			}
+			first, err := tx.PublishedRoadmaps("", "", 2)
+			if err != nil {
+				return err
+			}
+			if len(first) != 2 || first[0].ID != "Z" || first[1].ID != "a" {
+				t.Fatal("catalog order/publication differs from bytewise cursor")
+			}
+			next, err := tx.PublishedRoadmaps(first[1].ID, "", 2)
+			if err != nil {
+				return err
+			}
+			if len(next) != 1 || next[0].ID != "é" {
+				t.Fatal("cursor omitted or repeated a record")
+			}
+			filtered, err := tx.PublishedRoadmaps("", contenttrack.DSA, 51)
+			if err != nil {
+				return err
+			}
+			if len(filtered) != 2 || filtered[0].ID != "Z" || filtered[1].ID != "é" {
+				t.Fatal("catalog track filter leaked another track")
+			}
+			if _, err = tx.PublishedRoadmaps("", "", 52); !errors.Is(err, domain.ErrInvalid) {
+				t.Fatal("unbounded catalog query accepted")
+			}
+			return nil
+		}))
+	})
+
+	t.Run("ActualHTTPAuthoringLibraryAndContinueJourney", func(t *testing.T) {
+		service := application.New(fresh())
+		actor := auth.Claims{UserID: "00000000-0000-4000-8000-000000000010", Role: rbac.RoleModerator}
+		router := learninghttp.NewRouter(service, func(c *gin.Context) { auth.SetClaims(c, actor); c.Next() })
+		call := func(method, path string, body any, want int) map[string]json.RawMessage {
+			t.Helper()
+			var payload []byte
+			if body != nil {
+				var err error
+				payload, err = json.Marshal(body)
+				check(t, err)
+			}
+			req := httptest.NewRequest(method, path, bytes.NewReader(payload))
+			req.Header.Set("Content-Type", "application/json")
+			// These untrusted headers must never upgrade a public Guest read.
+			req.Header.Set("X-Role", "admin")
+			req.Header.Set("X-User-Premium-Until", "9999999999")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			if w.Code != want {
+				t.Fatalf("%s %s: %d want %d: %s", method, path, w.Code, want, w.Body.String())
+			}
+			var envelope map[string]json.RawMessage
+			check(t, json.Unmarshal(w.Body.Bytes(), &envelope))
+			var data map[string]json.RawMessage
+			if raw, ok := envelope["data"]; ok {
+				check(t, json.Unmarshal(raw, &data))
+			}
+			return data
+		}
+		data := call("GET", "/api/v1/admin/learning/templates", nil, 200)
+		var drafts []map[string]any
+		check(t, json.Unmarshal(data["items"], &drafts))
+		if len(drafts) != 2 {
+			t.Fatal("missing authored templates")
+		}
+		dsa := drafts[0]
+		call("POST", "/api/v1/admin/learning/roadmaps", dsa, 201)
+		call("GET", "/api/v1/learning/roadmaps/dsa-foundations", nil, 404)
+		dsa["published"] = true
+		call("PUT", "/api/v1/admin/learning/roadmaps/dsa-foundations", dsa, 200)
+		catalog := call("GET", "/api/v1/learning/roadmaps?track=dsa&limit=1", nil, 200)
+		if bytes.Contains(catalog["items"], []byte(`"reading":`)) {
+			t.Fatal("catalog leaked a reading body")
+		}
+		actor = auth.Claims{UserID: "00000000-0000-4000-8000-000000000020", Role: rbac.RoleUser}
+		call("GET", "/api/v1/admin/learning/templates", nil, 403)
+		call("PUT", "/api/v1/me/learning/roadmaps/dsa-foundations/follow", map[string]any{"followed": true}, 200)
+		call("POST", "/api/v1/me/learning/roadmaps/dsa-foundations/nodes/arrays/reading", map[string]any{}, 200)
+		continued := call("GET", "/api/v1/me/learning/continue", nil, 200)
+		var followed []struct {
+			Completed int `json:"completed"`
+		}
+		check(t, json.Unmarshal(continued["items"], &followed))
+		if len(followed) != 1 || followed[0].Completed != 1 {
+			t.Fatal("actual persisted reading progress missing")
+		}
+		actor = auth.Claims{UserID: "00000000-0000-4000-8000-000000000010", Role: rbac.RoleModerator}
+		osDraft := drafts[1]
+		osDraft["published"] = true
+		call("POST", "/api/v1/admin/learning/roadmaps", osDraft, 201)
+		teaser := call("GET", "/api/v1/learning/roadmaps/os-basics", nil, 200)
+		if bytes.Contains(teaser["nodes"], []byte(`"content":`)) {
+			t.Fatal("public spoof upgraded premium teaser")
+		}
+		actor = auth.Claims{UserID: "00000000-0000-4000-8000-000000000020", Role: rbac.RoleUser, PremiumUntil: time.Now().Add(time.Minute)}
+		full := call("GET", "/api/v1/me/learning/roadmaps/os-basics", nil, 200)
+		if !bytes.Contains(full["nodes"], []byte(`"reading":`)) {
+			t.Fatal("verified premium read has no authored OS content")
+		}
+		actor.PremiumUntil = time.Now().Add(-time.Second)
+		locked := call("GET", "/api/v1/me/learning/roadmaps/os-basics", nil, 200)
+		if bytes.Contains(locked["nodes"], []byte(`"content":`)) {
+			t.Fatal("expired account retained premium body")
+		}
+	})
+
 }
 func roadmap() domain.Roadmap {
 	return domain.Roadmap{ID: "r", Title: "Roadmap", OwnerID: "staff", Track: contenttrack.DSA, Published: true, Nodes: []domain.Node{

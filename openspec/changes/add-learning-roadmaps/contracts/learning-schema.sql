@@ -31,6 +31,16 @@ CREATE TABLE public.learning_solved_items (
 );
 
 -- +goose Down
+-- +goose StatementBegin
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.learning_roadmaps)
+       OR EXISTS (SELECT 1 FROM public.learning_progress)
+       OR EXISTS (SELECT 1 FROM public.learning_solved_items) THEN
+        RAISE EXCEPTION 'learning data exists; use a forward fix';
+    END IF;
+END $$;
+-- +goose StatementEnd
 DROP TABLE public.learning_solved_items;
 DROP TABLE public.learning_progress;
 DROP TABLE public.learning_roadmaps;
