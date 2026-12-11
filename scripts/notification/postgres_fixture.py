@@ -26,7 +26,11 @@ KAFKA_PACKAGE='./services/notification/internal/adapter/inbound/kafka'
 # Reuse the repository's pinned broker; never pull/build inside an enrolled run.
 KAFKA_IMAGE='bitnamilegacy/kafka@sha256:aa0b2aee8c5610dd1d18d48b4f1df0dbe3267b5d4c338d36c9af9cbf0529c0b0'
 EFFECT_TARGET_CANDIDATE='openspec/changes/add-notifications-core/contracts/effect-target-insert-guard.candidate.sql'
+EMAIL_CANDIDATE=Path('openspec/changes/add-notification-email-delivery/contracts')
 PLANS={
+ 'email-candidate':(POSTGRES_PACKAGE,[],{
+  'TestEmailCandidateSQLPostLockDeadline':'email_delivery_candidate_sql_test.go',
+  'TestEmailCandidateSQLDurableInvariants':'email_delivery_campaign_sql_test.go'}),
  'auth-directory-candidate':('./services/auth/internal/adapter/outbound/persistence/postgres',[],{
   name:'moderator_directory_live_test.go' for name in AUTH_DIRECTORY_TESTS}),
  'inbox-realtime':(POSTGRES_PACKAGE,[],{
@@ -161,19 +165,31 @@ class Runner:
             # Drain both pipes and join the killed process. communicate returns the
             # entire captured stream, including the prefix from the timed-out call.
             # An escaped descendant retaining a pipe cannot consume cleanup time.
+            confirmed=True
             try:out,err=process.communicate(timeout=drain_budget)
             except subprocess.TimeoutExpired as drained:
+                confirmed=False
                 out=drained.output if drained.output is not None else initial.output
                 err=drained.stderr if drained.stderr is not None else initial.stderr
                 process.stdout.close();process.stderr.close()
                 try:process.wait(timeout=join_budget)
                 except subprocess.TimeoutExpired:
                     # Keep available evidence even if the killed leader failed to join.
-                    raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
-            raise subprocess.TimeoutExpired(args,timeout,output=out,stderr=err) from None
-        except BaseException:
+                    failure=subprocess.TimeoutExpired(args,timeout,output=out,stderr=err)
+                    if env.get('SLICE')=='email-candidate':failure.process_cleanup_verified=False
+                    raise failure from None
+            failure=subprocess.TimeoutExpired(args,timeout,output=out,stderr=err)
+            if env.get('SLICE')=='email-candidate':failure.process_cleanup_verified=confirmed
+            raise failure from None
+        except BaseException as failure:
             with contextlib.suppress(ProcessLookupError):os.killpg(process.pid,signal.SIGKILL)
-            process.wait();raise
+            if env.get('SLICE')=='email-candidate':
+                failure.process_cleanup_verified=False
+                try:
+                    with contextlib.suppress(subprocess.TimeoutExpired):process.wait(timeout=join_budget)
+                finally:process.stdout.close();process.stderr.close()
+            else:process.wait()
+            raise
         if process.returncode:raise CommandFailure(process.returncode,out,err)
         return out
 
@@ -187,12 +203,19 @@ class Supervisor:
         # is incomplete measurement evidence even if all60 sample lines arrived.
         def text(value):return value.decode('utf-8',errors='replace') if isinstance(value,bytes) else (value or '')
         details='--- stdout ---\n'+text(out)+'\n--- stderr ---\n'+text(err)
-        secrets=sorted({v for k,v in env.items() if v and any(part in k.upper() for part in ('PASSWORD','SECRET','TOKEN'))},key=len,reverse=True)
+        secrets={v for k,v in env.items() if v and any(part in k.upper() for part in ('PASSWORD','SECRET','TOKEN'))}
+        if self.env.get('SLICE')=='email-candidate':secrets.update(getattr(self,'email_redactions',[]))
+        secrets=sorted(secrets,key=len,reverse=True)
         for value in secrets:details=details.replace(value,'[redacted]')
         path=self.state/(label+'.'+reason+'.log');data=details.encode('utf-8');path.write_bytes(data)
         row['diagnostics']={'path':path.name,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'capture':'all_available_output','stdout_available':out is not None,'stderr_available':err is not None}
+        if self.env.get('SLICE')=='email-candidate':row['diagnostics']['evidence_status']='incomplete'
         if self.performance and label=='TestRealtimePerformanceAcceptance':
             self.receipt['c06_measurement_evidence']={'status':'incomplete','reason':reason,'diagnostics':row['diagnostics'],'captured_sample_records':len(re.findall(r'C06 sample owner=',details))}
+    def email_process_cleanup(self,row,verified):
+        if self.env.get('SLICE')=='email-candidate':
+            row['process_cleanup_verified']=verified
+            self.receipt['process_cleanup_verified']=self.receipt.get('process_cleanup_verified',True) and verified
     def command(self,label,args,*,env=None,input=None,cleanup=False,limit=60):
         end=self.deadline if cleanup else self.deadline-CLEANUP_SECONDS
         if self.performance and not cleanup:
@@ -207,13 +230,17 @@ class Supervisor:
         except CommandFailure as err:
             row.update(result='failed',exit_code=err.code)
             self.retain_diagnostics(label,row,err.out,err.err,env or self.env,'failure')
+            self.email_process_cleanup(row,True)
             raise
         except subprocess.TimeoutExpired as err:
             row['result']='timed_out'
             self.retain_diagnostics(label,row,err.output,err.stderr,env or self.env,'timeout')
+            self.email_process_cleanup(row,getattr(err,'process_cleanup_verified',False))
             raise FixtureTimeout(label+' timed out') from err
-        except BaseException:
-            row['result']='failed';raise
+        except BaseException as err:
+            row['result']='failed'
+            self.email_process_cleanup(row,getattr(err,'process_cleanup_verified',False))
+            raise
         finally:row['elapsed_seconds']=round(self.clock()-start,6)
     def docker(self,label,*args,**kwargs):return self.command(label,['docker','--context','default',*args],**kwargs)
     def inspect(self,label,*,cleanup=False):
@@ -238,6 +265,10 @@ class Supervisor:
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
         selected=self.env.get('SLICE') or 'foundation'
+        email=selected=='email-candidate'
+        if email:
+            if self.env.get('NOTIFICATION_EMAIL_CANDIDATE_ALLOW')!='1' or self.env.get('NOTIFICATION_EMAIL_RESOURCE_AUTH_REF')!=self.env['NOTIFICATION_RESOURCE_AUTH_REF']:raise FixtureFailure('Separate exact-source email candidate authorization required')
+            if not all((self.root/EMAIL_CANDIDATE/name).is_file() for name in ['email-delivery.candidate.sql','email-fixture-grants.candidate.sql']):raise FixtureFailure('Missing exact Email candidate SQL/grants')
         auth=selected=='auth-directory-candidate'
         if auth:
             if self.env.get('AUTH_DIRECTORY_FIXTURE_ALLOW')!='1' or self.env.get('AUTH_DIRECTORY_RESOURCE_AUTH_REF')!=self.env['NOTIFICATION_RESOURCE_AUTH_REF']:raise FixtureFailure('Separate exact-source Auth directory candidate SQL authorization required')
@@ -246,6 +277,7 @@ class Supervisor:
         effect=selected in ('foundation-effect-baseline','foundation-effect-repair','foundation-effect-startup')
         repairing=selected in ('foundation-effect-repair','foundation-effect-startup')
         schema3=repairing or (not effect and (self.root/'services/notification/migrations/00003_effect_target_insert_guard.sql').is_file())
+        if email and not schema3:raise FixtureFailure('Email candidate requires promoted Foundation schema3')
         self.performance=selected=='realtime-performance'
         if self.performance:self.receipt.update(cleanup_scope='container_only',c06_process_listener_cleanup_verified=None)
         package,flags,tests,files=resolve_plan(self.root,selected)
@@ -262,6 +294,10 @@ class Supervisor:
         elif auth:artifacts.extend([self.root/'services/auth/migrations/00001_initial_schema.sql',*sorted((self.root/AUTH_DIRECTORY_CANDIDATE).glob('*.sql'))])
         else:artifacts.extend([self.root/'scripts/notification/fixture-roles.sql',*sorted((self.root/'services/notification/migrations').glob('*.sql'))])
         self.receipt.update(slice=selected,test_groups=tests,artifact_sha256={str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
+        if email:
+            artifacts.extend([self.root/EMAIL_CANDIDATE/name for name in ['email-delivery.candidate.sql','email-fixture-grants.candidate.sql']])
+            artifacts.extend([self.root/'scripts/notification/image_identity.py',*[self.root/'scripts/notification/testdata/postgres-15.6'/(name+'.json') for name in ('index','manifest','config')]])
+            self.receipt.update(candidate_only=True,artifact_sha256={str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
         if auth:self.receipt.update(candidate_only=True,clock='test-controlled, not physical deadline evidence')
         lock=None;result=1
         try:
@@ -276,6 +312,11 @@ class Supervisor:
             active=self.docker('active_fixtures','ps','--format','{{.Labels}}',limit=5)
             if 'astracode.disposable' in active or 'astracode.notification.fixture' in active:raise FixtureFailure('Another active owning fixture; coordinate before a new authorized invocation')
             source=self.command('source',['git','rev-parse','HEAD'],limit=5).strip();self.receipt['source_sha']=source
+            if email:
+                if source!=self.env.get('NOTIFICATION_EMAIL_SOURCE_SHA'):raise FixtureFailure('Email candidate source differs from authorized SHA')
+                if self.command('candidate_source_clean',['git','status','--porcelain','--',*[str(p.relative_to(self.root)) for p in artifacts]],limit=5).strip():raise FixtureFailure('Commit email candidate fixture inputs before execution')
+                if not (self.state/'goose').is_file():raise FixtureFailure('Hosted prefetch must supply cached pinned Goose before the bounded invocation')
+                if self.env.get('GOPROXY')!='off' or self.env.get('GOSUMDB')!='off':raise FixtureFailure('Email invocation requires prefetched offline Go dependencies')
             source_paths=[] if self.performance or auth else ['--','services/notification','scripts/test-notification-postgres.sh','scripts/test-notification-kafka.sh','scripts/test-postgres-integration.sh','scripts/notification','infra/postgres/managed']
             dirty=self.command('source_clean',['git','status','--porcelain',*source_paths],limit=5)
             if dirty.strip():raise FixtureFailure('Commit fixture sources before execution')
@@ -293,7 +334,12 @@ class Supervisor:
                 image_id=self.receipt['image_identity']['observed_id'];self.receipt['image_id']=image_id
             if self.performance and image_id!=C06_POSTGRES_IMAGE_ID:raise FixtureFailure('C06 local PostgreSQL15.6 image differs from reviewed measurement pin; no pull/build fallback')
             if not broker:self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
-            self.command('compile',['go','test',*flags,'-race','-c','-o',str(self.state/'tests'),package],limit=120)
+            compile_args=['go','test',*flags,'-race','-c','-o',str(self.state/'tests'),package]
+            if email:
+                self.env['GOWORK']='off'
+                compile_args=['go','-C','services/notification','test','-mod=readonly','-race','-c','-o',str(self.state/'tests'),'./internal/adapter/outbound/persistence/postgres']
+                self.receipt['compilation_scope']='owning_notification_module_readonly'
+            self.command('compile',compile_args,limit=120)
             # No inherited libpq target/options can redirect this fixture or its tests.
             self.env={k:v for k,v in self.env.items() if not k.startswith(('PG','NOTIFICATION_TEST_','AUTH_DIRECTORY_TEST_'))}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)
@@ -301,6 +347,7 @@ class Supervisor:
             # Their existing enrollment contract calls this the realtime family.
             if selected=='realtime-revision':self.env['SLICE']='realtime'
             owner_password=uuid.uuid4().hex+uuid.uuid4().hex;runtime_password=uuid.uuid4().hex
+            if email:self.email_redactions=[owner_password,runtime_password]
             self.env['POSTGRES_PASSWORD']=owner_password
             intent=self.state/'intent.json'
             with intent.open('w') as stream:
@@ -370,6 +417,11 @@ class Supervisor:
                 roles=(self.root/AUTH_DIRECTORY_CANDIDATE/'fixture-grants.candidate.sql' if auth else self.root/'scripts/notification/fixture-roles.sql').read_text()
                 marker=('AstraCode disposable Auth directory candidate:' if auth else 'AstraCode disposable Notification fixture:')+source
                 self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,'-v','pw='+runtime_password,'-v','marker='+marker,input=roles,limit=10)
+                if email:
+                    candidate=(self.root/EMAIL_CANDIDATE/'email-delivery.candidate.sql').read_text()
+                    self.docker('email_candidate_sql','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,input=candidate,limit=10)
+                    grants=(self.root/EMAIL_CANDIDATE/'email-fixture-grants.candidate.sql').read_text()
+                    self.docker('email_candidate_grants','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,input=grants,limit=5)
                 if repairing:
                     self.docker('guard_private','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','REVOKE ALL ON public.notification_effect_target_guards FROM notification_app',limit=5)
                 test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
@@ -427,7 +479,7 @@ class Supervisor:
             if selected=='foundation' and not schema3:
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
-            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,'-c',"SELECT 1/((count(*)="+str(2 if auth else 12 if schema3 else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,'-c',"SELECT 1/((count(*)="+str(13 if email else 2 if auth else 12 if schema3 else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)
@@ -442,6 +494,7 @@ class Supervisor:
                 self.receipt['c06_process_listener_cleanup_status']='verified' if self.receipt['c06_process_listener_cleanup_verified'] is True else 'unconfirmed_no_retry_until_independently_verified'
             self.receipt.update(finished_at=utc(),elapsed_seconds=round(self.clock()-self.started,6),within_authorized_window=self.clock()-self.started<=TOTAL_SECONDS)
             if not self.receipt['cleanup_verified'] or not self.receipt['within_authorized_window']:result=1
+            if email and self.receipt.get('process_cleanup_verified') is False:result=1
             self.receipt['result']='passed' if result==0 else 'failed'
             (self.state/'receipt.json').write_text(json.dumps(self.receipt,indent=2)+'\n')
             if lock:lock.close()
