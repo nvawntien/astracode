@@ -10,14 +10,14 @@ PodTemplates (-5); retained backing services (-4); Kafka initialization (-3);
 fenced migration (-2); application Deployments (0). The migration Job first
 requires both nodes Ready, scales the named app/worker Deployments to zero and
 waits for Pod termination. It then reuses coordinator.py and official Goose3.30.0,
-including advisory locks, catalog/file fingerprints, one-use writers, short DB
+including the exact V3 four-owner package/profile, TLS verify-full for Goose and Notification control connections, advisory locks, catalog/file fingerprints, one-use writers, short DB
 leases, failure fences and post-migration history checks. No schema downgrade.
 Job deadlines bound migration work; they are not VM/session operating timers.
 
 Before first use, provision the existing fencer service configuration and retained
 PostgreSQL system identifier into the private migrate-control Secret as
 pg_service.conf and system_id (plus any existing referenced credential files,
-with paths under /run/astra/control). Never store values in Git/CI. Its only
+with paths under /run/astra/control). Provision the existing postgres-public-ca and postgres-server-tls Secrets before selecting a V3 snapshot; use the existing trusted PostgreSQL CA, never disable certificate verification. The same CA is mounted at the coordinator and Goose paths. Notification remains inactive until its runtime dependencies are accepted. Never store values in Git/CI. Its only
 consumer is the registered migration Job. The Job's explicit projected Kubernetes
 token can read node/Pod health and scale only the named applications, with no
 Secret, Pod-create, artifact-update or Azure permission. Normal deployments need
