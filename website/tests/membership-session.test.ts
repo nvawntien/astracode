@@ -4,6 +4,37 @@ import { deferred } from './helpers/react-dom';
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('rejects cancellation before admission without a cookie-write intent', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  const controller = new AbortController();
+  controller.abort();
+  await expect(authApi.mockCheckout('request', controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('finishes an admitted cookie write after the old UI retires and binds the expected actor', async () => {
+  const pending = deferred<Response>();
+  const fetch = vi.fn((_path: string, init: RequestInit) => {
+    expect(init.signal).toBeUndefined();
+    expect(JSON.parse(init.body as string).expected_actor_id).toBe('captured-actor');
+    return pending.promise;
+  });
+  vi.stubGlobal('fetch', fetch);
+  const controller = new AbortController();
+  const result = authApi.mockCheckout<{ active: boolean }>(
+    'request',
+    controller.signal,
+    'captured-actor',
+  );
+  controller.abort();
+  pending.resolve(Response.json({ data: { active: true } }));
+  await expect(result).resolves.toEqual({ active: true });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 it('finishes checkout cookie writes before dispatching a newer logout and login', async () => {
   const calls: { path: string; response: ReturnType<typeof deferred<Response>> }[] = [];
   vi.stubGlobal(

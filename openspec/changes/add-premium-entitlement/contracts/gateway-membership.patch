@@ -1,21 +1,19 @@
 --- a/envoy/generate.py
 +++ b/envoy/generate.py
 @@ -130 +130 @@
--                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat")]]}
-+                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat"), ("premium_until", "x-user-premium-until")]]}
+-                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat"), ("exp", "x-token-exp")]]}
++                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat"), ("exp", "x-token-exp"), ("premium_until", "x-user-premium-until")]]}
 @@ -157 +157 @@
--                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-client-ip",
-+                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-user-premium-until", "x-client-ip",
-@@ -208 +208,3 @@
--and ownership checks remain authoritative. Public routes receive no identity headers.
-+and ownership checks remain authoritative. The optional signed premium_until claim
-+is mapped to X-User-Premium-Until after stripping client input; missing/malformed
-+expiry provides no entitlement. Public routes receive no identity headers.
+-                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp", "x-client-ip",
++                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp", "x-user-premium-until", "x-client-ip",
+@@ -219,0 +220,2 @@
++The optional signed premium_until string maps to X-User-Premium-Until after input
++sanitation. Missing/malformed expiry provides no entitlement.
 --- a/envoy/edge.lua
 +++ b/envoy/edge.lua
-@@ -7 +7 @@
--  for _, name in ipairs({"x-user-id", "x-role", "x-username", "x-token-iat",
-+  for _, name in ipairs({"x-user-id", "x-role", "x-username", "x-token-iat", "x-user-premium-until",
+@@ -62 +62 @@
+-  for _, name in ipairs({"x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp",
++  for _, name in ipairs({"x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp", "x-user-premium-until",
 --- a/envoy/routes.json
 +++ b/envoy/routes.json
 @@ -51 +51,6 @@
@@ -28,10 +26,10 @@
 +  {"method": "DELETE", "path": "/api/v1/admin/users/{user_id}/membership", "service": "auth-service", "upstream": "/api/v1/admin/users/{user_id}/membership", "auth": true, "query": [], "headers": ["*"], "timeout": "3s", "upload": false, "authorization": "Admin"}
 --- a/envoy/tests/integration.py
 +++ b/envoy/tests/integration.py
-@@ -324 +324 @@
+@@ -348 +348 @@
 -        self.assertEqual(len(routes), 50)
 +        self.assertEqual(len(routes), 55)
-@@ -347,0 +348,19 @@
+@@ -371,0 +372,19 @@
 +
 +    def test_membership_verified_premium_header(self):
 +        for mode in ("dev", "prod", "managed-dev", "managed-prod"):

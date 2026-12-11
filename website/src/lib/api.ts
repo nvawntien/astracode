@@ -596,8 +596,13 @@ async function performApiRequest<T>(
 /* ------------------------------------------------------------------ auth */
 
 export const authApi = {
-  mockCheckout: async <T>(requestId: string, signal?: AbortSignal, expectedActorId?: string): Promise<T> => {
-    if (signal?.aborted) throw new DOMException('Checkout cancelled before admission', 'AbortError');
+  mockCheckout: async <T>(
+    requestId: string,
+    signal?: AbortSignal,
+    expectedActorId?: string,
+  ): Promise<T> => {
+    if (signal?.aborted)
+      throw new DOMException('Checkout cancelled before admission', 'AbortError');
     let result!: T;
     await changeSession(async () => {
       // Once admitted, finish the cookie write even if its UI scope retires.

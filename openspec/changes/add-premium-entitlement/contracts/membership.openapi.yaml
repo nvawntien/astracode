@@ -48,7 +48,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Request identity reused for another action/target
+          description: Request identity reused for another action/target, or captured
+            actor differs from the verified current session
           content:
             application/json:
               schema:
@@ -102,7 +103,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Request identity reused for another action/target
+          description: Request identity reused for another action/target, or captured
+            actor differs from the verified current session
           content:
             application/json:
               schema:
@@ -162,7 +164,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Request identity reused for another action/target
+          description: Request identity reused for another action/target, or captured
+            actor differs from the verified current session
           content:
             application/json:
               schema:
@@ -222,7 +225,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Request identity reused for another action/target
+          description: Request identity reused for another action/target, or captured
+            actor differs from the verified current session
           content:
             application/json:
               schema:
@@ -288,7 +292,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Request identity reused for another action/target
+          description: Request identity reused for another action/target, or captured
+            actor differs from the verified current session
           content:
             application/json:
               schema:
@@ -350,6 +355,11 @@ components:
         request_id:
           type: string
           format: uuid
+        expected_actor_id:
+          type: string
+          format: uuid
+          description: Optional captured actor assertion; mismatch with verified credentials
+            returns409 without a mutation. Never selects authority or target.
       additionalProperties: false
     Checkout:
       type: object
@@ -362,6 +372,11 @@ components:
           format: uuid
         confirm:
           const: true
+        expected_actor_id:
+          type: string
+          format: uuid
+          description: Optional captured actor assertion; mismatch with verified credentials
+            returns409 without a mutation. Never selects authority or target.
       additionalProperties: false
     Credentials:
       type: object

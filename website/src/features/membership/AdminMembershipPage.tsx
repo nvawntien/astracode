@@ -71,6 +71,7 @@ function AdminSession() {
 }
 
 function TargetMembership({ target }: { target: string }) {
+  const { user } = useAuth();
   const read = useCallback((signal: AbortSignal) => membershipApi.lookup(target, signal), [target]);
   const { membership, setMembership, loading, error, retry } = useMembershipRead(read);
   const [action, setAction] = useState<'grant' | 'revoke' | null>(null);
@@ -84,7 +85,10 @@ function TargetMembership({ target }: { target: string }) {
       {membership && <MembershipStatus membership={membership} />}
       {membership && !loading && !error && !action && (
         <Card label="Membership actions">
-          <p>Grant adds {durationDescription} Revoke ends membership immediately.</p>
+          <p>
+            Grant adds {durationDescription} Revoke clears membership; existing access ends at the
+            next credential refresh, within the current access-token lifetime.
+          </p>
           <button
             type="button"
             className="ac-button ac-button-primary"
@@ -101,8 +105,8 @@ function TargetMembership({ target }: { target: string }) {
         <MembershipConfirmation
           key={action}
           label={action === 'grant' ? 'Confirm grant' : 'Confirm revoke'}
-          description={`Confirm ${action} for user ${target}. ${action === 'grant' ? `Add ${durationDescription}` : 'Membership ends immediately.'}`}
-          execute={(id, signal) => membershipApi.change(target, action, id, signal)}
+          description={`Confirm ${action} for user ${target}. ${action === 'grant' ? `Add ${durationDescription}` : 'Clear the entitlement. Existing credentials lose premium at their next refresh.'}`}
+          execute={(id, signal) => membershipApi.change(target, action, id, signal, user!.id)}
           onSuccess={(result) => setMembership(result)}
           onClose={() => setAction(null)}
         />

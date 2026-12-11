@@ -63,6 +63,10 @@ Renewal SHALL add30days to the later of the current time and current expiry. Eac
 - **WHEN** either the membership write or audit append fails
 - **THEN** neither change commits
 
+#### Scenario: Captured actor changes while a mutation is queued
+- **WHEN** a mutation includes an expected actor that differs from the currently authenticated account
+- **THEN** it is rejected before any entitlement or audit mutation and the supplied actor never becomes an authorization source
+
 ### Requirement: Locked content containment
 
 The system SHALL expose only reviewed title, structure and teaser metadata to callers without full premium access. Full statements, solutions, testcase data, quiz answers and derived private content SHALL remain inaccessible. Submission and Run SHALL require full access in addition to their existing authorization. Existing premium containment SHALL remain until all affected primary and secondary access paths enforce the shared decision.

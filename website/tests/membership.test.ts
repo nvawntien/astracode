@@ -8,9 +8,12 @@ import { MembershipConfirmation, MembershipStatus } from '../src/features/member
 import { deferred, renderReact } from './helpers/react-dom';
 
 const session = vi.hoisted(() => ({
-  user: { id: 'actor-a', role: 'user' } as { id: string; role: string } | null,
+  user: { id: '12345678-1234-4234-8234-123456789abc', role: 'user' } as {
+    id: string;
+    role: string;
+  } | null,
   loading: false,
-  refresh: vi.fn(async () => ({ id: 'actor-a', role: 'user' })),
+  refresh: vi.fn(async () => ({ id: '12345678-1234-4234-8234-123456789abc', role: 'user' })),
 }));
 vi.mock('../src/components/AuthProvider', () => ({ useAuth: () => session }));
 const target = '12345678-1234-4234-8234-123456789abc';
@@ -23,7 +26,7 @@ let view: Awaited<ReturnType<typeof renderReact>> | undefined;
 
 beforeEach(() => {
   calls = [];
-  session.user = { id: 'actor-a', role: 'user' };
+  session.user = { id: '12345678-1234-4234-8234-123456789abc', role: 'user' };
   session.loading = false;
   session.refresh.mockClear();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -208,7 +211,11 @@ it('requires confirmation, sends only mock checkout fields, locks clicks and cre
   });
   expect(calls).toHaveLength(2);
   const body = JSON.parse(calls[1].init.body as string);
-  expect(body).toEqual({ request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), confirm: true });
+  expect(body).toEqual({
+    request_id: expect.stringMatching(/^[a-f0-9-]{36}$/),
+    confirm: true,
+    expected_actor_id: '12345678-1234-4234-8234-123456789abc',
+  });
   expect(calls[1].init.credentials).toBe('include');
   await reply(calls[1], { membership: active, credentials: {} });
   expect(view.container.querySelector('time')?.textContent).toBe(active.premium_until);
@@ -247,13 +254,21 @@ it.each(['read', 'checkout'] as const)(
     const stale = calls.at(-1)!;
     session.user = { id: 'actor-b', role: 'user' };
     await view.rerender(createElement(MembershipPage));
-    expect(stale.init.signal?.aborted).toBe(true);
+    if (phase === 'read') expect(stale.init.signal?.aborted).toBe(true);
+    else expect(stale.init.signal).toBeUndefined(); // Finish admitted cookie writes; ignore their retired UI result.
     await reply(calls.at(-1)!, inactive);
     await reply(stale, phase === 'read' ? active : { membership: active, credentials: {} });
     expect(view.container.textContent).not.toContain(active.premium_until);
     expect(session.refresh).not.toHaveBeenCalled();
   },
 );
+
+it('does not render another account membership under a captured actor', async () => {
+  view = await renderReact(createElement(MembershipPage));
+  await reply(calls[0], { ...active, user_id: other });
+  expect(view.container.textContent).toContain('Could not load membership');
+  expect(view.container.textContent).not.toContain(active.premium_until);
+});
 
 it('makes no membership calls while signed out or reconciling the session', async () => {
   session.loading = true;
@@ -267,7 +282,7 @@ it('makes no membership calls while signed out or reconciling the session', asyn
 });
 
 it.each(['user', 'moderator'])('blocks the %s admin UI without API calls', async (role) => {
-  session.user = { id: 'actor-a', role };
+  session.user = { id: '12345678-1234-4234-8234-123456789abc', role };
   view = await renderReact(createElement(AdminMembershipPage));
   expect(calls).toHaveLength(0);
   expect(view.container.textContent).toContain('Administrator access required');
@@ -286,7 +301,10 @@ it('validates the target and sends lookup, confirmed grant and confirmed revoke 
   expect(calls).toHaveLength(1);
   await click('Confirm grant');
   expect(calls[1].init.method).toBe('POST');
-  expect(JSON.parse(calls[1].init.body as string)).toEqual({ request_id: expect.any(String) });
+  expect(JSON.parse(calls[1].init.body as string)).toEqual({
+    request_id: expect.any(String),
+    expected_actor_id: 'admin-a',
+  });
   await reply(calls[1], null, 503);
   await click('Retry confirm grant');
   expect(calls[2].init.body).toBe(calls[1].init.body);
@@ -295,7 +313,10 @@ it('validates the target and sends lookup, confirmed grant and confirmed revoke 
   await click('Revoke membership');
   await click('Confirm revoke');
   expect(calls[3].init.method).toBe('DELETE');
-  expect(JSON.parse(calls[3].init.body as string)).toEqual({ request_id: expect.any(String) });
+  expect(JSON.parse(calls[3].init.body as string)).toEqual({
+    request_id: expect.any(String),
+    expected_actor_id: 'admin-a',
+  });
   expect(calls[3].init.body).not.toBe(calls[1].init.body);
   await reply(calls[3], inactive);
   expect(view!.container.textContent).toContain('Premium inactive');

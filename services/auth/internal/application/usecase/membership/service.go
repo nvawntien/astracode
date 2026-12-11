@@ -91,6 +91,9 @@ func (s *service) Checkout(ctx context.Context, claims auth.Claims, req dto.Chec
 	if claims.TokenIssuedAt <= 0 {
 		return nil, domain.ErrInvalidOrExpiredToken
 	}
+	if err := expectedActor(claims, req.ExpectedActorID); err != nil {
+		return nil, err
+	}
 	if !req.Confirm {
 		return nil, response.NewAppError(response.CodeBadRequest, "mock checkout confirmation is required", nil)
 	}
@@ -118,22 +121,42 @@ func (s *service) Checkout(ctx context.Context, claims auth.Claims, req dto.Chec
 }
 
 func (s *service) Grant(ctx context.Context, claims auth.Claims, id string, req dto.MembershipRequest) (dto.MembershipStatus, error) {
-	return s.adminChange(ctx, claims, id, req.RequestID, entity.MembershipGrant)
+	return s.adminChange(ctx, claims, id, req, entity.MembershipGrant)
 }
 
 func (s *service) Revoke(ctx context.Context, claims auth.Claims, id string, req dto.MembershipRequest) (dto.MembershipStatus, error) {
-	return s.adminChange(ctx, claims, id, req.RequestID, entity.MembershipRevoke)
+	return s.adminChange(ctx, claims, id, req, entity.MembershipRevoke)
 }
 
-func (s *service) adminChange(ctx context.Context, claims auth.Claims, id, requestID string, action entity.MembershipAction) (dto.MembershipStatus, error) {
+func (s *service) adminChange(ctx context.Context, claims auth.Claims, id string, req dto.MembershipRequest, action entity.MembershipAction) (dto.MembershipStatus, error) {
 	if err := validActor(claims, true); err != nil {
 		return dto.MembershipStatus{}, err
 	}
-	user, err := s.change(ctx, claims, id, requestID, action)
+	if err := expectedActor(claims, req.ExpectedActorID); err != nil {
+		return dto.MembershipStatus{}, err
+	}
+	user, err := s.change(ctx, claims, id, req.RequestID, action)
 	if err != nil {
 		return dto.MembershipStatus{}, err
 	}
 	return status(user, s.now()), nil
+}
+
+// This is an optimistic UI-scope assertion, never an authority/target selector.
+// The authenticated claims remain the sole actor identity.
+func expectedActor(claims auth.Claims, expected string) error {
+	if expected == "" {
+		return nil
+	}
+	id, err := uuid.Parse(expected)
+	if err != nil {
+		return response.NewAppError(response.CodeBadRequest, "invalid expected actor", nil)
+	}
+	actor, _ := uuid.Parse(claims.UserID)
+	if id != actor {
+		return response.NewAppError(response.CodeConflict, "session changed; reload membership", nil)
+	}
+	return nil
 }
 
 func (s *service) change(ctx context.Context, claims auth.Claims, id, requestID string, action entity.MembershipAction) (*entity.User, error) {

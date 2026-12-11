@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { Card, ErrorState } from '@/components/ui';
 import { membershipApi } from './api';
@@ -27,8 +27,10 @@ export function MembershipPage() {
 }
 
 function MembershipSession() {
-  const { refresh } = useAuth();
-  const { membership, setMembership, loading, error, retry } = useMembershipRead(membershipApi.me);
+  const { user, refresh } = useAuth();
+  const userId = user!.id;
+  const read = useCallback((signal: AbortSignal) => membershipApi.me(signal, userId), [userId]);
+  const { membership, setMembership, loading, error, retry } = useMembershipRead(read);
   const [confirming, setConfirming] = useState(false);
   const [sessionWarning, setSessionWarning] = useState(false);
   return (
@@ -58,7 +60,9 @@ function MembershipSession() {
         <MembershipConfirmation
           label="Confirm mock checkout"
           description="Confirm this simulated membership activation or renewal. No money will be charged."
-          execute={async (id, signal) => (await membershipApi.checkout(id, signal)).membership}
+          execute={async (id, signal) =>
+            (await membershipApi.checkout(id, signal, user!.id)).membership
+          }
           onSuccess={async (result, signal) => {
             setMembership(result);
             // Cookies are HttpOnly; credentials must never be stored in browser storage.

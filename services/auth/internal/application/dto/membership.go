@@ -9,12 +9,14 @@ type MembershipStatus struct {
 }
 
 type MembershipRequest struct {
-	RequestID string `json:"request_id" binding:"required,uuid"`
+	RequestID       string `json:"request_id" binding:"required,uuid"`
+	ExpectedActorID string `json:"expected_actor_id,omitempty"`
 }
 
 type CheckoutRequest struct {
-	RequestID string `json:"request_id" binding:"required,uuid"`
-	Confirm   bool   `json:"confirm"`
+	RequestID       string `json:"request_id" binding:"required,uuid"`
+	Confirm         bool   `json:"confirm"`
+	ExpectedActorID string `json:"expected_actor_id,omitempty"`
 }
 
 type CheckoutResponse struct {
