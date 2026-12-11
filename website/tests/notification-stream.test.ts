@@ -66,6 +66,30 @@ afterEach(() => {
 });
 
 describe('notification invalidation transport', () => {
+  it('starts a fresh outage budget only after a valid recovery frame', async () => {
+    vi.useFakeTimers();
+    const f = fixture();
+    const onEvent = vi.fn();
+    const subscription = f.adapter.subscribe({ scope: f.scope, onEvent });
+    await Promise.resolve();
+    for (const delay of [3000, 6000, 12000, 24000]) {
+      f.connections.at(-1)!.onerror?.();
+      await vi.advanceTimersByTimeAsync(delay);
+    }
+    expect(f.requestTicket).toHaveBeenCalledTimes(5);
+    f.connections.at(-1)!.emit('notification.snapshot', '{"version":"2","unread_count":0}', '2');
+    expect(onEvent).toHaveBeenCalledOnce();
+    f.connections.at(-1)!.onerror?.();
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(f.requestTicket).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(f.requestTicket).toHaveBeenCalledTimes(6);
+    expect(f.connections.at(-1)!.url).toContain('ticket=opaque-5');
+    subscription.close();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(f.requestTicket).toHaveBeenCalledTimes(6);
+  });
+
   it('does no work before subscription and reconnects using a fresh ticket with bounded backoff', async () => {
     vi.useFakeTimers();
     const f = fixture();

@@ -174,6 +174,17 @@ This change owns the sole evolving Notification REST draft in contracts/notifica
 
 ## Member-facing shared integration boundaries
 
+### Final sprint frontend configuration
+
+Under the final sprint Codex3 frontend assignment, the existing runtime accepts the
+NON-BREAKING build-time `NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true` setting as its default
+when no `enabled` prop is supplied. Explicit false still disables all Notification work;
+omission or any other setting remains off. Header and Inbox keep the existing shared
+controller and credential source. Pagination pending state belongs to its captured
+scope; a validated realtime frame restores the consecutive reconnect retry budget.
+This adds no backend registration, migration, gateway contract or deployment activation.
+Codex1 coordinates PR112 integration and Codex2 supplies frontend image-build configuration.
+
 These are central I03/I04 boundaries. The Orchestrator separately authorized early source Apply only for
 the shared Auth credential prerequisite of I03, including its bounded browser mechanism
 ([actual authorization](https://github.com/nvawntien/astracode/pull/95#issuecomment-7513291278)).

@@ -245,7 +245,23 @@ describe('Notification Inbox UI', () => {
     await act(async () => loadMore.click());
     expect(inbox.loadPage).toHaveBeenCalledExactlyOnceWith(2, true);
     expect(api.listMyNotifications).not.toHaveBeenCalled();
+
+    // A replacement account must not inherit the retired account's pending UI,
+    // and completion of that old request must not unlock the new request.
+    const replacementPending = deferred<void>();
+    const replacement = {
+      ...inbox,
+      state: { ...inbox.state, scopeKey: {} },
+      loadPage: vi.fn(() => replacementPending.promise),
+    };
+    await view.rerender(createElement(InboxView, { inbox: replacement }));
+    expect(loadMore.disabled).toBe(false);
+    await act(async () => loadMore.click());
+    expect(replacement.loadPage).toHaveBeenCalledExactlyOnceWith(2, true);
+    expect(loadMore.disabled).toBe(true);
     await act(async () => pending.resolve());
+    expect(loadMore.disabled).toBe(true);
+    await act(async () => replacementPending.resolve());
     expect(loadMore.disabled).toBe(false);
     const next = { ...inbox, state: { ...inbox.state, page: 2, unreadCount: 1 } };
     await view.rerender(createElement(InboxView, { inbox: next }));

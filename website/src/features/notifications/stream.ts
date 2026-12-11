@@ -157,7 +157,11 @@ export function createNotificationInvalidationAdapter(
             (type: 'notification.snapshot' | 'notification.changed') => (event: Event) => {
               if (!current() || stream !== connection) return;
               try {
-                onEvent(parseEvent(type, event as MessageEvent));
+                const parsed = parseEvent(type, event as MessageEvent);
+                // A valid frame confirms recovery. Bound consecutive failures, not all
+                // outages over the lifetime of an otherwise healthy signed-in session.
+                retries = 0;
+                onEvent(parsed);
               } catch {
                 fail(malformed());
               }

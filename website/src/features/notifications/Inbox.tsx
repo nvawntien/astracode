@@ -40,17 +40,19 @@ export function Inbox({ credentialSource, api, invalidationAdapter }: Notificati
 /** Compose the existing inbox with the shell's single scope-bound controller. */
 export function InboxView({ inbox }: { inbox: NotificationInboxController }) {
   const { state } = inbox;
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [paginationRequest, setPaginationRequest] = useState<{ scope: object | null } | null>(null);
+  const loadingMore = paginationRequest !== null && paginationRequest.scope === state.scopeKey;
   const canLoadMore = state.page < state.totalPages;
 
   const refresh = () => void inbox.refresh();
   const loadMore = async () => {
     if (loadingMore || !canLoadMore) return;
-    setLoadingMore(true);
+    const request = { scope: state.scopeKey };
+    setPaginationRequest(request);
     try {
       await inbox.loadPage(state.page + 1, true);
     } finally {
-      setLoadingMore(false);
+      setPaginationRequest((current) => (current === request ? null : current));
     }
   };
 

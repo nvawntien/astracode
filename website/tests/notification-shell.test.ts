@@ -84,6 +84,7 @@ function dialog() {
 }
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_NOTIFICATIONS_ENABLED', 'false');
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal(
     'fetch',
@@ -139,7 +140,31 @@ afterEach(async () => {
   view = undefined;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
+
+it('enables the existing bell and inbox through the build-time flag without per-page wiring', async () => {
+  vi.stubEnv('NEXT_PUBLIC_NOTIFICATIONS_ENABLED', 'true');
+  view = await renderReact(tree());
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications (1 unread)');
+  await act(async () => notificationButton().click());
+  expect(dialog()?.textContent).toContain('Contribution approved');
+  expect(api.listMyNotifications).toHaveBeenCalledOnce();
+  expect(adapter.subscribe).toHaveBeenCalledOnce();
+  await view.rerender(tree(false));
+  expect(subscriptions[0].close).toHaveBeenCalledOnce();
+  expect(notificationButton().getAttribute('aria-label')).toBe('Notifications');
+});
+
+it.each([undefined, '', 'false', '1', 'TRUE'])(
+  'keeps notifications disabled for flag %s',
+  async (value) => {
+    vi.stubEnv('NEXT_PUBLIC_NOTIFICATIONS_ENABLED', value);
+    view = await renderReact(tree());
+    expect(api.listMyNotifications).not.toHaveBeenCalled();
+    expect(adapter.subscribe).not.toHaveBeenCalled();
+  },
+);
 
 it('keeps the existing shell disabled by default without REST or EventSource activity', async () => {
   view = await renderReact(tree());

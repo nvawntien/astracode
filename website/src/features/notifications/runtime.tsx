@@ -18,7 +18,7 @@ export interface NotificationRuntimeProviderProps {
 
 /** Disabled composition never mounts Auth, the inbox hook, or a stream. */
 export function NotificationRuntimeProvider({
-  enabled = false,
+  enabled = process.env.NEXT_PUBLIC_NOTIFICATIONS_ENABLED === 'true',
   children,
   ...dependencies
 }: NotificationRuntimeProviderProps) {
