@@ -1,0 +1,19 @@
+Follows: ADR-0005, ADR-0007
+
+## Why
+Quiz clients need a stable safe contract while the owning Community lifecycle and persistence remain separate work. This authorized increment implements dormant application behavior, without claiming runtime readiness.
+
+## What Changes
+- NON-BREAKING proposed published Quiz read and authenticated single-answer contract.
+- Reuse immutable four-option QuizRevision and shared TrackAccess exactly from recorded source commits.
+- Add bounded application use cases with owning atomic attempt/result + existing event outbox port, and meaningful tests.
+- Preserve DSA-only containment and fail closed with absent dependencies.
+
+## Capabilities
+### New Capabilities
+- `quizzes`: safe published reads and revision-bound durable answer evaluation.
+### Modified Capabilities
+None.
+
+## Impact
+Only this change's artifacts, new Problem quiz use cases/tests, and explicitly authorized byte-exact reuse files. No other Community, Notification, platform, router, proto, migration, deployment or CI changes. No production activation or PR publication. Existing Quiz event schema is unchanged.

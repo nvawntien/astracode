@@ -1,0 +1,56 @@
+## Purpose
+Define a bounded, dormant Quiz contract for safe published content and authenticated revision-bound answer evaluation.
+
+## ADDED Requirements
+
+### Requirement: Safe published reads
+Quiz reads SHALL require current publication and full track access and expose only identity, immutable revision identity, track, question and four ordered options. DSA-only containment SHALL remain enforced, including for staff.
+
+#### Scenario: Published DSA read
+- **WHEN** a Guest or supported authenticated actor reads a published DSA Quiz
+- **THEN** the response contains four options without the correct option or explanation
+
+#### Scenario: Hidden or unsupported content
+- **WHEN** content is hidden, deleted, unclassified, unsupported or outside DSA containment
+- **THEN** no content is returned, including to staff
+
+### Requirement: Authenticated exact-revision evaluation
+Answer evaluation SHALL require a verified authenticated actor, canonical nonzero UUID identities, one selected option numbered one through four, current publication, full track access evaluated with current time, and the exact current authoritative immutable revision. Results SHALL contain correctness only, without the answer key or explanation.
+
+#### Scenario: Valid answer
+- **WHEN** an authenticated actor selects an option against the current published revision
+- **THEN** correctness is computed from the authoritative revision
+
+#### Scenario: Malformed answer
+- **WHEN** an identity is malformed or an option is outside one through four
+- **THEN** evaluation rejects the request without persistence
+
+#### Scenario: Access expired or publication withdrawn
+- **WHEN** an answer or replay arrives after access expires or publication is withdrawn
+- **THEN** no result or protected content is returned
+
+#### Scenario: Revision changed
+- **WHEN** a new answer names a revision other than the current published immutable revision
+- **THEN** evaluation reports a conflict without recording an attempt
+
+### Requirement: Durable attempt identity
+An answer SHALL succeed only after its attempt, result and existing answer-event intent commit atomically. The same attempt identity and exact actor, Quiz, revision and option SHALL replay the original result without an additional event, subject to current access and publication. Reusing that identity for different input SHALL conflict. Uncertain commits SHALL require retry with the same attempt identity; internal errors SHALL be sanitized.
+
+#### Scenario: Same input replay
+- **WHEN** the same attempt and input are retried while the Quiz remains published and accessible
+- **THEN** the original durable result is returned without another event, even if a later revision is published
+
+#### Scenario: Conflicting replay
+- **WHEN** an attempt identity is reused with another actor, Quiz, revision or option
+- **THEN** the request conflicts and reveals no saved result
+
+#### Scenario: Persistence failure
+- **WHEN** persistence fails or the commit outcome cannot be confirmed
+- **THEN** no success is reported and no internal error detail is exposed
+
+### Requirement: Dormant runtime boundary
+Quiz runtime SHALL remain disabled until the owning publication mapping, immutable persistence and atomic event delivery implementation are reviewed and verified. Test doubles SHALL NOT establish durable or production readiness.
+
+#### Scenario: Missing owner implementation
+- **WHEN** no owning persistence implementation is supplied
+- **THEN** the operation is unavailable and no route is activated
