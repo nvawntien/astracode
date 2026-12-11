@@ -115,6 +115,10 @@ it('makes administration discoverable only to admins and opens an existing draft
   expect(view.container.textContent).toContain('Enter a valid contest ID');
   expect(navigation.push).not.toHaveBeenCalled();
   await fill('Contest ID', id);
+  auth.user = secondAdmin;
+  await view.rerender(createElement(Home));
+  expect(input('Contest ID').value).toBe('');
+  await fill('Contest ID', id);
   await click('Open contest');
   expect(navigation.push).toHaveBeenCalledExactlyOnceWith(`/admin/contests/${id}`);
   expect(fetchMock).not.toHaveBeenCalled();

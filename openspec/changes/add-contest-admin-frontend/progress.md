@@ -1,7 +1,7 @@
 # progress.md — add-contest-admin-frontend
 
 ## Verified state
-- Branch feature/contest-admin-frontend from developb5374293 (merged PR132). Baseline Go1.25.8/Node22.24.0 make test-quick PASS; full make test PASS with682frontend tests/29files, production build, module tests/vet/race, Compose and strict18/18 OpenSpec.
+- Branch feature/contest-admin-frontend synchronized to merged Foundation/develope0cca3ab, retaining PR132b5374293. Go1.25.8/Node22.24.0 baseline quick PASS26/26; final full make test PASS:723frontend tests/30files, production build including three administration routes, module tests/vet/race, Compose and strict26/26 OpenSpec.
 - PR132 exact716e77dc independent ChatGPT PASS recorded7624867649; required CI green and current-base quick17/17 PASS before owner-authorized mergeb5374293. Reviewed source unchanged.
 
 ## Last session
@@ -9,13 +9,15 @@
 - Implemented create/open/manage/schedule against PR1167e03f02a: existing DSA search/manual exact IDs, UTC start conversion, frozen UUID/payload retry/private recovery link, revision-bound title edit and authoritative pending/conflict/503/confirmed scheduling.
 - Focused55/55 Contest tests PASS (25new administration +30public); typecheck, lint0errors/existing6warnings, tooling format, gateway client3/3 and whitespace PASS. Role denial, old account/search/route results, same-account refresh recovery and public draft/future-ID containment covered.
 - Tasks1.1–1.4 complete. Private data stays ephemeral; existing admin shell/Auth/styles reused. No invented admin-list endpoint, reservation authority or backend implementation.
+- Final inspection found a typed private lookup UUID survived account replacement. New assertion FAILED on the old lookup, then PASS after keying the existing form by account; complete55Contest/723frontend/full build verification repeated successfully.
+- Initial synchronized checks/logging failed on shared/tmp disk quota, not product assertions; failed runs are not credited. Existing TMPDIR and logs moved to task-private disk-backed cache; isolated failing lifecycle test, quick and full checks PASS without source workaround.
 
 ## Broken or unverified
-- Codex1 merged Foundatione0cca3ab after initial verification; final source will synchronize and recheck its shared Auth/API compatibility before publication. No new-source readiness inferred from old-base checks.
+- Foundation shared Auth/API integration is locally verified; hosted new-head CI and designated independent review remain pending publication. No live backend/browser acceptance inferred from delivery doubles.
 - Actual backend/gateway, participation statement/Submission path, live leaderboard and browser smoke remain owner dependencies; no deployment acceptance claimed.
 
 ## Next action
-- Rebase onto merged Foundation/current develop, run final full checks and publish an independent develop PR with issue129 handoff. Task1.5 remains open until final verification/publication.
+- Publish an independent develop PR with issue129 owner/configuration/smoke handoff and focused ChatGPT review. Task1.5 remains open until publication; prior PR132 PASS is not reused for this new administration delta.
 - Preserve Notification, Membership/Auth, Community/Quiz, shared contracts, gateway and platform owners.
 
 ## Notes for the reviewer

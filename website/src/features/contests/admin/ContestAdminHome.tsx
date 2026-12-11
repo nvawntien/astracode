@@ -13,11 +13,15 @@ import { isContestId } from '../api';
 
 export function ContestAdminHome() {
   const { user, loading } = useAuth();
+  if (loading) return <AdminLoadingState />;
+  if (user?.role !== 'admin') return <AdminForbiddenState />;
+  return <OpenContestForm key={user.id} />;
+}
+
+function OpenContestForm() {
   const router = useRouter();
   const [id, setId] = useState('');
   const [error, setError] = useState(false);
-  if (loading) return <AdminLoadingState />;
-  if (user?.role !== 'admin') return <AdminForbiddenState />;
   const open = (event: FormEvent) => {
     event.preventDefault();
     if (!isContestId(id.trim())) {
