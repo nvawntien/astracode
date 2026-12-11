@@ -207,3 +207,12 @@ leave it empty for ordinary independent snapshots; missing/mixed boundary eviden
 keeps finalization pending. The owning protocol/cutoff is coordinated with Codex1
 and Codex8 in Issue1297626152217. No public request or runtime enable flag can
 supply this proof. Empty admitted sets, or closed sets containing only immutable fenced ABORTED operations, use the collected owning closure proof; no current attempt can change in either case.
+
+Standings response ordering (Issue1297626585070): standings_revision is a
+nondecreasing persisted projection/finalization watermark, not a content hash.
+Registration roster/start visibility can change in equal-revision nonfinal replies.
+Compare schedule_revision first and accept the latest equal nonfinal reply within
+the current account/request epoch. Finalization always increments the stored
+maximum even for identical rows; final data/revision remain immutable. Foreground
+4-second polling with one request, hidden-tab pause and error/finality stop fits
+the existing API; no new transport or server finality inference is required.

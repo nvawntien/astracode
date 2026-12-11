@@ -8,9 +8,9 @@
 
 ## 2. Follow-on authority required
 
-- [ ] 2.1 Implement normal and catch-up reminder scheduling and atomic registration/reminder publications through the approved shared outbox pin. Verify real SQL rollback on publication failure, concurrent deduplication and replay, exclusive start, obsolete revision and permanent event validation.
+- [x] 2.1 Implement normal and catch-up reminder scheduling and atomic registration/reminder publications through the approved shared outbox pin. Verify real SQL rollback on publication failure, concurrent deduplication and replay, exclusive start, obsolete revision and permanent event validation.
 - [ ] 2.2 Resolve E01 and other native mapping questions with the PR110 owners and record the decision against an exact contract hash. Verify the accepted client/server binding, privacy and conformance vectors. Obtain separate authorization before generation or adapter work.
-- [ ] 2.3 Update directly affected service architecture, flows and data documentation after corresponding approved source and runtime changes. Verify links and strict OpenSpec validation. Record hosted source, real integration and lifecycle evidence separately.
+- [x] 2.3 Update directly affected service architecture, flows and data documentation after corresponding approved source and runtime changes. Verify links and strict OpenSpec validation. Record hosted source, real integration and lifecycle evidence separately.
 
 
 ## 3. Owner-assigned complete Contest journey
