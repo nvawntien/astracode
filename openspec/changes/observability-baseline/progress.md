@@ -11,7 +11,8 @@
 - Owner confirms independent emergency operation/availability07:00–09:00; exact standalone command supplied in chat, with15min bound starting no later08:40.
 - Prepared protected copied0840 schedule inputs and isolated reviewed Terraform root. No plan/apply/startup or guest command.
 - Terraform init failed403 AuthorizationFailure listing state blobs. Container-scoped Blob Data Contributor verified; S4 default-deny network/bypassNone/two IPv4 rules observed. Cause not conclusively attributed.
-- Requested existing authorized state path restoration or sealed schedule-only plan from state operator; no S4 firewall/RBAC/identity change and no alternate state bypass.
+- Owner approves bounded S4 restoration using exactly one VERIFIED source/32, original-rule/security preservation and exact-plan review. Two HTTPS reflectors disagree; direct-TLS reflectors also disagree. No address selected/no rule added. Existing .acc1 Entra S2-state read also fails with network guidance.
+- Original storage network/security settings read back identical. No rule removal pending; state lineage remains unverified. Requested stable existing authorized operator connection or its sealed schedule plan. No broader allowlist/RBAC/state bypass.
 
 ## Broken or unverified
 - Reviewed schedule-only saved plan unavailable; native cutoff not aligned. Mandatory startup prerequisites incomplete.

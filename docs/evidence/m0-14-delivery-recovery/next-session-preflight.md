@@ -314,3 +314,29 @@ proved by fresh power/activity reads immediately before07:00 startup; current
 deallocation is not that proof. Guest/journal/certificate/service/termination
 state remains unobserved. No startup, guest command, recovery, deployment,
 migration, shutdown mutation or new acceptance occurred. Task6.2 remains7/8.
+
+
+### Bounded S4 restoration decision and result (03:40 UTC)
+
+The owner subsequently authorized `.acc1` to add exactly ONE verified source/32
+on astras4state, preserving all original rules/security, using Entra for the S2
+container, reviewing the sealed0840 schedule plan before guarded apply and removing
+only the temporary rule. No Shared Key/anonymous/public-default/RBAC expansion or
+other-container/VM/unrelated Terraform change is authorized.
+
+Execution stopped BEFORE any rule mutation: two independent HTTPS reflectors
+returned different global IPv4 addresses. A direct-TLS check with child-process
+proxy exclusions also disagreed. No single source was selected by inference and
+no second rule was proposed. The existing `.acc1` Entra operator path to the exact
+S2 state Blob also failed, with network-related diagnostic guidance. This does not
+prove a safe alternative path exists from this host.
+
+Original storage settings were captured privately and read back unchanged:
+networkRuleSet, Shared Key disabled, Blob public access disabled, public-network
+setting, minimum TLS, HTTPS-only and OAuth default. No rule was added, so no rule
+removal is pending. This is configuration comparison, NOT retained state-lineage
+or data verification. No backend initialization/state-lineage check/saved plan/
+schedule apply/startup occurred. A stable existing authorized operator connection
+or its sealed schedule-only plan is required; requested directly from the owner.
+The07:00–09:00 session has not begun and is neither extended nor consumed by a
+startup. Abort before startup if the prerequisite remains unresolved.
