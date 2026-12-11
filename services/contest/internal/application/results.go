@@ -2,6 +2,10 @@ package application
 
 import (
 	"context"
+	"encoding/json"
+	"github.com/google/uuid"
+	"go-judge-system/pkg/auth"
+	"go-judge-system/pkg/rbac"
 	"math"
 	"reflect"
 	"time"
@@ -18,7 +22,10 @@ type ResultsTx interface {
 	SaveProjection(domain.StandingSubmission) error
 	ReceivedFact(string) (*domain.JudgedFact, error)
 	SaveFact(domain.JudgedFact) error
-	SaveCorrection(domain.JudgedFact) error
+	SaveCorrection(domain.ResultCorrection) error
+	FrozenOperation(string) (*domain.ReconciledOperation, error)
+	Facts() ([]domain.JudgedFact, error)
+	Corrections(int, int) ([]domain.ResultCorrection, int64, error)
 	ResultState() (domain.ResultState, error)
 	SaveResultState(domain.ResultState) error
 	SaveReconciliation(string, domain.ReconciledOperation) error
@@ -27,6 +34,12 @@ type ResultsTx interface {
 
 type SubmissionReconciler interface {
 	Reconcile(context.Context, string, []domain.Admission) (domain.ReconciliationBatch, error)
+}
+
+// SubmissionFinalizer is deliberately separate from bounded live reconciliation.
+// Native composition stays with Codex1; Submission implements the owning snapshot.
+type SubmissionFinalizer interface {
+	FinalizationSnapshot(context.Context, string, string, []domain.Admission) (domain.FinalizationSnapshot, error)
 }
 
 type Results struct {
@@ -51,16 +64,6 @@ func (r *Results) Apply(ctx context.Context, fact domain.JudgedFact) error {
 		if !ok {
 			return ErrUnavailable
 		}
-		old, err := tx.ReceivedFact(fact.ID)
-		if err != nil {
-			return err
-		}
-		if old != nil {
-			if !reflect.DeepEqual(*old, fact) {
-				return ErrConflict
-			}
-			return nil
-		}
 		admission, err := tx.Admission(fact.Binding.OperationID)
 		if err != nil {
 			return err
@@ -68,24 +71,49 @@ func (r *Results) Apply(ctx context.Context, fact domain.JudgedFact) error {
 		if admission == nil || admission.Binding != fact.Binding || !matchesAdmitted(*admission, fact.Submission) {
 			return ErrConflict
 		}
-		current, err := tx.Projection(fact.Submission.SubmissionID)
-		if err != nil {
-			return err
-		}
-		next, changed, err := domain.ReconcileStandingAttempt(current, fact.Submission)
-		if err != nil {
+		if _, _, err := domain.ReconcileStandingAttempt(nil, fact.Submission); err != nil {
 			return ErrConflict
 		}
 		state, err := tx.ResultState()
 		if err != nil {
 			return err
 		}
-		if changed {
+		old, err := tx.ReceivedFact(fact.ID)
+		if err != nil {
+			return err
+		}
+		if old != nil {
+			if reflect.DeepEqual(*old, fact) {
+				return nil
+			}
 			if state.Finalized {
-				if err := tx.SaveCorrection(fact); err != nil {
+				return saveFactCorrection(tx, state, fact, "contradictory_fact")
+			}
+			return ErrConflict
+		}
+		if state.Finalized {
+			frozen, err := tx.FrozenOperation(fact.Binding.OperationID)
+			if err != nil {
+				return err
+			}
+			if frozen == nil {
+				return ErrUnavailable
+			}
+			if needsCorrection(*frozen, fact.Submission) {
+				if err := saveFactCorrection(tx, state, fact, "post_cutoff_attempt"); err != nil {
 					return err
 				}
-			} else {
+			}
+		} else {
+			current, err := tx.Projection(fact.Submission.SubmissionID)
+			if err != nil {
+				return err
+			}
+			next, changed, err := domain.ReconcileStandingAttempt(current, fact.Submission)
+			if err != nil {
+				return ErrConflict
+			}
+			if changed {
 				if state.Revision == math.MaxInt64 {
 					return ErrUnavailable
 				}
@@ -110,8 +138,9 @@ func matchesAdmitted(a domain.Admission, s domain.StandingSubmission) bool {
 	return a.Binding.SubmissionID == s.SubmissionID && a.Binding.ProblemID == s.ProblemID && a.Binding.UserID == s.UserID && a.AdmittedAt.Equal(s.AdmittedAt)
 }
 
-// Finalize makes no RPC while holding Contest locks. A revision fence rejects
-// projection changes during reconciliation. Unresolved operations never finalize.
+// Finalize durably closes admission, releases the owning lock for the remote
+// snapshot and atomically freezes its exact inputs. Newer observations become
+// correction work; they do not rewrite the authoritative cutoff.
 func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, error) {
 	if !domain.IsCanonicalUUID(id) {
 		return domain.ResultState{}, ErrInvalid
@@ -120,6 +149,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 	defer cancel()
 	var admissions []domain.Admission
 	var captured domain.ResultState
+	var requestID string
 	err := r.store.Transact(ctx, id, func(base Tx) error {
 		tx, ok := base.(ResultsTx)
 		if !ok {
@@ -154,6 +184,21 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		if now.Before(schedule.EndsAt) {
 			return ErrConflict
 		}
+		if contest.AdmissionClosedAt.IsZero() {
+			requestID, err = r.newID()
+			if err != nil || !domain.IsCanonicalUUID(requestID) {
+				return ErrUnavailable
+			}
+			contest.AdmissionClosedAt = now.UTC()
+			contest.FinalizationRequestID = requestID
+			if err := tx.SaveContest(*contest); err != nil {
+				return err
+			}
+		}
+		requestID = contest.FinalizationRequestID
+		if !domain.IsCanonicalUUID(requestID) {
+			return ErrUnavailable
+		}
 		admissions, err = tx.Admissions()
 		return err
 	})
@@ -163,22 +208,31 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 	if captured.Finalized {
 		return captured, nil
 	}
-	batch, sourceSnapshots, sourceForOperation, err := r.reconciliation(ctx, id, admissions)
-	if err != nil {
-		return domain.ResultState{}, err
+	finalizer, available := r.submissions.(SubmissionFinalizer)
+	if !available {
+		return domain.ResultState{}, r.refreshPending(ctx, id, captured.Revision, admissions)
 	}
-	if !batch.Complete || !domain.IsCanonicalUUID(batch.SnapshotID) || len(batch.Operations) != len(admissions) {
+
+	snapshot, err := finalizer.FinalizationSnapshot(ctx, requestID, id, admissions)
+	if err != nil {
 		return domain.ResultState{}, ErrUnavailable
 	}
-	byOperation := make(map[string]domain.ReconciledOperation, len(batch.Operations))
-	for _, op := range batch.Operations {
+	if snapshot.RequestID != requestID || snapshot.ContestID != id {
+		return domain.ResultState{}, ErrConflict
+	}
+	if !snapshot.Complete {
+		return domain.ResultState{}, r.refreshPending(ctx, id, captured.Revision, admissions)
+	}
+	if !domain.IsCanonicalUUID(snapshot.SnapshotID) || snapshot.Cutoff.IsZero() || len(snapshot.Operations) != len(admissions) {
+		return domain.ResultState{}, ErrUnavailable
+	}
+	byOperation := make(map[string]domain.ReconciledOperation, len(snapshot.Operations))
+	for _, op := range snapshot.Operations {
 		if _, duplicate := byOperation[op.Binding.OperationID]; duplicate {
 			return domain.ResultState{}, ErrConflict
 		}
 		byOperation[op.Binding.OperationID] = op
 	}
-	unresolved := false
-	allAborted := true
 	for _, a := range admissions {
 		op, ok := byOperation[a.Binding.OperationID]
 		if !ok || op.Binding != a.Binding {
@@ -186,31 +240,22 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		}
 		switch op.Status {
 		case "COMMITTED":
-			allAborted = false
 			if op.Submission == nil || !matchesAdmitted(a, *op.Submission) {
 				return domain.ResultState{}, ErrConflict
 			}
 			if op.Submission.Verdict == "" {
-				unresolved = true
+				return domain.ResultState{}, ErrUnavailable
+			}
+			if _, _, err := domain.ReconcileStandingAttempt(nil, *op.Submission); err != nil {
+				return domain.ResultState{}, ErrConflict
 			}
 		case "ABORTED":
 			if op.Submission != nil || !domain.IsCanonicalUUID(op.FenceID) {
 				return domain.ResultState{}, ErrUnavailable
 			}
 		default:
-			unresolved = true
+			return domain.ResultState{}, ErrUnavailable
 		}
-	}
-	// A closed set containing only immutable fenced ABORTED operations has no
-	// current attempt that can change. Its collected proofs establish local closure.
-	if allAborted && !unresolved {
-		batch.FinalizationID = batch.SnapshotID
-	}
-	if unresolved || !domain.IsCanonicalUUID(batch.FinalizationID) {
-		if err := r.refreshReconciled(ctx, id, captured.Revision, byOperation); err != nil {
-			return domain.ResultState{}, err
-		}
-		return domain.ResultState{}, ErrUnavailable
 	}
 	var result domain.ResultState
 	err = r.store.Transact(ctx, id, func(base Tx) error {
@@ -226,7 +271,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 			result = state
 			return nil
 		}
-		if state.Revision != captured.Revision || state.Revision == math.MaxInt64 {
+		if state.Revision == math.MaxInt64 {
 			return ErrConflict
 		}
 		currentAdmissions, err := tx.Admissions()
@@ -240,7 +285,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		if err != nil {
 			return err
 		}
-		if contest == nil {
+		if contest == nil || contest.AdmissionClosedAt.IsZero() || contest.FinalizationRequestID != requestID {
 			return ErrConflict
 		}
 		schedule, err := tx.Schedule(contest.CurrentRevision)
@@ -264,28 +309,10 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		var snapshots []domain.StandingSubmission
 		for _, a := range admissions {
 			op := byOperation[a.Binding.OperationID]
-			old, err := tx.Projection(a.Binding.SubmissionID)
-			if err != nil {
-				return err
+			if op.Status == "COMMITTED" {
+				snapshots = append(snapshots, *op.Submission)
 			}
-			if op.Status == "ABORTED" {
-				if old != nil {
-					return ErrConflict
-				}
-			} else {
-				if old != nil && old.AttemptRevision > op.Submission.AttemptRevision {
-					return ErrConflict
-				}
-				next, _, err := domain.ReconcileStandingAttempt(old, *op.Submission)
-				if err != nil {
-					return ErrConflict
-				}
-				if err := tx.SaveProjection(next); err != nil {
-					return err
-				}
-				snapshots = append(snapshots, next)
-			}
-			if err := tx.SaveReconciliation(sourceForOperation[a.Binding.OperationID], op); err != nil {
+			if err := tx.SaveReconciliation(snapshot.SnapshotID, op); err != nil {
 				return err
 			}
 		}
@@ -296,9 +323,10 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		state.Revision++
 		state.Rows = rows
 		state.Finalized = true
-		state.SnapshotID = batch.SnapshotID
-		state.FinalizationID = batch.FinalizationID
-		state.SourceSnapshotIDs = sourceSnapshots
+		state.SnapshotID = snapshot.SnapshotID
+		state.FinalizationID = snapshot.SnapshotID
+		state.SourceSnapshotIDs = []string{snapshot.SnapshotID}
+		state.SnapshotCutoff = snapshot.Cutoff.UTC()
 		state.FinalizedAt = now.UTC()
 		for _, target := range []*string{&state.RatingInputID, &state.FactID, &state.PublicationID} {
 			value, err := r.newID()
@@ -306,6 +334,51 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 				return ErrUnavailable
 			}
 			*target = value
+		}
+		// Retain facts already observed after the owner cutoff, including revisions
+		// overtaken by another local projection while the remote snapshot was in flight.
+		facts, err := tx.Facts()
+		if err != nil {
+			return err
+		}
+		known := make(map[string]bool, len(facts))
+		for _, fact := range facts {
+			raw, _ := json.Marshal(fact.Submission)
+			known[string(raw)] = true
+			frozen, ok := byOperation[fact.Binding.OperationID]
+			if !ok {
+				return ErrConflict
+			}
+			if needsCorrection(frozen, fact.Submission) {
+				if err := saveFactCorrection(tx, state, fact, "post_cutoff_attempt"); err != nil {
+					return err
+				}
+			}
+		}
+		projections, err := tx.Projections()
+		if err != nil {
+			return err
+		}
+		bindings := make(map[int64]domain.AdmissionBinding, len(admissions))
+		for _, a := range admissions {
+			bindings[a.Binding.SubmissionID] = a.Binding
+		}
+		for _, observed := range projections {
+			binding, ok := bindings[observed.SubmissionID]
+			if !ok {
+				return ErrConflict
+			}
+			body, _ := json.Marshal(observed)
+			if known[string(body)] || !needsCorrection(byOperation[binding.OperationID], observed) {
+				continue
+			}
+			op := domain.ReconciledOperation{Binding: binding, Status: "COMMITTED", Submission: &observed}
+			raw, _ := json.Marshal(op)
+			correction := correctionFor(state, uuid.NewSHA1(uuid.NameSpaceOID, raw).String(), "post_cutoff_observation")
+			correction.Observation = &op
+			if err := tx.SaveCorrection(correction); err != nil {
+				return err
+			}
 		}
 		if err := tx.SaveResultState(state); err != nil {
 			return err
@@ -322,22 +395,11 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 	return result, nil
 }
 
-// Each request is bounded to Codex8's100-operation owning snapshot contract.
-func (r *Results) reconciliation(ctx context.Context, id string, admissions []domain.Admission) (domain.ReconciliationBatch, []string, map[string]string, error) {
-	snapshot, err := r.newID()
-	if err != nil || !domain.IsCanonicalUUID(snapshot) {
-		return domain.ReconciliationBatch{}, nil, nil, ErrUnavailable
-	}
-	result := domain.ReconciliationBatch{SnapshotID: snapshot, Complete: true}
-	if len(admissions) == 0 {
-		result.FinalizationID = snapshot
-	}
-	finalityConsistent := true
-	finalityID := ""
-	sources := []string{}
-	byOperation := make(map[string]string)
+// Ordinary gap reconciliation stays bounded and never authorizes finalization.
+func (r *Results) reconciliation(ctx context.Context, id string, admissions []domain.Admission) (map[string]domain.ReconciledOperation, error) {
+	result := make(map[string]domain.ReconciledOperation, len(admissions))
 	if len(admissions) > 0 && r.submissions == nil {
-		return result, nil, nil, ErrUnavailable
+		return nil, ErrUnavailable
 	}
 	for first := 0; first < len(admissions); first += 100 {
 		last := min(first+100, len(admissions))
@@ -345,34 +407,25 @@ func (r *Results) reconciliation(ctx context.Context, id string, admissions []do
 		batch, err := r.submissions.Reconcile(callCtx, id, admissions[first:last])
 		cancel()
 		if err != nil || !batch.Complete || !domain.IsCanonicalUUID(batch.SnapshotID) || len(batch.Operations) != last-first {
-			return result, nil, nil, ErrUnavailable
+			return nil, ErrUnavailable
 		}
-		if !domain.IsCanonicalUUID(batch.FinalizationID) {
-			finalityConsistent = false
-		} else if finalityID == "" {
-			finalityID = batch.FinalizationID
-		} else if finalityID != batch.FinalizationID {
-			finalityConsistent = false
-		}
-		expected := make(map[string]domain.AdmissionBinding, last-first)
+		expected := make(map[string]domain.Admission, last-first)
 		for _, a := range admissions[first:last] {
-			expected[a.Binding.OperationID] = a.Binding
+			expected[a.Binding.OperationID] = a
 		}
 		for _, op := range batch.Operations {
-			binding, ok := expected[op.Binding.OperationID]
-			if !ok || binding != op.Binding {
-				return result, nil, nil, ErrConflict
+			a, ok := expected[op.Binding.OperationID]
+			if !ok || a.Binding != op.Binding {
+				return nil, ErrConflict
+			}
+			if op.Status == "COMMITTED" && (op.Submission == nil || !matchesAdmitted(a, *op.Submission)) {
+				return nil, ErrConflict
 			}
 			delete(expected, op.Binding.OperationID)
-			byOperation[op.Binding.OperationID] = batch.SnapshotID
+			result[op.Binding.OperationID] = op
 		}
-		sources = append(sources, batch.SnapshotID)
-		result.Operations = append(result.Operations, batch.Operations...)
 	}
-	if len(admissions) > 0 && finalityConsistent {
-		result.FinalizationID = finalityID
-	}
-	return result, sources, byOperation, nil
+	return result, nil
 }
 
 // A current pending rejudge must remove an older solve even while other
@@ -426,4 +479,76 @@ func (r *Results) refreshReconciled(ctx context.Context, id string, revision int
 		return coreError(err)
 	}
 	return nil
+}
+
+// Compare against the frozen input, never an unrelated newer local projection.
+// Historical older attempts are harmless; same-revision contradictory facts are
+// retained for administrators instead of being silently dropped or rerated.
+func needsCorrection(frozen domain.ReconciledOperation, incoming domain.StandingSubmission) bool {
+	if frozen.Status != "COMMITTED" || frozen.Submission == nil {
+		return true
+	}
+	if incoming.AttemptRevision < frozen.Submission.AttemptRevision {
+		return false
+	}
+	_, changed, err := domain.ReconcileStandingAttempt(frozen.Submission, incoming)
+	return err != nil || changed
+}
+
+func correctionFor(state domain.ResultState, id, kind string) domain.ResultCorrection {
+	return domain.ResultCorrection{ID: id, Status: "pending", Kind: kind, StandingsRevision: state.Revision, SnapshotID: state.SnapshotID, RatingInputID: state.RatingInputID}
+}
+
+func saveFactCorrection(tx ResultsTx, state domain.ResultState, fact domain.JudgedFact, kind string) error {
+	body, err := json.Marshal(fact)
+	if err != nil {
+		return err
+	}
+	// Includes the complete decoded fact, so conflicting redeliveries of one event
+	// identity are retained separately and deterministic retries do not duplicate.
+	correction := correctionFor(state, uuid.NewSHA1(uuid.NameSpaceOID, body).String(), kind)
+	correction.Fact = &fact
+	return tx.SaveCorrection(correction)
+}
+
+func (r *Results) refreshPending(ctx context.Context, id string, revision int64, admissions []domain.Admission) error {
+	operations, err := r.reconciliation(ctx, id, admissions)
+	if err != nil {
+		return err
+	}
+	if err := r.refreshReconciled(ctx, id, revision, operations); err != nil {
+		return err
+	}
+	return ErrUnavailable
+}
+
+// Corrections exposes pending work to administrators without authorizing execution.
+func (r *Results) Corrections(ctx context.Context, id string, actor auth.Claims, page, size int) ([]domain.ResultCorrection, int64, error) {
+	if actor.Role != rbac.RoleAdmin || !domain.IsCanonicalUUID(actor.UserID) {
+		return nil, 0, ErrForbidden
+	}
+	if !domain.IsCanonicalUUID(id) || page < 1 || page > 1000000 || size < 1 || size > 100 {
+		return nil, 0, ErrInvalid
+	}
+	var rows []domain.ResultCorrection
+	var total int64
+	err := r.store.Transact(ctx, id, func(base Tx) error {
+		tx, ok := base.(ResultsTx)
+		if !ok {
+			return ErrUnavailable
+		}
+		contest, err := tx.Contest()
+		if err != nil {
+			return err
+		}
+		if contest == nil {
+			return ErrNotFound
+		}
+		rows, total, err = tx.Corrections(size, (page-1)*size)
+		return err
+	})
+	if err != nil {
+		return nil, 0, publicError(err)
+	}
+	return rows, total, nil
 }

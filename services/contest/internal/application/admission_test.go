@@ -212,3 +212,22 @@ func TestAdmissionUntrustedCallerCancellationAndNumericValidation(t *testing.T) 
 		t.Fatal("invalid request persisted")
 	}
 }
+
+func TestAdmissionDurableClosureSurvivesClockRollbackAndRecoversReceipt(t *testing.T) {
+	a, s, b := admissionFixture(t)
+	original, err := a.Admit(context.Background(), SubmissionAdmissionCaller, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.state.contest.AdmissionClosedAt = s.now.Add(time.Hour)
+	s.now = s.now.Add(time.Minute) // Time is inside the old window despite durable closure.
+	recovered, err := a.Admit(context.Background(), SubmissionAdmissionCaller, b)
+	if err != nil || recovered != original {
+		t.Fatalf("receipt recovery: %+v %v", recovered, err)
+	}
+	b.OperationID = "e0000000-0000-4000-8000-000000000002"
+	b.SubmissionID++
+	if _, err := a.Admit(context.Background(), SubmissionAdmissionCaller, b); !errors.Is(err, ErrConflict) {
+		t.Fatalf("closed manifest admitted new operation: %v", err)
+	}
+}

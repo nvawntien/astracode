@@ -28,6 +28,8 @@ type Contest struct {
 	CurrentRevision          int64
 	Pending                  *Intent
 	LastConfirmedOperationID string
+	AdmissionClosedAt        time.Time
+	FinalizationRequestID    string
 }
 
 type Registration struct {

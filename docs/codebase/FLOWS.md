@@ -122,12 +122,16 @@ Malformed/conflicting records are durably quarantined before acknowledgement;
 storage errors cannot advance the offset. Rejudges replace contributions rather
 than adding solves. Completion time/event arrival never supplies ranking time.
 
-After admission closes, finalization queries the actual admitted set through the
-Submission port in batches of at most100. UNKNOWN/IN_FLIGHT/current pending work
-blocks freezing; newer pending snapshots remove an old live solve. A projection
-revision fence rejects concurrent stale reconciliation. Complete owning evidence,
-immutable standings and standings-finalized fact/publication share one transaction.
-Lost replies/concurrent retries recover the same result. Later contradictory
-judgments retain correction work; they cannot mutate final rows or emit unproven
-rating/combined completion. The runtime uses its existing bounded polling/ticker
+Contest durably closes admission and stores a stable request UUID before calling
+Submission. Ordinary reconciliation batches of at most100 refresh live rows only;
+UNKNOWN/IN_FLIGHT/current pending work keeps completion pending. Finalization
+requires one immutable durable Submission snapshot covering the complete admitted
+set and terminal current attempts at one owning cutoff. Independent batches, even
+with matching identifiers, cannot authorize freezing. Exact snapshot inputs,
+immutable final standings and standings-finalized publication commit together.
+Lost replies/concurrent retries recover the same result. Newer local observations
+and later contradictory judgments retain explicit pending corrections referencing
+frozen standings/snapshot/rating inputs; they do not reopen results or rerate.
+Trusted Admins can list pending corrections; execution/approval UI is deferred.
+No rating/combined completion is claimed. The runtime uses its existing bounded polling/ticker
 mechanisms; no new scheduler or ranking infrastructure is introduced.

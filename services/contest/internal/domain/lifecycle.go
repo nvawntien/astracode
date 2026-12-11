@@ -26,6 +26,7 @@ type ResultState struct {
 	FactID            string
 	PublicationID     string
 	FinalizedAt       time.Time
+	SnapshotCutoff    time.Time
 }
 
 type ReconciledOperation struct {
@@ -38,8 +39,8 @@ type ReconciledOperation struct {
 type ReconciliationBatch struct {
 	SnapshotID string
 	Complete   bool
-	// FinalizationID identifies the agreed authoritative closed-set current-attempt
-	// boundary. Ordinary ReconcileBatch observations must leave this empty.
+	// FinalizationID is a legacy candidate field, ignored by finalization.
+	// Only the separate owning FinalizationSnapshot can authorize a freeze.
 	FinalizationID string
 	Operations     []ReconciledOperation
 }
@@ -47,4 +48,29 @@ type ReconciliationBatch struct {
 type FinalizationPublication struct {
 	ContestID string
 	State     ResultState
+}
+
+// FinalizationSnapshot is one durable Submission-owned observation of the entire
+// closed manifest. Complete requires every operation resolved at the same cutoff.
+// Ordinary ReconciliationBatch evidence cannot be promoted into this type.
+type FinalizationSnapshot struct {
+	RequestID  string
+	ContestID  string
+	SnapshotID string
+	Cutoff     time.Time
+	Complete   bool
+	Operations []ReconciledOperation
+}
+
+// ResultCorrection retains evidence without mutating finalized standings/rating.
+// RatingInputID identifies the immutable input until rating application exists.
+type ResultCorrection struct {
+	ID                string
+	Status            string
+	Kind              string
+	StandingsRevision int64
+	SnapshotID        string
+	RatingInputID     string
+	Fact              *JudgedFact
+	Observation       *ReconciledOperation
 }

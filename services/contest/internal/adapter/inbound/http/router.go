@@ -145,6 +145,32 @@ func NewRouter(s Services, authenticate gin.HandlerFunc, ready func(context.Cont
 		c.Next()
 	})
 	admin.GET("/:contest_id", func(c *gin.Context) { detail(c, s, true) })
+	admin.GET("/:contest_id/corrections", func(c *gin.Context) {
+		page, e1 := strconv.Atoi(c.DefaultQuery("page", "1"))
+		size, e2 := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+		if e1 != nil || e2 != nil {
+			fail(c, application.ErrInvalid)
+			return
+		}
+		rows, total, err := s.Results.Corrections(c.Request.Context(), c.Param("contest_id"), actorClaims(c), page, size)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		items := []any{}
+		for _, row := range rows {
+			var eventID, operationID any
+			if row.Fact != nil {
+				eventID = row.Fact.ID
+				operationID = row.Fact.Binding.OperationID
+			}
+			if row.Observation != nil {
+				operationID = row.Observation.Binding.OperationID
+			}
+			items = append(items, gin.H{"correction_id": row.ID, "status": row.Status, "kind": row.Kind, "standings_revision": strconv.FormatInt(row.StandingsRevision, 10), "snapshot_id": row.SnapshotID, "rating_input_id": row.RatingInputID, "event_id": eventID, "operation_id": operationID})
+		}
+		response.Success(c, response.CodeRetrieved, gin.H{"items": items, "total": total, "page": page, "page_size": size})
+	})
 	admin.POST("", func(c *gin.Context) {
 		var req struct {
 			ID         string   `json:"contest_id"`

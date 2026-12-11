@@ -96,11 +96,15 @@ deduplicates facts including known-field fingerprints. Invalid/conflicting Kafka
 records retain only topic/partition/offset/digest/category in
 `contest_rejected_events`, not raw message content.
 
-`contest_result_states` freezes standings/rating-input identity;
+The Contest JSON body persists admission closure and the stable owning snapshot
+request UUID; no schema DDL or additional migration is required for these fields.
+`contest_result_states` freezes standings/rating-input identity and snapshot cutoff;
 `contest_admission_reconciliations` retains each owning snapshot/fenced operation.
 Final result, evidence and existing standings-finalized outbox publication commit
 atomically. Final result/projection/admission/registration writes are guarded;
-subsequent applicable judgments become immutable `contest_result_corrections`.
+post-cutoff observations and subsequent applicable/contradictory judgments become
+immutable `contest_result_corrections` with pending status and affected standings,
+snapshot and rating-input references. Trusted Admins have a paginated read path.
 Shared Outbox tables reuse pkg/outbox's owning table contract. Rating application,
 combined rating completion and new cross-service schema requirements remain
 separate; no Auth/Problem/Submission table is read directly by Contest.

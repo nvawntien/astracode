@@ -126,6 +126,7 @@ ranking store or scheduler framework. A bounded ticker reconciles ended contests
 Problem/Submission native adapters are injected at the runtime composition seam.
 The standalone binary supplies neither pending adapter: scheduling returns503,
 admitted finalization stays pending, and submission/reminder capabilities remain
-disabled. Empty ended contests can finalize from their owning empty admission set.
+disabled. Every finalization, including an empty admitted set, requires one
+Submission-owned immutable complete snapshot after durable admission closure.
 The matching frontend is independently owned by Codex3; gateway/native deployment
 registration remains with Codex1/Codex2. No cross-service table access is added.

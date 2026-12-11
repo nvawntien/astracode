@@ -93,6 +93,26 @@ Contest SHALL replace a submission's projection only with applicable authoritati
 - **WHEN** an admitted submission receives its verdict after closure or its commit remains unresolved
 - **THEN** the late verdict remains eligible for projection and unresolved work keeps finalization pending; closure alone does not emit standings or rating completion.
 
+### Requirement: Immutable owning finalization snapshot
+
+Contest SHALL durably close admission before requesting one Submission-owned coherent, immutable, durable snapshot of the complete admitted set at one authoritative cutoff. Every admitted operation SHALL be authoritatively committed with its applicable terminal attempt revision or aborted; uncertainty SHALL keep finalization pending. Independent reconciliation batches SHALL NOT constitute a finalization snapshot. Retries SHALL recover the same snapshot identity and content. Contest SHALL persist its final standings revision against that exact snapshot.
+
+#### Scenario: Rejudge after the authoritative cutoff
+- **WHEN** a newer applicable attempt arrives after the owning cutoff, including before Contest commits its final standings
+- **THEN** Contest finalizes the exact owning snapshot and retains the later fact as durable pending correction work referencing the finalized standings and rating inputs/revisions, without automatically reopening standings or recomputing ELO.
+
+#### Scenario: Retry or uncertain operation
+- **WHEN** a finalization response is lost or any admitted operation remains uncertain
+- **THEN** retry recovers the same snapshot once ready; an uncertain operation prevents finalization and ordinary independent batches do not authorize it.
+
+### Requirement: Explicit post-cutoff corrections
+
+Later rejudges or eligibility changes SHALL create durable, explicit pending correction work referencing affected finalized standings/rating revisions. Administrators SHALL be able to identify pending work. Late contradictory facts SHALL NOT be silently discarded. Normal ELO effects SHALL apply at most once per contest. Correction approval and execution UI SHALL be deferred until the essential Contest journey is complete. This flow SHALL reuse existing mechanisms without fencing all Submission/rejudge writers, distributed locks, cross-service transactions or another event pipeline.
+
+#### Scenario: Duplicate normal rating or later eligibility change
+- **WHEN** normal rating is retried or eligibility changes after finalization
+- **THEN** normal rating effects are not repeated and the eligibility change remains explicit pending correction work rather than automatically changing finalized standings or ratings.
+
 ### Requirement: Complete Contest user journey
 
 Contest SHALL support authorized contest management, confirmed DSA selection and scheduling, list/detail, registration, participation and results through the existing service boundaries. The frontend SHALL present actual service state and pending completion without representing disabled integrations as complete.

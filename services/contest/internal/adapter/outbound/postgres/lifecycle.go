@@ -58,8 +58,22 @@ func (t *transaction) ReceivedFact(id string) (*domain.JudgedFact, error) {
 func (t *transaction) SaveFact(v domain.JudgedFact) error {
 	return t.writeBody(v, `INSERT INTO contest_judged_receipts(event_id,contest_id,body) VALUES($1,$2,$3::jsonb)`, v.ID, t.contestID)
 }
-func (t *transaction) SaveCorrection(v domain.JudgedFact) error {
-	return t.writeBody(v, `INSERT INTO contest_result_corrections(event_id,contest_id,body) VALUES($1,$2,$3::jsonb)`, v.ID, t.contestID)
+func (t *transaction) SaveCorrection(v domain.ResultCorrection) error {
+	return t.writeBody(v, `INSERT INTO contest_result_corrections(event_id,contest_id,body) VALUES($1,$2,$3::jsonb) ON CONFLICT(event_id) DO NOTHING`, v.ID, t.contestID)
+}
+func (t *transaction) FrozenOperation(id string) (*domain.ReconciledOperation, error) {
+	return readBody[domain.ReconciledOperation](t, `SELECT body FROM contest_admission_reconciliations WHERE contest_id=$1 AND operation_id=$2`, t.contestID, id)
+}
+func (t *transaction) Facts() ([]domain.JudgedFact, error) {
+	return readBodies[domain.JudgedFact](t, `SELECT body FROM contest_judged_receipts WHERE contest_id=$1 ORDER BY event_id`, t.contestID)
+}
+func (t *transaction) Corrections(limit, offset int) ([]domain.ResultCorrection, int64, error) {
+	var total int64
+	if err := t.tx.QueryRowContext(t.ctx, `SELECT count(*) FROM contest_result_corrections WHERE contest_id=$1`, t.contestID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := readBodies[domain.ResultCorrection](t, `SELECT body FROM contest_result_corrections WHERE contest_id=$1 ORDER BY event_id LIMIT $2 OFFSET $3`, t.contestID, limit, offset)
+	return rows, total, err
 }
 func (t *transaction) ResultState() (domain.ResultState, error) {
 	state, err := readBody[domain.ResultState](t, `SELECT body FROM contest_result_states WHERE contest_id=$1`, t.contestID)

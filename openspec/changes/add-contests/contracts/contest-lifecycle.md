@@ -199,14 +199,21 @@ the existing approved trust boundary; JSON role fields and arbitrary workload
 labels are not credentials. Command maps Reserve/Reschedule from revision1/later
 with ExpectedRevision=Intent.Schedule.Revision-1 and the same four ordered int64IDs.
 
-Finalization safety: ordinary durable ReconcileBatch observations refresh current
-live contributions but do not authorize freezing. The Contest application requires
-a nonempty authoritative FinalizationID identifying one agreed closed-set
-current-attempt boundary, identical across all batches. The native adapter must
-leave it empty for ordinary independent snapshots; missing/mixed boundary evidence
-keeps finalization pending. The owning protocol/cutoff is coordinated with Codex1
-and Codex8 in Issue1297626152217. No public request or runtime enable flag can
-supply this proof. Empty admitted sets, or closed sets containing only immutable fenced ABORTED operations, use the collected owning closure proof; no current attempt can change in either case.
+Finalization safety (Orchestrator Option1, ADR0007§3.3; Issue1297627112329):
+Contest durably closes admission before requesting one Submission-owned coherent,
+immutable, durable snapshot covering the complete admitted set at one authoritative
+cutoff. Each operation must be committed with its applicable terminal attempt or
+authoritatively aborted. Uncertainty stays pending. Independent ReconcileBatch
+observations refresh live rows only; matching identifiers across batches cannot
+prove finality. Snapshot retries recover the same identity/content. Empty and
+all-aborted manifests also require the owning snapshot. Contest persists its exact
+snapshot identity, cutoff and final standings revision. Later rejudges/eligibility
+changes create durable pending corrections referencing frozen standings/rating
+inputs/revisions; no automatic reopening, rerating or discarded contradictory facts.
+No global writer fence, distributed lock, cross-service transaction or new pipeline.
+Correction approval/execution UI is deferred; pending work remains administrator
+identifiable. Normal ELO effects apply at most once per contest. Codex1 retains
+native generation/registration ownership; Codex8 owns snapshot implementation.
 
 Standings response ordering (Issue1297626585070): standings_revision is a
 nondecreasing persisted projection/finalization watermark, not a content hash.
@@ -216,3 +223,34 @@ the current account/request epoch. Finalization always increments the stored
 maximum even for identical rows; final data/revision remain immutable. Foreground
 4-second polling with one request, hidden-tab pause and error/finality stop fits
 the existing API; no new transport or server finality inference is required.
+
+## Owning snapshot application boundary (NON-BREAKING candidate)
+
+`SubmissionFinalizer.FinalizationSnapshot(ctx, request_id, contest_id, admissions)`
+is separate from ordinary `SubmissionReconciler.Reconcile`. Contest durably stores
+one request UUID with `AdmissionClosedAt` under its own anchor, then releases the
+transaction before the call. Admissions are the complete, ordered immutable
+manifest (binding, registration ID, schedule revision, original admission time).
+Response: `RequestID`, `ContestID`, `SnapshotID`, `Cutoff`, `Complete`, `Operations`.
+The owning service rejects changed manifests on retry and recovers the same
+immutable identity/content. Operations preserve complete bindings; committed
+entries carry applicable terminal attempt state; aborted entries carry genuine
+immutable fence IDs. Empty/all-aborted manifests also require this owning response.
+No matching field on independent ReconcileBatch responses supplies this guarantee.
+Codex8 owns the durable implementation; Codex1 owns native mapping/generation and
+registration. Missing real clients keep finalization unavailable.
+
+## Pending correction identification (NON-BREAKING addition)
+
+`GET /api/v1/admin/contests/{contest_id}/corrections?page=1&page_size=20`
+requires the existing trusted Admin session (also enforced in the application).
+Standard response envelope; data `{items,total,page,page_size}`, page_size1–100.
+Each item contains `correction_id`, `status` (`pending`), `kind`, decimal-string
+`standings_revision`, `snapshot_id`, `rating_input_id`, nullable `event_id` and
+nullable `operation_id`. It does not expose raw submission facts or source code.
+Kinds currently `post_cutoff_attempt`, `post_cutoff_observation`,
+`contradictory_fact`. Evidence and references are durable in the owning JSON body;
+replays do not create duplicate work. Rating is not implemented or claimed complete;
+`rating_input_id` is its immutable standings input, not a fabricated rating revision.
+No approval/execution route or UI is introduced. Shared gateway registration
+remains Codex1-owned; existing public DTOs and frontend guards are unchanged.

@@ -53,13 +53,23 @@ Competition coordination: GitHub issue129. Frontend: Codex3. Private Problem and
 Submission transaction bridges: Codex8. Native/gateway/migration coordination:
 Codex1. Docker/managed database/CD registration: Codex2.
 
-Ordinary independent Submission batch snapshots are not finalization authority.
-They refresh live/pending contributions; freezing additionally requires one
-verified FinalizationID across the closed set. The private protocol/cutoff remains
-with Codex1/Codex8 (Issue1297626152217); missing evidence keeps results pending.
-Configured Kafka consumes the existing judged topic with group
-contest-standings-v1. Durable receipts or hash-only rejected-event records precede
-offset acknowledgement; no raw rejected content is stored.
+Ordinary independent Submission batch snapshots refresh live/pending contributions
+only. Finalization durably closes admission and persists a stable snapshot request
+UUID before releasing the Contest transaction. A separate SubmissionFinalizer port
+must return one complete immutable owning snapshot, its identity and cutoff, for
+the entire admitted manifest, including empty/all-aborted sets. Missing/uncertain
+proof stays pending. Codex8 owns that snapshot; Codex1 owns native registration.
+The Orchestrator selected this policy in ADR0007§3.3 (Issue1297627112329).
 
-A closed set of immutable fenced ABORTED operations can finalize from its owning
-no-commit proofs without a separate current-attempt boundary.
+Final rows use the exact snapshot even when newer local facts arrive meanwhile.
+Those facts and subsequent rejudges become immutable pending corrections linked to
+final standings revision, snapshot and rating-input identity. Normal ELO is not
+implemented here; no rating revision or completion is fabricated. Existing trusted
+Admin access can identify work using GET /api/v1/admin/contests/:contest_id/corrections
+with normal pagination. No correction approval/execution UI or automatic rerating
+is introduced. Eligibility-source integration remains with its owning services.
+
+Configured Kafka consumes the existing judged topic with group contest-standings-v1.
+Durable receipts, explicit post-final contradiction corrections, or hash-only
+rejected-event records precede offset acknowledgement; no raw rejected message is
+stored. Reuse the existing pipeline; no global writer fence or distributed lock.

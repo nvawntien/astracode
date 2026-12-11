@@ -52,6 +52,100 @@ func (r reconciliationReply) Reconcile(_ context.Context, id string, admissions 
 	return result, nil
 }
 
+// Owning snapshot test evidence is intentionally distinct from ordinary batches;
+// this adapter is never used by the runtime or claimed as Submission integration.
+func (r reconciliationReply) FinalizationSnapshot(ctx context.Context, requestID, id string, ads []domain.Admission) (domain.FinalizationSnapshot, error) {
+	return (owningSnapshotReply{SubmissionReconciler: r}).FinalizationSnapshot(ctx, requestID, id, ads)
+}
+
+type owningSnapshotReply struct {
+	application.SubmissionReconciler
+}
+
+func (r owningSnapshotReply) FinalizationSnapshot(ctx context.Context, requestID, id string, ads []domain.Admission) (domain.FinalizationSnapshot, error) {
+	batch, err := r.Reconcile(ctx, id, ads)
+	cutoff := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
+	for _, a := range ads {
+		if a.AdmittedAt.After(cutoff) {
+			cutoff = a.AdmittedAt
+		}
+	}
+	complete := batch.Complete
+	for _, op := range batch.Operations {
+		if op.Status != "ABORTED" && (op.Status != "COMMITTED" || op.Submission == nil || op.Submission.Verdict == "") {
+			complete = false
+		}
+	}
+	return domain.FinalizationSnapshot{RequestID: requestID, ContestID: id, SnapshotID: requestID, Cutoff: cutoff, Complete: complete, Operations: batch.Operations}, err
+}
+
+type finalizationFunc func(context.Context, string, string, []domain.Admission) (domain.FinalizationSnapshot, error)
+
+func (f finalizationFunc) FinalizationSnapshot(ctx context.Context, request, id string, a []domain.Admission) (domain.FinalizationSnapshot, error) {
+	return f(ctx, request, id, a)
+}
+func (f finalizationFunc) Reconcile(context.Context, string, []domain.Admission) (domain.ReconciliationBatch, error) {
+	return domain.ReconciliationBatch{}, application.ErrUnavailable
+}
+
+func TestLifecyclePostgreSQLAdmissionClosureAndSnapshotRecovery(t *testing.T) {
+	ctx, db, store, _, admission, end := runningLifecycle(t)
+	afterEnd(t, ctx, db, end)
+	var requestID string
+	fence := uuid.NewString()
+	frozenID := uuid.NewString()
+	cutoff := time.Now().UTC()
+	calls := 0
+	reply := finalizationFunc(func(_ context.Context, request, id string, ads []domain.Admission) (domain.FinalizationSnapshot, error) {
+		calls++
+		var raw []byte
+		if err := db.QueryRowContext(ctx, `SELECT body FROM contests WHERE id=$1`, id).Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		var closed domain.Contest
+		if err := json.Unmarshal(raw, &closed); err != nil {
+			t.Fatal(err)
+		}
+		if closed.AdmissionClosedAt.IsZero() || closed.FinalizationRequestID != request {
+			t.Fatal("snapshot called before committed admission closure")
+		}
+		if requestID == "" {
+			requestID = request
+		} else if request != requestID {
+			t.Fatal("retry replaced snapshot request identity")
+		}
+		if len(ads) != 1 || ads[0] != admission {
+			t.Fatalf("incomplete/changed manifest %+v", ads)
+		}
+		if calls == 1 {
+			return domain.FinalizationSnapshot{}, application.ErrUnavailable
+		}
+		return domain.FinalizationSnapshot{RequestID: request, ContestID: id, SnapshotID: frozenID, Cutoff: cutoff, Complete: true, Operations: []domain.ReconciledOperation{{Binding: admission.Binding, Status: "ABORTED", FenceID: fence}}}, nil
+	})
+	results := application.NewResults(store, newUUID, reply)
+	if _, err := results.Finalize(ctx, admission.Binding.ContestID); !errors.Is(err, application.ErrUnavailable) {
+		t.Fatalf("uncertain snapshot finalized: %v", err)
+	}
+	recovered, err := application.NewAdmissions(store).Admit(ctx, application.SubmissionAdmissionCaller, admission.Binding)
+	if err != nil || recovered != admission {
+		t.Fatalf("closed admission recovery %+v %v", recovered, err)
+	}
+	next := admission.Binding
+	next.OperationID = uuid.NewString()
+	next.SubmissionID++
+	if _, err := application.NewAdmissions(store).Admit(ctx, application.SubmissionAdmissionCaller, next); !errors.Is(err, application.ErrConflict) {
+		t.Fatalf("new admission after closure: %v", err)
+	}
+	final, err := results.Finalize(ctx, admission.Binding.ContestID)
+	if err != nil || !final.Finalized || final.SnapshotID != frozenID || !final.SnapshotCutoff.Equal(cutoff) {
+		t.Fatalf("did not preserve exact owner cutoff %+v %v", final, err)
+	}
+	again, err := results.Finalize(ctx, admission.Binding.ContestID)
+	if err != nil || !reflect.DeepEqual(final, again) || calls != 2 {
+		t.Fatalf("immutable final retry %+v calls%d %v", again, calls, err)
+	}
+}
+
 func TestLifecyclePostgreSQLManagementRegistrationAndAdmission(t *testing.T) {
 	ctx, db, _ := newContestSQLFixture(t, true)
 	publisher, err := NewPublisher(db, newUUID)
@@ -304,7 +398,10 @@ func TestLifecyclePostgreSQLUnknownPendingAndFencedAborted(t *testing.T) {
 		batch.FinalizationID = ""
 		return batch, err
 	})
-	final, err := application.NewResults(store, newUUID, fenced).Finalize(ctx, admission.Binding.ContestID)
+	if _, err := application.NewResults(store, newUUID, fenced).Finalize(ctx, admission.Binding.ContestID); !errors.Is(err, application.ErrUnavailable) {
+		t.Fatalf("ordinary all-aborted batch authorized finality: %v", err)
+	}
+	final, err := application.NewResults(store, newUUID, owningSnapshotReply{fenced}).Finalize(ctx, admission.Binding.ContestID)
 	if err != nil || !final.Finalized || len(final.Rows) != 1 || final.Rows[0].Solved != 0 {
 		t.Fatalf("fenced absent operation %+v %v", final, err)
 	}
@@ -356,6 +453,16 @@ func TestLifecyclePostgreSQLHTTPContractAndRoleBoundaries(t *testing.T) {
 	if status != 201 {
 		t.Fatalf("create %d %+v", status, payload)
 	}
+	if code, _ := call("GET", "/api/v1/admin/contests/"+id+"/corrections", "user", ""); code != 403 {
+		t.Fatalf("correction role boundary %d", code)
+	}
+	if code, reply := call("GET", "/api/v1/admin/contests/"+id+"/corrections", "admin", ""); code != 200 || len(reply["data"].(map[string]any)["items"].([]any)) != 0 {
+		t.Fatalf("admin correction list %d %+v", code, reply)
+	}
+	if code, _ := call("GET", "/api/v1/admin/contests/"+id+"/corrections?page_size=101", "admin", ""); code != 400 {
+		t.Fatalf("correction pagination limit %d", code)
+	}
+
 	data := payload["data"].(map[string]any)
 	ids := data["problem_ids"].([]any)
 	if ids[3] != "9223372036854775807" || data["state"] != "draft" {
@@ -440,7 +547,7 @@ func (f reconciliationFunc) Reconcile(ctx context.Context, id string, a []domain
 	return f(ctx, id, a)
 }
 
-func TestLifecyclePostgreSQLPendingRejudgeAndConcurrentProjectionFence(t *testing.T) {
+func TestLifecyclePostgreSQLPendingRejudgeAndPostCutoffCorrection(t *testing.T) {
 	ctx, db, store, _, admission, end := runningLifecycle(t)
 	accepted := domain.JudgedFact{ID: uuid.NewString(), Binding: admission.Binding, Submission: domain.StandingSubmission{SubmissionID: 1, ProblemID: 1, UserID: admission.Binding.UserID, AttemptID: uuid.NewString(), AttemptRevision: 1, AdmittedAt: admission.AdmittedAt, Verdict: "accepted"}}
 	results := application.NewResults(store, newUUID, nil)
@@ -478,26 +585,84 @@ func TestLifecyclePostgreSQLPendingRejudgeAndConcurrentProjectionFence(t *testin
 	})
 	done := make(chan error, 1)
 	go func() {
-		_, err := application.NewResults(store, newUUID, reply).Finalize(ctx, admission.Binding.ContestID)
+		_, err := application.NewResults(store, newUUID, owningSnapshotReply{reply}).Finalize(ctx, admission.Binding.ContestID)
 		done <- err
 	}()
 	<-started
 	newer := terminal
 	newer.ID = uuid.NewString()
-	newer.Submission.AttemptRevision = 3
+	newer.Submission.AttemptRevision = 5
 	newer.Submission.AttemptID = uuid.NewString()
 	newer.Submission.Verdict = "accepted"
 	if err := results.Apply(ctx, newer); err != nil {
 		t.Fatal(err)
 	}
 	close(release)
-	if err := <-done; !errors.Is(err, application.ErrConflict) {
-		t.Fatalf("stale snapshot finalized %v", err)
+	if err := <-done; err != nil {
+		t.Fatalf("coherent snapshot should finalize despite newer local fact: %v", err)
 	}
-	final, err := application.NewResults(store, newUUID, reconciliationReply{status: "COMMITTED", snapshot: newer.Submission}).Finalize(ctx, admission.Binding.ContestID)
-	if err != nil || !final.Finalized || final.Rows[0].Solved != 1 {
-		t.Fatalf("fresh finalization %+v %v", final, err)
+	final, err := results.Read(ctx, admission.Binding.ContestID)
+	if err != nil || !final.Finalized || final.Rows[0].Solved != 0 {
+		t.Fatalf("did not freeze owner cutoff %+v %v", final, err)
 	}
+	var correction domain.ResultCorrection
+	var body []byte
+	if err := db.QueryRowContext(ctx, `SELECT body FROM contest_result_corrections WHERE contest_id=$1`, admission.Binding.ContestID).Scan(&body); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(body, &correction); err != nil {
+		t.Fatal(err)
+	}
+	if correction.Status != "pending" || correction.StandingsRevision != final.Revision || correction.SnapshotID != final.SnapshotID || correction.RatingInputID != final.RatingInputID || correction.Fact == nil || correction.Fact.ID != newer.ID {
+		t.Fatalf("unreferenced correction %+v", correction)
+	}
+	// A same-revision contradiction and an out-of-order post-cutoff revision
+	// must both remain explicit after the live projection has moved further ahead.
+	contradiction := terminal
+	contradiction.ID = uuid.NewString()
+	contradiction.Submission.Verdict = "accepted"
+	if err := results.Apply(ctx, contradiction); err != nil {
+		t.Fatal(err)
+	}
+	if err := results.Apply(ctx, contradiction); err != nil {
+		t.Fatal(err)
+	}
+	delayed := newer
+	delayed.ID = uuid.NewString()
+	delayed.Submission.AttemptRevision = 3
+	delayed.Submission.AttemptID = uuid.NewString()
+	if err := results.Apply(ctx, delayed); err != nil {
+		t.Fatal(err)
+	}
+	// Reusing an existing event ID with changed known content must retain the
+	// contradiction independently of the immutable original receipt.
+	conflict := newer
+	conflict.Submission.Verdict = "wrong_answer"
+	if err := results.Apply(ctx, conflict); err != nil {
+		t.Fatal(err)
+	}
+	if err := results.Apply(ctx, conflict); err != nil {
+		t.Fatal(err)
+	}
+
+	var count int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM contest_result_corrections WHERE contest_id=$1`, admission.Binding.ContestID).Scan(&count); err != nil || count != 4 {
+		t.Fatalf("correction retry count %d %v", count, err)
+	}
+	admin := auth.Claims{UserID: sqlIDPrefix + "90", Role: rbac.RoleAdmin}
+	if _, _, err := results.Corrections(ctx, admission.Binding.ContestID, auth.Claims{UserID: admin.UserID, Role: rbac.RoleUser}, 1, 20); !errors.Is(err, application.ErrForbidden) {
+		t.Fatalf("member read corrections: %v", err)
+	}
+	rows, total, err := results.Corrections(ctx, admission.Binding.ContestID, admin, 1, 2)
+	if err != nil || total != 4 || len(rows) != 2 {
+		t.Fatalf("admin pending page: %d %+v %v", total, rows, err)
+	}
+	for _, row := range rows {
+		if row.StandingsRevision != final.Revision || row.SnapshotID != final.SnapshotID || row.RatingInputID != final.RatingInputID || row.Status != "pending" {
+			t.Fatalf("missing reference %+v", row)
+		}
+	}
+
 }
 
 type loseFinalCommitReply struct {
@@ -536,7 +701,10 @@ func TestLifecyclePostgreSQLEmptyFinalizationLostCommitRecovery(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	results := application.NewResults(&loseFinalCommitReply{Store: store}, newUUID, nil)
+	if _, err := application.NewResults(store, newUUID, nil).Finalize(ctx, id); !errors.Is(err, application.ErrUnavailable) {
+		t.Fatalf("empty set bypassed owning snapshot: %v", err)
+	}
+	results := application.NewResults(&loseFinalCommitReply{Store: store}, newUUID, reconciliationReply{status: "ABORTED"})
 	if _, err := results.Finalize(ctx, id); !errors.Is(err, application.ErrUnavailable) {
 		t.Fatalf("lost commit response %v", err)
 	}
@@ -584,10 +752,24 @@ func TestLifecyclePostgreSQLBoundedReconciliationBatches(t *testing.T) {
 		}
 		return batch, nil
 	})
-	final, err := application.NewResults(store, newUUID, reply).Finalize(ctx, admission.Binding.ContestID)
-	if err != nil || !final.Finalized || !reflect.DeepEqual(sizes, []int{100, 1}) || len(final.SourceSnapshotIDs) != 2 {
-		t.Fatalf("batch proof sizes%v state%+v err%v", sizes, final, err)
+	if _, err := application.NewResults(store, newUUID, reply).Finalize(ctx, admission.Binding.ContestID); !errors.Is(err, application.ErrUnavailable) || !reflect.DeepEqual(sizes, []int{100, 1}) {
+		t.Fatalf("ordinary batches authorized freeze: %v sizes%v", err, sizes)
 	}
+	// One owning snapshot covers the entire manifest, including >100 operations;
+	// any transport chunking must retrieve this same durable identity/content.
+	complete := reconciliationFunc(func(_ context.Context, _ string, ads []domain.Admission) (domain.ReconciliationBatch, error) {
+		batch := domain.ReconciliationBatch{Complete: true}
+		for _, a := range ads {
+			snapshot := domain.StandingSubmission{SubmissionID: a.Binding.SubmissionID, ProblemID: a.Binding.ProblemID, UserID: a.Binding.UserID, AttemptID: uuid.NewString(), AttemptRevision: 1, AdmittedAt: a.AdmittedAt, Verdict: "accepted"}
+			batch.Operations = append(batch.Operations, domain.ReconciledOperation{Binding: a.Binding, Status: "COMMITTED", Submission: &snapshot})
+		}
+		return batch, nil
+	})
+	final, err := application.NewResults(store, newUUID, owningSnapshotReply{complete}).Finalize(ctx, admission.Binding.ContestID)
+	if err != nil || !final.Finalized || len(final.SourceSnapshotIDs) != 1 {
+		t.Fatalf("single complete snapshot %+v %v", final, err)
+	}
+
 	var count int
 	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM contest_admission_reconciliations WHERE contest_id=$1`, admission.Binding.ContestID).Scan(&count); err != nil || count != 101 {
 		t.Fatalf("durable reconciliation count %d %v", count, err)

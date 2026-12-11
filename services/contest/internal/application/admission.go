@@ -55,7 +55,7 @@ func (a *Admissions) Admit(ctx context.Context, caller string, binding domain.Ad
 		if err != nil {
 			return err
 		}
-		if contest == nil || contest.CurrentRevision <= 0 {
+		if contest == nil || contest.CurrentRevision <= 0 || !contest.AdmissionClosedAt.IsZero() {
 			return ErrConflict
 		}
 		schedule, err := tx.Schedule(contest.CurrentRevision)

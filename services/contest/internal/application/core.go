@@ -61,6 +61,9 @@ func (c *Core) BeginSchedule(ctx context.Context, contestID string, expectedRevi
 			result = *contest.Pending
 			return nil
 		}
+		if !contest.AdmissionClosedAt.IsZero() {
+			return ErrConflict
+		}
 		if err := checkScheduleTransition(tx, expectedRevision, proposed); err != nil {
 			return err
 		}
@@ -168,7 +171,7 @@ func (c *Core) Register(ctx context.Context, contestID, userID string) (domain.R
 		if err != nil {
 			return err
 		}
-		if !now.Before(schedule.EndsAt) {
+		if !contest.AdmissionClosedAt.IsZero() || !now.Before(schedule.EndsAt) {
 			return ErrConflict
 		}
 		registrationID, err := c.newID()
