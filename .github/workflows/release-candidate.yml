@@ -28,12 +28,16 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
+          fetch-depth: 0
           persist-credentials: false
       - name: Validate the caller and exact revision
         env:
           SOURCE: ${{ inputs.source }}
           KIND: ${{ inputs.kind }}
         run: |
+          if [[ "$KIND" == canonical ]]; then
+            git merge-base --is-ancestor "$SOURCE" origin/develop
+          fi
           python3 - <<'PY'
           import os,sys
           sys.path.insert(0,'scripts/release')
@@ -45,14 +49,14 @@ jobs:
           PY
   verify:
     needs: context
-    uses: nvawntien/astracode/.github/workflows/ci.yml@fe7c521f57b2918d55a29e5831e3fcc8a7810c89
+    uses: nvawntien/astracode/.github/workflows/ci.yml@develop
     with:
       git_ref: ${{ inputs.source }}
     permissions:
       contents: read
   strict:
     needs: context
-    uses: nvawntien/astracode/.github/workflows/openspec.yml@fe7c521f57b2918d55a29e5831e3fcc8a7810c89
+    uses: nvawntien/astracode/.github/workflows/openspec.yml@develop
     with:
       git_ref: ${{ inputs.source }}
     permissions:
@@ -80,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: main
+          ref: ${{ inputs.kind == 'canonical' && inputs.source || 'main' }}
           path: platform
           fetch-depth: 0
           persist-credentials: false
