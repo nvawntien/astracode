@@ -275,3 +275,42 @@ denial, release-bound operator expiry denial, at least 900 seconds of actual
 resource/ingestion/query observations, normal application drain, and independently
 verified deallocation. Only then may Task 6.2 be completed, progress become 8/8,
 OpenSpec be synchronized, and M0-14 be archived.
+
+
+## December 11 authorized-session preflight (03:35 UTC checkpoint)
+
+The owner supplied a NEW session for December11,07:00–09:00 UTC: existing S2
+pair only,120 minutes/two pair-hours/USD1, acceptance stop08:20, native stop08:40,
+independent emergency completion08:55 and absolute cutoff09:00. The prior
+December10 grant expired unexecuted. No extension or retry transfers here.
+
+The owner separately confirms they will independently operate `.acc1` throughout
+07:00–09:00 and remain available through the emergency deadline. The exact
+`emergency.py` source SHA256 is
+`549a54d98e7c3c4826bb3d4d5e7b90d020a95e8fc7085c14d88fd1e5d24541fe`.
+Fresh account checks confirm distinct enabled `.acc4`/`.acc1` principals.
+Effective `.acc1` permissions on BOTH exact VMs allow read/instance-view/deallocate
+and deny start/RunCommand/write/delete. Its local context is selected for S2.
+Actual `emergency.py --observe` returned exit0 and both
+`PowerState/deallocated`. No deallocation mutation was exercised.
+
+The reviewed source is restored into dedicated branch
+`release/s2-recovery-20261211` from PR122f9770c78, without changing contributor
+worktrees. Private session inputs/logs are mode-protected under
+`~/.config/astracode/m014-session-20261211-0700/`. Existing schedule-only inputs
+are copied with shutdown0840 and startup omitted; no saved plan or apply exists.
+
+BLOCKER: Terraform backend initialization fails while listing blobs with403
+`AuthorizationFailure`. Fresh RBAC inspection confirms `.acc4` DOES hold Blob
+Data Contributor at the exact S2 container; the S4 state account is public-network
+enabled but default-deny/bypassNone with two IPv4 rules. A blocked network path
+is consistent with this evidence, not conclusively diagnosed. No firewall,
+identity or RBAC modification was performed. Owner/state-operator assistance was
+requested to restore the existing authorized state path or supply the sealed
+schedule-only plan. No cached/local state or access-key bypass is permitted.
+
+Native schedules have not been changed. Continuous12h off-time must still be
+proved by fresh power/activity reads immediately before07:00 startup; current
+deallocation is not that proof. Guest/journal/certificate/service/termination
+state remains unobserved. No startup, guest command, recovery, deployment,
+migration, shutdown mutation or new acceptance occurred. Task6.2 remains7/8.
