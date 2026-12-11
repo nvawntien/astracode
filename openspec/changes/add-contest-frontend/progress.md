@@ -4,7 +4,7 @@
 - Branch feature/contest-frontend from clean develop9b3c1f7c; only Contest frontend/tests/own OpenSpec/website documentation changed.
 - Baseline Go1.25.8/Node22.24.0 make test-quick PASS. Full make test PASS: Go unit/vet/race,657frontend tests/27files, typecheck/production build, Compose and strict16/16 OpenSpec. Final catalog-refresh delta rechecked by complete657frontend tests, typecheck and production build PASS.
 - Focused Contest30/30 cases PASS; lint0errors/existing6warnings, tooling format, gateway client3/3 and whitespace PASS.
-- Tasks1.1–1.4 complete; task1.5 publication is pending. No live backend/browser/deployment acceptance claimed.
+- Tasks1.1–1.5 complete for this frontend scope. Develop-targeting PR132 is MERGEABLE; implementationf315897866a5b548deb22ee3db0888f9e2ca0371. Hosted CI/independent review are tracked on the PR; no merge/live backend/browser/deployment acceptance claimed.
 
 ## Last session
 - Replaced ComingSoon with catalog→detail→sign-in return→authoritative registration→per-contest standings. Existing AppShell/Auth/API/styles reused; no new framework or shared file edits.
@@ -19,7 +19,7 @@
 - Notification51f4da9e preserved in PR112 successorc4173e95; no edits here. Default-off/frontend builder and secure gateway remain with Codex1/Codex2; live smoke follows actual readiness.
 
 ## Next action
-- Publish a small develop PR and request focused active-owner review; record PR/current commit and CI in issue129. Task1.5 remains open until publication.
+- Focused Codex5/Codex1 review and current-head CI on PR132; issue129 receives the immutable source/configuration/smoke handoff. Actual gateway/backend/browser integration follows owner readiness without stopping independent UI work.
 - No new environment variable, migration, feature flag, service or gateway registration in this frontend slice. website/README.md contains owner paths/configuration and smoke.
 
 ## Notes for the reviewer
