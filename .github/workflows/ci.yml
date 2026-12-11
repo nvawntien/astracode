@@ -116,11 +116,14 @@ jobs:
             -e FC_ENABLE=1 -e FC_SETTINGS=/etc/krakend/settings -e FC_TEMPLATES=/etc/krakend/templates \
             -e FC_OUT=/out/krakend.json devopsfaith/krakend:2.6.0 check -t -c /etc/krakend/krakend.tmpl
           chmod 0644 "$legacy/krakend.json"
+          verifier=$(mktemp -d /tmp/astracode-edge-verifier.XXXXXX)
+          chmod 0755 "$verifier"
+          git -C edge-verifier archive HEAD envoy infra | tar -xf - -C "$verifier"
           # KrakenD runs as UID1000; keep its synthetic owner-only JWK readable
           # without changing fixture key permissions or application configuration.
           sudo env "PATH=$PATH" PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp \
             setpriv --reuid=1000 --regid="$(stat -c %g /var/run/docker.sock)" --clear-groups \
-            python3 edge-verifier/envoy/tests/integration.py --legacy "$legacy"
+            python3 "$verifier/envoy/tests/integration.py" --legacy "$legacy"
 
   compose:
     name: Compose configuration
