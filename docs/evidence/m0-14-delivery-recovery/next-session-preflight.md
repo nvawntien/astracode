@@ -1,5 +1,7 @@
 # M0-14 next S2 session preflight — authorization pending
 
+> Current state-network policy: [ADR-0016](../../architecture/adr/0016-authenticated-public-state-endpoint.md) permanently permits authenticated public access to astras4state. Historical state-IP discovery, temporary-rule and default-deny restoration instructions below are superseded and must not be executed. Backup policy is unchanged.
+
 **Task 6.2 remains open at 7/8.** The subsequent master directive authorizes one
 attended bounded session and a state-only source correction. This preparation
 record is not evidence that its execution prerequisites have passed. Historical
