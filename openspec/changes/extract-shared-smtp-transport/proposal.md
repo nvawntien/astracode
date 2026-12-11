@@ -1,0 +1,29 @@
+Implements: F-21 | Addresses: NFR-R04, D05–D09, S01–S03 | Follows: ADR-0005, ADR-0007, ADR-0009, ADR-0011, ADR-0014
+
+## Why
+
+Behavior-preserving shared SMTP refactor prerequisite with independent Auth policy.
+
+## What Changes
+
+- Extract generic protocol port/mechanics without Notification policy.
+- Bound dial/TLS/I/O/cancellation/cleanup.
+- Classify positive DATA and QUIT/uncertainty separately.
+- Prove Auth adapter regression compatibility.
+- Publish refactor evidence and normal lifecycle gates.
+
+Owner role: Central Auth/shared-transport owner. No named assignment. All tasks remain unchecked; Gate 1/Apply unapproved.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+None. Structural foundation/refactor only; `skip_specs: true` is explicit. No new user behavior or public feature is enabled.
+
+## Impact
+
+NON-BREAKING new Notification contracts; existing Auth public behavior, accepted events/ADRs and Submission SSE remain unchanged. See the permanent [program/ownership ledger](../../../docs/architecture/notification/program.md), [contracts](../../../docs/architecture/contracts/notification/README.md) and [onboarding](../../../docs/architecture/notification/onboarding.md). No runtime files or migrations are implemented by this proposal.

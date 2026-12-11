@@ -5,7 +5,10 @@ All protected routes accept exactly one access-token credential (cookie OR Beare
 verify HS256 and require nonempty string `sub`/`username`, a known `role` and numeric
 nonnegative integer `iat`. They propagate `sub`, `role`, `username`, `iat` into
 `X-User-ID`, `X-Role`, `X-Username`, `X-Token-Iat`. Backend Redis revocation, RBAC
-and ownership checks remain authoritative. Public routes receive no identity headers.
+and ownership checks remain authoritative. Exact verified integer `exp` additionally populates `X-Token-Exp`
+for Notification; malformed/missing/fractional/exponent/wide expiry produces no expiry header. Existing core
+authorization decisions are unchanged. Notification independently rejects missing/expired metadata.
+Public routes receive no identity headers.
 Bodies and backend responses (including multiple Set-Cookie headers) pass through.
 Request headers pass through after edge sanitization except the refresh allowlist
 in routes.json. Query allowlists below retain repeated values and original encoding.

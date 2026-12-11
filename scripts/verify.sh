@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 REQUIRED_GO="1.25.8"
-GO_MODULES=(pkg services/auth services/problem services/submission workers/judge)
+GO_MODULES=(pkg services/auth services/problem services/submission services/notification workers/judge)
 if [ "${QUICK:-0}" != "1" ]; then
   GO_MODULES+=(tools/benchmark/judge)
 fi
@@ -74,6 +74,9 @@ if [ "${QUICK:-0}" != "1" ]; then
   bash -n tools/benchmark/judge/scripts/collect-container-stats.sh
   bash -n tools/benchmark/judge/scripts/collect-kafka-lag.sh
 fi
+
+step "Notification permanent contracts and lifecycle"
+bash scripts/notification/check-contracts.sh
 
 step "Website"
 (

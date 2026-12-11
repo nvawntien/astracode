@@ -163,7 +163,7 @@ def install(raw, expected, source, role, *, root=Path('/'), observe=quiescent, c
             elif temporary.exists() or temporary.is_symlink():
                 raise ValueError('ambiguous App selection state')
             temporary.symlink_to('app-' + expected); os.replace(temporary, selected)
-        value = dict(format=1, source=source, role=role, package_sha256=expected, formats=FORMATS, files=hashes)
+        value = dict(format=manifest['format'], source=source, role=role, package_sha256=expected, formats=manifest['formats'], files=hashes)
         # Verify every selected byte while the durable admission marker remains.
         for name, h in hashes.items():
             if sha(protected(root / name)) != h: raise ValueError('installed reader verification differs')
@@ -181,12 +181,12 @@ def install(raw, expected, source, role, *, root=Path('/'), observe=quiescent, c
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest='action', required=True)
-    p = commands.add_parser('build'); p.add_argument('--repo', type=Path, required=True); p.add_argument('--source', required=True); p.add_argument('--output', type=Path, required=True)
+    p = commands.add_parser('build'); p.add_argument('--format', type=int, choices=(1,2), default=2, help='reader package format (default: current format2; format1 requires compatible historical source)'); p.add_argument('--repo', type=Path, required=True); p.add_argument('--source', required=True); p.add_argument('--output', type=Path, required=True)
     p = commands.add_parser('install'); p.add_argument('--package', type=Path, required=True); p.add_argument('--sha256', required=True); p.add_argument('--source', required=True); p.add_argument('--role', choices=SERVICES, required=True)
     p = commands.add_parser('verify'); p.add_argument('--role', choices=SERVICES, required=True)
     args = parser.parse_args()
     if args.action == 'build':
-        raw = build(args.repo, args.source); args.output.write_bytes(raw)
+        raw = build(args.repo, args.source,format=args.format); args.output.write_bytes(raw)
         print(json.dumps(dict(source=args.source, package_sha256=sha(raw), bytes=len(raw))))
     elif args.action == 'install':
         value = install(args.package.read_bytes(), args.sha256, args.source, args.role)
