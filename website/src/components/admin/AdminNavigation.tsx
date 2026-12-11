@@ -27,6 +27,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     readiness: 'partial',
   },
   { label: 'Users', href: '/admin/users', icon: <AdminIcon.Users />, minRole: 'admin', readiness: 'available' },
+  { label: 'Membership', href: '/admin/membership', icon: <AdminIcon.Users />, minRole: 'admin', readiness: 'available' },
 ];
 
 export function isAdminRouteActive(pathname: string, href: string) {
@@ -53,5 +54,6 @@ export function adminPageTitle(pathname: string) {
   if (pathname.startsWith('/admin/submissions')) return 'Submissions';
   if (pathname.startsWith('/admin/users/')) return 'User detail';
   if (pathname.startsWith('/admin/users')) return 'Users';
+  if (pathname.startsWith('/admin/membership')) return 'Membership';
   return 'Admin';
 }

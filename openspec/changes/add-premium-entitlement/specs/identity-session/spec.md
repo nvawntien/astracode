@@ -15,3 +15,15 @@ The system SHALL include the account's current premium expiry in issued access a
 #### Scenario: Invalid claim cannot unlock content
 - **WHEN** entitlement propagation is absent, malformed or untrusted
 - **THEN** it does not authorize premium access
+
+### Requirement: Credential renewal preserves session revocation
+
+Checkout and refresh SHALL retain the originating authenticated session's issuance epoch and SHALL recheck the existing revocation cutoff after signing renewed credentials. A completed logout-all or suspension racing renewal SHALL prevent credentials from being returned; an invalidation after the final check SHALL still invalidate the renewed credentials through their original epoch. A revocation-store outage SHALL fail closed. New login SHALL retain its existing fresh-session behavior.
+
+#### Scenario: Logout-all races a blocked checkout or refresh
+- **WHEN** logout-all invalidates the originating session while checkout or refresh is in progress
+- **THEN** no usable renewed session escapes that invalidation, even if signing happens later
+
+#### Scenario: Revocation store fails during renewal
+- **WHEN** the final renewal revocation check cannot complete
+- **THEN** credentials are not returned and retrying checkout with the same operation identity cannot grant another duration

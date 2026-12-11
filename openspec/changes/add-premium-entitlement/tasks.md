@@ -1,11 +1,11 @@
 ## 1. Shared access contract
 
 - [x] 1.1 Implement ADR-0007 TrackAccess using the existing track/role identifiers, denied zero value, strict expiry and independent visibility semantics. Verify supported roles/tracks, Guest, invalid roles/tracks, absent/expired/exact/future expiry, staff precedence and deterministic explicit-clock behavior with Go table tests and race/vet.
-- [ ] 1.2 Publish the shared contract PR and coordinate Auth ownership/migration numbering with Codex9/Codex1 and content/Quiz consumption with Codex8/Codex7. Verify concrete handoff links and record actual unresolved dependencies; no invented acknowledgements.
+- [x] 1.2 Publish the shared contract PR and coordinate Auth ownership/migration numbering with Codex9/Codex1 and content/Quiz consumption with Codex8/Codex7. Verify concrete handoff links and record actual unresolved dependencies; no invented acknowledgements.
 
 ## 2. Membership runtime
 
-- [ ] 2.1 After Auth coordination, implement the owning versioned migration, account expiry persistence, 30-day admin grant/revoke and mock checkout using existing ports. Verify owning PostgreSQL migration/repository tests, authorization, renewal/concurrency behavior and no real payment; add classified API/schema contracts before changing them.
+- [x] 2.1 Implement the owning versioned migration, account expiry persistence, atomic audit records, 30-day admin grant/revoke and mock checkout using existing ports within the narrow Auth boundary posted in issue124; prepare candidate SQL outside applied migrations while Codex1 allocates a version. Verify owning PostgreSQL migration/repository tests, authorization, renewal from max(now,current expiry), retry idempotency/concurrency and no real payment; add classified API/schema contracts before changing them. Do not mark migration delivery done before actual version allocation/promotion.
 - [ ] 2.2 Implement current entitlement in issued/refreshed credentials and sanitized gateway/context propagation with the coordinated Auth owner. Verify refresh-after-grant/revoke, checkout credentials, expiry, malformed/missing claims, spoofed identity, session invalidation and gateway parity; add classified contract before gateway changes.
 
 ## 3. Content and UI
