@@ -18,7 +18,7 @@
 - New application tests use transaction doubles; no actual owning SQL or trusted remote authority PASS claimed. No public endpoints or service wiring added.
 - Task1.4 needs Codex8 initial admission/precheck completion/approval publication operations plus owner D01/D02/D04/D06 evidence. Existing Reserve expects an admitted cycle; existing approval intentionally remains unavailable pending canonical cutover.
 - Task1.5 queue/UI remain incomplete. Private reasons/comments are never projected into notification publications.
-- Current-head hosted CI and source PR/issue handoff pending. Existing baseline publication/runtime behavior preserved; no schema, env, gateway, feature flag or deployment change.
+- PR131 implementation8eadd4a3 hosted CI:19SUCCESS/3conditionalSKIPPED, no failed/pending checks. Source/handoff published in Issue127; task1.6 source verification complete. Existing baseline publication/runtime behavior preserved; no schema, env, gateway, feature flag or deployment change.
 
 ## Next action
 - Publish the small Community source increment and exact issue handoff; continue independent Quiz read/answer contract and evaluation on codex7/quiz-access-evaluation.
