@@ -47,7 +47,7 @@ class Installation(unittest.TestCase):
                 self.assertEqual(self.install(role),first)
                 self.assertEqual(timestamps,{name:(self.root/name).stat().st_mtime_ns for name in first['files']})
                 self.assertEqual(sentinel.read_bytes(),before)
-                self.assertEqual(package.capability(self.root,role)['formats'],package.FORMATS)
+                self.assertEqual(package.capability(self.root,role)['formats'],package.FORMATS_V3)
 
     def test_restrictive_umask_keeps_public_readers_traversable_and_private_files_private(self):
         self.role('app')

@@ -21,6 +21,16 @@ def nodes(ready=True):
 
 
 class NativeMigration(unittest.TestCase):
+    def test_v3_quiesces_notification_before_four_owner_migration(self):
+        def request(path, body=None):
+            return nodes() if path == "/api/v1/nodes" else ({} if body else {"items": []})
+        observed = Mock(side_effect=request)
+        quiesce(observed, notification=True)
+        scales = [(call.args[0], call.args[1]) for call in observed.call_args_list if len(call.args) == 2]
+        self.assertEqual(len(scales), 7)
+        self.assertIn(("/apis/apps/v1/namespaces/astracode-app/deployments/notification-service/scale",
+                       {"spec": {"replicas": 0}}), scales)
+
     def test_unready_nodes_prevent_any_scale_or_migration(self):
         request = Mock(return_value=nodes(False))
         with self.assertRaises(GateError):

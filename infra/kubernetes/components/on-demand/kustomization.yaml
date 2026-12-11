@@ -133,26 +133,31 @@ patches:
     \        runAsNonRoot: true\n          runAsUser: 65532\n        volumeMounts:\n\
     \        - name: control\n          mountPath: /run/astra/control\n          readOnly:\
     \ true\n        - name: api\n          mountPath: /run/astra/api\n          readOnly:\
-    \ true\n        - name: tmp\n          mountPath: /tmp\n        command:\n   \
-    \     - python3\n        - /platform/gitops-migrate.py\n        env:\n       \
-    \ - name: ASTRA_POD_UID\n          valueFrom:\n            fieldRef:\n       \
-    \       fieldPath: metadata.uid\n        - name: PGSERVICEFILE\n          value:\
-    \ /run/astra/control/pg_service.conf\n        - name: ASTRA_RELEASE_SOURCE\n \
-    \         valueFrom:\n            configMapKeyRef:\n              name: native-release\n\
-    \              key: source\n        - name: PYTHONDONTWRITEBYTECODE\n        \
-    \  value: '1'\n      volumes:\n      - name: control\n        secret:\n      \
-    \    secretName: migrate-control\n          defaultMode: 288\n      - name: api\n\
-    \        projected:\n          defaultMode: 288\n          sources:\n        \
-    \  - serviceAccountToken:\n              path: token\n              expirationSeconds:\
-    \ 600\n          - configMap:\n              name: kube-root-ca.crt\n        \
-    \      items:\n              - key: ca.crt\n                path: ca.crt\n   \
-    \   - name: tmp\n        emptyDir:\n          sizeLimit: 32Mi\n      imagePullSecrets:\n\
-    \      - name: release-pull\n      tolerations:\n      - key: node.kubernetes.io/not-ready\n\
-    \        operator: Exists\n        effect: NoExecute\n        tolerationSeconds:\
-    \ 300\n      - key: node.kubernetes.io/unreachable\n        operator: Exists\n\
-    \        effect: NoExecute\n        tolerationSeconds: 300\n      restartPolicy:\
-    \ Never\n      securityContext:\n        fsGroup: 65532\n        runAsNonRoot:\
-    \ true\n      $patch: replace\n"
+    \ true\n        - name: tmp\n          mountPath: /tmp\n        - name: postgres-ca\n\
+    \          mountPath: /run/astra/pg-ca\n          readOnly: true\n        - name:\
+    \ postgres-ca\n          mountPath: /etc/astracode/postgres-ca.crt\n         \
+    \ subPath: ca.crt\n          readOnly: true\n        command:\n        - python3\n\
+    \        - /platform/gitops-migrate.py\n        env:\n        - name: ASTRA_POD_UID\n\
+    \          valueFrom:\n            fieldRef:\n              fieldPath: metadata.uid\n\
+    \        - name: PGSERVICEFILE\n          value: /run/astra/control/pg_service.conf\n\
+    \        - name: ASTRA_RELEASE_SOURCE\n          valueFrom:\n            configMapKeyRef:\n\
+    \              name: native-release\n              key: source\n        - name:\
+    \ PYTHONDONTWRITEBYTECODE\n          value: '1'\n        - name: ASTRA_RELEASE_FORMAT\n\
+    \          valueFrom:\n            configMapKeyRef:\n              name: native-release\n\
+    \              key: release_format\n      volumes:\n      - name: control\n  \
+    \      secret:\n          secretName: migrate-control\n          defaultMode:\
+    \ 288\n      - name: api\n        projected:\n          defaultMode: 288\n   \
+    \       sources:\n          - serviceAccountToken:\n              path: token\n\
+    \              expirationSeconds: 600\n          - configMap:\n              name:\
+    \ kube-root-ca.crt\n              items:\n              - key: ca.crt\n      \
+    \          path: ca.crt\n      - name: tmp\n        emptyDir:\n          sizeLimit:\
+    \ 32Mi\n      - name: postgres-ca\n        secret:\n          secretName: postgres-public-ca\n\
+    \          defaultMode: 292\n      imagePullSecrets:\n      - name: release-pull\n\
+    \      tolerations:\n      - key: node.kubernetes.io/not-ready\n        operator:\
+    \ Exists\n        effect: NoExecute\n        tolerationSeconds: 300\n      - key:\
+    \ node.kubernetes.io/unreachable\n        operator: Exists\n        effect: NoExecute\n\
+    \        tolerationSeconds: 300\n      restartPolicy: Never\n      securityContext:\n\
+    \        fsGroup: 65532\n        runAsNonRoot: true\n      $patch: replace\n"
 - target:
     kind: PodTemplate
     name: approved-migrate
@@ -171,21 +176,27 @@ patches:
     \      readOnlyRootFilesystem: true\n        runAsNonRoot: true\n        runAsUser:\
     \ 65532\n      volumeMounts:\n      - name: control\n        mountPath: /run/astra/control\n\
     \        readOnly: true\n      - name: api\n        mountPath: /run/astra/api\n\
-    \        readOnly: true\n      - name: tmp\n        mountPath: /tmp\n      command:\n\
-    \      - python3\n      - /platform/gitops-migrate.py\n      env:\n      - name:\
-    \ ASTRA_POD_UID\n        valueFrom:\n          fieldRef:\n            fieldPath:\
-    \ metadata.uid\n      - name: PGSERVICEFILE\n        value: /run/astra/control/pg_service.conf\n\
+    \        readOnly: true\n      - name: tmp\n        mountPath: /tmp\n      - name:\
+    \ postgres-ca\n        mountPath: /run/astra/pg-ca\n        readOnly: true\n \
+    \     - name: postgres-ca\n        mountPath: /etc/astracode/postgres-ca.crt\n\
+    \        subPath: ca.crt\n        readOnly: true\n      command:\n      - python3\n\
+    \      - /platform/gitops-migrate.py\n      env:\n      - name: ASTRA_POD_UID\n\
+    \        valueFrom:\n          fieldRef:\n            fieldPath: metadata.uid\n\
+    \      - name: PGSERVICEFILE\n        value: /run/astra/control/pg_service.conf\n\
     \      - name: ASTRA_RELEASE_SOURCE\n        valueFrom:\n          configMapKeyRef:\n\
     \            name: native-release\n            key: source\n      - name: PYTHONDONTWRITEBYTECODE\n\
-    \        value: '1'\n    volumes:\n    - name: control\n      secret:\n      \
-    \  secretName: migrate-control\n        defaultMode: 288\n    - name: api\n  \
-    \    projected:\n        defaultMode: 288\n        sources:\n        - serviceAccountToken:\n\
+    \        value: '1'\n      - name: ASTRA_RELEASE_FORMAT\n        valueFrom:\n\
+    \          configMapKeyRef:\n            name: native-release\n            key:\
+    \ release_format\n    volumes:\n    - name: control\n      secret:\n        secretName:\
+    \ migrate-control\n        defaultMode: 288\n    - name: api\n      projected:\n\
+    \        defaultMode: 288\n        sources:\n        - serviceAccountToken:\n\
     \            path: token\n            expirationSeconds: 600\n        - configMap:\n\
     \            name: kube-root-ca.crt\n            items:\n            - key: ca.crt\n\
     \              path: ca.crt\n    - name: tmp\n      emptyDir:\n        sizeLimit:\
-    \ 32Mi\n    imagePullSecrets:\n    - name: release-pull\n    tolerations:\n  \
-    \  - key: node.kubernetes.io/not-ready\n      operator: Exists\n      effect:\
-    \ NoExecute\n      tolerationSeconds: 300\n    - key: node.kubernetes.io/unreachable\n\
+    \ 32Mi\n    - name: postgres-ca\n      secret:\n        secretName: postgres-public-ca\n\
+    \        defaultMode: 292\n    imagePullSecrets:\n    - name: release-pull\n \
+    \   tolerations:\n    - key: node.kubernetes.io/not-ready\n      operator: Exists\n\
+    \      effect: NoExecute\n      tolerationSeconds: 300\n    - key: node.kubernetes.io/unreachable\n\
     \      operator: Exists\n      effect: NoExecute\n      tolerationSeconds: 300\n\
     \    restartPolicy: Never\n    securityContext:\n      fsGroup: 65532\n      runAsNonRoot:\
     \ true\n    $patch: replace\n"

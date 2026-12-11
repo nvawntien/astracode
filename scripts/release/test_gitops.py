@@ -7,11 +7,23 @@ import unittest
 from unittest.mock import patch
 
 import gitops
+from test_notification_release import v3
+from policy import ARTIFACT_V3
 from policy import Refused, envelope, verify_record
 from test_policy import fixture
 
 
 class GitOps(unittest.TestCase):
+    def test_v3_preserves_four_owner_format_and_notification_digest(self):
+        payload = v3(3)
+        payload["images"]["kafka-init"] = payload["images"]["kafka"]
+        record = envelope(payload, ARTIFACT_V3)
+        desired = gitops.manifests(record, record["source"])
+        notification = next(image for image in desired["images"] if image["name"].endswith("/notification-service"))
+        self.assertEqual(notification["newName"] + "@" + notification["digest"], payload["images"]["notification-service"])
+        release = next(c for c in desired["configMapGenerator"] if c["name"] == "native-release")
+        self.assertIn("release_format=" + ARTIFACT_V3, release["literals"])
+
     def record(self):
         payload = fixture()
         payload["images"]["kafka-init"] = payload["images"]["kafka"]

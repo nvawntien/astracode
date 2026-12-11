@@ -1,6 +1,7 @@
 """Select published digests for native Kustomize; never deploy to a cluster."""
 
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from policy import Refused, SHA, verify_record
 VERSION_PATH = "infra/kubernetes/gitops/staging"
 IMAGE_NAMES = {
     **{n: "offline.invalid/astracode/" + n for n in (
-        "auth-service", "problem-service", "submission-service", "judge-worker", "website", "migrate"
+        "auth-service", "problem-service", "submission-service", "judge-worker", "website", "migrate", "notification-service"
     )},
     "go-judge": "offline.invalid/astracode/sandbox",
     "envoy": "envoyproxy/envoy",
@@ -55,7 +56,8 @@ def manifests(record, source):
         "literals": [key + "=" + value for key, value in sorted(files.items())],
     } for name, files in sorted(payload["environments"]["s2"]["files"].items())]
     generators.append({"name": "native-release", "namespace": "astracode-app",
-                       "literals": ["source=" + source, "bundle=" + record["bundle"]]})
+                       "literals": ["source=" + source, "bundle=" + record["bundle"],
+                                    "release_format=" + json.loads(base64.b64decode(record["manifest"]))["artifactType"]]})
     return {
         "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
         "resources": ["../../overlays/staging"], "images": images,

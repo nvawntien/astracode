@@ -14,15 +14,15 @@
 - Minimal pinned Kustomize Argo install/ingress rendered and installed. Digest updater uses existing canonical receipt, native GitHub App token, latest-source check and non-force Git push; version-only commits skip publisher/image builds. Inactive until actual cutover/App setup.
 
 ## Broken or unverified
-- WEBSITE https://staging.astracode.app/ returns503, not product-ready. No staging update/rollback or production readiness claimed.
-- Retained B operation55da224d recovery-required; actual schema1/1/1 versus B target1/2/1. Journal/data not reset; safe migration/application cutover pending.
+- WEBSITE https://staging.astracode.app/200; public problems200; unauthenticated profile401 (15:57UTC). Core Pods Ready including Judge2/2, both nodes Ready. Fresh Argo Sync Succeeded/Healthy after exact native Deployment adoption. No digest-update/rollback or production readiness claimed.
+- Retained B operation55da224d recovery-required; actual schema1/1/1 versus B target1/2/1. Journal/data not reset; canonical-A1/1/1 restored; newer forward migration pending.
 - Normal Terraform plan REJECTED: historical custom_data drift would replace both VMs. prevent_destroy retained; only refresh-only plans applied, zero cloud replacement.
-- Argo staging bootstrap Application temporarily pins9b3c1f7c with canonical-A image/config identities, prune disabled. Legacy App managers stopped and boot-skipped via persistent gitops marker; journal retained. Native on-demand and legacy loopback admission fixtures PASS, including closed zero-replica bookkeeping and unchanged-only old ReplicaSet retirement. Corrected Argo3.6.6 native ClientSideApplyMigration=false after admission rejected intermediate client-side ownership migration; new Sync running; website recovery not yet claimed.
+- Argo staging bootstrap Application temporarily pins9b3c1f7c with canonical-A image/config identities, prune disabled. Legacy App managers stopped and boot-skipped via persistent gitops marker; journal retained. Native on-demand and legacy loopback admission fixtures PASS, including closed zero-replica bookkeeping and unchanged-only old ReplicaSet retirement. Corrected Argo3.6.6 native ClientSideApplyMigration=false after admission rejected intermediate client-side ownership migration; fresh Sync Succeeded after one-time exact Deployment replace (server dry-run accepted all6); workload admission retained.
 - Owner-authorized canonical-publication per-run reviewer gate removed; branch policy/secret scope preserved. GitHub App ruleset exception/credentials still owner-configured; no bypass inferred. Main workflow registration/source reviews and actual publication remain required.
 
-- Native rendered snapshot409748bytes built with pinned Kustomize; GitOps4/native migration6 tests PASS. Snapshot separates feature-source merges from published live templates.
+- Native rendered snapshot409748bytes built with pinned Kustomize; GitOps5/native migration7 tests PASS; includes V3 Notification digest/profile/quiescence. Foundation e0cca3ab integration preserves4-owner/TLS/private-guard source. S2185/S3175 strict schema resources PASS. Snapshot separates feature-source merges from published live templates.
 
 ## Next action
-- PR130 source checkpoint261a1fee published. Continue native canonical-A restoration, then normal digest/migration path and actual update/rollback. ChatGPT exact-commit PASS + required CI authorizes owner-bypass develop merge; no extra routine approval or fabricated GitHub review.
+- PR130 source checkpoint261a1fee published. Canonical-A restoration verified; continue normal digest/migration path and actual update/rollback. ChatGPT exact-commit PASS + required CI authorizes owner-bypass develop merge; no extra routine approval or fabricated GitHub review.
 - Codex1 authorized only private Notification guard-revoke hunk on own branch. Codex2 owns schema3 release binding/TLS gateway provisioning; frontend stays off until acceptance.
 - Keep original branches, persistent data, state security, sandbox/auth/outbox/attempt boundaries and all historical outcomes. No S3 activation or production release.

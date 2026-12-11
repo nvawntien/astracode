@@ -14,7 +14,8 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 import uuid
 
-from coordinator import GateError, OWNERS, reconcile
+from coordinator import GateError, reconcile
+import release_profile as profiles
 
 APPLICATIONS = {
     "astracode-app": ("auth-service", "problem-service", "submission-service", "website", "envoy"),
@@ -43,15 +44,18 @@ def ready_nodes(request=api):
         raise GateError("both retained application and judge nodes must be Ready")
 
 
-def quiesce(request=api, *, timeout=120, pause=time.sleep):
+def quiesce(request=api, *, timeout=120, pause=time.sleep, notification=False):
     ready_nodes(request)
-    for namespace, names in APPLICATIONS.items():
+    applications = dict(APPLICATIONS)
+    if notification:
+        applications["astracode-app"] += ("notification-service",)
+    for namespace, names in applications.items():
         for name in names:
             request(f"/apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", {"spec": {"replicas": 0}})
     until = time.monotonic() + timeout
     while True:
         remaining = []
-        for namespace, names in APPLICATIONS.items():
+        for namespace, names in applications.items():
             selector = quote("app.kubernetes.io/name in (" + ",".join(names) + ")", safe="")
             remaining.extend(request(f"/api/v1/namespaces/{namespace}/pods?labelSelector={selector}")["items"])
         if not remaining:
@@ -97,11 +101,14 @@ def main():
     if not re.fullmatch("[0-9a-f]{40}", source):
         raise GateError("verified release source required")
     package = Path("/migrations")
+    profile = profiles.version({"release_format": os.environ["ASTRA_RELEASE_FORMAT"]})
+    if int((package / "release.version").read_text()) != profile:
+        raise GateError("migration image and verified release formats differ")
     files = {}
     for line in (package / "sha256sums").read_text().splitlines():
         digest, name = line.split(maxsplit=1)
         files[name] = digest
-    versions = {owner: int((package / (owner + ".version")).read_text()) for owner in OWNERS}
+    versions = {owner: int((package / (owner + ".version")).read_text()) for owner in profiles.owners(profile)}
     system_id = Path("/run/astra/control/system_id").read_text().strip()
 
     def lease():
@@ -114,8 +121,9 @@ def main():
 
     signal.signal(signal.SIGTERM, terminated)
     print("Quiescing previous application Pods.", flush=True)
-    quiesce()
+    quiesce(notification=profile == 3)
     operation = dict(id=str(uuid.UUID(os.environ["ASTRA_POD_UID"])), action="deploy",
+        contract_version=profile,
         deadline=deadline.isoformat(), recovery_point=source, system_id=system_id,
         migration_files=files, target_versions=versions, rollback_versions=versions)
     print("Verifying and migrating owning schemas with fenced Goose.", flush=True)

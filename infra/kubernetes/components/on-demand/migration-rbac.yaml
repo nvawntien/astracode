@@ -16,6 +16,7 @@ rules:
   - submission-service
   - website
   - envoy
+  - notification-service
   verbs:
   - get
   - patch
