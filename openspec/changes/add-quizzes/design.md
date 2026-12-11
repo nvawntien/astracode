@@ -22,3 +22,6 @@ Offline doubles establish application behavior only. They cannot prove transacti
 
 ## Doc impact and migration
 All documentation for this bounded increment stays in this change (api-contract.md, reuse.md and progress.md). No migration/deployment. Before runtime activation the owning changes must update architecture/data/contract indexes and verify router/gateway parity and database acceptance; these are explicitly outside this increment.
+
+## Authorized parent-owned UI scope
+The parent alone may add initial UI source/tests in `website/src/features/quizzes/**` and `website/tests/quiz-practice.test.ts`. Use the actual shared API client and amended contract. Retain one attempt ID and selection across uncertain retries; expose correct_option/explanation only after confirmed answer success. No route, flag, env or mock activation. Quiz backend agent does not edit these paths. Task 3.0 stays unchecked until parent supplies focused frontend tests/typecheck evidence. Combined full make test waits for explicit parent UI-ready to prevent overlapping .next/test runs. This authorization extends the bounded change documentation scope only as stated.
