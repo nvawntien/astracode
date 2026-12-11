@@ -475,10 +475,12 @@ acceptance. I03 and all seven tasks remain unchecked; only this early shared pre
 
 NON-BREAKING composition of the five operations in the existing sole REST draft
 `contracts/notification.openapi.yaml`. Adopt only reviewed Inbox source19a5ad50 and
-Realtime97b1ae91; preserve joint SQL/TLS test SHA256
-98087fcb6221a2aa19aea888b2644c07eb7f162a423cc44026d3a05d4ff70d61.
+Realtime97b1ae91; original joint SQL/TLS handoff SHA256
+98087fcb6221a2aa19aea888b2644c07eb7f162a423cc44026d3a05d4ff70d61 remains historical.
+The corrected RESTr1 SSE cache assertion and safe diagnostics produce current fixture SHA256
+c700bbf24442c6a6545a5e5b6e4852ee33c368de9d02cfeee20ab057ec7f48ea; actual SQL/TLS PASS is source8f1f1d8f.
 No schema/migration, event, private Auth interface or frontend credential contract changes.
-Foundation00003/schema3 promotion remains parent-owned; no schema2 rollback is implied.
+Foundation00003/schema3 is reused from merged PR95; no schema2 rollback is implied.
 
 The process defaults to disabled Foundation. Explicit `NOTIFICATION_ENABLE_FEATURES=inbox,realtime`
 selects the owning runtime: verified gateway mTLS on the configured listener, exact gateway URI,
