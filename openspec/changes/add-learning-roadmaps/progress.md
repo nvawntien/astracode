@@ -1,9 +1,9 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; follows merged125/134/137/148 on develope49323c2; content source057ed486/PR150 retained. Issue135.
+- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; follows merged125/134/137/148 on develop4995517b (accepted platform-only helper sync after e49323c2); content source057ed486/PR150 retained. Issue135.
 - Baseline standalone module PASS; integrated make test PASS:748website tests/33files/build, existing Go/vet/race/Compose and29strict OpenSpec items; /tmp/codex4-learning-runtime-full.log. Root CI still does not enroll Learning.
-- Actual module PostgreSQL runner PASS with race detector/zero skips: seven scenarios, including bytewise cursor/track/publication and persisted HTTP authoring→publish→follow→reading→Continue/premium expiry. /tmp/codex4-learning-runtime-postgres.log.
+- Actual module PostgreSQL runner PASS with race detector/zero skips: seven scenarios, including bytewise cursor/track/publication and persisted HTTP authoring→publish→follow→reading→Continue/premium expiry. /tmp/codex4-learning-runtime-postgres-final.log.
 - Final container race tests PASS: actual mTLS handshake, spoof/revocation/expiry rejection, positive bounded construction and wrong schema/configuration rejection; startup driver probes are unit-only. /tmp/codex4-learning-runtime-container-final.log.
 - Vet, gofmt and diffcheck PASS. Formal OpenAPI0.7.2 validates all13operations; own-change strict validation PASS. Seven original readings pass validation/detached-draft tests.
 - Official Goose3.30 candidate PASS: repeat up, three retained-data Down refusals with unchanged rows/ledger, then empty Down/reapply; /tmp/codex4-learning-runtime-goose.log. Synthetic fixture version is not allocation.
