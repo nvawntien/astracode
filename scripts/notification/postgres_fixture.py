@@ -370,9 +370,10 @@ class Supervisor:
                 probe="import os,socket,sys\npid=int(sys.argv[1])\ntry: os.kill(pid,0)\nexcept ProcessLookupError: pass\nelse: raise SystemExit('C06 test process still exists')\nfor port in map(int,sys.argv[2:]):\n s=socket.socket();s.settimeout(.1)\n try:\n  if s.connect_ex(('127.0.0.1',port))==0: raise SystemExit('C06 listener still accepts connections')\n finally: s.close()\n"
                 self.command('c06_process_listener_cleanup',[sys.executable,'-c',probe,str(observed['process_pid']),*[str(p) for p in observed['listener_ports'].values()]],limit=1)
                 self.receipt['c06_process_listener_cleanup_verified']=True
-            for version in ((3,2) if selected=='foundation' else ()):
+            expected_version=3 if schema3 else 2
+            for version in ((expected_version+1,expected_version) if selected=='foundation' else ()):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
-                if version==3:
+                if version==expected_version+1:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
