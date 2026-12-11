@@ -117,18 +117,16 @@ describe('Quiz API projections', () => {
   it('drops unexpected answer fields from detail and rejects miscorrelated grading', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(
-          new Response(
-            JSON.stringify({
-              status: 'success',
-              code: 20003,
-              data: { ...detail, correct_option: 2, explanation: 'private before answer' },
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
-          ),
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: 'success',
+            code: 20003,
+            data: { ...detail, correct_option: 2, explanation: 'private before answer' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
+      ),
     );
     const read = await quizApi.read(quizID);
     expect(read).not.toHaveProperty('correct_option');

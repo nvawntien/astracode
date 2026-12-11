@@ -23,10 +23,11 @@
 ## Broken or unverified
 - No owning Quiz persistence adapter, durable database/outbox acceptance, runtime wiring or activated endpoint. Protocol doubles prove application behavior only.
 - Publication mapping/policy, immutable storage/retention, primary-backed atomic attempt/event persistence and recovery require owning implementation/review; exact prerequisites in design.md.
+- CI6778e4b4 frontend formatter FAILED on quiz-practice.test.ts. Corrected whitespace only with pinned Prettier; format:check:tooling and five focused UI tests PASS. Prior full632-test/build result remains valid for unchanged behavior; successor CI reports separately.
 - Premium runtime remains denied under DSA-only containment, including staff. Build emits existing unrelated lint warnings.
 
 ## Next action
-- Parent published PR133 to develop: backend28a6ae9c, UIefa59529, exact reuse5c42cd3c. Active focused follow-up source review found no defects; formal GitHub/cross-tool/human approval is not inferred. Hosted CI is reported on PR133.
+- PR133 source backend28a6ae9c/UIefa59529/reuse5c42cd3c. Owner permits develop approval bypass only after explicit exact-head ChatGPT PASS and green required CI/no conflicts. Prior helper reviews are not ChatGPT PASS; no merge performed. Hosted CI/review are recorded in PR133.
 - Codex8 supplies owning Reader/Attempts/Outbox adapters; Codex1 coordinates registration/migrations. Issues128/124 carry stable public contract and source handoff. Do not activate or relax containment before actual acceptance.
 
 ## Notes for the reviewer
