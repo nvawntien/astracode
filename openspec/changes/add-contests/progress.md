@@ -9,6 +9,9 @@
 
 ## Last session
 
+- Final-sprint preflight correction: reproduced QA7593502492 (44 manifest rows/43 unique paths), corrected only the legacy verify.sh path, then verified all44 unique path/hash pairs against frozen cf0e3b3a. Corrected inactive controller SHA2567ddc08436a8fdd28026362bc3ea3540604a42e72ca1822bfac32b7dd46b3644d. Embedded Bash syntax, strict child OpenSpec and whitespace PASS.
+- Session baseline `GOTOOLCHAIN=go1.25.8 make test-quick` PASS; full `GOTOOLCHAIN=go1.25.8 make test` PASS (16 strict OpenSpec items; existing software tests/build included). Separate Contest `GOTOOLCHAIN=go1.25.8 GOWORK=off go test ./...` and `go vet ./...` PASS. No SQL campaign executed.
+
 - Recorded actual user answers authorizing the exact one-shot campaign and bounded dormant task2.1 source Apply in [7592485108](https://github.com/nvawntien/astracode/pull/116#issuecomment-7592485108)/[7592578170](https://github.com/nvawntien/astracode/pull/116#issuecomment-7592578170); no authority inferred from technical peer comments.
 - Implemented dormant bounded normal-page/CatchUp scheduling (100recipient cap/5s operation budget), immutable reminder/fact/publication/start/occurrence binding, keyset replay and lost-commit recovery. All business inserts precede stream locks; primary clock rechecked after ID allocation and before/after each enqueue, whose context is bounded by start/caller. Observed cutoff rolls back the whole transaction; no physical commit/execute guarantee claimed.
 - Implemented same-native-*sql.Tx registered/starting-soon publication using exact pkg/outbox3ce3892b/subtree478e59e2 and Codex2 accepted contest-notification-v1/contest-lifecycle.v1 metadata. Four metadata rows retain stable fingerprint; complete schema/semantic/65536-byte/native-time validation. No whole branch import, changed events, direct Kafka or new relay.
@@ -24,4 +27,4 @@
 
 ## Next action
 
-- Focused independent source review requested in [7592997470](https://github.com/nvawntien/astracode/pull/116#issuecomment-7592997470). Future integrated fixture candidate cf0e3b3a has exact scheduler-source-sha256.txt inventory, recipe60eeefc6 and non-executing contracts/scheduler-sql-controller.candidate.yml bytes35a07e1f (local controller73291a96). Obtain the actual source/recipe review and new exact-source resource decision; execute no new fixture without it. Preserve accepted source/evidence and frozen inputs.
+- Focused independent source review requested in [7592997470](https://github.com/nvawntien/astracode/pull/116#issuecomment-7592997470). Future integrated fixture candidate cf0e3b3a has exact scheduler-source-sha256.txt inventory, recipe60eeefc6 and non-executing contracts/scheduler-sql-controller.candidate.yml corrected bytes7ddc0843 (original controller73291a96 retained historically). Obtain the actual source/recipe review and new exact-source resource decision; execute no new fixture without it. Preserve accepted source/evidence and frozen inputs.

@@ -58,7 +58,7 @@ jobs:
           81fa9909f25ab5c26c550e1adbfc9e02ce619bc17c7bf28811db22f9f164b7a0  services/contest/candidate/scheduler.sql
           7ca8d0b43e5eeea16f056dc76c30d38e291d0dd54aa35ee92f6e5ba49969cd87  services/contest/candidate/schema.sql
           60eeefc6754a3a9837aeb2811bcac5298903e436f6ee86fa63dbfafff6189742  services/contest/candidate/verify-scheduler.sh
-          1d1eb1e3289e94f54b4dbde4a4913c80d373b08cc9f7a179c169fd62471062ae  services/contest/candidate/verify-scheduler.sh
+          1d1eb1e3289e94f54b4dbde4a4913c80d373b08cc9f7a179c169fd62471062ae  services/contest/candidate/verify.sh
           163b64b8b32ea9bc7f1e9e0dfb979e3affe3a34b4dd662293c2c95c1a7c79deb  services/contest/candidate/verify.sql
           1db24cc23989c50a12f19f7109df051cc1fc960bc4af757990df1b01b5061aed  services/contest/go.mod
           55e96729ba32aab83bb97958eda5cabbda4922817b165743bc013127f961e8f5  services/contest/go.sum
