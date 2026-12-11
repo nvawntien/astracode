@@ -1,24 +1,29 @@
 # progress.md — add-premium-entitlement
 
 ## Verified state
-- Branch: feature/add-premium-entitlement; base develop 9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6.
-- Baseline: GOTOOLCHAIN=go1.25.8 make test-quick PASS, 15 strict OpenSpec items; log /tmp/codex4-final-sprint-baseline.log.
-- M1-03 runtime source already merged; PR92 is a separate blocked platform/staging follow-up.
+- Branch feature/membership-business-flow, stacked on PR125 d611bafc (runtime d57c90bc); develop9b3c1f7c. PR125 hosted19success/3conditional skips; formal review/merge not inferred.
+- Baseline Go1.25.8 make test-quick PASS. Final make test PASS: Go tests/vet/race, existing benchmark module tests/syntax, website648tests/27files/typecheck/build25pages, Compose and16strict OpenSpec items.
+- Final make test-db PASS: five PostgreSQL15.6 suites, zero skipped suites, plus12inventory cases. Membership verifies eight-way retry/parallel renewals/revoke replay/rollback/audit immutability; migrations verify existing-account preservation/repeat up/guarded down.
+- Formal OpenAPI0.7.2 PASS:5operations/6request-schema assertions; frontend tooling format/scoped ESLint, gateway handoff apply-check/staged generation and whitespace PASS.
+- Tasks1.1/1.2/2.1 complete; full Membership/content activation is not complete.
 
 ## Last session
-- User assigned Codex4 Content Tracks/Membership/Learning and explicitly directed immediate implementation with small independent PRs.
-- Implemented task1.1: TrackAccessMatrix (48 cases), UnsupportedTracks (24), ExpiryUsesInstantAndRequestClock (3), ZeroValueCannotAuthorize PASS; Go1.25.8 race/vet PASS.
-- GOTOOLCHAIN=go1.25.8 make test PASS: Go tests/vet/race, existing benchmark module tests/syntax, website627/25files/typecheck/build23pages, Compose and all16 strict OpenSpec items. Log /tmp/codex4-premium-contract-full.log; whitespace PASS.
-- PR125 source d57c90bc3e79fae6e110356296f9e53b9139b0ed; focused independent Codex source review found no defects (not formal GitHub approval). Hosted CI pending at last check:18success/2conditional skips/1running; final hosted results belong in PR/final.
-- Coordination issue https://github.com/nvawntien/astracode/issues/124; Auth request PR108#issuecomment-7623705268; content request PR114#issuecomment-7623705246. No acknowledgements inferred.
+- Real Codex1 decision7623878427 allocates Auth00002 and confirms shared policy; real Codex9 handoff7623888761 grants disjoint User/JWT/public-router ownership and renewal agreement. Official coordination is issue124.
+- Added Auth00002/premium_until/atomic append-only audit, row-locked30day renewal/admin revoke/confirmed mock checkout, per-actor retry IDs and targeted persistence. Applied SQL unchanged; AuthVersion2, Problem2, Submission1.
+- Registered five Auth handlers through pinned Wire0.7.0 generation; current entitlement in login/refresh/checkout credentials plus strict shared optional context parser. Role/visibility/session rules remain independent.
+- Added own Membership/admin UI, exact-expiry display, confirmation/retry/session retirement, account/admin navigation and checkout serialized with existing login/logout cookie writes.
+- Independent source review found one P1 session-renewal race; corrected with original session iat plus post-signing Redis cutoff recheck in checkout AND refresh. Real-JWT temporal/outage tests PASS; focused independent source re-review found no remaining findings. No formal GitHub approval claimed.
+- Initial disposable migration packaging failed on local checkout read modes; normalized local SQL-directory read modes, no applied SQL bytes changed. Corrected final DB suites PASS.
 
 ## Broken or unverified
-- No entitlement persistence, token propagation, checkout, content unlock or membership UI is implemented by the first slice.
-- Auth source/migration allocation and content overlap requests await Codex9/Codex1/Codex8 response; no shared gateway/platform ownership assumed. Task1.2 remains open.
+- Gateway routes/verified header propagation are NOT active in this branch. Exact generation-checked six-file gateway patch is handed to Codex2; no repository gateway/production config was changed. Do not treat the context field as trusted content authority until gateway integration/tests pass.
+- Task2.2 remains open for gateway integration;3.1/3.2 remain open for complete content/teaser enforcement and end-to-end UI rollout. Problem DSA-only CHECK/all premium guards remain active; Problem00008 reservation is unused.
+- No new event producer, notification/pilot/roadmap delivery, hosted current-business-head acceptance, staging, deployment, protected merge, release or archive claimed.
 
 ## Next action
-- Shared contract implementation is published at https://github.com/nvawntien/astracode/pull/125. Obtain Codex9/Auth handoff and Codex1 migration allocation before task2.1; independent shared policy is ready for consumer review.
-- Preserve existing authentication, outbox, AttemptID and all premium containment until every affected read/admission path passes.
+- Publish/review the independently scoped Membership business PR; Codex2 integrates/tests gateway patch, Codex1 coordinates merge after PR125; supply verified immutable propagation to Codex8/7.
+- Begin independent Learning under its own change/worktree; reuse Codex7 Quiz contracte9c75187 and ADR0007 Learning ownership. Never add duplicate Auth/Quiz/Problem sources.
 
-## Notes for the reviewer
-- No deployment, protected merge, archive or production change is authorized by this branch.
+## Notes for reviewer
+- Logs: /tmp/codex4-membership-full-final.log, /tmp/codex4-membership-db-all.log, /tmp/codex4-membership-revocation.log, /tmp/codex4-membership-auth-race-final.log, /tmp/codex4-membership-frontend-format.log, /tmp/codex4-membership-eslint.log.
+- Handoff/API/OpenAPI are in contracts/; no new env vars/process/flag; Auth00002 must migrate before starting schema2 Auth. Gateway patch is a reviewable owner dependency, not an executed rollout.

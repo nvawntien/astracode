@@ -18,6 +18,9 @@ image=astracode-migrations:integration
 run_suite() {
     local suite=$1 owner database password port variable state
     case "$suite" in
+        TestMembershipPostgresFlow)
+            owner=auth database=auth_membership_test password=membership_fixture
+            variable=ASTRACODE_MEMBERSHIP_TEST_PGPORT ;;
         TestProblemMutationPostgresConcurrency|TestTestcaseMutationPostgresConcurrency|TestContentTrackPostgresAccessMatrix)
             owner=problem database=problem_mutation_test password=problem_fixture
             variable=ASTRACODE_PROBLEM_MUTATION_TEST_PGPORT ;;
@@ -47,10 +50,32 @@ run_suite() {
     [[ "$port" =~ ^127\.0\.0\.1:([0-9]+)$ ]] || { echo "Expected one loopback PostgreSQL port." >&2; return 1; }
     port=${BASH_REMATCH[1]}
     "${docker_cmd[@]}" exec "$fixture" createdb -U postgres "$database"
+    if [[ "$owner" == auth ]]; then
+        PGPASSWORD="$POSTGRES_PASSWORD" "${docker_cmd[@]}" run --rm --network "container:$fixture" -e PGPASSWORD \
+            --entrypoint goose "$image" -dir /migrations/auth postgres \
+            "host=127.0.0.1 user=postgres dbname=$database sslmode=disable" up-to 1 >"$state/legacy-migration.log" 2>&1
+        "${docker_cmd[@]}" exec "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" -c \
+            "INSERT INTO users(id,username,email,password,role,is_active,is_suspended) VALUES ('00000000-0000-4000-8000-000000000001','legacy-fixture','legacy@example.invalid','fixture-hash','user',true,false)" >/dev/null
+    fi
     PGPASSWORD="$POSTGRES_PASSWORD" "${docker_cmd[@]}" run --rm --network "container:$fixture" -e PGPASSWORD \
         --entrypoint goose "$image" -dir "/migrations/$owner" postgres \
         "host=127.0.0.1 user=postgres dbname=$database sslmode=disable" up 2>&1 |
         tee "$state/migration.log"
+    if [[ "$owner" == auth ]]; then
+        "${docker_cmd[@]}" exec -i "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" <<'SQL'
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM users WHERE id='00000000-0000-4000-8000-000000000001'
+        AND username='legacy-fixture' AND password='fixture-hash' AND role='user'
+        AND is_active AND NOT is_suspended AND premium_until IS NULL) THEN
+        RAISE EXCEPTION 'Membership migration changed the existing account';
+    END IF;
+END $$;
+DELETE FROM users WHERE id='00000000-0000-4000-8000-000000000001';
+SQL
+        PGPASSWORD="$POSTGRES_PASSWORD" "${docker_cmd[@]}" run --rm --network "container:$fixture" -e PGPASSWORD \
+            --entrypoint goose "$image" -dir /migrations/auth postgres \
+            "host=127.0.0.1 user=postgres dbname=$database sslmode=disable" up >"$state/repeat-migration.log" 2>&1
+    fi
     "${docker_cmd[@]}" exec -i "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" \
         -v role="$password" <<'SQL'
 CREATE ROLE :"role" LOGIN PASSWORD :'role';
@@ -84,6 +109,16 @@ SQL
         echo "$suite was skipped or did not pass." >&2
         return 1
     fi
+    if [[ "$owner" == auth ]]; then
+        if PGPASSWORD="$POSTGRES_PASSWORD" "${docker_cmd[@]}" run --rm --network "container:$fixture" -e PGPASSWORD \
+            --entrypoint goose "$image" -dir /migrations/auth postgres \
+            "host=127.0.0.1 user=postgres dbname=$database sslmode=disable" down >"$state/guarded-down.log" 2>&1; then
+            echo "Membership downgrade unexpectedly deleted retained data." >&2
+            return 1
+        fi
+        grep -q 'membership data exists; use a forward fix' "$state/guarded-down.log"
+        echo "Membership existing-account preservation, repeat up and guarded down passed."
+    fi
     "${docker_cmd[@]}" stop "$fixture" >/dev/null
     fixture=
     if [[ -n "$redis_fixture" ]]; then "${docker_cmd[@]}" stop "$redis_fixture" >/dev/null; redis_fixture=; fi
@@ -92,6 +127,7 @@ SQL
 if (( $# > 0 )); then
     for suite in "$@"; do run_suite "$suite"; done
 else
+    run_suite TestMembershipPostgresFlow
     run_suite TestProblemMutationPostgresConcurrency
     run_suite TestTestcaseMutationPostgresConcurrency
     run_suite TestGetCurrentDetailPostgresSnapshots

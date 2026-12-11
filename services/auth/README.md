@@ -80,6 +80,42 @@ Auth verifies its versioned `auth_db` schema with runtime credentials before
 starting. Public API requests go through Envoy at `http://localhost:8080/api/v1/auth/…`.
 [Local startup and direct Go](../../docs/codebase/DEVELOPMENT.md)
 
+### Simulated Membership
+
+Auth owns membership in migration `00002_membership.sql` (expected version 2).
+The Membership use case implements fixed 30-day/720-hour grant, renewal and revoke
+without a payment provider. Renewal starts from the later of now and current
+expiry. Target account locking and an atomic append-only audit prevent lost
+renewals; an actor-scoped request UUID prevents retrying one checkout from adding
+another duration. Admin-only grant/revoke authorization is enforced in the backend.
+Grant/checkout refuse inactive or suspended targets; Admin revoke remains allowed.
+
+The Auth router registers own status and confirmed mock checkout under
+`/api/v1/me/membership`, plus Admin status/grant/revoke under
+`/api/v1/admin/users/{user_id}/membership`. Checkout returns fresh credentials and
+sets the existing HttpOnly cookies. Login/refresh credentials contain the current
+account expiry, while refresh role semantics and logout-all/suspension checks stay
+unchanged. Replaying an old checkout after revoke does not restore its old expiry.
+
+See the [API and retry contract](../../openspec/changes/add-premium-entitlement/contracts/membership.md)
+and [OpenAPI draft](../../openspec/changes/add-premium-entitlement/contracts/membership.openapi.yaml).
+The [gateway patch](../../openspec/changes/add-premium-entitlement/contracts/gateway-membership.patch)
+is a separately owned Codex2 integration requirement before gateway/UI rollout;
+it is prepared and generation-checked but is not applied by this branch.
+Current Problem premium guards remain active: Membership implementation alone
+does not enable premium content.
+
+Run the existing disposable PostgreSQL suite with:
+
+```sh
+GOTOOLCHAIN=go1.25.8 bash scripts/test-postgres-integration.sh TestMembershipPostgresFlow
+```
+
+This verifies schema 2, retry/concurrency, transactional rollback, append-only audit,
+existing-account preservation, repeat migration and guarded downgrade. The suite
+skips without its enrolled local fixture; a skipped unit-test invocation is not
+PostgreSQL acceptance.
+
 
 ---
 

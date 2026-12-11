@@ -33,6 +33,8 @@ The system SHALL grant full entitlement access to DSA content without premium. F
 
 The system SHALL allow an authenticated User to obtain premium through mock checkout and an Admin to grant or revoke another account's premium. A grant SHALL provide a fixed 30-day duration. No real payment SHALL be requested. Only Admins SHALL manage another account's entitlement. Expiration SHALL take effect on each access decision without depending on a background job.
 
+Renewal SHALL add30days to the later of the current time and current expiry. Each mutation SHALL atomically record its actor, target, action, prior/new expiry and time. Audit records SHALL be append-only. A repeated request identity for the same actor, target and action SHALL NOT apply another renewal; reuse for a different target/action SHALL be rejected. Mock checkout SHALL require explicit confirmation. Checkout/grant SHALL refuse inactive or suspended target accounts; an Admin SHALL still be able to revoke them.
+
 #### Scenario: Checkout and administrative grant
 - **WHEN** an authenticated User completes mock checkout or an Admin grants premium
 - **THEN** the system persists the account's expiry and reports its membership status
@@ -44,6 +46,22 @@ The system SHALL allow an authenticated User to obtain premium through mock chec
 #### Scenario: Reject unauthorized entitlement management
 - **WHEN** a Guest, User or Moderator attempts to manage another account's membership
 - **THEN** the operation is rejected without changing the account
+
+#### Scenario: Renewal and retry are atomic
+- **WHEN** an active premium account renews and retries the same operation
+- **THEN** exactly one30-day extension from the existing expiry and one audit record are committed
+
+#### Scenario: Revocation survives an old checkout replay
+- **WHEN** a previously completed checkout is retried after an Admin revokes the entitlement
+- **THEN** the retry does not renew membership and any returned credentials carry the current revoked state
+
+#### Scenario: Refuse unconfirmed or disabled checkout
+- **WHEN** checkout is unconfirmed or its target account is inactive or suspended
+- **THEN** no entitlement or audit mutation occurs
+
+#### Scenario: Audit cannot commit without entitlement
+- **WHEN** either the membership write or audit append fails
+- **THEN** neither change commits
 
 ### Requirement: Locked content containment
 

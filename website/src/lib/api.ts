@@ -113,7 +113,7 @@ let sessionVersion = 0;
 let sessionChange: Promise<void> | null = null;
 let refreshInFlight: { version: number; response: Promise<boolean> } | null = null;
 
-function changeSession(request: () => Promise<void>): Promise<void> {
+function changeSession<T>(request: () => Promise<T>): Promise<T> {
   sessionVersion++;
   // Finish older cookie writes before dispatching login or logout. Ignoring a
   // response in React cannot undo Set-Cookie already applied by the browser.
@@ -224,6 +224,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 /* ------------------------------------------------------------------ auth */
 
 export const authApi = {
+  mockCheckout: <T>(requestId: string, signal?: AbortSignal) =>
+    changeSession(() =>
+      apiRequest<T>('/api/v1/me/membership/checkout', {
+        method: 'POST',
+        body: { request_id: requestId, confirm: true },
+        noRetry: true,
+        signal,
+      }),
+    ),
   login: (body: LoginRequest) =>
     changeSession(() =>
       apiRequest<void>('/api/v1/auth/login', { method: 'POST', body, noRetry: true }),
@@ -319,10 +328,13 @@ const testcaseApi = {
   upload: (problemId: number, file: File) => {
     const formData = new FormData();
     formData.append('file', file);
-    return apiRequest<AdminProblemDetail['testcase']>(`/api/v1/admin/problems/${problemId}/testcases`, {
-      method: 'POST',
-      formData,
-    });
+    return apiRequest<AdminProblemDetail['testcase']>(
+      `/api/v1/admin/problems/${problemId}/testcases`,
+      {
+        method: 'POST',
+        formData,
+      },
+    );
   },
 
   delete: (problemId: number) =>
@@ -360,8 +372,7 @@ export const adminProblemApi = {
   setHidden: (id: number) =>
     apiRequest<Problem>(`/api/v1/admin/problems/${id}/hidden`, { method: 'PATCH' }),
 
-  delete: (id: number) =>
-    apiRequest<void>(`/api/v1/admin/problems/${id}`, { method: 'DELETE' }),
+  delete: (id: number) => apiRequest<void>(`/api/v1/admin/problems/${id}`, { method: 'DELETE' }),
 
   getTestCase: testcaseApi.get,
   uploadTestCase: testcaseApi.upload,
@@ -406,10 +417,14 @@ export const contributionProblemApi = {
 };
 
 export const adminTagApi = {
-  list: (signal?: AbortSignal) => apiRequest<AdminListTagsResponse>('/api/v1/admin/tags', { signal }),
+  list: (signal?: AbortSignal) =>
+    apiRequest<AdminListTagsResponse>('/api/v1/admin/tags', { signal }),
 
   create: (body: CreateAdminTagRequest) =>
-    apiRequest<AdminListTagsResponse['items'][number]>('/api/v1/admin/tags', { method: 'POST', body }),
+    apiRequest<AdminListTagsResponse['items'][number]>('/api/v1/admin/tags', {
+      method: 'POST',
+      body,
+    }),
 
   update: (id: number, body: UpdateAdminTagRequest) =>
     apiRequest<AdminListTagsResponse['items'][number]>(`/api/v1/admin/tags/${id}`, {
@@ -438,7 +453,9 @@ export const adminSubmissionApi = {
     apiRequest<AdminSubmissionDetail>(`/api/v1/admin/submissions/${id}`, { signal }),
 
   rejudge: (id: number) =>
-    apiRequest<RejudgeAdminSubmissionResponse>(`/api/v1/admin/submissions/${id}/rejudge`, { method: 'POST' }),
+    apiRequest<RejudgeAdminSubmissionResponse>(`/api/v1/admin/submissions/${id}/rejudge`, {
+      method: 'POST',
+    }),
 };
 
 export const adminUserApi = {
@@ -501,7 +518,9 @@ export const submissionApi = {
     apiRequest<MyProfileStats>('/api/v1/me/profile-stats', { signal }),
 
   getPublicProfileStats: (username: string, signal?: AbortSignal) =>
-    apiRequest<MyProfileStats>(`/api/v1/users/${encodeURIComponent(username)}/profile-stats`, { signal }),
+    apiRequest<MyProfileStats>(`/api/v1/users/${encodeURIComponent(username)}/profile-stats`, {
+      signal,
+    }),
 
   /** Custom-test execution through the submission-service synchronous run API. */
   run: (body: RunCodeRequest, signal?: AbortSignal) =>
