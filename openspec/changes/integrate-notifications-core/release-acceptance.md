@@ -5,6 +5,18 @@ The [integration queue](https://github.com/nvawntien/astracode/issues/94#issueco
 owners without transferring member or human accountability. Source before this documentation increment is
 `85619d3a764a550c97f0c3559fc8d43ef54a98aa`; reviewed UI source is assembled only as explicitly authorized disabled development composition, not protected release integration.
 
+## December 11 ownership and preparation handoff
+
+The [final-sprint handoff](https://github.com/nvawntien/astracode/issues/94#issuecomment-7623431927)
+transfers Notification integration, contracts, migration coordination and common preparation to Codex1;
+Codex2 owns Platform/CI/CD/deployment. Historical owner names below describe their original checkpoints.
+Codex1 recovered existing preparation commits through `38461e5755ee184405349df7a5c95b07b6087098`
+without changing frozen fixture inputs or replaying consumed operations. The three-profile workflow remains
+unenrolled: its control and Email placeholders must bind actual reviewed inputs before any execution.
+Offline regressions are source evidence only. Foundation F02 and integrated SQL/TLS acceptance remain open.
+The [single deployment handoff](https://github.com/nvawntien/astracode/issues/94#issuecomment-7623657074)
+records current configuration, migration order, activation dependencies and smoke scenario for Codex2.
+
 ## Actual verification boundary
 
 Accepted inert runtime `adbf4bba638d35bacb172f38667f3045c4fb24ec` retains the independent
