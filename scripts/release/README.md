@@ -133,3 +133,7 @@ older release. For the current retained-B S2 incident, use the reviewed
 [M0-14 recovery sequence](../../openspec/changes/observability-baseline/takeover-handoff.md#recovery-sequence-required-by-production-code).
 Recovery and any subsequent deployment each require their actual applicable approval. This diagnostic
 change does not install new host readers, restore S2, or establish operational readiness.
+
+### Terraform state access
+
+The existing `astras4state` endpoint accepts authenticated network connections without an operator IP allowlist ([ADR-0016](../../docs/architecture/adr/0016-authenticated-public-state-endpoint.md)). Use the approved CLI identity and Entra backend; Shared Key and anonymous access remain disabled. No state IP discovery, temporary firewall rule or end-of-session firewall restoration is part of normal deployment. Keep native state locks and existing per-container RBAC. An authorization failure requires inspection of the selected identity, tenant and container scope; do not reset/copy state, break a lock or broaden permissions. Backup storage retains its separate network policy.

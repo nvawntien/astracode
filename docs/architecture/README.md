@@ -32,6 +32,7 @@ Architecture Decision Records (ADRs) document significant architectural
 decisions, their rationale, alternatives, and trade-offs.
 
 See the [`adr/` directory](adr/) for all architecture decisions.
+[ADR-0016](adr/0016-authenticated-public-state-endpoint.md) records the owner-approved authenticated public state endpoint; backup access remains restricted.
 
 ADRs follow the review and acceptance process defined in
 [Team Workflow](../process/workflow.md#10-adrs).
