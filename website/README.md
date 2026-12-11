@@ -190,6 +190,34 @@ state. Switch accounts during a pending registration and verify that old success
 does not appear for the new account. Missing routes should show unavailable with
 retry. Browser/live-backend acceptance remains separate from response-double tests.
 
+### Contest administration
+
+Admins can open **Admin Console → Contests** to create a draft or reopen one by
+its UUID. Creation selects four DSA problems through the existing admin Problem
+search, or accepts exact decimal problem IDs. The chosen local start time converts
+to UTC; the server owns eligibility and schedule confirmation. Creation captures
+one UUID and payload. A failed response keeps that intent for identical retry or
+the **Open draft** recovery link; a new draft is an explicit action.
+
+The private draft page shows all selected IDs, supports title changes against the
+returned revision, and requests schedule confirmation. A pending state or503 error
+does not expose a fake public round. **View public contest** appears only after a
+confirmed state. Private reads/actions are guarded for Admin and discarded after
+account/route retirement. Public decoding still rejects drafts and future IDs.
+
+This consumes the existing PR1167e03f02a admin contract: `POST /api/v1/admin/contests`,
+`GET`/`PATCH /api/v1/admin/contests/{id}` and
+`POST /api/v1/admin/contests/{id}/schedule`. There is no invented admin-list API.
+No new frontend environment setting, migration, feature flag or deployment file;
+Codex5 owns Contest runtime, Codex1 shared/gateway integration and Codex2 deployment.
+
+Administration smoke once routes exist: sign in as Admin, create a draft with four
+DSA problems, reopen it, edit its title, request scheduling, verify pending/503
+does not claim confirmation, then open the confirmed public round. Retry an
+uncertain creation and verify the original UUID/body is reused. Moderator/User
+sessions must show forbidden without issuing admin operations. Live smoke remains
+pending owning backend/gateway readiness; tests use response doubles only.
+
 ## Content tracks
 
 Catalog, contributions and staff listings forward an optional exact track filter;
