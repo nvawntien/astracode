@@ -52,3 +52,11 @@ not mutate final rows. Combined finished/rating completion is not emitted here.
 Competition coordination: GitHub issue129. Frontend: Codex3. Private Problem and
 Submission transaction bridges: Codex8. Native/gateway/migration coordination:
 Codex1. Docker/managed database/CD registration: Codex2.
+
+Ordinary independent Submission batch snapshots are not finalization authority.
+They refresh live/pending contributions; freezing additionally requires one
+verified FinalizationID across the closed set. The private protocol/cutoff remains
+with Codex1/Codex8 (Issue1297626152217); missing evidence keeps results pending.
+Configured Kafka consumes the existing judged topic with group
+contest-standings-v1. Durable receipts or hash-only rejected-event records precede
+offset acknowledgement; no raw rejected content is stored.

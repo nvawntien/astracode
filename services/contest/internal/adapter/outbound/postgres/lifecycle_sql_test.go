@@ -39,8 +39,8 @@ type reconciliationReply struct {
 	fence    string
 }
 
-func (r reconciliationReply) Reconcile(_ context.Context, _ string, admissions []domain.Admission) (domain.ReconciliationBatch, error) {
-	result := domain.ReconciliationBatch{SnapshotID: uuid.NewString(), Complete: true}
+func (r reconciliationReply) Reconcile(_ context.Context, id string, admissions []domain.Admission) (domain.ReconciliationBatch, error) {
+	result := domain.ReconciliationBatch{SnapshotID: uuid.NewString(), Complete: true, FinalizationID: id}
 	for _, a := range admissions {
 		op := domain.ReconciledOperation{Binding: a.Binding, Status: r.status, FenceID: r.fence}
 		if r.status == "COMMITTED" {
@@ -572,7 +572,7 @@ func TestLifecyclePostgreSQLBoundedReconciliationBatches(t *testing.T) {
 		if len(ads) > 100 {
 			t.Fatal("unbounded owning RPC batch")
 		}
-		batch := domain.ReconciliationBatch{SnapshotID: uuid.NewString(), Complete: true}
+		batch := domain.ReconciliationBatch{SnapshotID: uuid.NewString(), Complete: true, FinalizationID: admission.Binding.ContestID}
 		for _, a := range ads {
 			snapshot := domain.StandingSubmission{SubmissionID: a.Binding.SubmissionID, ProblemID: a.Binding.ProblemID, UserID: a.Binding.UserID, AttemptID: uuid.NewString(), AttemptRevision: 1, AdmittedAt: a.AdmittedAt, Verdict: "accepted"}
 			batch.Operations = append(batch.Operations, domain.ReconciledOperation{Binding: a.Binding, Status: "COMMITTED", Submission: &snapshot})
@@ -586,5 +586,28 @@ func TestLifecyclePostgreSQLBoundedReconciliationBatches(t *testing.T) {
 	var count int
 	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM contest_admission_reconciliations WHERE contest_id=$1`, admission.Binding.ContestID).Scan(&count); err != nil || count != 101 {
 		t.Fatalf("durable reconciliation count %d %v", count, err)
+	}
+}
+
+func TestLifecyclePostgreSQLOrdinarySnapshotsDoNotAuthorizeFinalization(t *testing.T) {
+	ctx, db, store, _, admission, end := runningLifecycle(t)
+	afterEnd(t, ctx, db, end)
+	snapshot := domain.StandingSubmission{SubmissionID: 1, ProblemID: 1, UserID: admission.Binding.UserID, AttemptID: uuid.NewString(), AttemptRevision: 1, AdmittedAt: admission.AdmittedAt, Verdict: "accepted"}
+	ordinary := reconciliationFunc(func(ctx context.Context, id string, ads []domain.Admission) (domain.ReconciliationBatch, error) {
+		batch, err := (reconciliationReply{status: "COMMITTED", snapshot: snapshot}).Reconcile(ctx, id, ads)
+		batch.FinalizationID = ""
+		return batch, err
+	})
+	results := application.NewResults(store, newUUID, ordinary)
+	if _, err := results.Finalize(ctx, admission.Binding.ContestID); !errors.Is(err, application.ErrUnavailable) {
+		t.Fatalf("ordinary snapshot froze results: %v", err)
+	}
+	live, err := results.Read(ctx, admission.Binding.ContestID)
+	if err != nil || live.Finalized || live.Rows[0].Solved != 1 {
+		t.Fatalf("ordinary snapshot failed live refresh: %+v %v", live, err)
+	}
+	final, err := application.NewResults(store, newUUID, reconciliationReply{status: "COMMITTED", snapshot: snapshot}).Finalize(ctx, admission.Binding.ContestID)
+	if err != nil || !final.Finalized || final.FinalizationID == "" {
+		t.Fatalf("authoritative boundary %+v %v", final, err)
 	}
 }

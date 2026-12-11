@@ -199,7 +199,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 			unresolved = true
 		}
 	}
-	if unresolved {
+	if unresolved || !domain.IsCanonicalUUID(batch.FinalizationID) {
 		if err := r.refreshReconciled(ctx, id, captured.Revision, byOperation); err != nil {
 			return domain.ResultState{}, err
 		}
@@ -290,6 +290,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		state.Rows = rows
 		state.Finalized = true
 		state.SnapshotID = batch.SnapshotID
+		state.FinalizationID = batch.FinalizationID
 		state.SourceSnapshotIDs = sourceSnapshots
 		state.FinalizedAt = now.UTC()
 		for _, target := range []*string{&state.RatingInputID, &state.FactID, &state.PublicationID} {
@@ -321,6 +322,11 @@ func (r *Results) reconciliation(ctx context.Context, id string, admissions []do
 		return domain.ReconciliationBatch{}, nil, nil, ErrUnavailable
 	}
 	result := domain.ReconciliationBatch{SnapshotID: snapshot, Complete: true}
+	if len(admissions) == 0 {
+		result.FinalizationID = snapshot
+	}
+	finalityConsistent := true
+	finalityID := ""
 	sources := []string{}
 	byOperation := make(map[string]string)
 	if len(admissions) > 0 && r.submissions == nil {
@@ -333,6 +339,13 @@ func (r *Results) reconciliation(ctx context.Context, id string, admissions []do
 		cancel()
 		if err != nil || !batch.Complete || !domain.IsCanonicalUUID(batch.SnapshotID) || len(batch.Operations) != last-first {
 			return result, nil, nil, ErrUnavailable
+		}
+		if !domain.IsCanonicalUUID(batch.FinalizationID) {
+			finalityConsistent = false
+		} else if finalityID == "" {
+			finalityID = batch.FinalizationID
+		} else if finalityID != batch.FinalizationID {
+			finalityConsistent = false
 		}
 		expected := make(map[string]domain.AdmissionBinding, last-first)
 		for _, a := range admissions[first:last] {
@@ -348,6 +361,9 @@ func (r *Results) reconciliation(ctx context.Context, id string, admissions []do
 		}
 		sources = append(sources, batch.SnapshotID)
 		result.Operations = append(result.Operations, batch.Operations...)
+	}
+	if len(admissions) > 0 && finalityConsistent {
+		result.FinalizationID = finalityID
 	}
 	return result, sources, byOperation, nil
 }

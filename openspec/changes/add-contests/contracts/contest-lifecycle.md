@@ -198,3 +198,12 @@ must authenticate the Contest workload and preserve verified actor context under
 the existing approved trust boundary; JSON role fields and arbitrary workload
 labels are not credentials. Command maps Reserve/Reschedule from revision1/later
 with ExpectedRevision=Intent.Schedule.Revision-1 and the same four ordered int64IDs.
+
+Finalization safety: ordinary durable ReconcileBatch observations refresh current
+live contributions but do not authorize freezing. The Contest application requires
+a nonempty authoritative FinalizationID identifying one agreed closed-set
+current-attempt boundary, identical across all batches. The native adapter must
+leave it empty for ordinary independent snapshots; missing/mixed boundary evidence
+keeps finalization pending. The owning protocol/cutoff is coordinated with Codex1
+and Codex8 in Issue1297626152217. No public request or runtime enable flag can
+supply this proof. Empty admitted sets use the owning local closure proof.

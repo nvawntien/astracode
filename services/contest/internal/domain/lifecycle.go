@@ -20,6 +20,7 @@ type ResultState struct {
 	Finalized         bool
 	Rows              []Standing
 	SnapshotID        string
+	FinalizationID    string
 	SourceSnapshotIDs []string
 	RatingInputID     string
 	FactID            string
@@ -37,7 +38,10 @@ type ReconciledOperation struct {
 type ReconciliationBatch struct {
 	SnapshotID string
 	Complete   bool
-	Operations []ReconciledOperation
+	// FinalizationID identifies the agreed authoritative closed-set current-attempt
+	// boundary. Ordinary ReconcileBatch observations must leave this empty.
+	FinalizationID string
+	Operations     []ReconciledOperation
 }
 
 type FinalizationPublication struct {
