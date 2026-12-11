@@ -84,6 +84,47 @@ jobs:
       - name: Build
         run: npm run build
 
+  edge:
+    name: Envoy routing and authentication
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.git_ref || github.sha }}
+          persist-credentials: false
+      - name: Check out accepted verification fixture
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 4995517b99fb5fba881585f968f1f77124c0ce05
+          path: edge-verifier
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r edge-verifier/envoy/requirements.txt
+      - name: Validate main edge and compare routing and JWT authentication
+        env:
+          ENVOY_IMAGE: envoyproxy/envoy@sha256:daca6a3f353ba289cc786d2162d13d4ec2b16d921c6c3f2fc57ce6f7900ab3d9
+        run: |
+          for config in envoy.yaml envoy.prod.yaml; do
+            docker run --rm --entrypoint envoy -v "$PWD/envoy:/etc/envoy:ro" "$ENVOY_IMAGE" --mode validate -c "/etc/envoy/$config"
+          done
+          legacy=$(mktemp -d /tmp/astracode-main-edge.XXXXXX)
+          chmod 0755 "$legacy" # Public rendered configuration only; no JWK.
+          cp envoy/envoy.prod.yaml "$legacy/envoy.yaml"
+          docker run --rm --user "$(id -u):$(id -g)" --entrypoint krakend -v "$PWD/gateway:/etc/krakend:ro" -v "$legacy:/out" \
+            -e FC_ENABLE=1 -e FC_SETTINGS=/etc/krakend/settings -e FC_TEMPLATES=/etc/krakend/templates \
+            -e FC_OUT=/out/krakend.json devopsfaith/krakend:2.6.0 check -t -c /etc/krakend/krakend.tmpl
+          chmod 0644 "$legacy/krakend.json"
+          verifier=$(mktemp -d /tmp/astracode-edge-verifier.XXXXXX)
+          chmod 0755 "$verifier"
+          git -C edge-verifier archive HEAD envoy infra | tar -xf - -C "$verifier"
+          # KrakenD runs as UID1000; keep its synthetic owner-only JWK readable
+          # without changing fixture key permissions or application configuration.
+          sudo env "PATH=$PATH" PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp \
+            setpriv --reuid=1000 --regid="$(stat -c %g /var/run/docker.sock)" --clear-groups \
+            python3 "$verifier/envoy/tests/integration.py" --legacy "$legacy"
+
   compose:
     name: Compose configuration
     runs-on: ubuntu-latest
