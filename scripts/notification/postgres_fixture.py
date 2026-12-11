@@ -235,6 +235,7 @@ class Supervisor:
         broker=selected=='moderation-kafka'
         effect=selected in ('foundation-effect-baseline','foundation-effect-repair','foundation-effect-startup')
         repairing=selected in ('foundation-effect-repair','foundation-effect-startup')
+        schema3=repairing or (not effect and (self.root/'services/notification/migrations/00003_effect_target_insert_guard.sql').is_file())
         self.performance=selected=='realtime-performance'
         if self.performance:self.receipt.update(cleanup_scope='container_only',c06_process_listener_cleanup_verified=None)
         package,flags,tests,files=resolve_plan(self.root,selected)
@@ -390,10 +391,10 @@ class Supervisor:
                 if before!=after:raise FixtureFailure('Rejected migration changed owning schema/data/ledger')
                 self.receipt['migration_rejection_atomic']=True
                 if repairing:self.command('repair_up_noop',repair+['up'],env=owner_env,limit=10)
-            if selected=='foundation':
+            if selected=='foundation' and not schema3:
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
-            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)="+str(12 if repairing else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)="+str(12 if schema3 else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)
