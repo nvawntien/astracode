@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: astracode-staging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
+spec:
+  project: astracode
+  source:
+    repoURL: https://github.com/nvawntien/astracode.git
+    targetRevision: develop
+    path: infra/kubernetes/gitops/staging
+    directory:
+      include: workloads.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: astracode-app
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - ClientSideApplyMigration=false
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 2
+  ignoreDifferences:
+    - group: ''
+      kind: Secret
+      jsonPointers: [/data, /stringData]

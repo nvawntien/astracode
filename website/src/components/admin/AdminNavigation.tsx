@@ -17,6 +17,7 @@ export const ADMIN_CONSOLE_MIN_ROLE: Role = 'moderator';
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: 'Overview', href: '/admin', icon: <AdminIcon.Dashboard />, minRole: 'moderator', readiness: 'partial' },
   { label: 'Problems', href: '/admin/problems', icon: <AdminIcon.Problems />, minRole: 'moderator', readiness: 'available' },
+  { label: 'Contests', href: '/admin/contests', icon: <AdminIcon.Problems />, minRole: 'admin', readiness: 'partial' },
   { label: 'Tags', href: '/admin/tags', icon: <AdminIcon.Tags />, minRole: 'moderator', readiness: 'available' },
   {
     label: 'Submissions',
@@ -42,6 +43,9 @@ export function adminNavItemForPath(pathname: string) {
 
 export function adminPageTitle(pathname: string) {
   if (pathname === '/admin') return 'Overview';
+  if (pathname.startsWith('/admin/contests/new')) return 'New contest';
+  if (pathname.startsWith('/admin/contests/')) return 'Contest management';
+  if (pathname.startsWith('/admin/contests')) return 'Contests';
   if (pathname.startsWith('/admin/problems/new')) return 'New problem';
   if (pathname.startsWith('/admin/problems/')) return 'Problem detail';
   if (pathname.startsWith('/admin/problems')) return 'Problems';
