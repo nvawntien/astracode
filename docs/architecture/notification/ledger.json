@@ -1157,6 +1157,54 @@
         "moderation",
         "realtime"
       ]
+    },
+    "auth-email-owner-source-review": {
+      "kind": "native_review",
+      "subject_sha": "c4173e9526c25917baed01435dcd5bebe3f7927a",
+      "reference": "https://github.com/nvawntien/astracode/issues/107#issuecomment-7624503332",
+      "verified_by": "Codex1 reading actual Auth-owner decision via gh",
+      "verified_at": "2026-12-11T15:10:12.978531Z",
+      "verification_method": "owner_verified_hosted",
+      "result": "approved",
+      "scope": "Exact Auth-owned native/source-policy acceptance only. No independent technical PASS, Platform/cross-tool approval, server implementation or operational activation acceptance. Original candidate comments preserved.",
+      "author": "Codex4 (original Foundation candidate); Codex1 (unchanged promotion)",
+      "reviewer": "Codex9, assigned Auth owner",
+      "artifact_hashes": {
+        "@repo:proto/auth/v1/notification_recipient.proto": "c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847"
+      },
+      "approved_original_source": "docs/architecture/contracts/notification/proto/auth/v1/notification_recipient.proto",
+      "synthetic": false
+    },
+    "auth-email-source-generation": {
+      "kind": "native_generation",
+      "subject_sha": "c4173e9526c25917baed01435dcd5bebe3f7927a",
+      "reference": "openspec/changes/integrate-notifications-core/progress.md",
+      "verified_by": "Codex1 executing scoped pinned generation and compile",
+      "verified_at": "2026-12-11T15:10:39.454344Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Exact promoted auth-email proto and two generated files only; base subject SHA identifies candidate ancestry. No server/client implementation, runtime activation, Platform or independent technical PASS.",
+      "source_hashes": {
+        "@repo:proto/auth/v1/notification_recipient.proto": "c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847"
+      },
+      "generated_sha256": {
+        "pkg/pb/auth/v1/notification_recipient.pb.go": "39bf8162449e17c22c4edfd27bceefdfabdac779641a273737be7272e41f1094",
+        "pkg/pb/auth/v1/notification_recipient_grpc.pb.go": "cf1dff7672b5d6a53d9d3cfa7fe5fc9723bc43a067a98b257bdb1529ebcd9bd8"
+      },
+      "toolchain": {
+        "go": "1.25.8",
+        "protoc": "36.1",
+        "protoc_zip_sha256": "c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4",
+        "protoc-gen-go": "v1.36.11",
+        "protoc-gen-go-grpc": "1.6.2"
+      },
+      "commands": [
+        "PATH=/tmp/astracode-notification-protoc36.1/bin:$PATH GOTOOLCHAIN=go1.25.8 python3 scripts/notification/generate-contracts.py --set auth-email",
+        "PATH=/tmp/astracode-notification-protoc36.1/bin:$PATH GOTOOLCHAIN=go1.25.8 python3 scripts/notification/generate-contracts.py --set auth-email --check",
+        "cd pkg && GOTOOLCHAIN=go1.25.8 GOWORK=off go test ./pb/auth/v1",
+        "cd pkg && GOTOOLCHAIN=go1.25.8 GOWORK=off go vet ./pb/auth/v1"
+      ],
+      "synthetic": false
     }
   },
   "adrs": {

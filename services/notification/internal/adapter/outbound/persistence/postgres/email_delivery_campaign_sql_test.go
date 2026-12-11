@@ -24,8 +24,11 @@ func TestEmailCandidateSQLDurableInvariants(t *testing.T) {
 	ctx, owner := invariantPool(t, true)
 	_, runtime := invariantPool(t, false)
 	var version int
-	if err := owner.QueryRow(ctx, `SELECT version_id FROM goose_db_version ORDER BY id DESC LIMIT 1`).Scan(&version); err != nil || version != 2 {
-		t.Fatal("active schema2 must remain unchanged")
+	if err := owner.QueryRow(ctx, `SELECT version_id FROM goose_db_version ORDER BY id DESC LIMIT 1`).Scan(&version); err != nil || version != SchemaVersion {
+		t.Fatal("owning schema must exactly match the integrated runtime version")
+	}
+	if err := VerifySchema(ctx, runtime); err != nil {
+		t.Fatal("owning runtime schema and role verification failed")
 	}
 	t.Run("runtime_privileges", func(t *testing.T) {
 		var safe bool
