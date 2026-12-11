@@ -295,7 +295,7 @@ class Supervisor:
             if not broker:self.command('goose_tool',[sys.executable,'scripts/notification/prepare-goose.py',str(self.state/'goose')],limit=60)
             self.command('compile',['go','test',*flags,'-race','-c','-o',str(self.state/'tests'),package],limit=120)
             # No inherited libpq target/options can redirect this fixture or its tests.
-            self.env={k:v for k,v in self.env.items() if not k.startswith('PG') and not k.startswith('NOTIFICATION_TEST_')}
+            self.env={k:v for k,v in self.env.items() if not k.startswith(('PG','NOTIFICATION_TEST_','AUTH_DIRECTORY_TEST_'))}
             self.env.update(GOTOOLCHAIN='go1.25.8',NOTIFICATION_TEST_SOURCE=source)
             # The separate C05 selector runs the owning PostgreSQL tests without repeating C04.
             # Their existing enrollment contract calls this the realtime family.
