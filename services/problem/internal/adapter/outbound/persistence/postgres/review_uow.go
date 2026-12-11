@@ -118,6 +118,9 @@ func (u *ReviewUnitOfWork) Execute(ctx context.Context, c reviewlifecycle.Comman
 	if unit.failed != nil {
 		return reviewlifecycle.Outcome{}, unit.failed
 	}
+	if unit.supersededReviewID != "" && o.ID != unit.supersededReviewID {
+		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrInvalid
+	}
 	if unit.decisionID != "" {
 		if o.ID != unit.decisionID {
 			return reviewlifecycle.Outcome{}, reviewlifecycle.ErrInvalid
@@ -155,6 +158,7 @@ type reviewTransaction struct {
 	command              reviewlifecycle.Command
 	failed               error
 	reviewID, decisionID string
+	supersededReviewID   string
 }
 
 const reviewDecisionInsertSQL = `INSERT INTO public.review_decisions (id,review_id,content_id,revision_id,decided_by,decision_type,category,reason,comment,decided_at)

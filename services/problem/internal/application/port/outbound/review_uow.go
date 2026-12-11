@@ -13,6 +13,11 @@ type ReviewTransaction interface {
 	// Claim preserves queue membership. The application must establish current
 	// staff permission before entering the transaction; IDs grant no access.
 	Claim(context.Context, reviewlifecycle.FrozenBinding) error
+	// Supersede retires the exact current live cycle and releases its reservation.
+	// The application must independently authorize this explicit command; neither
+	// timeout nor uncertain execution is permission to supersede. Outcome.ID must
+	// be the retired review ID. Immutable inputs and publication history remain.
+	Supersede(context.Context, reviewlifecycle.FrozenBinding) error
 	// Decide requires the exact current claim and a same-transaction moderation
 	// publication before commit. Approval awaits complete public/dataset cutover.
 	Decide(context.Context, reviewlifecycle.FrozenBinding, reviewlifecycle.Decision) (reviewlifecycle.DecisionReceipt, error)
