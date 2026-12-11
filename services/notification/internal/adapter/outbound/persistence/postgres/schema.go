@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const SchemaVersion = 2
+const SchemaVersion = 3
 
 func OpenRuntime(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(dsn)
@@ -85,6 +85,29 @@ func verifySchema(ctx context.Context, pool schemaReader) error {
 	}
 	if !safe {
 		return errors.New("Notification runtime role exceeds owning least privilege")
+	}
+	// The SECURITY DEFINER write fence must stay private even when a runtime
+	// identity inherits privileges or can SET ROLE to another identity.
+	err = pool.QueryRow(ctx, `SELECT EXISTS (
+ SELECT FROM pg_class c JOIN pg_proc p ON p.oid=to_regprocedure('public.notification_serialize_effect_targets()')
+ WHERE c.oid=to_regclass('public.notification_effect_target_guards') AND c.relkind='r'
+ AND p.proowner=c.relowner AND p.prosecdef
+ AND p.proconfig=ARRAY['search_path=pg_catalog, pg_temp']::text[]
+ AND NOT pg_has_role(current_user,c.relowner,'MEMBER')
+ AND NOT EXISTS(SELECT FROM aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a WHERE a.grantee<>c.relowner)
+ AND NOT EXISTS(SELECT FROM pg_attribute col CROSS JOIN LATERAL aclexplode(col.attacl) a
+ WHERE col.attrelid=c.oid AND a.grantee<>c.relowner)
+ AND NOT EXISTS(SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee<>p.proowner)
+ AND NOT EXISTS(SELECT FROM pg_roles r WHERE (r.rolname=current_user OR pg_has_role(current_user,r.oid,'MEMBER'))
+ AND (has_table_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+ OR has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+ OR has_function_privilege(r.oid,p.oid,'EXECUTE')))
+)`).Scan(&safe)
+	if err != nil {
+		return schemaEvidenceUnavailable{err}
+	}
+	if !safe {
+		return errors.New("Notification effect target guard is not owner-private")
 	}
 	if role == "notification_service" {
 		err = pool.QueryRow(ctx, `SELECT r.rolcanlogin AND r.rolinherit
