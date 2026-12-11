@@ -5,11 +5,11 @@ Candidate additive `/api/v1` operations for Codex4; stable payload semantics, no
 | Operation | Candidate path | Authentication | Success data |
 | --- | --- | --- | --- |
 | Published detail | GET /api/v1/quizzes/{quiz_id} | Guest or verified supported role | `{ "quiz_id": "<uuid>", "revision_id": "<uuid>", "track": "dsa", "question": "...", "options": ["A", "B", "C", "D"] }` |
-| Evaluate answer | POST /api/v1/quizzes/{quiz_id}/answers | Verified user/moderator/admin | `{ "quiz_attempt_id": "<uuid>", "quiz_id": "<uuid>", "revision_id": "<uuid>", "selected_option": 1, "correct": true }` |
+| Evaluate answer | POST /api/v1/quizzes/{quiz_id}/answers | Verified user/moderator/admin | `{ "quiz_attempt_id": "<uuid>", "quiz_id": "<uuid>", "revision_id": "<uuid>", "selected_option": 1, "correct": true, "correct_option": 2, "explanation": "..." }` |
 
 POST body: `{ "quiz_attempt_id": "<client-generated uuid>", "revision_id": "<read revision uuid>", "selected_option": 1 }`. Actor, role and premium expiry come only from verified identity context, never body/header values supplied directly by callers. All identities are canonical lowercase nonzero UUIDs. Options are ordered and numbered **1–4**, exactly one correct. No request-supplied question, answer key, explanation or correctness is accepted. Future handlers must reject unknown/duplicate JSON fields, null/missing/noninteger selection and oversized bodies before invocation.
 
-Both success operations use HTTP 200 and the existing `{status, code, msg, data}` wrapper (CodeRetrieved 20003 for GET; CodeSuccess 20000 for POST). No correct option or explanation in either DTO. No answer/explanation endpoint in scope. No list/pagination or authoring promise.
+Both success operations use HTTP 200 and the existing `{status, code, msg, data}` wrapper (CodeRetrieved 20003 for GET; CodeSuccess 20000 for POST). Published detail excludes correct_option and explanation. Successful POST includes both, sourced exclusively from the exact retained immutable graded revision after confirmed commit/replay; every failure omits data and feedback. No separate answer/explanation endpoint in scope. No list/pagination or authoring promise.
 
 | Application error | Future HTTP / existing code | Safe message |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Both success operations use HTTP 200 and the existing `{status, code, msg, data}
 | Stale revision or reused attempt with different input | 409 / 40900 | quiz attempt conflict |
 | Missing dependency, corrupt owner data, storage/uncertain commit | 503 / 50300 | quiz unavailable |
 
-Errors omit data and never forward adapter/domain messages. Gateway failures may be empty; clients branch on HTTP status. These are future adapter mappings, not implemented HTTP behavior.
+Errors omit data and never forward adapter/domain messages. Gateway failures may be empty; clients branch on HTTP status. These are future adapter mappings, not implemented HTTP behavior. Constants verified in pkg/response/codes.go: CodeRetrieved=20003, CodeSuccess=20000, CodeParamInvalid=40001, CodeUnauthorized=40100, CodeNotFound=40400, CodeConflict=40900, CodeServiceUnavailable=50300. No new business codes.
 
 Every request, including replay, checks current publication and TrackAccess at current time, then enforces DSA-only containment. New attempts require the exact current published revision; stale input conflicts. Same attempt + same actor/Quiz/revision/selection replays its durable result, including after a newer revision is published, after validating the saved immutable revision. A hidden/deleted Quiz or lost access suppresses replay. Different actor/Quiz/revision/selection with the same attempt conflicts and discloses no original result. Clients retain attempt ID on network/503 retries; generating a new ID may create a distinct attempt. No client success until the owner confirms commit.
 

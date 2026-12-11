@@ -15,7 +15,7 @@ Quiz reads SHALL require current publication and full track access and expose on
 - **THEN** no content is returned, including to staff
 
 ### Requirement: Authenticated exact-revision evaluation
-Answer evaluation SHALL require a verified authenticated actor, canonical nonzero UUID identities, one selected option numbered one through four, current publication, full track access evaluated with current time, and the exact current authoritative immutable revision. Results SHALL contain correctness only, without the answer key or explanation.
+Answer evaluation SHALL require a verified authenticated actor, canonical nonzero UUID identities, one selected option numbered one through four, current publication, full track access evaluated with current time, and the exact current authoritative immutable revision. Successful post-answer results SHALL contain correctness, the correct option and explanation from the exact graded immutable revision only after confirmed commit or replay. Published detail and all failures SHALL exclude the correct option and explanation.
 
 #### Scenario: Valid answer
 - **WHEN** an authenticated actor selects an option against the current published revision
@@ -38,7 +38,7 @@ An answer SHALL succeed only after its attempt, result and existing answer-event
 
 #### Scenario: Same input replay
 - **WHEN** the same attempt and input are retried while the Quiz remains published and accessible
-- **THEN** the original durable result is returned without another event, even if a later revision is published
+- **THEN** the original durable result and feedback from its retained immutable graded revision are returned without another event, even if a later revision is published
 
 #### Scenario: Conflicting replay
 - **WHEN** an attempt identity is reused with another actor, Quiz, revision or option
