@@ -1,8 +1,8 @@
 # progress.md — add-premium-entitlement
 
 ## Verified state
-- Branch feature/membership-business-flow, stacked on PR125 d611bafc (runtime d57c90bc); develop9b3c1f7c. PR125 hosted19success/3conditional skips; formal review/merge not inferred.
-- Baseline Go1.25.8 make test-quick PASS. Final make test PASS: Go tests/vet/race, existing benchmark module tests/syntax, website648tests/27files/typecheck/build25pages, Compose and16strict OpenSpec items.
+- Branch feature/membership-business-flow, stacked on PR125 d611bafc (runtime d57c90bc); developb5374293 synchronized without conflicts (7370b4f6). PR125 hosted19success/3conditional skips; formal review/merge not inferred.
+- Baseline Go1.25.8 make test-quick PASS. After develop sync, make test PASS: Go tests/vet/race, existing benchmark module tests/syntax, website678tests/29files/typecheck/build25pages, Compose and18strict OpenSpec items.
 - Final make test-db PASS: five PostgreSQL15.6 suites, zero skipped suites, plus12inventory cases. Membership verifies eight-way retry/parallel renewals/revoke replay/rollback/audit immutability; migrations verify existing-account preservation/repeat up/guarded down.
 - Formal OpenAPI0.7.2 PASS:5operations/6request-schema assertions; frontend tooling format/scoped ESLint and whitespace PASS. Gateway owner patch now includes its existing-suite count update and a new premium-header test; isolated actual Envoy/Traefik PASS for55routes, cookie/Bearer, duplicate spoof sanitation and direct/managed development/production paths (2groups).
 - Tasks1.1/1.2/2.1 complete; full Membership/content activation is not complete.
@@ -25,5 +25,5 @@
 - Begin independent Learning under its own change/worktree; reuse Codex7 Quiz contracte9c75187 and ADR0007 Learning ownership. Never add duplicate Auth/Quiz/Problem sources.
 
 ## Notes for reviewer
-- Logs: /tmp/codex4-membership-full-final.log, /tmp/codex4-membership-db-all.log, /tmp/codex4-membership-revocation.log, /tmp/codex4-membership-auth-race-final.log, /tmp/codex4-membership-frontend-format.log, /tmp/codex4-membership-eslint.log.
+- Logs: /tmp/codex4-membership-develop-sync.log, /tmp/codex4-membership-gateway-staged.log, /tmp/codex4-membership-db-all.log, /tmp/codex4-membership-revocation.log, /tmp/codex4-membership-auth-race-final.log, /tmp/codex4-membership-frontend-format.log, /tmp/codex4-membership-eslint.log.
 - Handoff/API/OpenAPI are in contracts/; no new env vars/process/flag; Auth00002 must migrate before starting schema2 Auth. Gateway patch is a reviewable owner dependency, not an executed rollout.
