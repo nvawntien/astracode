@@ -12,3 +12,7 @@
 - [x] 3.0 Parent-owned initial Quiz UI only in website/src/features/quizzes/** and website/tests/quiz-practice.test.ts: use actual shared API client and amended GET/POST contract, preserve attempt ID and selection across uncertain retries, show correct_option/explanation only after committed answer; no route/flag/env/mock activation. Verify parent-reported focused frontend tests/typecheck before ticking; agent waits for UI-ready before combined full make test.
 - [x] 3.1 Cover all delta scenarios including expiry, publication loss, malformed IDs/options, secrecy, changed revision, replay/conflict and missing runtime; run Problem module tests/race/vet and shared tests.
 - [x] 3.2 Run full make test and strict OpenSpec, record evidence/limitations in progress.md, commit authored work and leave clean tree; verify status and commit scopes.
+
+## 4. Bounded dormant HTTP adapter
+- [x] 4.1 Add unregistered concrete Gin detail/answer handlers in services/problem/internal/adapter/inbound/http/handler/quiz only, wrapping exact application Read/Evaluate methods; verified pkg/auth claims only, zero premium expiry, strict canonical IDs/three-field JSON with 1 KiB limit, fixed registry mappings, no-store and pre-success cancellation guard.
+- [x] 4.2 Verify real-handler httptest coverage of identities/spoofing, strict input rejection before invocation, error privacy, output projection, same-actor binding and cancellation; run focused handler/service tests/race/vet and full make test; record actual evidence and commit source without runtime activation.
