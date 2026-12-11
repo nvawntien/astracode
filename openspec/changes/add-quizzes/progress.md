@@ -24,7 +24,7 @@
 - No owning Quiz persistence adapter, durable database/outbox acceptance, runtime wiring or activated endpoint. Protocol doubles prove application behavior only.
 - Publication mapping/policy, immutable storage/retention, primary-backed atomic attempt/event persistence and recovery require owning implementation/review; exact prerequisites in design.md.
 - ChatGPT REQUEST_CHANGES at6778e4b4: formatter + account-scope finding. Pinned formatting corrected ined54d3ca; QuizPractice now uses existing AuthProvider identity/loading, per-account key and layout cleanup to abort stale reads/submits and clear old attempt/results before paint.
-- Six focused UI tests (one account-switch regression), typecheck, format:check:tooling and focused ESLint PASS. Combined Go1.25.8 make test after27109941/f791e8f5 PASS:663frontend tests/28files/build, Go/vet/race, Compose, strict18/18; log /tmp/codex7-quiz-account-full.log.
+- Six focused UI tests, typecheck, pinned tooling format and ESLint PASS. After current Foundation95/e0cca3ab synchronization in0e412f67, exact integrated Go1.25.8 make test PASS:704frontend tests/29files/build, Go/vet/race, Compose, strict26/26; /home/vantien/.cache/astracode-codex7/quiz-auth-integrated-full.log. Quiz correction/evaluator blobs unchanged from04a1f9be.
 - Premium runtime remains denied under DSA-only containment, including staff. Build emits existing unrelated lint warnings.
 
 ## Next action
