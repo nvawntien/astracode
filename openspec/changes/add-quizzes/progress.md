@@ -1,33 +1,29 @@
 # progress.md — add-quizzes
 
 ## Verified state
-- Branch/worktree: codex7/quiz-access-evaluation, /tmp/codex7-quiz-20261211; base 9b3c1f7c.
-- Go toolchain: GOTOOLCHAIN=go1.25.8 for every recorded final check.
-- Untouched baseline make test-quick PASS; /tmp/codex7-quiz-baseline.log. Initial empty scaffold validation failed, scaffold removed and baseline rerun successfully before implementation.
-- Final make test PASS (exit 0); /tmp/codex7-quiz-full-final.log: Go modules tests/vet/race, website typecheck, 632 tests/26 files, production build, Compose and strict OpenSpec (16 passed).
-- Earlier full run interrupted (exit 143) for parent-requested cancellation/identity fixes; /tmp/codex7-quiz-full.log; superseded by final PASS.
-- Problem module go test ./..., go test -race ./..., go vet ./... PASS after cancellation/identity fixes.
-- Shared contenttrack tests/race/vet PASS; reused lifecycle package tests PASS; all 12 reuse blobs match source SHAs exactly.
-- Tasks 1.1–1.2: strict OpenSpec validation, reuse manifest/blob checks and separate reuse commit 5c42cd3c.
-- Tasks 2.1–2.3/3.1: TestPublishedReadProjectionAndSecrecy, TestAccessExpiryUsesCurrentClockAndPreservesDSAContainment, malformed-ID/option tests, authoritative evaluation/event secrecy, original-feedback replay/replacement/conflict, sanitized rollback/ambiguous commit and ignoring-cancel tests PASS.
-- Public/internal association: TestPublicQuizAndInternalContentIdentityAreDistinct PASS; QuizID and ContentID fixtures are distinct; historical anchor mismatch fails closed.
-- Task 3.0: parent commit efa59529; parent-reported five focused Vitest tests/typecheck/eslint PASS; combined full check includes parent UI.
-- Task 3.2: final full check + strict validation + diff check PASS; commit scopes checked and all authored work committed.
+- Branch/worktree: codex8/quiz-owning-backend, /home/vantien/.cache/astracode-codex8-tmp/worktrees/quiz; owning schema base9eb664ed.
+- Selective reuse68612466 imports exact Codex7 Quiz app/contracts/tests source28a6ae9c and exact origin/develop TrackAccess source; Quiz UI is excluded.
+- All eight task checkboxes are inherited original app/UI completion records, not evidence that this branch imported UI or activated runtime. No new tasks ticked.
+- Explicit parent-authorized owning adapter P2 is the persistence follow-on within existing tasks2.2/2.3; scope is new postgres/quiz_evaluation*.go, candidate/quiz-attempts.sql and adapter-contract.md.
+- Go1.25.8 Problem baseline and final go test ./..., go vet ./..., go test -race ./... PASS; logs /tmp/quiz-evaluation-{baseline,unit,vet,race}.log.
+- Six focused unit groups PASS: corrupt immutable revision; ignored-error poisoning; confirmed-commit feedback; post-write rollback; global collision/escaped transaction; event privacy/correlation/registry isolation.
+- CGO_ENABLED=0 static runner /tmp/quiz-evaluation.test built successfully; local default SQL test skipped without fixture opt-in.
+- Parent-reported actual TestQuizEvaluationPostgres ALL9 scenarios PASS in1.07s on disposable PostgreSQL15.6 with official Goose, existing00001/2 + owning candidates00004/5/6/7 + Quiz candidate; cleanup verified.
+- SQL scenarios: draft/privacy boundary; concurrent replay/restart; global Quiz/actor collision; retained old revision; exact-binding FKs; hide/current actor rejection; enqueue rollback; post-write/ignored-error rollback; Quiz/anchor lock serialization.
+- Independent scoped Codex peer review Archimedes: PASS. This is not a formal ChatGPT exact-commit verdict.
+- Strict openspec validate add-quizzes --strict and whitespace checks PASS. Final root make test PASS:627website tests/build,17strict OpenSpec.
 
 ## Last session
-- Implemented dormant safe published read, authenticated exact-revision evaluation and atomic attempt/result + existing event intent port.
-- Post-answer feedback comes only from exact graded immutable revision after confirmed commit/replay; no pre-answer or failure feedback.
-- Corrected inconsistent POST example in successor history; published contract e9c75187 preserved.
-- No routers/gateway/proto/events/migrations/CI/deployment or other-owner source changed by backend agent.
+- Implemented owning Reader/Attempts/AttemptTx with same-primary transaction, global attempt key, canonical typed revision validation, poisoned rollback and original event replay.
+- Existing astracode.quiz.answered.v1 uses separate problem-quiz-evaluation-v1 registry/shared outbox; old moderation registry/fingerprint unchanged.
+- Candidate quizzes.is_hidden preserves the approved public revision/history; draft NULL remains invisible. No existing pointer guard weakened.
+- Updated adapter-contract and this progress with parent-reported actual SQL/review evidence; source and task checkboxes unchanged in this documentation update.
 
 ## Broken or unverified
-- No owning Quiz persistence adapter, durable database/outbox acceptance, runtime wiring or activated endpoint. Protocol doubles prove application behavior only.
-- Publication mapping/policy, immutable storage/retention, primary-backed atomic attempt/event persistence and recovery require owning implementation/review; exact prerequisites in design.md.
-- Premium runtime remains denied under DSA-only containment, including staff. Build emits existing unrelated lint warnings.
+- No active Goose promotion/schema pin, runtime wiring, endpoint/hide API, relay activation, UI import, deployment or production publication authority.
+- Current actor rejection tests do not establish live Auth revocation or premium runtime acceptance; DSA containment remains enforced.
+- Shared Community artifacts and existing app/domain/TrackAccess/moderation source remain untouched. Parent owns the separate Community artifact conflict.
+- Initial npm/webpack EDQUOT failures retained; own worktree/dependency scratch moved home. Accepted Outbox PID-marker timing test failed once; focused race rerun and final unchanged fullroot PASS.
 
 ## Next action
-- Parent reviews and publishes; no PR, issue message, push, deployment or release performed by backend agent.
-- Do not activate Quiz or relax containment until owning runtime/acceptance gates pass.
-
-## Notes for the reviewer
-- api-contract.md is the early client handoff; reuse.md records exact provenance; all eight bounded tasks complete, runtime work explicitly excluded.
+- Publish owned adapter increment; require designated exact-head ChatGPT review and green hosted CI; coordinate visibility/schema promotion with Codex7/Codex1 before activation.
