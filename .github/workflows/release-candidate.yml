@@ -141,7 +141,6 @@ jobs:
         if: steps.receipt.outputs.adopted != 'true'
         run: python3 platform/scripts/release/catalog.py publish --root platform --kind "$KIND" --sha "$SOURCE" --file "$RUNNER_TEMP/release.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: steps.receipt.outputs.adopted != 'true'
         with:
           name: release-${{ inputs.kind }}-${{ inputs.source }}
           path: ${{ runner.temp }}/release.json

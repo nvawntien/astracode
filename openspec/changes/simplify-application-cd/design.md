@@ -1,0 +1,23 @@
+## Context
+
+Current develop is9b3c1f7c. S2 has two retained, deallocated VMs and session-bound host activation. PR118 contains retained-B recovery preparation, PR122 narrow diagnostics, PR123 the owner-approved Entra-only public state policy. Reuse relevant source selectively; preserve all original branches and evidence. Architecture references: docs/codebase/{ARCHITECTURE,FLOWS,DATA}.md, ADR-0004/0013/0016 and new ADR-0017.
+
+## Decisions
+
+Use existing K3s, GHCR, Kustomize overlays and native Argo Applications. No new GitOps repository or controller. Disable S2 schedules in place and permit unrestricted S2 operating times while preserving S3 definitions. Retain Azure Portal RBAC power operations and budget monitoring. Entra state access, locking, lineage and retained resources cannot change.
+
+Use one Argo instance only if actual cluster topology supports separate production safely. Establish actual retained journal, disk, schema and workloads before migration. Reconcile backing services before forward migration, verify schema before application activation and preserve single Submission/outbox replacement. Keep executor isolation and admission protections. Session expiry must not gate normal restart; uncertain migration outcomes still block unsafe activation.
+
+Publish immutable image digests only after existing CI/OpenSpec succeeds. Version desired state through normal protected PRs if branch rules prohibit bot writes. Compare current branch/source before updating, never force-push, and exclude manifest-only publication changes from rebuild triggers. Production promotion copies staging-tested digests without rebuild. Tag identifies that exact version. Disable obsolete guest CD when Argo takes ownership.
+
+Secure dashboard uses TLS and authenticated accounts/RBAC through existing ingress, preferably existing team identity. No public Kubernetes API. Logs/events/resource health available in dashboard. Rollback is Git revert/Sync subject to existing schema compatibility.
+
+Owner follow-up authorizes only S2 App TCP443 from0.0.0.0/0, existing staging hostname/TLS and Argo /argocd. Remove S2 source-IP and session/client-certificate public ingress prerequisites; retain gateway auth, Argo authentication/RBAC, disabled anonymous access and private management/backends/Judge. Owner selects a dedicated GitHub App version writer and will configure its ruleset exception; no protected bypass is inferred before that configuration exists.
+
+## Contracts and documentation
+
+NON-BREAKING: application API/event/gateway contracts unchanged. Deployment operation changes only. Update deployment architecture, Azure/release runbooks, agent instructions and directly affected CI documentation. Provide suggested owner planning changes without editing owner-maintained plans. Preserve historical acceptance results.
+
+## Risks
+
+Existing manifests are inactive templates with guarded host launch and cannot simply be auto-synced. Complete and verify a safe cutover before enabling auto-sync. No live production release. Real smoke, subsequent update and rollback remain unchecked until executed.

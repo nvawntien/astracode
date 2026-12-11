@@ -3,6 +3,8 @@ name: Publish canonical container release
 on:
   push:
     branches: [develop]
+    paths-ignore:
+      - 'infra/kubernetes/gitops/**'
   workflow_dispatch:
     inputs:
       verify_receipts:

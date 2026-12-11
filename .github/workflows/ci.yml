@@ -244,6 +244,7 @@ jobs:
           bash -n infra/kafka/kafka-init.sh
           python3 scripts/deploy-release-transition_test.py
           python3 -B scripts/release/test_policy.py
+          python3 -B scripts/release/test_gitops.py
           python3 -B scripts/release/test_delivery.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
           bash -n infra/azure/cloud-init/install-k3s.sh
@@ -446,7 +447,7 @@ jobs:
             esac
             case "$path" in
               .github/workflows/*|.github/actions/*) exit 0 ;;
-              *.md|docs/assets/*.svg) ;;
+              *.md|docs/assets/*.svg|infra/kubernetes/gitops/*) ;;
               *) exit 0 ;;
             esac
           done <"$changes"
