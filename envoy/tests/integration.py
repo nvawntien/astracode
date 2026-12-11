@@ -243,6 +243,30 @@ class EdgeTests(unittest.TestCase):
                     status, _ = self.raw_request([("Cookie", "access_token=" + self.token(claims))] + forged, mode)
                     self.assertIn(status, (401, 403))
 
+    def test_notification_verified_expiry_transport(self):
+        expiry = int(time.time()) + 600
+        valid = self.token({"exp": expiry})
+        for mode in ("dev", "prod"):
+            headers = [("Cookie", "access_token=" + valid), ("X-Token-Exp", "spoofed"), ("x-token-exp", "9999999999")]
+            status, body = self.raw_request(headers, mode)
+            self.assertEqual(status, 200)
+            received = {k.lower(): v for k, v in json.loads(body)["headers"].items()}
+            self.assertEqual(received["x-token-exp"], str(expiry))
+            status, _, body = self.request("GET", "/api/v1/problems", {"X-Token-Exp": "spoofed"}, mode=mode)
+            self.assertEqual(status, 200)
+            self.assertNotIn("x-token-exp", {k.lower(): v for k, v in json.loads(body)["headers"].items()})
+            # Preserve existing core decisions; optional new expiry metadata must never round these tokens.
+            for raw in (str(expiry)+".00000000000000001", str(expiry)+"e0", "9007199254740992", '"'+str(expiry)+'"', str(expiry)+',"exp":'+str(expiry)):
+                payload = {"iss":"auth-service", "sub":"edge-user", "role":"user", "username":"edge-name", "iat":int(time.time())-5, "exp":"RAW_EXPIRY"}
+                encoded = json.dumps(payload).replace('"RAW_EXPIRY"', raw)
+                data = b64(json.dumps({"alg":"HS256","typ":"JWT"}).encode())+"."+b64(encoded.encode())
+                credential = data+"."+b64(hmac.new(self.secret,data.encode(),hashlib.sha256).digest())
+                status, _, body = self.request("GET", "/api/v1/me", {"Cookie":"access_token="+credential,"X-Token-Exp":"spoofed"}, mode=mode)
+                if status == 200:
+                    self.assertNotIn("x-token-exp", {k.lower():v for k,v in json.loads(body)["headers"].items()}, raw)
+                else:
+                    self.assertIn(status, (401,403))
+
     def test_supported_roles_at_gateway(self):
         for mode in ("dev", "prod"):
             for role in ("user", "moderator", "admin", "contributor", "unknown"):
@@ -315,7 +339,7 @@ class EdgeTests(unittest.TestCase):
         return data + "." + b64(hmac.new(secret or self.secret, data.encode(), digest).digest())
 
     def identity(self):
-        return {"X-User-ID": "victim", "X-Role": "admin", "X-Username": "forged", "X-Token-Iat": "9999999999",
+        return {"X-User-ID": "victim", "X-Role": "admin", "X-Username": "forged", "X-Token-Iat": "9999999999", "X-Token-Exp": "9999999999",
                 "X-Forwarded-For": "198.51.100.99", "X-Real-IP": "198.51.100.99", "Forwarded": "for=198.51.100.99",
                 "X-Client-IP": "198.51.100.99", "X-Forwarded-Client-Cert": "forged"}
 

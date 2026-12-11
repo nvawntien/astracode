@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "change_id": "extract-shared-smtp-transport",
+  "tasks": {
+    "S01": {
+      "status": "pending",
+      "evidence": null
+    },
+    "S02": {
+      "status": "pending",
+      "evidence": null
+    },
+    "S03": {
+      "status": "pending",
+      "evidence": null
+    },
+    "S04": {
+      "status": "pending",
+      "evidence": null
+    },
+    "S05": {
+      "status": "pending",
+      "evidence": null
+    }
+  },
+  "evidence": {}
+}

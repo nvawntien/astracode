@@ -4,6 +4,16 @@ set +x
 umask 077
 cd "$(dirname "$0")/.."
 
+# Notification's separately authorized window includes all its preparation and cleanup.
+# Dispatch before any generic image build, fixture or engine command; never mix suites.
+if [[ ${1:-} == TestFoundationSchemaInvariants ]]; then
+    [[ $# == 1 ]] || { echo 'Notification fixture requires an exclusive bounded invocation.' >&2; exit 2; }
+    exec bash scripts/test-notification-postgres.sh
+fi
+for suite in "$@"; do
+    [[ $suite != TestFoundationSchemaInvariants ]] || { echo 'Notification fixture cannot be mixed with other suites.' >&2; exit 2; }
+done
+
 [[ -z "${DOCKER_HOST:-}" && -z "${DOCKER_TLS_VERIFY:-}" &&
     $(docker context inspect default --format '{{.Endpoints.docker.Host}}') == unix:///var/run/docker.sock ]] ||
     { echo "PostgreSQL fixture tests require the local default Docker engine." >&2; exit 1; }
@@ -133,5 +143,6 @@ else
     run_suite TestGetCurrentDetailPostgresSnapshots
     run_suite TestContentTrackPostgresAccessMatrix
     bash scripts/test-content-tracks-inventory.sh
+    echo 'Notification owning SQL not executed: use its exclusive separately authorized entry point; no automatic enrollment.'
 fi
 echo "PostgreSQL fixture evidence written to $work."
