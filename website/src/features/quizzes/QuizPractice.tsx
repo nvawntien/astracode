@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
 import { ApiError } from '@/lib/api';
 import { quizApi, type QuizAnswer, type QuizClient, type QuizDetail, type QuizResult } from './api';
 
@@ -9,10 +10,22 @@ type Props = { quizId: string; client?: QuizClient };
 // The host route remains unregistered until owning storage and gateway readiness.
 // This component uses real API operations; it supplies no fallback quiz or grade.
 export function QuizPractice({ quizId, client = quizApi }: Props) {
-  return <PracticeSession key={quizId} quizId={quizId} client={client} />;
+  const { user, loading } = useAuth();
+  // AuthProvider retires the old identity while login/logout reconciles cookies.
+  // Unmount that practice state immediately, including same-account sign-in.
+  if (loading) return <p role="status">Checking account…</p>;
+  const accountId = user?.id || 'guest';
+  return (
+    <PracticeSession
+      key={`${accountId}:${quizId}`}
+      quizId={quizId}
+      client={client}
+      signedIn={Boolean(user?.id)}
+    />
+  );
 }
 
-function PracticeSession({ quizId, client }: Required<Props>) {
+function PracticeSession({ quizId, client, signedIn }: Required<Props> & { signedIn: boolean }) {
   const [detail, setDetail] = useState<QuizDetail | null>(null);
   const [selection, setSelection] = useState<number | null>(null);
   const [attempt, setAttempt] = useState<QuizAnswer | null>(null);
@@ -24,7 +37,7 @@ function PracticeSession({ quizId, client }: Required<Props>) {
   const pending = useRef<QuizAnswer | null>(null);
   const submission = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = new AbortController();
     client.read(quizId, controller.signal).then(
       (value) => {
@@ -51,7 +64,7 @@ function PracticeSession({ quizId, client }: Required<Props>) {
   }, [client, quizId]);
 
   async function submit() {
-    if (!detail || selection === null || flight.current || result) return;
+    if (!signedIn || !detail || selection === null || flight.current || result) return;
     flight.current = true;
     setSubmitting(true);
     setError('');
@@ -93,7 +106,7 @@ function PracticeSession({ quizId, client }: Required<Props>) {
   return (
     <section aria-label="Quiz practice">
       <h1>{detail.question}</h1>
-      <fieldset disabled={submitting || attempt !== null || result !== null}>
+      <fieldset disabled={!signedIn || submitting || attempt !== null || result !== null}>
         <legend>Choose one answer</legend>
         {detail.options.map((text, index) => (
           <label key={index} style={{ display: 'block', marginBlock: '0.75rem' }}>
@@ -109,10 +122,15 @@ function PracticeSession({ quizId, client }: Required<Props>) {
         ))}
       </fieldset>
       {!result && (
-        <button type="button" disabled={selection === null || submitting} onClick={submit}>
+        <button
+          type="button"
+          disabled={!signedIn || selection === null || submitting}
+          onClick={submit}
+        >
           {submitting ? 'Checking answer…' : attempt ? 'Retry answer' : 'Submit answer'}
         </button>
       )}
+      {!signedIn && <p>Sign in to answer this quiz.</p>}
       {error && <p role="alert">{error}</p>}
       {result && (
         <section aria-label="Answer result" role="status">

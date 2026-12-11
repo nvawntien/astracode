@@ -23,7 +23,8 @@
 ## Broken or unverified
 - No owning Quiz persistence adapter, durable database/outbox acceptance, runtime wiring or activated endpoint. Protocol doubles prove application behavior only.
 - Publication mapping/policy, immutable storage/retention, primary-backed atomic attempt/event persistence and recovery require owning implementation/review; exact prerequisites in design.md.
-- CI6778e4b4 frontend formatter FAILED on quiz-practice.test.ts. Corrected whitespace only with pinned Prettier; format:check:tooling and five focused UI tests PASS. Prior full632-test/build result remains valid for unchanged behavior; successor CI reports separately.
+- ChatGPT REQUEST_CHANGES at6778e4b4: formatter + account-scope finding. Pinned formatting corrected ined54d3ca; QuizPractice now uses existing AuthProvider identity/loading, per-account key and layout cleanup to abort stale reads/submits and clear old attempt/results before paint.
+- Six focused UI tests (including one account-switch regression), typecheck, format:check:tooling and focused ESLint PASS after correction. Combined full checks/review run at the successor head.
 - Premium runtime remains denied under DSA-only containment, including staff. Build emits existing unrelated lint warnings.
 
 ## Next action

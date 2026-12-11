@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement, Fragment, useLayoutEffect } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuizPractice } from '../src/features/quizzes/QuizPractice';
 import {
   quizApi,
@@ -11,6 +11,12 @@ import {
 } from '../src/features/quizzes/api';
 import { ApiError } from '../src/lib/api';
 import { deferred, renderReact } from './helpers/react-dom';
+
+const auth = vi.hoisted(() => ({
+  user: { id: 'account-a' } as { id: string } | null,
+  loading: false,
+}));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
 
 const quizID = '11111111-1111-4111-8111-111111111111';
 const revisionID = '22222222-2222-4222-8222-222222222222';
@@ -30,6 +36,11 @@ const feedback = (answer: QuizAnswer): QuizResult => ({
 });
 let view: Awaited<ReturnType<typeof renderReact>> | undefined;
 
+beforeEach(() => {
+  auth.user = { id: 'account-a' };
+  auth.loading = false;
+});
+
 afterEach(async () => {
   await view?.unmount();
   view = undefined;
@@ -45,6 +56,86 @@ async function chooseAndSubmit() {
 }
 
 describe('Quiz practice', () => {
+  it('retires account state before paint and cancels stale work across account switches', async () => {
+    vi.spyOn(quizApi, 'read').mockResolvedValue(detail);
+    const oldAnswer = deferred<QuizResult>();
+    const answer = vi
+      .spyOn(quizApi, 'answer')
+      .mockReturnValueOnce(oldAnswer.promise)
+      .mockImplementation(async (_id, value) => feedback(value));
+    const commits: { account: string; loading: boolean; text: string }[] = [];
+    function ObserveCommit() {
+      useLayoutEffect(() => {
+        commits.push({
+          account: auth.user?.id || 'guest',
+          loading: auth.loading,
+          text: document.body.textContent || '',
+        });
+      });
+      return null;
+    }
+    const tree = () =>
+      createElement(
+        Fragment,
+        null,
+        createElement(QuizPractice, { quizId: quizID }),
+        createElement(ObserveCommit),
+      );
+    view = await renderReact(tree());
+    await chooseAndSubmit();
+    const oldAttempt = answer.mock.calls[0][1];
+    const oldAnswerSignal = answer.mock.calls[0][2]!;
+    const oldReadSignal = vi.mocked(quizApi.read).mock.calls[0][1]!;
+
+    auth.user = { id: 'account-b' };
+    await view.rerender(tree());
+    expect(oldAnswerSignal.aborted).toBe(true);
+    expect(oldReadSignal.aborted).toBe(true);
+    expect(
+      commits
+        .filter((commit) => commit.account === 'account-b')
+        .every(
+          (commit) =>
+            !commit.text.includes('Retry answer') && !commit.text.includes('Correct answer:'),
+        ),
+    ).toBe(true);
+    expect(document.querySelector('fieldset')?.disabled).toBe(false);
+    expect(
+      Array.from(document.querySelectorAll<HTMLInputElement>('input')).some(
+        (input) => input.checked,
+      ),
+    ).toBe(false);
+    await act(async () => oldAnswer.resolve(feedback(oldAttempt)));
+    expect(document.body.textContent).not.toContain('Correct answer:');
+    expect(document.body.textContent).not.toContain('pending path');
+
+    await chooseAndSubmit();
+    expect(answer.mock.calls[1][1].quiz_attempt_id).not.toBe(oldAttempt.quiz_attempt_id);
+    expect(document.body.textContent).toContain('Correct answer:');
+    const accountBSignal = answer.mock.calls[1][2]!;
+
+    // A session transition also retires a result before re-entering an account.
+    auth.loading = true;
+    await view.rerender(tree());
+    expect(accountBSignal.aborted).toBe(true);
+    expect(document.body.textContent).toContain('Checking account');
+    expect(document.body.textContent).not.toContain('Correct answer:');
+    expect(
+      commits
+        .filter((commit) => commit.loading)
+        .every(
+          (commit) =>
+            !commit.text.includes('Correct answer:') && !commit.text.includes('pending path'),
+        ),
+    ).toBe(true);
+    auth.user = { id: 'account-a' };
+    auth.loading = false;
+    await view.rerender(tree());
+    expect(document.body.textContent).not.toContain('Correct answer:');
+    expect(document.querySelector('button')?.textContent).toBe('Submit answer');
+    expect(document.querySelector('fieldset')?.disabled).toBe(false);
+  });
+
   it('shows no answer key or explanation until the committed server result', async () => {
     vi.spyOn(quizApi, 'read').mockResolvedValue(detail);
     const pending = deferred<QuizResult>();
