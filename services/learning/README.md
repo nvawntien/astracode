@@ -3,7 +3,8 @@
 Issue [#135](https://github.com/nvawntien/astracode/issues/135), OpenSpec
 [add-learning-roadmaps](../../openspec/changes/add-learning-roadmaps/proposal.md).
 This independent module implements domain/application rules. It has no running
-server, production repository or external adapter.
+server. The PostgreSQL Store adapter is implemented; its schema remains a draft
+until Codex1 assigns the owning migration number in issue #135.
 
 Run from this directory (the shared go.work intentionally does not enroll it):
 
@@ -36,22 +37,45 @@ roadmaps, are per-user, monotonic and idempotent. No event contracts, rejudge
 correction semantics, Kafka consumption or backfill readiness are implied.
 
 The Store/Tx port requires consistent transactions, rollback on error and
-serialization of competing writes. A fake exists only in tests. Definition
+serialization of competing writes. The PostgreSQL adapter uses one transaction-scoped advisory lock per Learning
+database for all reads and writes. This serializes cooperating callbacks, including
+missing-ID creates and shared solved facts; callbacks run once, and failures roll
+back. Every writer must use this adapter protocol. The lock favors correctness
+over parallel throughput. No schema DDL runs in the adapter. A fake exists only
+in application tests. Definition
 replacement keeps marks for stable node IDs; authors must allocate a new node ID
 when changing a reading's completion meaning. Removed-node marks are ignored.
 
 Before runtime integration:
 
-- Implement Learning-owned `learning_db` persistence and versioned Goose migrations
-  with real concurrency/rollback tests; never read another service's tables.
+- Integrate the Learning-owned numbered Goose migration and expected schema version
+  after Codex1 allocation; the adapter and real concurrency/rollback tests are
+  implemented. Never read another service's tables.
 - Review owner event/backfill/correction contracts, durable consumer deduplication
   and node-completed outbox. Quiz contract e9c75187 is a handoff, not runtime readiness.
 - Integrate verified gateway identity/revocation and routes/client through Codex3,
   live metadata/access checks with content owners, process wiring and UI tests.
 - Update canonical architecture/data/flow documentation through coordinated follow-up.
 
-No migration, listener, gateway, deployment, frontend or shared workspace changes
-are part of this module. Full F-15 and runtime delivery remain incomplete.
+No installed migration, listener, gateway, deployment, frontend or shared workspace
+changes are part of this module. Full F-15 and runtime delivery remain incomplete.
 
 The full Learning feature is already authorized. The remaining integration work
 requires normal owner/contract coordination, not a new user approval gate.
+
+Persistence verification (from repository root, Docker and Python 3 required):
+
+```sh
+python3 services/learning/scripts/test-postgres.py
+```
+
+The runner creates and removes its own PostgreSQL 15.6 container, applies only the
+exact draft Up SQL, grants a DML-only role, and runs all module tests with the race
+detector. Tests accept only a numeric loopback port and require the fixed fixture
+database/role, exact PostgreSQL version, empty tables and candidate fingerprint.
+This exercises five real database scenarios, including concurrent absent-ID
+creates, reading updates/shared facts, rollback and cancellation while locked.
+Ordinary module tests skip this database suite unless the disposable runner opts in.
+The candidate lives at `openspec/changes/add-learning-roadmaps/contracts/learning-schema.sql`;
+it is not an allocated/applied migration. Separate official Goose v3.30.0 candidate
+up/repeat/down/reapply verification is recorded in the change progress.
