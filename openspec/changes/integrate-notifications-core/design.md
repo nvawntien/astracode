@@ -467,3 +467,28 @@ credential cases), typecheck, targeted lint and formatting. New combined cases c
 simultaneous401s, foreign realm writers, account/role/logout, pending admission, explicit/unmount/deadline
 cancellation, failed refresh and fresh-scope loading. These are fixtures, not real-browser/security/staging
 acceptance. I03 and all seven tasks remain unchecked; only this early shared prerequisite is implemented.
+
+### Minimum Inbox/Realtime runtime — I01/I03/I04 source increment
+
+NON-BREAKING composition of the five operations in the existing sole REST draft
+`contracts/notification.openapi.yaml`. Adopt only reviewed Inbox source19a5ad50 and
+Realtime97b1ae91; preserve joint SQL/TLS test SHA256
+98087fcb6221a2aa19aea888b2644c07eb7f162a423cc44026d3a05d4ff70d61.
+No schema/migration, event, private Auth interface or frontend credential contract changes.
+Foundation00003/schema3 promotion remains parent-owned; no schema2 rollback is implied.
+
+The process defaults to disabled Foundation. Explicit `NOTIFICATION_ENABLE_FEATURES=inbox,realtime`
+selects the owning runtime: verified gateway mTLS on the configured listener, exact gateway URI,
+shared Auth Redis logout cutoff and the existing dedicated HS256 ticket signer. Missing dependencies
+fail startup; no identity-header-only fallback exists. REST and ticket issuance use GatewayHeaders;
+SSE uses the signed actor/session ticket and fresh output revocation checks. Polling uses the
+existing bounded hub and owning revision reader. Close cancels polling/subscriptions before bounded
+HTTP shutdown. Other Notification capabilities remain unregistered.
+
+Gateway integration requires coordinated Platform-owned TLS cluster/certificate/probe configuration
+before route activation. The existing generator has no Notification upstream and parity tests freeze
+50 legacy routes; changing inventory alone would produce unusable generated configuration. Exact five
+paths, JWT/ticket authority and timeout requirements are handed to Codex2 in issue94. Existing sanitized
+original JWT iat/exp transport remains unchanged. This increment does not claim gateway registration,
+live SQL/browser acceptance, activation or task completion. Existing frontend51f4da9e calls the exact
+same methods/paths/envelopes and keeps its build-time feature flag default-off.

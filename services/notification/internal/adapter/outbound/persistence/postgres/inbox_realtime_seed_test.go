@@ -1,6 +1,14 @@
 package postgres
 
-import ("context";"testing";"time";"fmt";"github.com/google/uuid";"github.com/jackc/pgx/v5";"github.com/jackc/pgx/v5/pgxpool")
+import (
+	"context"
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"testing"
+	"time"
+)
 
 // Seed helpers adopted verbatim from Inbox 19a5ad50; no additional live test.
 func seedRecipientState(ctx context.Context, t *testing.T, pool *pgxpool.Pool, userID uuid.UUID, version int64) {

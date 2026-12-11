@@ -89,3 +89,47 @@ or Kubernetes yet. The existing six-image/three-owner M0-13 pipeline requires th
 Offline check: `python3 scripts/notification/check-packaging.py` (locked Python environment); no container.
 Image/managed-role/staging integration is pending separate approval. Neither old six-image CI nor a local
 probe proves Notification staging. F08/F09 and actual F-READY remain pending.
+
+## Minimum Inbox and Realtime runtime
+
+Integration source adds an explicit `NOTIFICATION_ENABLE_FEATURES=inbox,realtime`
+mode. An unset selector retains disabled Foundation; other values fail startup.
+This mode uses the existing Inbox persistence/use cases and Realtime version hub,
+not a second implementation. It requires the owning Foundation migration promotion
+and actual SQL acceptance before activation. No migration or DDL runs at startup.
+
+Required configuration (names only; never commit values):
+
+- `NOTIFICATION_DATABASE_URL`: owning runtime role/notification_db, existing schema gate.
+- `NOTIFICATION_LISTEN_ADDRESS`: HTTPS listener address, normally `:8084`.
+- `NOTIFICATION_TLS_CERT_FILE`, `NOTIFICATION_TLS_KEY_FILE`: server certificate/private key.
+- `NOTIFICATION_GATEWAY_CA_FILE`: CA PEM used to verify mandatory client certificates.
+- `NOTIFICATION_GATEWAY_URI`: exact verified gateway SPIFFE certificate URI.
+- `NOTIFICATION_ALLOWED_ORIGIN`: exact HTTPS website origin, without trailing slash.
+- `NOTIFICATION_REDIS_URL`: same Redis database as Auth logout-all cutoff storage.
+- `NOTIFICATION_TICKET_KEY_FILE`: dedicated raw signing key, at least32bytes; consistent across restarts/replicas.
+- `NOTIFICATION_TICKET_KEY_ID`: dedicated signing key identifier.
+
+The server registers GET `/api/v1/notifications` (page/limit), GET
+`/api/v1/notifications/unread-count`, PATCH
+`/api/v1/notifications/:notification_id/read` (`{"is_read":true}`), POST
+`/api/v1/notifications/events/ticket`, GET `/events/notifications?ticket=…`,
+and GET `/healthz`. API authentication requires verified gateway TLS and original
+sanitized JWT metadata. Streams authenticate using the existing signed actor/session
+ticket and recheck revocation for output. Health checks use the same TLS listener
+and verify database availability; the existing plaintext healthcheck command applies
+only to disabled Foundation. No request logger is installed. Never log ticket queries.
+
+Codex2 owns secure gateway upstream, certificate and health probe registration.
+The current Envoy inventory/generator has no Notification upstream; this runtime
+source alone does not activate external routes. Four API operations require gateway
+JWT validation; the SSE operation uses its ticket and a stream timeout permitting
+five minutes. All upstream traffic requires verified gateway client TLS. Do not
+forward raw caller identity headers. See existing issue94 deployment handoff.
+
+Frontend51f4da9e already matches these routes and decimal-string version encoding.
+Enable its existing `NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true` build setting only
+after gateway configuration and live acceptance. Smoke: sign in, list/count,
+mark one visible item read, confirm the count and SSE changed version, then
+reconnect with a fresh ticket and switch accounts; old account state must clear.
+Digest, Moderation producers, Email and Reminders remain unregistered here.
