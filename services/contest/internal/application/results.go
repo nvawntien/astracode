@@ -178,6 +178,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		byOperation[op.Binding.OperationID] = op
 	}
 	unresolved := false
+	allAborted := true
 	for _, a := range admissions {
 		op, ok := byOperation[a.Binding.OperationID]
 		if !ok || op.Binding != a.Binding {
@@ -185,6 +186,7 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		}
 		switch op.Status {
 		case "COMMITTED":
+			allAborted = false
 			if op.Submission == nil || !matchesAdmitted(a, *op.Submission) {
 				return domain.ResultState{}, ErrConflict
 			}
@@ -198,6 +200,11 @@ func (r *Results) Finalize(ctx context.Context, id string) (domain.ResultState, 
 		default:
 			unresolved = true
 		}
+	}
+	// A closed set containing only immutable fenced ABORTED operations has no
+	// current attempt that can change. Its collected proofs establish local closure.
+	if allAborted && !unresolved {
+		batch.FinalizationID = batch.SnapshotID
 	}
 	if unresolved || !domain.IsCanonicalUUID(batch.FinalizationID) {
 		if err := r.refreshReconciled(ctx, id, captured.Revision, byOperation); err != nil {

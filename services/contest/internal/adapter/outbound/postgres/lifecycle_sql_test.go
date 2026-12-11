@@ -299,7 +299,12 @@ func TestLifecyclePostgreSQLUnknownPendingAndFencedAborted(t *testing.T) {
 			t.Fatalf("unproven %s finalized", status)
 		}
 	}
-	final, err := application.NewResults(store, newUUID, reconciliationReply{status: "ABORTED", fence: uuid.NewString()}).Finalize(ctx, admission.Binding.ContestID)
+	fenced := reconciliationFunc(func(ctx context.Context, id string, ads []domain.Admission) (domain.ReconciliationBatch, error) {
+		batch, err := (reconciliationReply{status: "ABORTED", fence: uuid.NewString()}).Reconcile(ctx, id, ads)
+		batch.FinalizationID = ""
+		return batch, err
+	})
+	final, err := application.NewResults(store, newUUID, fenced).Finalize(ctx, admission.Binding.ContestID)
 	if err != nil || !final.Finalized || len(final.Rows) != 1 || final.Rows[0].Solved != 0 {
 		t.Fatalf("fenced absent operation %+v %v", final, err)
 	}

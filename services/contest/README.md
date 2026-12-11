@@ -60,3 +60,6 @@ with Codex1/Codex8 (Issue1297626152217); missing evidence keeps results pending.
 Configured Kafka consumes the existing judged topic with group
 contest-standings-v1. Durable receipts or hash-only rejected-event records precede
 offset acknowledgement; no raw rejected content is stored.
+
+A closed set of immutable fenced ABORTED operations can finalize from its owning
+no-commit proofs without a separate current-attempt boundary.

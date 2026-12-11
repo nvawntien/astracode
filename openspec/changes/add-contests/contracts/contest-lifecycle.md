@@ -206,4 +206,4 @@ current-attempt boundary, identical across all batches. The native adapter must
 leave it empty for ordinary independent snapshots; missing/mixed boundary evidence
 keeps finalization pending. The owning protocol/cutoff is coordinated with Codex1
 and Codex8 in Issue1297626152217. No public request or runtime enable flag can
-supply this proof. Empty admitted sets use the owning local closure proof.
+supply this proof. Empty admitted sets, or closed sets containing only immutable fenced ABORTED operations, use the collected owning closure proof; no current attempt can change in either case.
