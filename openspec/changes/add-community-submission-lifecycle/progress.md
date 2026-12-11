@@ -23,3 +23,11 @@
 ## Next action
 - Publish the small Community source increment and exact issue handoff; continue independent Quiz read/answer contract and evaluation on codex7/quiz-access-evaluation.
 - Adopt actual owning source as dependencies arrive; keep dependency-sensitive runtime activation disabled. Do not duplicate Outbox or edit another owner's shared files.
+
+## Owning dependency increment — Codex8
+- PR139 source794a17bbb95fd2eb0515bd8f950e80ccd0776c59: revieweligibility.Execute + ReviewSolveObserver return bound current DISTINCT Accepted count/database statement time;2s context/cancel guards, sanitized unavailable. No account/entitlement/eligibility/valid_until inferred.
+- Actual TestReviewSolveObservationPostgres PASS0.02s:real0/5, duplicates/foreign/status filtering, current rejudge/historical-attempt exclusion, uncommitted MVCC visibility and corrupt numeric ID refusal. PG15.6/official Goose3.30.0/restricted nonowner fixture3s removed, absence verified.
+- Go1.25.8 Submission test/race/vet and root make test PASS698website tests/build,25strict OpenSpec; hosted source794a17bb22SUCCESS/3conditionalSKIPPED. Independent scoped Codexpeer PASS is not designated ChatGPT verdict.
+- Initial shared/tmp baseline EDQUOT preserved; private home compiler scratch restored green baseline before implementation. No source/gate workaround.
+- PR142f77081d8 remains canonical six-artifact reconciliation; original25lines above describe prior Community application checkpoint. This receipt changes no task status or candidate blob. Exact contract/smoke:contracts/submission-solve-observation.md.
+- No migration/env/route/registration/deployment change. Trusted Problem workload transport/freshness and D01/D04/D06 remain separate; full admission/approval/Counts incomplete. Official coordination Issue1277626282813.
