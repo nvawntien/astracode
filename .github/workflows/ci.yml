@@ -98,7 +98,7 @@ jobs:
   notification-contracts:
     name: Notification foundation contracts
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -122,56 +122,10 @@ jobs:
         run: npm install -g @fission-ai/openspec@1.13.0
       - name: Permanent contracts, lifecycle and isolated archive verification
         run: bash scripts/notification/check-contracts.sh
-
-  smtp-repository-acceptance:
-    name: SMTP repository quick and full verification
-    # Source acceptance for this refactor; no publishing or deployment path.
-    if: github.event_name == 'pull_request' && github.head_ref == 'feature/extract-shared-smtp-transport'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      GOTOOLCHAIN: go1.25.8
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
-        with:
-          node-version: '22'
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version: '1.25.8'
-          cache-dependency-path: '**/go.sum'
-      - name: Install existing pinned verification tools
-        run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
-          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-          npm install -g @fission-ai/openspec@1.13.0
-      - name: Compile existing race-instrumented Worker peer prerequisite
-        working-directory: workers/judge
-        # Compile only; the unchanged repository tests start and verify the peer.
-        run: go test -race -c -o "$RUNNER_TEMP/smtp-worker-peer.test" ./internal/adapter/inbound/grpc
-      - name: Verify exact source and run repository entrypoints
-        env:
-          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
-          mkdir -p "$RUNNER_TEMP/smtp-acceptance"
-          git rev-parse HEAD > "$RUNNER_TEMP/smtp-acceptance/source.txt"
-          make test-quick 2>&1 | tee "$RUNNER_TEMP/smtp-acceptance/quick.log"
-          make test 2>&1 | tee "$RUNNER_TEMP/smtp-acceptance/full.log"
-      - name: Retain source-specific verification logs
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: smtp-acceptance-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/smtp-acceptance/
-          if-no-files-found: error
+      - name: Repository quick verification
+        run: make test-quick
+      - name: Repository full verification
+        run: make test
 
   frontend:
     name: Frontend checks
@@ -303,6 +257,9 @@ jobs:
         with:
           ref: ${{ inputs.git_ref || github.sha }}
 
+      - name: Install pinned offline release tooling
+        run: bash scripts/release/tools.sh
+
       - name: Verify S4 receipt probe regressions
         run: python3 -B scripts/release/test_verify_receipts.py -v
 
@@ -323,6 +280,8 @@ jobs:
           bash -n infra/kafka/kafka-init.sh
           python3 scripts/deploy-release-transition_test.py
           python3 -B scripts/release/test_policy.py
+          PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_notification_release.py
+          PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_v3_compatibility.py
           python3 -B scripts/release/test_delivery.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
           bash -n infra/azure/cloud-init/install-k3s.sh
@@ -534,7 +493,7 @@ jobs:
   images:
     name: Build image (${{ matrix.image }})
     needs: image-scope
-    # Keep all six required checks, including when classification is unavailable.
+    # Keep all seven required checks, including when classification is unavailable.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     strategy:
@@ -544,6 +503,9 @@ jobs:
           - image: website
             context: ./website
             dockerfile: ./website/Dockerfile
+          - image: notification-service
+            context: .
+            dockerfile: ./services/notification/Dockerfile
           - image: auth-service
             context: .
             dockerfile: ./services/auth/Dockerfile
@@ -600,6 +562,7 @@ jobs:
     if: >-
       !cancelled() && inputs.git_ref != '' &&
       needs.go.result == 'success' &&
+      needs.notification-contracts.result == 'success' &&
       needs.postgres-integration.result == 'success' &&
       needs.frontend.result == 'success' &&
       needs.edge.result == 'success' &&
@@ -607,7 +570,7 @@ jobs:
       needs.deployment-scripts.result == 'success' &&
       needs.judge-benchmark.result == 'success' &&
       needs.images.result == 'success'
-    needs: [go, postgres-integration, frontend, edge, compose, deployment-scripts, judge-benchmark, images]
+    needs: [go, notification-contracts, postgres-integration, frontend, edge, compose, deployment-scripts, judge-benchmark, images]
     runs-on: ubuntu-24.04
     steps:
       - name: Record successful module and image checks
@@ -621,7 +584,7 @@ jobs:
           assert re.fullmatch('[a-f0-9]{40}',os.environ['SOURCE'])
           checks={k:v['result'] for k,v in json.loads(os.environ['RESULTS']).items()}
           assert set(checks.values())=={'success'}
-          Path('ci.json').write_text(json.dumps(dict(source=os.environ['SOURCE'],run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],checks=checks,repository=os.environ['GITHUB_REPOSITORY'],run_url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']+'/attempts/'+os.environ['GITHUB_RUN_ATTEMPT'])))
+          Path('ci.json').write_text(json.dumps(dict(contract_version=3,source=os.environ['SOURCE'],run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],checks=checks,repository=os.environ['GITHUB_REPOSITORY'],run_url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']+'/attempts/'+os.environ['GITHUB_RUN_ATTEMPT'])))
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
