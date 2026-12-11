@@ -26,3 +26,28 @@
 +  {"method": "GET", "path": "/api/v1/admin/users/{user_id}/membership", "service": "auth-service", "upstream": "/api/v1/admin/users/{user_id}/membership", "auth": true, "query": [], "headers": ["*"], "timeout": "3s", "upload": false, "authorization": "Admin"},
 +  {"method": "POST", "path": "/api/v1/admin/users/{user_id}/membership", "service": "auth-service", "upstream": "/api/v1/admin/users/{user_id}/membership", "auth": true, "query": [], "headers": ["*"], "timeout": "3s", "upload": false, "authorization": "Admin"},
 +  {"method": "DELETE", "path": "/api/v1/admin/users/{user_id}/membership", "service": "auth-service", "upstream": "/api/v1/admin/users/{user_id}/membership", "auth": true, "query": [], "headers": ["*"], "timeout": "3s", "upload": false, "authorization": "Admin"}
+--- a/envoy/tests/integration.py
++++ b/envoy/tests/integration.py
+@@ -324 +324 @@
+-        self.assertEqual(len(routes), 50)
++        self.assertEqual(len(routes), 55)
+@@ -347,0 +348,19 @@
++
++    def test_membership_verified_premium_header(self):
++        for mode in ("dev", "prod", "managed-dev", "managed-prod"):
++            for source in ("cookie", "bearer"):
++                for expiry in (None, "1797033600", "100", "malformed"):
++                    with self.subTest(mode=mode, source=source, expiry=expiry):
++                        token = self.token({"premium_until": expiry})
++                        credential = ("Cookie", "access_token=" + token) if source == "cookie" else ("Authorization", "Bearer " + token)
++                        status, body = self.raw_request([credential, ("X-User-Premium-Until", "999999999999"), ("X-User-Premium-Until", "888888888888")], mode, "/api/v1/me/membership")
++                        self.assertEqual(status, 200)
++                        received = {k.lower(): v for k, v in json.loads(body)["headers"].items()}
++                        if expiry is None:
++                            self.assertNotIn("x-user-premium-until", received)
++                        else:
++                            self.assertEqual(received["x-user-premium-until"], expiry)
++            self.assertEqual(self.request("GET", "/api/v1/me/membership", {"X-User-Premium-Until": "999999999999"}, mode=mode)[0], 401)
++            status, _, body = self.request("GET", "/api/v1/users/sample/profile", {"Cookie": "access_token=" + self.token({"premium_until": "1797033600"}), "X-User-Premium-Until": "999999999999"}, mode=mode)
++            self.assertEqual(status, 200)
++            self.assertNotIn("x-user-premium-until", {k.lower(): v for k, v in json.loads(body)["headers"].items()})

@@ -4,7 +4,7 @@
 - Branch feature/membership-business-flow, stacked on PR125 d611bafc (runtime d57c90bc); develop9b3c1f7c. PR125 hosted19success/3conditional skips; formal review/merge not inferred.
 - Baseline Go1.25.8 make test-quick PASS. Final make test PASS: Go tests/vet/race, existing benchmark module tests/syntax, website648tests/27files/typecheck/build25pages, Compose and16strict OpenSpec items.
 - Final make test-db PASS: five PostgreSQL15.6 suites, zero skipped suites, plus12inventory cases. Membership verifies eight-way retry/parallel renewals/revoke replay/rollback/audit immutability; migrations verify existing-account preservation/repeat up/guarded down.
-- Formal OpenAPI0.7.2 PASS:5operations/6request-schema assertions; frontend tooling format/scoped ESLint, gateway handoff apply-check/staged generation and whitespace PASS.
+- Formal OpenAPI0.7.2 PASS:5operations/6request-schema assertions; frontend tooling format/scoped ESLint and whitespace PASS. Gateway owner patch now includes its existing-suite count update and a new premium-header test; isolated actual Envoy/Traefik PASS for55routes, cookie/Bearer, duplicate spoof sanitation and direct/managed development/production paths (2groups).
 - Tasks1.1/1.2/2.1 complete; full Membership/content activation is not complete.
 
 ## Last session
@@ -13,10 +13,10 @@
 - Registered five Auth handlers through pinned Wire0.7.0 generation; current entitlement in login/refresh/checkout credentials plus strict shared optional context parser. Role/visibility/session rules remain independent.
 - Added own Membership/admin UI, exact-expiry display, confirmation/retry/session retirement, account/admin navigation and checkout serialized with existing login/logout cookie writes.
 - Independent source review found one P1 session-renewal race; corrected with original session iat plus post-signing Redis cutoff recheck in checkout AND refresh. Real-JWT temporal/outage tests PASS; focused independent source re-review found no remaining findings. No formal GitHub approval claimed.
-- Initial disposable migration packaging failed on local checkout read modes; normalized local SQL-directory read modes, no applied SQL bytes changed. Corrected final DB suites PASS.
+- Initial fixture setup failures: local SQL checkout read modes and sparse staged gateway fixture's missing lifecycle import. Normalized local read modes and restored the existing read-only fixture source mount; no applied SQL/policy changed. Corrected DB/gateway tests PASS; owned containers cleaned up.
 
 ## Broken or unverified
-- Gateway routes/verified header propagation are NOT active in this branch. Exact generation-checked three-source-file gateway patch is handed to Codex2; no repository gateway/production config was changed. Do not treat the context field as trusted content authority until gateway integration/tests pass.
+- Gateway routes/verified header propagation are NOT active in this branch. Exact generation-checked four-source/test-file gateway patch is handed to Codex2; no repository gateway/production config was changed. Do not treat the context field as trusted content authority until gateway integration passes.
 - Task2.2 remains open for gateway integration;3.1/3.2 remain open for complete content/teaser enforcement and end-to-end UI rollout. Problem DSA-only CHECK/all premium guards remain active; Problem00008 reservation is unused.
 - No new event producer, notification/pilot/roadmap delivery, hosted current-business-head acceptance, staging, deployment, protected merge, release or archive claimed.
 
