@@ -106,7 +106,12 @@ def verify(path, validators, slot):
             expected = "testing" if slot == "s3" else "staging"
             prefix = "smoke." if obj["metadata"]["name"] == "smoke" else ""
             assert obj["spec"]["routes"][0]["match"] == f"Host(`{prefix}{expected}.invalid`)"
-    assert len(images) == 17
+    assert len(images) == (18 if slot=="s2" else 17)
+    assert ("notification-service" in images)==(slot=="s2")
+    if slot=="s2":
+        notification=next(o for o in resources if o["kind"]=="Deployment" and o["metadata"]["name"]=="notification-service")
+        assert notification["spec"]["replicas"]==0
+        assert not any(o["kind"] in ("Service","Ingress","IngressRoute") and o["metadata"]["name"]=="notification-service" for o in resources)
     volumes = [d for d in resources if d["kind"] == "PersistentVolume" and d["metadata"]["name"].startswith("telemetry-")]
     assert len(volumes) == 4
     for volume in volumes:
