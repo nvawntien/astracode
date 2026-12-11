@@ -12,7 +12,7 @@ import secrets
 import subprocess
 import uuid
 import sys
-_profile_path=Path(__file__).resolve().parents[2]/"azure/lifecycle"
+_profile_path=Path(__file__).resolve().parent.parent.parent/"azure/lifecycle"
 if _profile_path.is_dir():sys.path.insert(0,str(_profile_path))
 import release_profile as profiles
 
