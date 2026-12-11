@@ -184,6 +184,10 @@ BEGIN
         -- Exact Notification grants match the reviewed owning fixture, not generic CRUD.
         REVOKE ALL ON ALL TABLES IN SCHEMA public FROM notification_runtime;
         GRANT SELECT ON ALL TABLES IN SCHEMA public TO notification_runtime;
+        IF to_regclass('public.notification_effect_target_guards') IS NOT NULL THEN
+            REVOKE ALL ON public.notification_effect_target_guards FROM notification_runtime;
+            REVOKE ALL (target_id,changed) ON public.notification_effect_target_guards FROM notification_runtime;
+        END IF;
         GRANT INSERT ON public.event_receipts,public.effect_receipts,public.recipient_state,public.inbox_items,
           public.channel_deliveries,public.reminder_fact_aliases,public.delivery_attempts,public.attempt_evidence,
           public.digest_batches,public.digest_recipients,public.transport_dispositions TO notification_runtime;
