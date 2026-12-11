@@ -16,12 +16,12 @@
 - Active independent scoped review caught missing ACL enrollment/group; corrected in eb6b782d/66b91f65 and actual SQL passed. Final promotion source52b1250e active independent review PASS; unchanged candidate review not reopened.
 
 ## Broken or unverified
-- Managed owner.sql still grants broad SELECT; Codex2 asked in Issue94 comment7623949671 to own guard exclusion and existing schema3 release/smoke binding adf3700f. No independent Platform/CI/CD edit.
-- Managed schema3 role/profile/catalog/release adoption and target-head CI remain pending; source promotion/local SQL are not managed/deployment/staging acceptance. F-READY remains null.
+- Codex2 explicitly allocated ONLY guard-revoke hunk (Issue94 comment7624212143); implemented db6e41d0. Actual TestManagedRuntimeRoleSQL PASS13subcases; sixth fixture cleaned/absence verified. Release/smoke binding adf3700f stays Codex2-owned.
+- Managed schema3 profile/catalog/release adoption and target-head CI remain pending; source promotion/local SQL are not managed/deployment/staging acceptance. F-READY remains null.
 - Required eligible formal/cross-tool/last-push protected review and normal merge/staging/archive/postmerge remain separate; no self-approval or deployment.
 
 ## Next action
-- Publish reviewed repair/promotion and actual SQL results on existing PR95; coordinate Codex2 managed binding and run existing managed SQL only after its source is ready.
+- Publish reviewed repair/promotion and actual SQL results on existing PR95; send verified guard-revoke commit to Codex2 for selective managed adoption.
 - Integrate minimum existing Inbox/Realtime source in separate worktree from authoritative PR11251f4da9e; preserve Codex3 source/contract/security and frontend builder flag.
 - Selectively adopt Digest eb97e4f6 only after Foundation/Coordination/Member3 dependencies, never whole inherited PR126. Codex7 continues Community/Quiz independently.
 

@@ -8,7 +8,7 @@
     },
     "F02": {
       "status": "complete",
-      "evidence": "foundation.F02.52b1250eed1e",
+      "evidence": "foundation.F02.db6e41d04a65",
       "history": [
         {
           "status": "complete",
@@ -342,6 +342,27 @@
         "TestEffectTargetGuardStartupACL:18 cases PASS",
         "TestFoundationSchemaInvariants / InvariantBindings / EffectOrigins / VersionMismatch: promoted schema3 PASS; version4 rejected",
         "All5 local fixture invocations removed containers and verified absence; intermediate legacy mismatch harness failure retained, corrected source52b1250e PASS"
+      ]
+    },
+    "foundation.F02.db6e41d04a65": {
+      "kind": "task_acceptance",
+      "task_id": "F02",
+      "change_id": "add-notifications-core",
+      "subject_sha": "db6e41d04a6546253cd4097b07c909610aa47fa6",
+      "reference": "https://github.com/nvawntien/astracode/issues/94#issuecomment-7624044878",
+      "verified_by": "Codex1 executing and inspecting user-authorized local owning SQL; active independent Codex scoped source review PASS",
+      "verified_at": "2026-12-11T14:52:59.039540Z",
+      "verification_method": "owner_verified_artifact",
+      "result": "passed",
+      "scope": "Foundation owning DB/source promotion only; managed grants/release/profile, protected review/staging/archive and activation remain unaccepted",
+      "commands": [
+        "Go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test: PASS",
+        "TestFoundationEffectTargetBaselineAmbiguityReproduction: both histories PASS; dirty Up23514 and full schema/data/ledger dump unchanged",
+        "TestFoundationEffectTargetInsertCandidate / InsertConcurrencyCandidate / GuardPermissionsCandidate: PASS,12 concurrency histories; Down refused unchanged, Up no-op",
+        "TestEffectTargetGuardStartupACL:18 cases PASS",
+        "TestFoundationSchemaInvariants / InvariantBindings / EffectOrigins / VersionMismatch: promoted schema3 PASS; version4 rejected",
+        "All5 local fixture invocations removed containers and verified absence; intermediate legacy mismatch harness failure retained, corrected source52b1250e PASS",
+        "Source db6e41d0 TestManagedRuntimeRoleSQL PASS13subcases with real owner.sql grant reconciliation; local fixture cleanup/absence verified"
       ]
     }
   }
