@@ -10,7 +10,7 @@
 - Added DigestBatchStore implementing existing feature-private RunLock/BatchStore through the existing dedicated DigestSession, reservations, frozen evidence, recipient commit and primary recovery helpers.
 - Added the owning digest inbox writer: one typed INSERT in the supplied transaction; existing helper retains recipient uniqueness/admission/version/commit ownership.
 - Preserved exact native observation timestamps, full safe effect projection, same-count snapshot binding, uncertain-commit evidence and sanitized errors. Contention skips the run; foreign/lost leases fail closed.
-- Both develop and PR104 baselines: GOTOOLCHAIN=go1.25.8 make test-quick PASS. Full GOTOOLCHAIN=go1.25.8 make test PASS before the review correction; final full rerun pending below.
+- Both develop and PR104 baselines: GOTOOLCHAIN=go1.25.8 make test-quick PASS. Final GOTOOLCHAIN=go1.25.8 make test PASS after the contention correction (Go/vet/race, website tests/build, contracts and strict OpenSpec21/21).
 - Five new bridge tests plus existing digest/PostgreSQL unit tests PASS; focused Go1.25.8 race and vet PASS after correction. Byte comparison confirms nine reused files unchanged.
 - Focused agent review found contention error propagation; fixed with scheduler regression. Follow-up review reports no concrete findings. This is not cross-tool/human or remote acceptance.
 
@@ -21,5 +21,5 @@
 - PR104 already conflicts with develop in shared owner files. Codex1 must reconcile/adopt shared dependencies; Codex7 has not edited platform/CI/CD or another owner's shared sources.
 
 ## Next action
-- Finish final verification; publish concrete bridge source and request Member3/Codex1 integration review. Adopt with PR100/PR104, then obtain actual owning SQL and source-service acceptance before activation.
+- Draft PR126 to develop publishes bridge implementation eb97e4f6; final full verification PASS. Request Member3/Codex1 integration review. Adopt with PR100/PR104, then obtain actual owning SQL and source-service acceptance before activation.
 - Continue M1-07/Quiz in priority order using existing changes/contracts; no new assessment/workflow engine. Keep incomplete runtime paths disabled.
