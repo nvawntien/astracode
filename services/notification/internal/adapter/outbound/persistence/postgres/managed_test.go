@@ -140,13 +140,13 @@ func TestEffectTargetGuardStartupACL(t *testing.T) {
 		{"runtime_insert", "GRANT INSERT ON notification_effect_target_guards TO notification_app"},
 		{"runtime_truncate", "GRANT TRUNCATE ON notification_effect_target_guards TO notification_app"},
 		{"runtime_trigger", "GRANT TRIGGER ON notification_effect_target_guards TO notification_app"},
-		{"group_select", "GRANT SELECT ON notification_effect_target_guards TO notification_runtime"},
+		{"group_select", "GRANT SELECT ON notification_effect_target_guards TO notification_guard_test"},
 		{"runtime_column_select", "GRANT SELECT(target_id) ON notification_effect_target_guards TO notification_app"},
 		{"runtime_column_update", "GRANT UPDATE(changed) ON notification_effect_target_guards TO notification_app"},
 		{"public_column_insert", "GRANT INSERT(target_id) ON notification_effect_target_guards TO PUBLIC"},
 		{"public_execute", "GRANT EXECUTE ON FUNCTION notification_serialize_effect_targets() TO PUBLIC"},
 		{"runtime_execute", "GRANT EXECUTE ON FUNCTION notification_serialize_effect_targets() TO notification_app"},
-		{"group_execute", "GRANT EXECUTE ON FUNCTION notification_serialize_effect_targets() TO notification_runtime"},
+		{"group_execute", "GRANT EXECUTE ON FUNCTION notification_serialize_effect_targets() TO notification_guard_test"},
 		{"member_read_all", "GRANT pg_read_all_data TO notification_app"},
 		{"owner_mismatch", "ALTER FUNCTION notification_serialize_effect_targets() OWNER TO notification_app"},
 		{"invoker_helper", "ALTER FUNCTION notification_serialize_effect_targets() SECURITY INVOKER"},
@@ -159,6 +159,9 @@ func TestEffectTargetGuardStartupACL(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer tx.Rollback(ctx)
+			if _, err = tx.Exec(ctx, `CREATE ROLE notification_guard_test NOLOGIN; GRANT notification_guard_test TO notification_app`); err != nil {
+				t.Fatal(err)
+			}
 			if test.change != "" {
 				if _, err = tx.Exec(ctx, test.change); err != nil {
 					t.Fatal(err)

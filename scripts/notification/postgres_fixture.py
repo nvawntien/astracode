@@ -29,7 +29,8 @@ PLANS={
  'foundation-effect-repair':(POSTGRES_PACKAGE,[],{
   'TestFoundationEffectTargetInsertCandidate':'effect_target_insert_candidate_test.go',
   'TestFoundationEffectTargetInsertConcurrencyCandidate':'effect_target_insert_candidate_test.go',
-  'TestFoundationEffectTargetGuardPermissionsCandidate':'effect_target_insert_candidate_test.go'}),
+  'TestFoundationEffectTargetGuardPermissionsCandidate':'effect_target_insert_candidate_test.go',
+  'TestEffectTargetGuardStartupACL':'managed_test.go'}),
  'foundation':(POSTGRES_PACKAGE,[],{
   'TestFoundationSchemaInvariants':'schema_test.go',
   'TestFoundationInvariantBindings':'invariants_test.go',
