@@ -4,7 +4,7 @@
 - PR116 source c3f3bd5f99f54494c4a83dfb3a8dafbf5705dd94; owning persistence43782249, runtimeca9a8d80, finality guard28bedcef/c3f3bd5f; synchronized develope0cca3ab via c997bce5. Historical accepted a474532d/a6f7bc36 and consumed campaign evidence preserved.
 - Tasks1.1–1.5,2.1,2.3,3.4 complete. Task2.1 evidence: all three TestSchedulerPostgreSQL groups PASS on the integrated owning schema/shared Outbox; deterministic Scheduler/Publisher and permanent validation checks PASS. Task2.3: directly affected Architecture/Flows/Data updated; strict validation/links/whitespace pass.
 - Final integrated make test-quick and make test PASS (26 strict OpenSpec items), including merged Foundation/public UI. Contest module unit/race/vet/tagged compilation PASS separately (GOWORK=off, Go1.25.8).
-- Exact c3f3bd5f hosted CI48819309258, Contest48819309458/OpenSpec48819309432 and companion checks:23SUCCESS/3conditional skips. Evidence-only successor must retain current-head check status separately.
+- Exact c3f3bd5f hosted CI48819309432, Contest48819309388/OpenSpec48819309258 and companion checks:23SUCCESS/3conditional skips. Evidence-only successor must retain current-head check status separately.
 - Actual final PostgreSQL15.6/Goose3.30 owning run:18named Authority/Scheduler/Lifecycle/Runtime suites PASS,12Authority subtests,0executed skips, exit0. Up/no-op Up and atomic Down refusal PASS; actual non-root Docker health/list + graceful shutdown exit0; container/socket cleanup verified.
 
 ## Last session
