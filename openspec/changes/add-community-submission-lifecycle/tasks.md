@@ -1,3 +1,5 @@
+Scope and evidence chronology: sections 1–7 below are the original PR114 task record at `9eb664ed8a8b10b85f8d11c3bc1ed7a486039b17`, preserved verbatim, including all checkbox IDs/statuses and historical bounded grants. Their earlier unexecuted/resource-hold statements describe those checkpoints; the later actual SQL outcomes and current authorized integration scope are recorded in [progress.md](progress.md) and [design.md](design.md). They do not reimpose an approval gate on this authorized reconciliation or enlarge any old grant. Sections 6.3–6.5 remain open in full.
+
 ## 1. Bounded source preparation
 
 - [x] 1.1 Record applicable bounded Apply approval and Codex4 narrow native-adoption coordination; adopt only the three frozen counts-r2 files. Verify exact hashes and provenance listed in design.md, with no shared ledger changes.
@@ -68,3 +70,22 @@ Actual Orchestrator correction supersedes the earlier P1-A-only choice: **"Appro
 
 
 P1 source-only acceptance evidence: actual combined tested1005b79bc35208d01ad61a37428d0b0f59fb5213, CI48595587681/OpenSpec48595587760 success, Go1.25.8 owning Problem/pkg unit/vet/race PASS; independently accepted by Codex6 PR1147593466884, preserving other-writer peer verdicts7593218217/7593243999. This completes only tasks7.1/7.2's explicitly dormant source criteria; actual SQL/Kafka/access-authority/runtime and cross-tool/human/protected gates remain open. New decision increment08c66a15 category finding7593565052 has a separate corrected e5b9469e/ddd52852 delta and prepared real composed regression; it is not retrospectively included in1005 acceptance. Tasks6.3–6.5 remain unchecked.
+
+## 8. Merged Community business implementation (PR131)
+
+Source mapping: `65f195b7b90cc096822a326dee9376f24643d66f` tasks 1.1–1.6 map one-to-one to 8.1–8.6, with their original descriptions and statuses retained. Actual develop merge: `bc1c685a96ac0e75d4e8ea072be6dca2b6a3eb9c`.
+
+- [x] 8.1 Reuse exact review values/ports from PR114 and TrackAccess from PR125 with provenance; verify byte equality and package tests.
+- [x] 8.2 Implement bound Community submission eligibility policy using account/solve evidence, full TrackAccess and existing cross-kind reservation policy; verify account/threshold/binding/expiry/limit cases without fabricating authority.
+- [x] 8.3 Implement authenticated staff claim and decision application operations through the existing review UoW and same-transaction moderation publications; verify private-text hashing, canonical binding, replay, rollback and commit-uncertainty propagation.
+- [ ] 8.4 Complete coordinated admission creation, automatic precheck and approval/publication against actual owner adapters and storage; verify real prerequisite readiness and owning atomic transition/event behavior. Keep dependency-sensitive activation disabled until ready.
+- [ ] 8.5 Complete review queue and Community user-facing flows against the stable application contract; verify current authorization and source privacy.
+- [x] 8.6 Run relevant Go test/race/vet, repository quick/full and strict OpenSpec; publish small PR and exact issue handoff with remaining dependencies. Do not count doubles as actual SQL/runtime acceptance.
+
+Completion evidence for 8.1: dependency commit `409b2cdd` reused 14 selected PR114 `79fe83b9` / PR125 `d57c90bc` files byte-for-byte (including one unchanged base file), retaining provenance and package-test evidence. This is the merged increment's dependency receipt, not a claim that the PR114 successor source is already integrated.
+
+Completion evidence for 8.2–8.3: `TestCommunitySubmissionEligibility`, `TestCommunityClaimCanonicalBindingAndReplay`, `TestCommunityDecisionAtomicPublicationAndPrivacy`, `TestCommunityDecisionRollbackAndUnavailableApproval`, `TestCommunityClaimAccessAndCanonicalLookup`, and `TestCommunityCommitUncertaintyIsRetainedAndReplayDoesNotMutate` PASS, plus focused community/reviewlifecycle/contenttrack race and Community vet. These application tests use transaction doubles; they do not establish actual owning SQL or remote authority.
+
+Completion evidence for 8.6: PR131 implementation `8eadd4a3`, handoff `65f195b7`, `make test-quick` and `make test` PASS (Go/vet/race, 627 website tests/build 23 pages, Compose, strict OpenSpec 16/16); hosted checks 19 SUCCESS / 3 conditional SKIPPED / no failed or pending checks and Issue127 handoff. ChatGPT review PASS is reported by the parent's reconciliation handoff; this records that historical verdict, not a new review of this reconciliation. PR131 is already merged via `bc1c685a`; its former publish-next instruction is historical.
+
+8.4 still needs actual admission/precheck/approval-publication operations and D01/D02/D04/D06 authority. 8.5 queue/UI remain incomplete. Neither the PR114 SQL fixture PASS nor this application increment closes those obligations, complete writer/backfill coverage, canonical publication cutover, or runtime activation.

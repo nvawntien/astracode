@@ -15,7 +15,8 @@ PARENT = Path("/srv/astracode/data")
 IMAGE = PARENT / "observability/telemetry.ext4"
 MOUNT = Path("/srv/astracode/telemetry")
 IDENTITY = Path("/etc/astracode/observability-storage.json")
-STATE = Path("/run/astracode/telemetry-mount.json")
+RUNTIME = Path("/run/astracode")
+STATE = RUNTIME / "telemetry-mount.json"
 RETIRING = Path("/run/astracode/telemetry-retirement.json")
 ATTESTATION = Path("/run/astracode/telemetry-attestation.json")
 SIZE = 4294967296
@@ -71,8 +72,17 @@ def replace_private(path, value):
 
 @contextmanager
 def locked():
-    safe(Path("/run/astracode"))
-    descriptor = os.open("/run/astracode/telemetry-storage.lock",
+    safe(RUNTIME)
+    try:
+        RUNTIME.mkdir(mode=0o755)
+    except FileExistsError:
+        pass
+    else:
+        os.chmod(RUNTIME, 0o755, follow_symlinks=False)
+    info = RUNTIME.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+        raise ValueError("protected telemetry runtime directory required")
+    descriptor = os.open(RUNTIME / "telemetry-storage.lock",
                          os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX)

@@ -1,0 +1,111 @@
+# Notification Foundation
+
+Foundation-only implementation for `add-notifications-core`, F01–F09. No inbox handler, moderation/digest
+consumer, SSE endpoint, SMTP adapter, reminder client or managed worker is enabled. Those remain independent
+single-owner child changes. Read the permanent [program](../../docs/architecture/notification/program.md),
+[onboarding](../../docs/architecture/notification/onboarding.md), [authorization](../../docs/architecture/notification/authorization.md)
+and [contract ownership](../../docs/architecture/contracts/notification/contract-management.md).
+
+## Structure and commands
+
+Domain owns Actor/tickets, safe entities/errors and typed native values. Application outbound ports define
+Notification-owned use cases' boundaries; they are not external protobuf contracts. Inbound base validates
+injected accepted event artifacts and fences partition offsets. Outbound PostgreSQL owns schema checks and
+atomic receipt/disposition/SQL-writer transactions. Feature owners supply reviewed SQL mutations, never RPCs
+inside a transaction. Testkit is synthetic and is never composed into the server. Container/cmd expose only
+loopback health after runtime-role/schema validation; no business route is registered.
+
+```sh
+GOTOOLCHAIN=go1.25.8 go test -race ./services/notification/...
+GOTOOLCHAIN=go1.25.8 make test-notification-unit SLICE=inbox
+GOTOOLCHAIN=go1.25.8 make test-notification-unit SLICE=moderation
+GOTOOLCHAIN=go1.25.8 make test-notification-unit SLICE=realtime
+make test-notification-contracts
+make generate-notification-contracts  # checks only; no external wire set is approved/generated
+```
+
+The three probes test shared policies, transactions/events and session/ticket boundaries. They do not prove
+feature implementations, physical SMTP fencing, strict commit deadlines, remote services or managed readiness.
+New shared-interface changes require a concrete compatibility reason, coordinated owner review, updated manifest
+hashes/examples/tests and adopting contributor notice. `contracts.json` pins the reviewed REST r1/hash/source and
+the implementation-candidate Go interfaces. Gate 2 has not been self-approved.
+
+## Owning database
+
+Only Notification owns `notification_db`; no external SQL/FK exists. Goose v3.30.0 migration 00001 creates the
+11 reviewed tables. Corrective Goose00002 adds NULL-safe grant/launch, outcome and exact effect-origin constraints;
+00001 and its original evidence remain unchanged. See [focused SQL evidence](../../docs/architecture/notification/evidence/add-notifications-core/sql-reproductions.md). Startup reads the owning Goose
+version (2) and checks the nonowner, nonsuperuser runtime role has no CREATE or Goose mutation privilege.
+Schema DDL runs exclusively through the migration identity. Fixture role grants are demonstrated in the owning
+harness; actual deployment provisioning/secret injection remains separately approved platform work.
+
+```sh
+# Requires a separately granted local resource window; never use a production DSN.
+NOTIFICATION_FIXTURE_ALLOW=1 NOTIFICATION_RESOURCE_AUTH_REF=approved-window-reference \
+  GOTOOLCHAIN=go1.25.8 make test-notification-db SLICE=foundation
+```
+
+Harness: local default Docker engine only, cooperating fixture lock + active-fixture check, one PostgreSQL15.6
+container, 1 CPU/512MiB/300s, tmpfs/no host data volume, loopback port, random transient credentials, immutable
+source/fixture marker, restricted runtime identity, race-enabled tests and independent cleanup. Every public invocation uses one supervisor/lock/deadline;
+inherited enrollment/state is rejected. Name and ownership are assigned before create/start. Failed tests still
+produce cleanup/timing/resource receipts. The original resource window is consumed; modified SQL acceptance
+passed in one newly authorized14.813992s run; see [corrected SQL receipt](../../docs/architecture/notification/evidence/add-notifications-core/owning-sql-corrected.json).
+That window is consumed; no further run is implied. No automatic retry; a SIGKILL/host or Docker-daemon failure can
+prevent cleanup and must be reported/escalated using the recorded name/owner, never treated as success. It tests migration
+up/down/up, version mismatch, uniqueness, channel restrictions, atomicity, duplicate races and rollback. Ordinary
+unit runs skip the SQL tests; that skip is never SQL acceptance. `scripts/test-postgres-integration.sh` registers
+the suite but requires explicit resource enrollment before running it. No new cloud/remote resource is implied.
+
+Goose source v3.30.0 requires Go1.26. The fixture instead verifies the checksum-pinned official release binary;
+Go module tests remain on1.25.8. Protoc36.1 official archive/checksum and Go plugin versions are pinned; default
+contract checks perform descriptor syntax and a deterministic temporary self-owned generator/compile probe only. Scoped external generation requires owner-approved source hashes
+and promotion into `proto/`, then generation/compile evidence in the same reviewed changeset. No unapproved
+external server interface is generated to make a probe compile.
+
+## Ingress and disabled runtime
+
+The actual platform owner approved bounded X-Token-Exp propagation and tests. Caller headers are stripped;
+only the same credential's exact integer expiry matching native verified JWT metadata is forwarded. Existing
+core authorization and route inventory are unchanged. Notification's header mapper requires a verified gateway
+TLS certificate URI configured by trusted composition, canonical identity/timestamps, fresh expiry and revocation
+evidence. Direct plaintext/forged headers are rejected. Actual certificate/listener wiring and public Notification
+route activation remain integration/platform gates. The Foundation server does not wire this API adapter.
+
+## Evidence and readiness
+
+Permanent evidence: [Apply authority](../../docs/architecture/notification/foundation-apply-evidence.md),
+[authorized SQL result](../../docs/architecture/notification/evidence/add-notifications-core/owning-sql.json).
+F-READY stays unpublished until independent Gate2, normal merge/staging/archive/post-merge CI and accountable
+publication. A later publication commit records a verified ancestor `ready_commit`; members branch from a verified
+develop commit containing that record, checked by `scripts/notification/member-baseline.py`, not the earlier
+pre-publication checkpoint. No deployment, activation, merge or archive is authorized by this README.
+
+## Disabled staging dependency
+
+The owning Dockerfile and local exec health/schema probe are registered in the combined V3 release
+inventory and the protected S2 staging render. Notification remains at zero replicas, default-disabled,
+with no public Service/Ingress/route or business worker. Historical V1 and M0-14 V2 retain their own exact
+inventories; V3 adds Notification/schema2 as the fourth database owner and preserves monitoring behavior.
+See the [release compatibility contract](../../docs/architecture/notification/delivery/README.md).
+
+Reconciled source `5060de6ca718474ac9f20cfd253e99fe3b06f3cc` passed
+[hosted CI](https://github.com/nvawntien/astracode/actions/runs/48591974646), including actual Go1.25.8
+`make test-quick` and `make test`, release/reader/admission regressions and immutable image builds.
+New packages default to complete reader format2; historical format1 artifacts remain readable, while
+incompatible current-source format1 emission rejects. No host package or protected executor was installed.
+
+F01–F09 historical source acceptance remains9/9; the new reconciliation has [Codex10 technical PASS](https://github.com/nvawntien/astracode/pull/95#issuecomment-7592830408).
+Required cross-tool/human review and protected Gate2 remain outstanding. Actual managed identities/TLS, bootstrap, same-map V3 fallback,
+reader/executor promotion, disabled staging, archive/postmerge and F-READY publication remain separately gated.
+Source checks and image builds do not prove managed or staging acceptance. No old resource grant is reused.
+
+## Effect-target repair schema3
+
+The owning migration prefix now includes additive `00003_effect_target_insert_guard.sql`;
+runtime expects schema3 and rejects schema2 or future versions. Frozen00001/00002 are
+unchanged. The accepted write fence rejects late/concurrent ambiguous target origins;
+its table/helper must remain owner-private, including effective column/group privileges.
+Migration3 refuses Down and requires a reviewed compatible forward recovery release.
+Local PostgreSQL regressions pass; managed grant/release bindings remain a Codex2
+handoff and are not implied by source promotion. No business capability is enabled.

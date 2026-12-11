@@ -127,7 +127,7 @@ def build(production=False):
                 "from_headers": [{"name": "Authorization", "value_prefix": "Bearer "}],
                 "forward": True, "clock_skew_seconds": 60, "payload_in_metadata": "verified",
                 "claim_to_headers": [{"claim_name": claim, "header_name": header} for claim, header in
-                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat")]]}
+                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat"), ("exp", "x-token-exp")]]}
     hcm = {"@type": "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager",
            "stat_prefix": "edge_http", "codec_type": "AUTO", "use_remote_address": True,
            # Treat the private Traefik hop as external for HCM header sanitation.
@@ -154,7 +154,7 @@ def build(production=False):
                {"name": "envoy.filters.http.header_mutation", "typed_config": {
                    "@type": TYPE + "header_mutation.v3.HeaderMutation", "mutations": {
                        "request_mutations": [{"remove": header} for header in (
-                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-client-ip",
+                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp", "x-client-ip",
                            "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded")]}}},
                {"name": "envoy.filters.http.lua", "typed_config": {
                    "@type": TYPE + "lua.v3.Lua", "clear_route_cache": False, "default_source_code": {"filename": "/etc/envoy/edge.lua"}}},
@@ -167,6 +167,14 @@ def build(production=False):
                {"name": "envoy.filters.http.lua", "typed_config": {
                    "@type": TYPE + "lua.v3.Lua", "clear_route_cache": False,
                    "default_source_code": {"inline_string": '''function envoy_on_request(handle)
+  local edge = handle:streamInfo():dynamicMetadata():get("astracode.edge")
+  local jwt = handle:streamInfo():dynamicMetadata():get("envoy.filters.http.jwt_authn")
+  local exp = edge and edge.exact_exp
+  if handle:metadata():get("protected") and exp and exp ~= "" and jwt and jwt.verified and jwt.verified.exp == tonumber(exp) then
+    handle:headers():replace("x-token-exp", exp)
+  else
+    handle:headers():remove("x-token-exp")
+  end
   if handle:headers():get(":method") == "OPTIONS" and handle:headers():get(":path"):sub(1, 5) == "/api/" then
     handle:respond({[":status"] = "404"}, "")
     return
@@ -205,7 +213,10 @@ All protected routes accept exactly one access-token credential (cookie OR Beare
 verify HS256 and require nonempty string `sub`/`username`, a known `role` and numeric
 nonnegative integer `iat`. They propagate `sub`, `role`, `username`, `iat` into
 `X-User-ID`, `X-Role`, `X-Username`, `X-Token-Iat`. Backend Redis revocation, RBAC
-and ownership checks remain authoritative. Public routes receive no identity headers.
+and ownership checks remain authoritative. Exact verified integer `exp` additionally populates `X-Token-Exp`
+for Notification; malformed/missing/fractional/exponent/wide expiry produces no expiry header. Existing core
+authorization decisions are unchanged. Notification independently rejects missing/expired metadata.
+Public routes receive no identity headers.
 Bodies and backend responses (including multiple Set-Cookie headers) pass through.
 Request headers pass through after edge sanitization except the refresh allowlist
 in routes.json. Query allowlists below retain repeated values and original encoding.
