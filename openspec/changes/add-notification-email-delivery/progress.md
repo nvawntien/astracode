@@ -1,24 +1,29 @@
 # progress.md — add-notification-email-delivery
 
 ## Verified state
-- Authoritative feature/add-notification-email-delivery/PR108; D01–D06 remain0/6. Accepted runtimeff007b55 and frozen fixture47786188/old receipts remain unchanged.
-- Prior7622aa92 preserves actual consumed failures48587580523/48596951705, successful Goose transfer and index-backed image identity diagnosis; no failure or grant is relabeled/reused.
-- Codex8/Codex9 unavailable. Actual Orchestrator transfers the SINGLE shared preparation correction to Codex2; no unavailable-owner dependency, human ownership or resource grant transfer.
+- Codex9 resumed on `codex9/email-final-sprint` from authoritative PR108 `50af1bfaa533c9bcc5608987e0cac25923503b5b`; prior source/review/resource evidence remains in that commit and PR108. D01–D06 remain 0/6; no full feature acceptance.
+- Baseline `GOTOOLCHAIN=go1.25.8 make test-quick` PASS (23 strict OpenSpec items).
+- Focused Notification Email tests, race and vet PASS; strict child validation and `git diff --check` PASS.
+- `GOTOOLCHAIN=go1.25.8 make test` PASS: Go unit/vet/race, benchmark-module software tests, 627 website tests/typecheck/build, permanent contracts/lifecycle, Compose and strict OpenSpec (23/23). Actual Email SQL/SMTP acceptance remains unexecuted.
 
-## Focused preparation recovery
-- Recovered source096073cd/7ed004a8 with original provenance in a NEW isolated worktree. Original committed/unfinished contributor trees remain untouched; no whole unrelated branch import.
-- Common image verifier and prefetch script are byte-identical to the central correction. Exact immutable index→amd64manifest→config, actual observed Id, ordered RootFS and strict config types replace the wrong Id==config assumption.
-- Owning supervisor keeps all existing Email cleanup/redaction/process receipts and module-only compilation behavior; only graph verification/input registration changes. No SQL candidate/runtime/SMTP/native/migration/task edit.
-- Prefetch binds exact profile/source/input/control manifests, external cache/workspace identity and race-enabled offline dependency closure. Full frozen tree/modes/ignored files are checked; workspace export follows the final integrity gate.
-- New fixture source is only for reviewed PREFLIGHT-ONLY input binding. Existing Email SQL controller/grant/trigger is unchanged and cannot authorize a fresh SQL run.
+## Last session
+- Implemented the D04 bounded-retry increment in only Email controller/test files: one operation deadline caps primary recovery, current-recipient refresh and retry scheduling at the earlier caller/configured/5-second/next-eligible limit; recipient lookup additionally caps at 2 seconds.
+- Recheck cancellation/expiry after recovery and lookup; a dependency returning success after cancellation cannot schedule retry. Expired previous grants remain valid outcome evidence without authorizing a new launch.
+- `TestRetryOperationAndRecipientDeadlines` PASS (four limits); `TestRetryCancellationAndExpiryCannotSchedule` PASS (six cancellation/expiry/blocking cases); `TestRetryUsesFreshBudgetAfterPreviousGrantExpires` PASS. Existing accepted/indeterminate/no-resend tests remain passing.
+- Go overlay against original controller makes the new deadline/cancellation regressions FAIL as expected, without changing repository source. Focused independent static peer review found no blocking issue; it is not full feature/native/security acceptance.
+- Coordinated Codex1/Codex4/Codex5 ownership in Issue94 comments7623577669/7623672155. Codex1 confirmed the two Email files are disjoint in Issue94 comment7623700329; shared native/contract/preparation ownership stays with Codex1.
 
-## Actual verification
-- Shared prefetch complete-path shell fakes and real pinned-image-helper composition PASS10groups; no network/Go/Docker/SQL performed.
-- All126 permanent OFFLINE tests, contracts/lifecycle, strict child and whitespace PASS; mock test console SQL messages are synthetic, not SQL execution. Hosted current-head checks follow publication.
-- Actual old48596951705 public metadata proof retained: index8a8d5534, manifest96c1413b, config555a3df2,9orderedlayers; observed Id remains index, never fabricated config.
+## Broken or unverified
+- Auth-email native set is still draft; exact contract/security disposition and disjoint client/server allocation remain with Codex1 pending Codex4 overlap inspection. No generated contract or private listener is invented.
+- Shared SMTP PR102 `3a6e8aed114f02707684fa0aef06a24ccd486a20` implementation/reviews/CI are retained; actual integration/lifecycle and physical SMTP fencing remain incomplete. No live email adapter/composition or external send is claimed.
+- Codex1 owns shared image/prefetch/fixture correction and migration allocation. Prior consumed SQL failures48587580523/48596951705 are preserved; no replay, new supervisor, image-pin weakening or SQL acceptance.
+- Active Foundation schema2 is unchanged. Repair00003 → Coordination00004 → Delivery00005 are reservations only, not promoted by this increment. No migration or registration/configuration changes.
 
-## Remaining acceptance
-- Exact-source independent Codex6 review and current hosted checks, then actual separately authorized complete-path preflight. No preflight invocation yet.
-- Both old SQL grants consumed. NEW source-bound SQL authority and actual SQL/independent cleanup evidence remain required; no automatic retry or grant transfer.
-- Shared binding/DTO/cutover, private Auth eligibility/security/capacity, SMTP independent protected lifecycle and remaining D01–D06 criteria remain open; incomplete capabilities disabled.
-- No schema promotion, SMTP send, protected merge, staging/archive/deploy/tag/production activation performed.
+## Next action
+- Publish the bounded correction through existing develop-targeting PR108, observe exact-head CI and request focused review/integration by Codex1.
+- Continue D01 and physical transport integration when actual shared native/source/ownership prerequisites arrive; coordinate Reminder with Codex5. KPI work remains behind Email/essential Auth readiness.
+- Keep real external delivery disabled until approved private identity, separate SMTP credentials/egress/quota, physical fencing and actual acceptance are ready.
+
+## Notes for the reviewer
+- Logs: `/tmp/codex9-email-baseline.log`, `/tmp/codex9-email-full.log`. No task checkbox/receipt is advanced by a partial correction.
+- No new env variables, secrets, public APIs/events, routes or deployment changes. Shared CI/platform files, Auth session/JWT behavior and other contributor work are untouched.

@@ -131,17 +131,40 @@ func (c Controller) Recover(ctx context.Context, decision entity.ReminderDecisio
 // ScheduleRetry never sends and never reuses a grant. The store must atomically
 // enforce attempt/deadline budgets and require a fresh Claim and authorization.
 func (c Controller) ScheduleRetry(ctx context.Context, decision entity.ReminderDecision, next time.Time) error {
-	if c.Recipients == nil || c.Clock == nil || !next.After(c.Clock.Now()) || !next.Before(decision.Binding.StartsAt) {
+	if c.Store == nil || c.Recipients == nil || c.Clock == nil || c.Timeout <= 0 || c.Timeout > 30*time.Second {
+		return domain.ErrUnapproved
+	}
+	now := c.Clock.Now()
+	if !next.After(now) || !next.Before(decision.Binding.StartsAt) {
 		return domain.ErrDeadline
 	}
-	recovered, err := c.Recover(ctx, decision)
+	// Recovery and recipient refresh share one bounded operation. The previous
+	// grant may already be expired: it proves the outcome, not a new launch right.
+	deadline := now.Add(min(c.Timeout, 5*time.Second))
+	if next.Before(deadline) {
+		deadline = next
+	}
+	operation, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	if operation.Err() != nil {
+		return domain.ErrDeadline
+	}
+	recovered, err := c.Recover(operation, decision)
 	if err != nil {
 		return err
+	}
+	if operation.Err() != nil || !c.Clock.Now().Before(deadline) {
+		return domain.ErrDeadline
 	}
 	if recovered.Evidence.Outcome != entity.TransientNotAccepted {
 		return domain.ErrConflict
 	}
-	recipient, err := c.Recipients.ResolveCurrent(ctx, decision.Binding.RecipientID)
+	lookup, cancelLookup := context.WithTimeout(operation, 2*time.Second)
+	defer cancelLookup()
+	recipient, err := c.Recipients.ResolveCurrent(lookup, decision.Binding.RecipientID)
+	if lookup.Err() != nil || !c.Clock.Now().Before(deadline) {
+		return domain.ErrDeadline
+	}
 	if err != nil {
 		return safe(err)
 	}
@@ -151,7 +174,7 @@ func (c Controller) ScheduleRetry(ctx context.Context, decision entity.ReminderD
 	if !validMailbox(recipient.Address) {
 		return domain.ErrUnavailable
 	}
-	return safe(c.Store.ScheduleKnownSafeRetry(ctx, decision.Binding.Fence, next))
+	return safe(c.Store.ScheduleKnownSafeRetry(operation, decision.Binding.Fence, next))
 }
 
 func validMailbox(value string) bool {

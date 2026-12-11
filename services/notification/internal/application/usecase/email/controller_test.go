@@ -430,3 +430,147 @@ func TestIntentCommitConsumesAdmissionWithoutTransport(t *testing.T) {
 type intentClock struct{ now time.Time }
 
 func (c *intentClock) Now() time.Time { return c.now }
+
+// Retry callbacks exercise dependency waits without replacing the durable-outcome
+// and no-resend behavior already covered by memoryStore.
+type retryStore struct {
+	outbound.DeliveryStore
+	recover  func(context.Context, entity.Fence) (entity.AttemptState, error)
+	schedule func(context.Context, entity.Fence, time.Time) error
+}
+
+func (s retryStore) RecoverPrimary(ctx context.Context, f entity.Fence) (entity.AttemptState, error) {
+	if s.recover != nil {
+		return s.recover(ctx, f)
+	}
+	return s.DeliveryStore.RecoverPrimary(ctx, f)
+}
+func (s retryStore) ScheduleKnownSafeRetry(ctx context.Context, f entity.Fence, next time.Time) error {
+	if s.schedule != nil {
+		return s.schedule(ctx, f, next)
+	}
+	return s.DeliveryStore.ScheduleKnownSafeRetry(ctx, f, next)
+}
+
+func TestRetryOperationAndRecipientDeadlines(t *testing.T) {
+	for _, mode := range []string{"operation", "configured", "next-eligible", "caller"} {
+		t.Run(mode, func(t *testing.T) {
+			now := time.Now()
+			c, s, sends := controller(now, entity.TransientNotAccepted, true, nil)
+			if _, err := c.Send(context.Background(), s.decision, "synthetic", "body"); err != nil {
+				t.Fatal(err)
+			}
+			next := now.Add(10 * time.Second)
+			expected := now.Add(5 * time.Second)
+			ctx := context.Background()
+			switch mode {
+			case "configured":
+				c.Timeout = time.Second
+				expected = now.Add(c.Timeout)
+			case "next-eligible":
+				next = now.Add(time.Second)
+				expected = next
+			case "caller":
+				expected = now.Add(time.Second)
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithDeadline(ctx, expected)
+				defer cancel()
+			}
+			check := func(ctx context.Context) {
+				t.Helper()
+				if actual, ok := ctx.Deadline(); !ok || !actual.Equal(expected) {
+					t.Fatalf("retry deadline=%s want=%s", actual, expected)
+				}
+			}
+			c.Store = retryStore{DeliveryStore: s,
+				recover: func(ctx context.Context, f entity.Fence) (entity.AttemptState, error) {
+					check(ctx)
+					return s.RecoverPrimary(ctx, f)
+				},
+				schedule: func(ctx context.Context, f entity.Fence, next time.Time) error {
+					check(ctx)
+					return s.ScheduleKnownSafeRetry(ctx, f, next)
+				},
+			}
+			c.Recipients = recipientFunc(func(ctx context.Context, _ uuid.UUID) (entity.EmailRecipient, error) {
+				actual, ok := ctx.Deadline()
+				if !ok || actual.After(expected) || actual.After(time.Now().Add(2*time.Second)) {
+					t.Fatal("recipient lookup exceeded operation or two-second call budget")
+				}
+				return entity.EmailRecipient{Eligible: true, Address: "fresh@example.invalid"}, nil
+			})
+			if err := c.ScheduleRetry(ctx, s.decision, next); err != nil || s.scheduled != 1 || sends.Load() != 1 {
+				t.Fatalf("retry=%v scheduled=%d sends=%d", err, s.scheduled, sends.Load())
+			}
+		})
+	}
+}
+
+func TestRetryCancellationAndExpiryCannotSchedule(t *testing.T) {
+	for _, mode := range []string{"cancelled-before", "cancelled-recovery", "expired-recovery", "cancelled-lookup", "expired-lookup", "blocked-lookup"} {
+		t.Run(mode, func(t *testing.T) {
+			now := time.Now()
+			c, s, sends := controller(now, entity.TransientNotAccepted, true, nil)
+			if _, err := c.Send(context.Background(), s.decision, "synthetic", "body"); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			clock := &intentClock{now: now}
+			c.Clock = clock
+			next := now.Add(time.Second)
+			lookups := 0
+			if mode == "cancelled-before" {
+				cancel()
+			}
+			c.Store = retryStore{DeliveryStore: s, recover: func(ctx context.Context, f entity.Fence) (entity.AttemptState, error) {
+				if mode == "cancelled-recovery" {
+					cancel()
+				} else if mode == "expired-recovery" {
+					clock.now = next
+				}
+				return s.RecoverPrimary(ctx, f)
+			}}
+			c.Recipients = recipientFunc(func(ctx context.Context, _ uuid.UUID) (entity.EmailRecipient, error) {
+				lookups++
+				switch mode {
+				case "cancelled-lookup":
+					cancel()
+				case "expired-lookup":
+					clock.now = next
+				case "blocked-lookup":
+					select {
+					case <-ctx.Done():
+					case <-time.After(time.Second):
+						t.Fatal("lookup did not receive bounded cancellation")
+					}
+				}
+				// Even a dependency returning success after cancellation cannot
+				// authorize retry scheduling.
+				return entity.EmailRecipient{Eligible: true, Address: "fresh@example.invalid"}, nil
+			})
+			if mode == "blocked-lookup" {
+				c.Timeout = 10 * time.Millisecond
+			}
+			if err := c.ScheduleRetry(ctx, s.decision, next); err != domain.ErrDeadline || s.scheduled != 0 || sends.Load() != 1 {
+				t.Fatalf("retry=%v scheduled=%d sends=%d", err, s.scheduled, sends.Load())
+			}
+			if strings.HasSuffix(mode, "recovery") || mode == "cancelled-before" {
+				if lookups != 0 {
+					t.Fatal("expired or cancelled recovery reached recipient lookup")
+				}
+			}
+		})
+	}
+}
+
+func TestRetryUsesFreshBudgetAfterPreviousGrantExpires(t *testing.T) {
+	now := time.Now()
+	c, s, sends := controller(now, entity.TransientNotAccepted, true, nil)
+	s.decision = grantAt(now.Add(-40 * time.Second))
+	// The previous grant is expired, but the contest and retry remain in the future.
+	s.outcome = &entity.OutcomeEvidence{ID: uuid.New(), Binding: s.decision.Binding, GrantID: s.decision.Grant.ID, Outcome: entity.TransientNotAccepted, RecordedAt: now.Add(-20 * time.Second)}
+	if err := c.ScheduleRetry(context.Background(), s.decision, now.Add(time.Second)); err != nil || s.scheduled != 1 || sends.Load() != 0 {
+		t.Fatalf("retry=%v scheduled=%d sends=%d", err, s.scheduled, sends.Load())
+	}
+}
