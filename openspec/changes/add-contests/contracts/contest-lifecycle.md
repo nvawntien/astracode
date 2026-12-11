@@ -115,7 +115,9 @@ anchor/schedule/registration/reminder authority. `candidate/lifecycle.sql` adds 
 admissions: globally unique operation/submission IDs, registration/schedule FKs, numeric
 problem ID and full evidence JSON preserving timestamp precision. No runtime DDL.
 
-Next owning migrations must include metadata, admission operation/projection/finalization,
+Codex1 reserves **Contest00001** for the initial integrated owning schema and expected-version startup contract (Issue129 comment7624055717); coordinate any00002+ before numbering. It is not installed or published yet.
+
+The integrated owning schema must include metadata, admission operation/projection/finalization,
 outbox schema/catalog and later contest-level rating application/history uniqueness. Align
 new Goose versions/expected schema with Codex1 before promotion; released owning migrations
 and existing frozen fixture records are unchanged. Do not create another shared relay.
