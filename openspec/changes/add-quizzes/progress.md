@@ -26,8 +26,8 @@
 - Premium runtime remains denied under DSA-only containment, including staff. Build emits existing unrelated lint warnings.
 
 ## Next action
-- Parent reviews and publishes; no PR, issue message, push, deployment or release performed by backend agent.
-- Do not activate Quiz or relax containment until owning runtime/acceptance gates pass.
+- Parent published PR133 to develop: backend28a6ae9c, UIefa59529, exact reuse5c42cd3c. Active focused follow-up source review found no defects; formal GitHub/cross-tool/human approval is not inferred. Hosted CI is reported on PR133.
+- Codex8 supplies owning Reader/Attempts/Outbox adapters; Codex1 coordinates registration/migrations. Issues128/124 carry stable public contract and source handoff. Do not activate or relax containment before actual acceptance.
 
 ## Notes for the reviewer
 - api-contract.md is the early client handoff; reuse.md records exact provenance; all eight bounded tasks complete, runtime work explicitly excluded.
