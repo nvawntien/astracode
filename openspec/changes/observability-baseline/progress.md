@@ -1,28 +1,31 @@
 # progress.md — observability-baseline
 
 ## Verified state
-- **7/8 accepted; Task6.2 OPEN. No8/8 or archive.** Implementation, native acceptance,43-scenario matrix and Task6.1 remain accepted and unchanged.
-- Canonical C source55d867396df0a3d3a1d5d6f961d7ed1f860d9214 / V2 bundle sha256:21ed38e2b8d33414d1edabed2b19f3bc169e4f69ead6fdcae486d436da1bdb6e unchanged. Mainec92d937f024acf8a7858a2a72ab4a3fcb72edbb unchanged; no republication.
-- PR115 accepted headcb47482ef4b6097aa9078a6ff5e59a8683d3fbc2 merged at596f65f87255a6c98dd5faaa9c767a42d0668b3f,12:10:54UTC. Actual/reviewed trees identical; prior exact-head19successful/three intentional skips, tested mergea998c3f61b21bacdedae8d5450113f0b8911cd30. No fabricated GitHub approval; owner-delegated merge/review decisions retained.
-- Both VMs independently confirmed deallocated2026-12-09T13:12:46.099105Z. Native1100 schedules/notifications, host settings, five original kubeconfigs, both flagsfalse and original NSG inventory restored. Owned CSRs and temporary operator secrets/roster removed/restored; retained data/readers preserved.
+- 7/8 accepted; Task6.2 OPEN. No canonical C staging acceptance,8/8,archive or Foundation F-READY.
+- Takeover mergef485cdc4 preserves PR118f2cdf171 and newer local preparation8ce23273, including all prior failed operations/accepted evidence. Original worktrees/uncommitted files untouched.
+- Actual retained B failure target from the latest committed record:55da224d-4e09-405c-953d-ffecd3a407b3; workflow48346408797 failed. Current guest state remains unobserved.
+- PR95 is frozen at49c510288c2febb0ce2744d32c7ace3dd31f5ef2. No Foundation implementation/QA/CI repeated.
 
 ## Last session
-- Owner explicitly waived only12-hour off-time for one immediate session and approved bounded source refresh with one/32 active. Actual single startup per role12:25:03.886844UTC; hard cutoff14:25:03.886844UTC. No further startup, reboot or runtime retry.
-- Quick repository baseline PASS. Existing boot graphs, new readers1a8bebcc…/79cd19a0…, retained4GiB mount,20 scoped client permission checks and fresh both-role observations PASS. All A/B/C exact receipts now actually retrieved by the existing App identity; private MinIO/C registry checks PASS. B's previously outstanding separate post-publication S4 GET passed.
-- Protected recover-A run48306264555/attempt1 accepted exact retainedaff6… then failed. New operationb0734585-2821-401f-8d5f-54dae1ea2bb1 is retained recovery-required/in_flight. No B/C deployment, schema advance or operator grant. Final owning histories remain1/1/1; authoritative clean drain remainsfalse.
-- Confirmed preparation defect: broad public C apply overwrote retained core approved PodTemplates with unbound render images/config. Actual scoped server dry-run reproduces Judge scale-to-zero VAP container-equality denial. Admission correctly failed closed; no production policy was weakened. Codex owns the preparation error.
-- Focused offline selector preserves retained core templates/controllers and live permit/observation maps;5 actual-packet regressions PASS. Exact A receipt/source/render-derivedseven-reference restoration plan prepared/reproduced, SHA256ce36777d4c0f8d73c99fcfb6e236bb36d09cd696d9def4b82c5a84607ead5fdf. Neither correction was executed on S2.
-- Normal guest OS shutdown observed, followed by independently verified deallocation. Conservative runtime0.795059pair-hours; compute estimateUSD0.2067, actual billing unverified. OS shutdown is not a successful application-drain claim.
+- Read AGENTS, Team Workflow, existing OpenSpec artifacts, published M0-14 PRs and newer committed local preparation. Previous published PR118 is historical to the later B failure.
+- Baseline synthetic guest-maintenance suite:21PASS in5.039s. Corrected sourceea08a10c:23PASS in4.801s using temporary synthetic certificates/fake kubectl/systemctl; no real guest/API/service operation.
+- Enforced integer phase/cleanup budgets and the already required1200-second cleanup minimum, including CLI regressions; registered focused suite in existing Platform hosted CI.
+- Corrected recover-A wording for the current B failure: production requires exact retained B release; observed1/1/1 must seal forward-required before separate B-forward on the same verified epochs.
+- Prepared takeover-handoff.md with exact A/B/C/reader identities, current-state uncertainty, coherent120-minute budget, source/authority prerequisites, actual acceptance and V3 ordering/publication boundaries.
+- Static Git comparison confirms sandbox Dockerfile, monitoring lock and three legacy migration directories unchanged between canonical C55d86739 and Foundation49c51028. No native/benchmark/resource campaign repeated.
 
 ## Broken or unverified
-- Persisted core reference restoration is NOT RUN. Before any later approved window: review exact A-bound packet, verify current identity/state, conditional scoped closed-template patches, all required retirement server dry-runs. Preserve failed operation and require existing new-boot recovery; never edit the journal or bypass admission.
-- B compatible/published but not runtime verified. C canonical deployment, submission-to-verdict correlation, HTTP/RPC metrics, both dashboards/Explore, operator expiry,>=15-minute observations and authoritative normal drain are NOT PASSED.
-- No further S2 startup or corrective campaign is authorized by this completed session. The one-time off-time exception does not transfer automatically.
+- Guest agents/commands, units, journal, owner histories/fences, Job/Pod/CRI, certificates/CSRs/backups, telemetry mount and current network/source remain to be read in a separately authorized window.
+- Stop-confirmation failure cause is unknown; no database defect or actual termination proof is inferred. Last saved histories1/1/1 are dated, not current acceptance.
+- New helper/preflight source requires hosted CI and independent review. Synthetic tests are not real signer/TLS/guest/runtime acceptance.
+- No old session/off-time exception/source-rule/guest/runtime grant transfers. No Azure query/mutation/startup, protected dispatch, migration, deployment or activation performed.
+- Fresh schedule/state/browser bindings and proven independent absolute-cutoff path are required before any startup. Current main/CI pins also need separate approved V3-compatible transition before Foundation publication.
 
 ## Next action
-- Review this actual failure/correction checkpoint and exact A restoration packet. Any new live execution needs a concrete fresh bounded authorization and current-state checks; no automatic retry or archive.
-- Keep implementation, canonical release, native acceptance and deferred characterization frozen. Do not repeat accepted campaigns or perform Notification work.
+- Obtain focused exact-source review/hosted checks in existing PR118; Codex2 coordinates release ordering and current operation-bound authority.
+- Once genuine PR95 cross-tool/human Gate2 arrives, recheck protected merge prerequisites and advance eligible source merge/publication; do not mutate its frozen candidate.
+- After fresh exact runtime authority, follow recover B→conditional separate forward B→verified B→C and actual900-second acceptance/drain/independent deallocation. No automatic retry.
 
-## Notes for the reviewer
-- Primary record: docs/evidence/m0-14-immediate-s2.md and its sanitized evidence directory. Prior PR113/PR115 manifests, release identities, reader archives and execution evidence are preserved unchanged.
-- All historical failures, M0-13/S2-FU-01–09 obligations, owner review exceptions and deferred reliability/capacity work retain their recorded scope; no inherited handoff approval or fabricated completion.
+## Notes for reviewer
+- Actual execution/acceptance plan:takeover-handoff.md. It grants no runtime authority and keeps Task6.2 unchecked.
+- Original dirty probe adds two lines and caches; original feature tree has untracked az/jq. None was changed, executed, incorporated into helper payloads or deleted.

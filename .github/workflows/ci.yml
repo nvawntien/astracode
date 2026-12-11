@@ -284,6 +284,7 @@ jobs:
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_notification_release.py
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_v3_compatibility.py
           python3 -B scripts/release/test_delivery.py
+          python3 -B docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
           python3 -B infra/postgres/managed/tests/test_gitops_migrate.py
           bash -n infra/azure/cloud-init/install-k3s.sh

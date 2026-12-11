@@ -1,0 +1,74 @@
+{
+  "base_develop_sha": "9b3c1f7c8d50c3232a1ebafde2b6aee426d8beb6",
+  "scope": "offline Task 6.2 preparation only; no Azure, guest, workflow, release, deployment, network or schedule mutation",
+  "commands": [
+    {
+      "name": "focused-maintenance-tests",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/var/tmp/m014-current-develop-20261210/docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "strict-openspec-change",
+      "command": [
+        "openspec",
+        "validate",
+        "observability-baseline",
+        "--type",
+        "change",
+        "--strict"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "tracked-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "azure-cli-run-command-help",
+      "command": [
+        "az",
+        "vm",
+        "run-command",
+        "invoke",
+        "--help"
+      ],
+      "exit": 0
+    },
+    {
+      "name": "staged-diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit": 0
+    }
+  ],
+  "syntax": {
+    "command": "python3 ast.parse for guest_maintenance.py and test_guest_maintenance.py",
+    "exit": 0,
+    "files": [
+      "docs/evidence/m0-14-delivery-recovery/guest_maintenance.py",
+      "docs/evidence/m0-14-delivery-recovery/test_guest_maintenance.py"
+    ]
+  },
+  "fixtures": "Synthetic OpenSSL CA/client certificates; fake kubectl/systemctl; generated shell payload executed locally; no real credentials or kubeconfig.",
+  "azure_cli_interface": "Local az vm run-command invoke --help confirms --scripts @file input; no Azure invocation.",
+  "artifact_sha256": {
+    "guest_maintenance.py": "f58a35b162c6708582403369c600b79ffa8664b5ceac2eca0b6a665a19ffad0a",
+    "test_guest_maintenance.py": "c33afb7abbf0f60dbcdc699af8f4d3b4bacca19dcc9b25ec9da840d2b78155c1",
+    "host_readers.tar": "79cd19a0d54d553c611828967086ac0fec611f8bdfeab2e4e1fd89fba90f585f",
+    "staging_browser.mjs": "47a8f1e006249bcc080be16224ea7aa940e138ba55eafe95c5c985bbccb802e0",
+    "staging_resource_snapshot.py": "373f953c1bcffa2e3802f1e3cc2c651129e67b664171eda738f28ad90a8d903e"
+  }
+}
