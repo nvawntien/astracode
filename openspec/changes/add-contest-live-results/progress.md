@@ -11,12 +11,12 @@
 - PR138 exact5eb6c236 PASS recorded7626330924 and merged1b3e6793 with green required CI and unchanged source under owner authorization.
 
 ## Broken or unverified
-- New source has no independent review/hosted CI yet; publish PR next. Local response-double tests do not prove deployed runtime or finalization closure.
+- PR147 publishes implementation00abefc1; independent review/hosted CI are pending. Local response-double tests do not prove deployed runtime or finalization closure.
 - Participation needs the owning public at-start statement DTO and accepted Submission request/reply; private-only bridges do not define the browser journey. Backend finalization cutoff/fence remains owner decision1297626412479.
 - Runtime/gateway registration and live smoke await owners; Notification remains unchanged/default-off. No replacement for paused agents.
 
 ## Next action
-- Publish a small develop PR, record exact head/CI and issue129 handoff, request independent source review. Do not merge without exact ChatGPT PASS and green required CI.
+- PR147 opened to develop; record exact final head/CI and issue129 handoff, request independent source review. Do not merge without exact ChatGPT PASS and green required CI.
 
 ## Notes for reviewer
 - Frontend-only existing endpoint consumption; no API/event/migration/environment/flag/service/transport or deployment change. No S3 activation.
