@@ -67,3 +67,36 @@ Contest SHALL expose reminder evidence only to the authorized Notification workl
 #### Scenario: Invalid caller or evidence
 - **WHEN** an unauthorized caller or conflicting binding requests evidence
 - **THEN** Contest fails closed without disclosing recipient data or internal diagnostics.
+
+
+### Requirement: Contest participation admission
+
+Contest SHALL admit only registered participants and selected DSA problems using trusted primary time in the half-open interval from confirmed start through exclusive end. Admission SHALL bind a stable operation identity and the existing numeric Problem/Submission identifiers. Submission SHALL preserve its atomic submission, attempt and outbox path and durable admission association. Practice submissions SHALL remain independent of Contest availability.
+
+#### Scenario: Lost admission response and closure
+- **WHEN** the same complete operation binding is retried after its successful admission or after the contest closes
+- **THEN** Contest recovers the immutable original evidence; a conflicting binding fails closed and no second logical submission is created.
+
+### Requirement: Deterministic live standings
+
+Contest SHALL rank participants by solved count descending and penalty ascending without a freeze. Equal scores SHALL share competition rank. Each solved problem SHALL contribute elapsed whole minutes at the first accepted submission's trusted admission time and five minutes per preceding Wrong Answer, Time Limit, Memory Limit, Runtime Error or Output Limit submission. Compilation and System errors and unsolved problems SHALL add no penalty. Existing numeric problem/submission IDs SHALL be preserved.
+
+#### Scenario: Ties and order-independent replay
+- **WHEN** participants have equal solved counts and total penalties or authoritative submissions arrive out of order
+- **THEN** tied participants share rank, subsequent ranks skip tied places, and replaying the same current submission states produces the same standings.
+
+### Requirement: Attempt-aware reconciled completion
+
+Contest SHALL replace a submission's projection only with applicable authoritative attempt state. Duplicate or stale evidence SHALL NOT add solves or penalties. Conflicting same-revision evidence SHALL fail closed. Standings finalization SHALL wait for authoritative reconciliation of all admitted operations, commits and applicable attempts; Notification and rating availability SHALL NOT prevent independently completed Contest functionality.
+
+#### Scenario: Late verdict or unresolved commit
+- **WHEN** an admitted submission receives its verdict after closure or its commit remains unresolved
+- **THEN** the late verdict remains eligible for projection and unresolved work keeps finalization pending; closure alone does not emit standings or rating completion.
+
+### Requirement: Complete Contest user journey
+
+Contest SHALL support authorized contest management, confirmed DSA selection and scheduling, list/detail, registration, participation and results through the existing service boundaries. The frontend SHALL present actual service state and pending completion without representing disabled integrations as complete.
+
+#### Scenario: Notification dependency unavailable
+- **WHEN** Contest management and participation dependencies are ready but reminder delivery is not
+- **THEN** independent Contest functionality remains usable and reminder execution remains disabled.

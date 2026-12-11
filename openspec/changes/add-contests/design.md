@@ -4,7 +4,7 @@
 
 ## Goals / Non-Goals
 
-Deliver reviewable, transport-independent Contest authority and SQL test source first. Prepare producer and consumer conformance as separate checkpoints in the same change. Submission admission, judging, standings and rollout remain later M2-01 scope.
+Reuse the accepted Contest authority and complete the owner-assigned M2-01 journey in small increments. Preserve independent practice submission and judging. Implement standings without requiring Notification or rating availability; coordinate the frontend with Codex3 and shared contracts/migrations with Codex1.
 
 ## Decisions
 
@@ -20,3 +20,13 @@ Deliver reviewable, transport-independent Contest authority and SQL test source 
 Pending Problem confirmation cannot imply production schedule authority. Native representation and shared relay gaps constrain integration while permitting independent domain and SQL source after approval. Hosted unit or SQL evidence must identify the exact tested source and fixture, with private runtime and physical delivery acceptance recorded separately.
 
 Implementation doc impact covers `docs/codebase/ARCHITECTURE.md`, `FLOWS.md` and `DATA.md` when the respective service, flow and persistence changes enter approved scope. Accepted ADRs and permanent contracts remain authoritative.
+
+## Full Contest journey — final-sprint assignment
+
+- Existing Problem and Submission identifiers are positive signed-int64 values. Runtime contracts must use those IDs; the historical unpromoted UUID problem-reference candidate requires coordinated correction before wiring. Keep original frozen-source evidence unchanged.
+- Admission uses a stable logical operation UUID, contest UUID, authenticated participant UUID and numeric problem/submission IDs. Serialize with schedule and registration; authoritative primary time must lie in [start, end). Recover the same committed admission after closure. Submission must atomically persist its admission binding, first attempt and judge outbox; authoritative commit/absence reconciliation must fence delayed writers before finalization.
+- Live standings derive from the current authoritative attempt of each admitted submission, ordered by trusted admission time then submission ID. Replays do not add contributions; lower attempt revisions cannot overwrite newer results; conflicting evidence at the same revision fails closed. Unknown/pending attempts remain pending. Late processing is valid for submissions admitted in the window.
+- Owner-confirmed ranking: solved descending, total penalty ascending; identical solved/penalty values share competition rank (1,1,3). A solved problem contributes elapsed whole minutes from contest start at the first accepted admission, plus five minutes per preceding wrong_answer/time_limit_exceeded/memory_limit_exceeded/runtime_error/output_limit_exceeded submission. compilation_error/system_error do not add penalties; unsolved problems add no penalty. No leaderboard freeze. User ID only stabilizes display order within a tied rank.
+- Finalization requires authoritative Submission reconciliation of all admitted operations and applicable attempts, not queue silence or local time. Unresolved operations leave standings visibly pending. Publish the existing standings-finalized fact through the shared owning outbox only after commit; the combined finished fact additionally requires completed ratings.
+- Problem owns DSA validation/reservation and statement visibility at start; never expose official testcase data. Auth owns account visibility and current trusted role. Frontend composes rating/history with existing profile sources. Native method security, gateway exposure and owning migrations require coordinated contract changes marked NON-BREAKING/BREAKING before edits.
+- Notification-owned code remains with Codex1/Codex9 unless ownership is explicitly transferred. Keep reminder execution disabled while its dependencies are incomplete. No changes to CI/CD or deployment orchestration without Codex2 coordination.
