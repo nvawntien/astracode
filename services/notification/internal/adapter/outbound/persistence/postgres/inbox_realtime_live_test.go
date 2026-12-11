@@ -324,7 +324,7 @@ func inboxRealtimeOpenStream(t *testing.T, ctx context.Context, client *http.Cli
 	closeStream := func() { cancel(); _ = res.Body.Close() }
 	t.Cleanup(closeStream)
 	if res.StatusCode != 200 || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") || res.Header.Get("Cache-Control") != "no-store" {
-		t.Fatal("joint stream status/content/cache mismatch")
+		t.Fatalf("joint stream status/content/cache mismatch: status=%d content=%q cache=%q", res.StatusCode, res.Header.Get("Content-Type"), res.Header.Get("Cache-Control"))
 	}
 	scan := bufio.NewScanner(res.Body)
 	scan.Buffer(make([]byte, 512), 4096)
