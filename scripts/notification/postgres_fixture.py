@@ -25,6 +25,7 @@ KAFKA_PACKAGE='./services/notification/internal/adapter/inbound/kafka'
 KAFKA_IMAGE='bitnamilegacy/kafka@sha256:aa0b2aee8c5610dd1d18d48b4f1df0dbe3267b5d4c338d36c9af9cbf0529c0b0'
 EFFECT_TARGET_CANDIDATE='openspec/changes/add-notifications-core/contracts/effect-target-insert-guard.candidate.sql'
 PLANS={
+ 'foundation-effect-startup':(POSTGRES_PACKAGE,[],{'TestEffectTargetGuardStartupACL':'managed_test.go'}),
  'foundation-effect-baseline':(POSTGRES_PACKAGE,[],{'TestFoundationEffectTargetBaselineAmbiguityReproduction':'effect_target_baseline_reproduction_test.go'}),
  'foundation-effect-repair':(POSTGRES_PACKAGE,[],{
   'TestFoundationEffectTargetInsertCandidate':'effect_target_insert_candidate_test.go',
@@ -232,7 +233,8 @@ class Supervisor:
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
         selected=self.env.get('SLICE') or 'foundation'
         broker=selected=='moderation-kafka'
-        effect=selected in ('foundation-effect-baseline','foundation-effect-repair')
+        effect=selected in ('foundation-effect-baseline','foundation-effect-repair','foundation-effect-startup')
+        repairing=selected in ('foundation-effect-repair','foundation-effect-startup')
         self.performance=selected=='realtime-performance'
         if self.performance:self.receipt.update(cleanup_scope='container_only',c06_process_listener_cleanup_verified=None)
         package,flags,tests,files=resolve_plan(self.root,selected)
@@ -332,11 +334,11 @@ class Supervisor:
                     for path in sorted((self.root/'services/notification/migrations').glob('0000[12]_*.sql')):shutil.copyfile(path,directory/path.name)
                     shutil.copyfile(candidate,directory/'00003_effect_target_insert_guard.sql')
                     repair=[str(self.state/'goose'),'-dir',str(directory),'postgres',dsn]
-                    if selected=='foundation-effect-repair':
+                    if repairing:
                         self.command('repair_up',repair+['up'],env=owner_env,limit=20)
                 roles=(self.root/'scripts/notification/fixture-roles.sql').read_text()
                 self.docker('runtime_roles','exec','-i',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-v','pw='+runtime_password,'-v','marker=AstraCode disposable Notification fixture:'+source,input=roles,limit=10)
-                if selected=='foundation-effect-repair':
+                if repairing:
                     self.docker('guard_private','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','REVOKE ALL ON public.notification_effect_target_guards FROM notification_app',limit=5)
                 test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
                 if effect:
@@ -387,11 +389,11 @@ class Supervisor:
                 after=snapshot('after_rejection')
                 if before!=after:raise FixtureFailure('Rejected migration changed owning schema/data/ledger')
                 self.receipt['migration_rejection_atomic']=True
-                if selected=='foundation-effect-repair':self.command('repair_up_noop',repair+['up'],env=owner_env,limit=10)
+                if repairing:self.command('repair_up_noop',repair+['up'],env=owner_env,limit=10)
             if selected=='foundation':
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
-            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)="+str(12 if selected=='foundation-effect-repair' else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
+            if not broker:self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c',"SELECT 1/((count(*)="+str(12 if repairing else 11)+")::int) FROM pg_tables WHERE schemaname='public' AND tablename<>'goose_db_version'",limit=5)
             self.receipt['fixture_result']='passed';result=0
         except (FixtureTimeout,subprocess.TimeoutExpired):self.receipt['fixture_result']='timed_out'
         except (Exception,KeyboardInterrupt) as err:self.receipt.update(fixture_result='failed',failure_category=type(err).__name__)
