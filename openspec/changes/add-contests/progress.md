@@ -1,34 +1,35 @@
-# add-contests progress — Codex8 backend dependency contribution
+# add-contests progress — Codex8 backend and judged publications
 
 ## Verified state
-- Isolated codex8/contest-backend-dependencies from PR116467ceb63; authoritative Codex5 branch/work is untouched. Accepted original Core/Authority/standings and frozen fixture history remain in that parent/PR116.
-- Existing tasks1.1–1.5/3.4 remain accepted;3.1–3.3/3.5–3.6 remain incomplete for full transport/runtime/Contest criteria. No broad task was ticked for this dependency slice.
-- Problem dependency commit40b56dac: Reserve/Reschedule/Resolve and bound hidden metadata with current reservation/DSA/deletion/time checks; no statement/testcase leakage or default-read bypass.
-- Submission methods: Prepare/Execute/Commit/Abort/Resolve/ResolveBatch/ReconcileBatch, immutable request/AttemptID/admission, row-locked terminal fence and durable <=100-item coherent evidence.
-- Actual PG15.6:4 Problem reservation groups PASS (16retry, competing owners, fourth-claim rollback, reschedule/history and hidden metadata).
-- Actual PG15.6:7 Submission scenarios PASS (shared owning publication bridge, publication rollback/retry, concurrent exactly-once, both fence orders, immutable current-attempt/rejudge evidence, concurrent evidence/corruption rejection), no skips.
-- Go1.25.8 Problem/Submission test/vet/race PASS. Final `GOTOOLCHAIN=go1.25.8 make test` PASS:627website tests/build,Compose,16strict OpenSpec. Node25.9.0 is installed; no frontend source changed.
-- Shared pkg/outbox subtree byte-identical to accepted3ce3892b. Practice and Contest call one extracted original submissionwrite.Persist; no Judge message/AttemptID contract change.
+- Current: codex8/contest-judged-publications, /home/vantien/.cache/astracode-codex8-tmp/worktrees/judged, base4f8a3e3c; PR136 worktree and Codex5 authority untouched.
+- Prior P1: Problem40b56dac Reserve/Reschedule/Resolve and bound hidden DSA metadata; Submission Prepare/Execute/Commit/Abort/Resolve/ResolveBatch/ReconcileBatch retain request hash, numeric identity, AttemptID, immutable admission and bounded durable evidence.
+- Prior actual PG15.6:4 Problem groups and7 Submission scenarios PASS, no skips; atomic outbox, concurrent retry, both fence orders, immutable reconciliation/rejudge and corrupt-association rejection.
+- Prior Go1.25.8 Problem/Submission test/vet/race and root make test PASS (627 website tests/build, Compose,16 strict OpenSpec); historical evidence is not transferred to this increment.
+- Current Go1.25.8 Submission baseline test/vet, module test/vet/race and final focused regressions PASS; git diff --check PASS.
+- Parent actual TestContestOperationsPostgres/contest_judged_publication_transaction PASS0.02s; PG15.6 fixture3s, removed/cleanup confirmed.
+- Hilbert independent scoped Codex peer source review PASS; root make test PASS (627website tests/build,16strict OpenSpec).
+- Existing tasks1.1–1.5/3.4 remain accepted;3.1–3.3/3.5–3.6 remain incomplete for full runtime criteria. No broad task ticked.
 
 ## Last session
-- Executed owner-assigned backend scope from Issue129decision7624055717 and agreed flow/revision7624414959 under tasks3.1/3.2/3.3.
-- Added Submission's same-GORM-sql.Tx shared Outbox adapter; ignored publication errors poison the existing transaction, without pool fallback/another relay.
-- Added unpromoted Problem/Submission candidates and exact source/constructor contracts in contracts/problem-reservation.md and submission-operations.md; current public/runtime schema behavior stays unchanged.
-- Independent scoped new-business source review PASS; focused saved-evidence/corruption guard follow-up and parent bridge review are recorded separately when returned.
+- Added explicit optional JudgedPublisher constructor/hook inside existing ApplyJudgeResult transaction after persisted attempt update; old constructors remain unregistered.
+- Concrete Contest producer validates COMMITTED full admission/submission/original/current-attempt binding and persists existing astracode.submission.judged.v1 through exact managed sql.Tx/shared-outbox latch.
+- Existing guards preserve duplicate event bytes/identity; publication failure rolls back verdict/results/attempt/event and suppresses SSE. Practice without association emits nothing.
+- Fixed nil configured publisher before writes, zero/legacy/unknown correlation omission and datetime years1–9999. No Judge/schema/proto/CI/migration/registration changes.
+- NON-BREAKING scope and actual evidence: contracts/submission-judged-publications.md; prior P1 contracts/candidates retained.
+
+- Initial npm declaration/webpack build failures were shared/tmp EDQUOT; partial installs preserved, exact-lock verified dependencies reused and only owned worktree moved home; full unchanged gate then PASS.
 
 ## Broken or unverified
-- Private generated clients/servers, workload ACLs and trusted Problem admission-authority adapter remain unregistered; no public Contest submission or live judging journey claimed.
-- Owning Goose successor allocation/promotion/grants and Contest finalization/runtime wiring remain with Codex1/Codex5; candidates allocate no active version. No startup DDL.
-- Inherited PR116 base has separate Platform/history differences from develop; selective backend commits are the owned increment, not blanket approval of inherited source.
-- Designated ChatGPT exact-commit PASS and applicable hosted CI are required before the owner-authorized bypass merge; Codex peer source verdicts are not relabeled as that verdict.
+- Private clients/servers, workload ACLs and trusted Problem admission-authority adapter remain unregistered; no public Contest submission or deployed live journey claimed.
+- Owning Goose promotion/grants, runtime producer/relay composition and Contest projection/finalization remain Codex1/Codex5 integration; no startup DDL.
+- Designated ChatGPT exact-commit PASS and green applicable hosted CI remain separate from Codex peer source PASS; no merge authorization inferred.
 
 ## Next action
-- Publish the reviewed source commits/contracts to Codex5/Codex1 through Issue129 and source PR; reconcile inherited base through normal ownership coordination.
-- Codex1 owns native/gateway/migration integration; Codex2 receives final deployment inventory before activation. No new env/route/port/flag/deployment change in this source slice.
-- Quiz persistence follows Codex7's exact port/source handoff; do not duplicate its application/domain implementation. Moderation production Counts remains unavailable until complete authority/writer coverage.
+- Publish owned judged delta; exact-head ChatGPT review and hosted CI remain required before merge.
+- Preserve accepted Core/Authority/standings/frozen history and PR136; coordinate native/gateway/migrations with Codex1 and deployment inventory with Codex2.
 
 ## Notes for the reviewer
-- Existing cached local PG15.6; each owned fixture1CPU/512MiB RAM+swap/256MiB tmpfs,loopback only. Problem fixture3s; final Submission fixture5s; all containers removed/absence verified.
-- New seventh corruption/evidence scenario and guards justified a focused current-source SQL successor; earlier successful6-scenario run is retained separately. No unchanged-source campaign replay.
-- SQL uses existing migrations and synthetic trusted admission/metadata doubles; it proves persistence/fencing/outbox/current-attempt behavior, not remote private security, membership admission or deployment.
-- Fixture logs remain /tmp/codex8-contest-sql; no secret/private content committed. Smoke: prepare→admit→bound metadata→one submission/attempt/job; retry same IDs; race Abort/Commit; reconcile/rejudge without stale solve.
+- Shared pkg/outbox remains accepted core; practice/Contest use original shared submissionwrite.Persist. No second judge pipeline or relay.
+- Static /tmp/contest-judged.test SHA256 1b1d8efbd7299b91cadb411fc3ab3b663f8343935f6238fb3b4ccc49dd23af92; CGO_ENABLED=0, Go1.25.8; symlink to identical cache artifact after EDQUOT recovery.
+- New SQL verifies rollback after real enqueue, duplicate bytes/IDs, stale/rejudge revisions, privacy, zero correlation and practice no-op. Synthetic admission/metadata doubles prove persistence, not remote security/membership.
+- Prior P1 fixtures: Problem3s, Submission5s, containers removed/absence verified; frozen evidence retained separately. No production/deployment/release/archive operations.

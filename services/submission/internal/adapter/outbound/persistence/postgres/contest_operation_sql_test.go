@@ -432,4 +432,6 @@ func TestContestOperationsPostgres(t *testing.T) {
 		}
 	})
 
+	t.Run("contest judged publication transaction", func(t *testing.T) { testContestJudgedPublicationSQL(t, db, uc) })
+
 }
