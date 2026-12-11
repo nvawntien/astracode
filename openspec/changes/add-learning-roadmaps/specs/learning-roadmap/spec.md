@@ -1,0 +1,59 @@
+## Purpose
+Guide learners through flat prerequisite roadmaps with reading and mixed practice completion, safe track access, and deterministic personal recommendations.
+
+## ADDED Requirements
+
+### Requirement: Flat validated roadmap graph
+A roadmap SHALL contain uniquely identified nodes in stable author-defined order, with zero or more prerequisites on the same roadmap and no subroadmaps. Missing, self, duplicate or cyclic dependencies SHALL be rejected. Each node SHALL have Reading, Practice and Resources sections; practice SHALL reference problem or quiz items and resources SHALL be external HTTP(S) links only. Duplicate practice references within a node SHALL be rejected; reuse across nodes SHALL be allowed.
+
+#### Scenario: Invalid definition
+- **WHEN** a definition contains duplicate nodes, a missing/self/cyclic prerequisite, an unsupported item kind or a non-external resource
+- **THEN** authoring fails without persisting any change
+
+#### Scenario: Mixed reusable practice
+- **WHEN** two nodes reference the same problem and one also references a quiz with the same identifier
+- **THEN** the definition is accepted and the problem and quiz remain distinct practice items
+
+### Requirement: Independent staff authoring and publication
+Only authenticated Moderator or Admin callers SHALL author roadmaps. A Moderator SHALL update only roadmaps they own; an Admin SHALL update any roadmap. Creation SHALL take ownership from the authenticated caller and updates SHALL retain ownership. Learner read paths SHALL require publication for every role, independently of track entitlement or ownership. Unsupported roles and tracks SHALL fail closed.
+
+#### Scenario: Authoring permissions
+- **WHEN** a User authors or a Moderator updates another author's roadmap
+- **THEN** the mutation is denied, while the owning Moderator and an Admin can update it
+
+#### Scenario: Unpublished learner read
+- **WHEN** an owner or Admin reads an unpublished roadmap through a learner path
+- **THEN** no roadmap content is returned
+
+### Requirement: Safe track and prerequisite projections
+Every roadmap, node and Continue Learning read SHALL evaluate track access with explicit current time. Premium structure SHALL remain visible as a teaser without Full access. Reading bodies, practice references and resource details SHALL appear only with Full access and all prerequisites complete. Staff track entitlement SHALL NOT bypass publication. Unsupported roles or tracks SHALL disclose nothing. Premium access SHALL expire at the exact expiry instant.
+
+#### Scenario: Teaser and expiry
+- **WHEN** a guest or non-premium User reads premium content, including at or after expiry
+- **THEN** only safe roadmap/node identifiers, titles, edges and progress summaries are returned without reading, practice identifiers or resource details
+
+#### Scenario: Ineligible node
+- **WHEN** a Full caller reads a node with an incomplete prerequisite
+- **THEN** its private sections are absent and reading completion is denied
+
+### Requirement: Completion from reading and trusted practice facts
+Node completion SHALL require reading done AND all referenced practice items solved. A node with no practice SHALL require reading done. Only an authenticated learner with Full access and all prerequisites complete SHALL mark reading done. Practice solved facts SHALL come only from trusted owner inputs, never a learner complete toggle. Duplicate solved facts SHALL be idempotent, kind-sensitive and reusable across every referencing node. Progress SHALL be isolated by authenticated user.
+
+#### Scenario: Mixed completion and isolation
+- **WHEN** a learner marks reading and solves only the problem of a problem/quiz pair
+- **THEN** the node remains incomplete until a trusted quiz solved fact arrives, and another learner's progress remains unchanged
+
+#### Scenario: Reading-only node and repeated facts
+- **WHEN** reading on a no-practice node is done or the same solved fact is applied repeatedly
+- **THEN** the reading-only node completes and repeated facts do not inflate practice counts
+
+### Requirement: Follow and deterministic Continue Learning
+Authenticated learners SHALL follow or unfollow visible roadmaps idempotently, with Continue Learning restricted to their own followed roadmaps. Recommendation SHALL select the first incomplete node in stable definition order whose ALL prerequisites are complete; complete roadmaps SHALL have no next node. Continue Learning SHALL re-evaluate access/publication and omit unpublished roadmaps without leaking private sections. Followed roadmap ordering SHALL be deterministic.
+
+#### Scenario: Multiple prerequisites and finish
+- **WHEN** a node has two prerequisites and only one is complete
+- **THEN** it is not recommended; after both complete it becomes eligible, and after every node completes there is no next node
+
+#### Scenario: Personal followed roadmaps
+- **WHEN** learners follow different roadmaps and entitlement expires or publication is withdrawn
+- **THEN** each sees only their own follows with current safe access projection, and unpublished roadmaps are absent
