@@ -1,9 +1,9 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/add-learning-roadmaps, /home/vantien/Projects/go/astracode-worktrees/codex4-learning; base d611bafc; issue #135.
+- Branch/worktree: feature/add-learning-roadmaps, /home/vantien/Projects/go/astracode-worktrees/codex4-learning; base develop b5374293 after unpublished rebase; source acfab5d3 is byte-identical to reviewed7d08b9b; issue #135.
 - Baseline: GOTOOLCHAIN=go1.25.8 make test-quick PASS; /tmp/codex4-learning-baseline.log (16 OpenSpec items).
-- Final root: GOTOOLCHAIN=go1.25.8 make test PASS; /tmp/codex4-learning-full.log (627 website tests, build, existing Go/vet/race, Compose, 17 OpenSpec items).
+- Current-develop root: GOTOOLCHAIN=go1.25.8 make test PASS; /tmp/codex4-learning-develop-sync.log (657 website tests/27files, build, existing Go/vet/race, Compose,18OpenSpec items).
 - Module (services/learning, GOTOOLCHAIN=go1.25.8 GOWORK=off): go test -count=1 -cover ./... PASS; /tmp/codex4-learning-module.log; application 99.3%, domain 93.7% statement coverage.
 - Module: go test -race -count=1 ./... PASS; go vet ./... PASS; /tmp/codex4-learning-{race,vet}.log.
 - OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive PASS (17/17); /tmp/codex4-learning-openspec.log; git diff --cached --check PASS.
@@ -24,11 +24,11 @@
 - Quiz e9c75187 is handoff only; no runtime readiness claimed. Membership branches not imported.
 
 ## Next action
-- Parent reviews commit/scope/results before any push or PR. Runtime/client integration coordinates through Codex3 and owning service/contracts.
+- Parent source/scope review and independent Codex source audit found no concrete defects; not a designated ChatGPT PASS or formal approval. Runtime/client integration coordinates through Codex3 and owning service/contracts.
 - Full Learning feature is already user-authorized; runtime work requires normal ownership/contracts/integration, not another approval gate.
 - Do not touch existing/shared/runtime paths in this delegated worktree.
 
 ## Notes for the reviewer
-- Root runner does not enroll Learning; separate GOWORK=off module checks are required.
+- Root runner does not enroll Learning; separate GOWORK=off module checks/race/vet reran PASS after develop sync (/tmp/codex4-learning-current-module.log). Codex1/2 must coordinate workspace/CI enrollment.
 - First concurrent baseline saw an empty newly created change folder; moved aside and clean-base rerun passed. No genuine baseline failure.
 - Existing frontend lint/OpenSpec informational notices remain; no new runtime acceptance or deployment is claimed.
