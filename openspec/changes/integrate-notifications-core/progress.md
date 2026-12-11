@@ -1,29 +1,27 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Authoritative PR112 frontend51f4da9e preserved; current owning SQL/runtime continuation codex1/notification-first-slice-sql at96d9e958. I01–I07 remain0/7: minimum slice is not all-feature acceptance.
-- Reviewed18Inbox/Realtime runtime files adopted by dc421b26 with provenance from19a5ad50/97b1ae91; no whole child merge/schema overwrite. Existing joint test plus seed helpers adopted.
-- Verified Foundation schema3/startup/migration00003/fixture grants reused unchanged from52b1250e in ea2cb3f2;00001/00002 frozen, Coordination00004/Delivery00005 reserved. Foundation F02 owning correction9/9 at PR95; F-READY remains null.
+- Worktree /tmp/codex1-auth-email-native; branch codex1/auth-email-native; base c4173e9526c25917baed01435dcd5bebe3f7927a (PR112). Parent checkout untouched.
+- Native F05 source-only continuation supporting I02; I01–I07 remain unchecked. Existing Inbox/Realtime and Foundation acceptance unchanged.
+- Auth owner Codex9 acceptance: Issue107 comment7624503332, read through gh. No independent technical/Platform/cross-tool/operational PASS claimed.
 
 ## Last session
-- Actual local SQL/TLS TestInboxRealtimeCommittedFlow PASS at8f1f1d8f:6.06s test/12.867462s fixture, container removed/absence verified. Tests real SQL/list/count/read/ticket/SSE/reconnect/foreign-owner/revocation with synthetic gateway claims and revocation double, not Envoy/browser/live Redis acceptance.
-- Earlier SQL/TLS failures traced to fixture requiring no-store for successful SSE, contrary to accepted RESTr1 no-cache,no-transform. Changed only that assertion and safe header diagnostics; accepted runtime policy unchanged.
-- One separate invocation stopped at foreign-fixture preflight before container request; no uncertainty/cleanup obligation. All prior failures remain recorded; no old hosted grant replay.
-- Runtime3b72a7e0 adopted as96d9e958: existing five handlers/stores/hub, real Auth Redis cutoff adapter, dedicated ticket signing, mandatory verified-client TLS, startup/schema gate and shutdown. No duplicate business implementation.
-- Active independent focused runtime source3b72a7e0 PASS, no findings; Go1.25.8 Notification unit/vet/race/build and validators PASS. Combined source96d9e958 GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS (151contract/tooling tests,757frontend/build,strict23/23).
-- Existing frontend flag NEXT_PUBLIC_NOTIFICATIONS_ENABLED must be set before build; defaults off. Codex3 frontend51f4da9e hosted20success/1conditional skip and strict PASS preserved.
+- Promoted exact candidate to proto/auth/v1/notification_recipient.proto; SHA256 c436abbb023f16b4ebeb3585c68fb4cb9dccf76766fc52a3980d0818741f2847; byte equality against base verified.
+- Generated only pkg/pb/auth/v1/notification_recipient.pb.go and notification_recipient_grpc.pb.go with existing generate-contracts.py --set auth-email; unchanged UUID/oneof/privacy comments preserved.
+- Existing contract-set and ledger metadata record actual Auth-owner source policy, source/output hashes and generation evidence. No generator changes.
+- Verified official protoc36.1 archive SHA256 c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4; plugins protoc-gen-go v1.36.11 / protoc-gen-go-grpc1.6.2; GOTOOLCHAIN=go1.25.8 go version PASS.
+- PASS: PATH=/tmp/astracode-notification-protoc36.1/bin:$PATH GOTOOLCHAIN=go1.25.8 python3 scripts/notification/generate-contracts.py --set auth-email --check (exact regenerated output).
+- PASS from pkg/: GOTOOLCHAIN=go1.25.8 GOWORK=off go test ./pb/auth/v1 (compile; no test files); same environment go vet ./pb/auth/v1.
+- Initial compile command ran from root with wrong ./pb path and failed setup; corrected module-scoped commands above passed.
 
 ## Broken or unverified
-- Public gateway/upstream/certificate and enabled TLS health-probe provisioning remain Codex2-owned (Issue94 comment7624212143); no gateway registration/Envoy acceptance yet.
-- Mandatory runtime variables and exact NON-BREAKING RESTr1 route/TLS handoff updated in existing Issue94 comment7623657074. Other capabilities remain unregistered; no full Notification completion/activation claim.
-- Managed grantdb6e41d0 actual13SQLcases PASS and independently reviewed; release/smoke/profile adoption adf3700f remains Codex2-owned.
-- Email private native/security/SMTP/physical delivery, Digest count/directory/Coordination and Contest dependencies remain separately blocked. Digest eb97e4f6 accepted for selective adoption, not whole PR126; Codex7 continues Community/Quiz.
-- Required eligible formal/cross-tool/last-push review, exact-head CI, protected merge/staging/archive and F-READY remain separate. No deployment/tag/production action.
+- Generated definitions/stubs only: no client adapter, Auth handler, private listener, runtime eligibility change or operational activation.
+- Focused technical review of this generated-source delta remains pending; owner acceptance is not fabricated into technical/Platform PASS.
+- Actual certificate identity, dedicated pool/role/isolation/quota and authorized external recipient smoke remain activation prerequisites. No resources/SQL/Azure/benchmarks used.
 
 ## Next action
-- Publish verified source increments on existing PR112 for focused review/CI, preserving latest remote head without force push.
-- Codex2 adopts verified managed grant and secure gateway/probe/configuration; then actual owning Envoy/browser smoke can establish activation readiness.
-- Continue remaining capabilities independently using existing implementations/contracts; do not import member ledgers or repeat accepted unchanged tests/reviews.
+- Parent arranges focused review and hands immutable source to Codex9 for allocated new client/handler files through Issue107.
+- Codex1 retains shared TLS/listener/config registration. No Membership, Platform, CI, schema or public route changes.
 
 ## Notes for reviewer
-- Actual SQL/TLS receipt: /tmp/codex1-inbox-realtime-available-zfltc6nn. Scoped synthetic claims/revocations do not establish real gateway/browser/capacity or full lifecycle acceptance.
+- Scoped generation gate passed using actual Auth-owner acceptance; no gate bypass or generator modification. Generation subject SHA records base candidate ancestry; generated SHA256 values are in the existing ledger.

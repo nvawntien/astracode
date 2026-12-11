@@ -374,8 +374,11 @@ real-browser acceptance and live integration remain gated, not silently claimed 
 
 The full Auth/directory server implementation is not implied by a generated client. Digest r2 clients/ADR0015
 were approved in the central source-only handoff a6f50dc24622d594d88d6e888241de7d50aa265f; their actual
-runtime/server/security readiness is separate. The auth-email and Contest candidate sets still need their
-own owner decisions. Never implement Contest or Problem-owned servers through I02.
+runtime/server/security readiness is separate. Auth owner Codex9 accepted the exact auth-email source policy
+in [Issue107](https://github.com/nvawntien/astracode/issues/107#issuecomment-7624503332). Its NON-BREAKING
+source promotion/generation preserves candidate bytes; Platform/independent technical review and operational
+activation are not implied. The Contest candidate still needs its own owner decision. Never implement
+Contest or Problem-owned servers through I02.
 
 ### Foundation and release lifecycle separation
 
