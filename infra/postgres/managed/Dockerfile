@@ -21,4 +21,5 @@ COPY infra/azure/lifecycle/release_profile.py /platform/
 RUN chmod -R a+rX /migrations /platform && chown postgres /migrations \
     && su-exec postgres sh /platform/package-prefixes.sh && chown -R root:root /migrations
 USER 65532:65532
+RUN PYTHONPATH=/platform python3 -c 'import runpy; runpy.run_path("/platform/gitops-migrate.py")'
 ENTRYPOINT ["/usr/local/bin/astra-migrate"]
