@@ -47,14 +47,31 @@ Kafka runs in single-node KRaft mode. `infra/kafka/kafka-init.sh` explicitly cre
 
 ### Problem content-track migration
 
-Problem expected schema version is 2; Auth and Submission remain independently at
-version 1 on this branch. Migration `00002_add_content_tracks.sql` adds nonnull text
+Problem and Auth expected schema versions are independently 2; Submission remains
+at 1. Problem migration `00002_add_content_tracks.sql` adds nonnull text
 `track` with omission default `dsa`, backfills existing/soft-deleted records without
 changing their content, and installs `problems_track_supported` plus temporary
 `problems_track_dsa_only`. Runtime DDL remains prohibited. Application classification
 is immutable; repository updates never rewrite track. Down migration refuses any
 non-DSA record before dropping the column. M1-13's future Submission schema advance
 must be reconciled independently; never overwrite another owning version.
+
+### Auth membership migration
+
+Auth `00002_membership.sql` adds nullable `users.premium_until` and the append-only
+`membership_audit` table. Grant and mock checkout extend the later of the server
+clock and current expiry by 720 hours; revoke clears expiry. A target user row lock
+serializes renewal, and the expiry plus audit append commit together. The actor's
+request UUID binds target/action so retries cannot grant twice. Ordinary profile,
+role, password and suspension updates do not write `premium_until`.
+
+The audit contains operation/request/actor/target UUIDs, fixed action, old/new
+expiry and server time, without names, emails, credentials or free text. Runtime
+updates/deletes are rejected by a database trigger. Downgrade refuses retained
+membership/audit data; use a forward fix. No expiry job is needed: `TrackAccess`
+compares the current request clock with the signed expiry, and refresh obtains the
+current expiry from the account it already loads. Problem premium containment
+remains active until the complete owning access matrix passes.
 
 Redis submission metadata moves from v1 to v2, with required exact track and all
 existing fields. v1 is not a compatibility fallback. Problem stores no entitlement;

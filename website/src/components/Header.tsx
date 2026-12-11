@@ -405,6 +405,15 @@ export function Header() {
                       </span>
                     </span>
                   </Link>
+                  <Link
+                    role="menuitem"
+                    href="/membership"
+                    onClick={() => setMenu(null)}
+                    className="ac-hover-surface2"
+                    style={{ display: 'block', padding: '9px 10px', borderRadius: 8, color: 'var(--text)', textDecoration: 'none' }}
+                  >
+                    Membership
+                  </Link>
                   <div aria-hidden="true" style={{ height: 1, margin: '4px 0', background: 'var(--border)' }} />
                   <button
                     type="button"
