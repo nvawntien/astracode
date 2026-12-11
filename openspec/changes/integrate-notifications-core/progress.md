@@ -1,29 +1,29 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Isolated worktree /tmp/codex1-minimum-notification-runtime; branch codex1/minimum-notification-runtime; base PR11251f4da9e. Parent baseline accepted per explicit user handoff.
-- Go1.25.8 Notification module unit, vet, race and server build PASS; standalone GOWORK=off module unit PASS. SQL tests compiled/skipped without owning enrollment.
-- Strict integrate-notifications-core OpenSpec, permanent contract/lifecycle validators and git diff --check PASS. Contract validator used existing /tmp/astracode-notification-checks venv after system Python lacked jsonschema. No task checkbox changed; I01/I03/I04 acceptance remains incomplete.
+- Authoritative PR112 frontend51f4da9e preserved; current owning SQL/runtime continuation codex1/notification-first-slice-sql at96d9e958. I01–I07 remain0/7: minimum slice is not all-feature acceptance.
+- Reviewed18Inbox/Realtime runtime files adopted by dc421b26 with provenance from19a5ad50/97b1ae91; no whole child merge/schema overwrite. Existing joint test plus seed helpers adopted.
+- Verified Foundation schema3/startup/migration00003/fixture grants reused unchanged from52b1250e in ea2cb3f2;00001/00002 frozen, Coordination00004/Delivery00005 reserved. Foundation F02 owning correction9/9 at PR95; F-READY remains null.
 
 ## Last session
-- Source-only adoption dc421b26: Inbox19a5ad50, Realtime97b1ae91; original authors/provenance retained. No inherited ledgers/fixtures/infra/migrations imported.
-- Joint SQL/TLS testcase retained byte-identically, SHA25698087fcb6221a2aa19aea888b2644c07eb7f162a423cc44026d3a05d4ff70d61; two seed helpers extracted verbatim into companion file.
-- Bound existing Inbox use cases/store, Realtime reader/hub/ticket/stream and trusted gateway verifier into owning runtime. All five methods/paths match existing frontend51f4da9e; frontend untouched, default-off build flag preserved.
-- Added existing Auth Redis store adapter, dedicated key-file ticket signing and mandatory client-verified TLS configuration. Explicit inbox,realtime selector; default disabled Foundation preserved. Missing trust/configuration fails startup.
-- Added source regression tests TestMinimumRuntimeRejectsMissingTrustBeforeStorageAccess and TestRedisCutoffUsesExistingAuthStoreAndFailsClosed; no new framework.
-- Posted immutable source closure and secure gateway/probe requirements directly in issue94 comments7624075933/7624133813.
+- Actual local SQL/TLS TestInboxRealtimeCommittedFlow PASS at8f1f1d8f:6.06s test/12.867462s fixture, container removed/absence verified. Tests real SQL/list/count/read/ticket/SSE/reconnect/foreign-owner/revocation with synthetic gateway claims and revocation double, not Envoy/browser/live Redis acceptance.
+- Earlier SQL/TLS failures traced to fixture requiring no-store for successful SSE, contrary to accepted RESTr1 no-cache,no-transform. Changed only that assertion and safe header diagnostics; accepted runtime policy unchanged.
+- One separate invocation stopped at foreign-fixture preflight before container request; no uncertainty/cleanup obligation. All prior failures remain recorded; no old hosted grant replay.
+- Runtime3b72a7e0 adopted as96d9e958: existing five handlers/stores/hub, real Auth Redis cutoff adapter, dedicated ticket signing, mandatory verified-client TLS, startup/schema gate and shutdown. No duplicate business implementation.
+- Active independent focused runtime source3b72a7e0 PASS, no findings; Go1.25.8 Notification unit/vet/race/build and validators PASS. Combined source96d9e958 GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS (151contract/tooling tests,757frontend/build,strict23/23).
+- Existing frontend flag NEXT_PUBLIC_NOTIFICATIONS_ENABLED must be set before build; defaults off. Codex3 frontend51f4da9e hosted20success/1conditional skip and strict PASS preserved.
 
 ## Broken or unverified
-- Actual joint SQL/TLS test execution belongs to parent shared preparation; not run here. Parent reports Foundation00003 promotion52b1250e; this branch intentionally does not duplicate schema changes.
-- Envoy inventory/generator/configuration still lacks Notification TLS upstream/activation. Existing50-route assertions and plaintext generator require coordinated Codex2 changes; adding inventory alone would break generation.
-- Gateway certificate/client identity, server certificate mounts, TLS health probe and deployment registration remain Codex2 dependencies. Existing plaintext healthcheck is disabled-Foundation-only.
-- Real Envoy/browser/SQL/session/replica acceptance and hosted exact-head CI/review remain pending. Existing frontend accepted tests/reviews preserved; no repeated frontend campaign.
-- Digest/Moderation producers/Email/Reminder are unregistered. No full Notification completion, protected merge, staging, activation or deployment claimed.
+- Public gateway/upstream/certificate and enabled TLS health-probe provisioning remain Codex2-owned (Issue94 comment7624212143); no gateway registration/Envoy acceptance yet.
+- Mandatory runtime variables and exact NON-BREAKING RESTr1 route/TLS handoff updated in existing Issue94 comment7623657074. Other capabilities remain unregistered; no full Notification completion/activation claim.
+- Managed grantdb6e41d0 actual13SQLcases PASS and independently reviewed; release/smoke/profile adoption adf3700f remains Codex2-owned.
+- Email private native/security/SMTP/physical delivery, Digest count/directory/Coordination and Contest dependencies remain separately blocked. Digest eb97e4f6 accepted for selective adoption, not whole PR126; Codex7 continues Community/Quiz.
+- Required eligible formal/cross-tool/last-push review, exact-head CI, protected merge/staging/archive and F-READY remain separate. No deployment/tag/production action.
 
 ## Next action
-- Parent selectively adopts source increments, Foundation promotion and enrolls existing joint SQL/TLS selector. Keep original testcase hash unchanged.
-- Codex2 coordinates secure upstream/probe/route registration using existing issue94 handoff; Codex3 retains feature implementation ownership.
-- Do not touch parent checkout, Platform/CI/CD/infra/Dockerfiles, official specs, other worktrees or migration allocations00003/00004/00005.
+- Publish verified source increments on existing PR112 for focused review/CI, preserving latest remote head without force push.
+- Codex2 adopts verified managed grant and secure gateway/probe/configuration; then actual owning Envoy/browser smoke can establish activation readiness.
+- Continue remaining capabilities independently using existing implementations/contracts; do not import member ledgers or repeat accepted unchanged tests/reviews.
 
-## Notes for the reviewer
-- Runtime source is an independently reviewable increment, not I01/I03/I04 completion. Existing lifecycle and accepted source verdicts remain unchanged.
+## Notes for reviewer
+- Actual SQL/TLS receipt: /tmp/codex1-inbox-realtime-available-zfltc6nn. Scoped synthetic claims/revocations do not establish real gateway/browser/capacity or full lifecycle acceptance.

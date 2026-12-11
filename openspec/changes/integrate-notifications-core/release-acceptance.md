@@ -17,6 +17,22 @@ Offline regressions are source evidence only. Foundation F02 and integrated SQL/
 The [single deployment handoff](https://github.com/nvawntien/astracode/issues/94#issuecomment-7623657074)
 records current configuration, migration order, activation dependencies and smoke scenario for Codex2.
 
+## Minimum working backend source and actual SQL/TLS
+
+Source dc421b26 selectively reuses the18 reviewed Inbox/Realtime files. Composition3b72a7e0
+(adopted96d9e958) wires existing handlers, stores, hub, Redis session cutoffs, signing and
+mandatory trusted gateway TLS. Active independent focused source review PASS; public
+Envoy/upstream/probe configuration remains Codex2-owned and unfinished.
+The existing joint SQL/TLS test passed at8f1f1d8f against promoted schema3:6.06s test,
+12.867462s fixture, owning container removed/absence verified. It checks real SQL,
+TLS gateway URI rejection, REST/read counts, signed-ticket SSE/reconnect and revocation;
+gateway claims/revocations remain explicit doubles, not real Envoy/browser acceptance.
+The only test correction matches successful SSE caching to the accepted RESTr1
+no-cache,no-transform contract. Earlier failed/preflight-blocked invocations stay recorded.
+Foundation00003/managed grants are independently SQL-verified; other capabilities remain
+unregistered. The existing deployment handoff has actual migration, five route/TLS,
+secret-variable, health-probe and frontend build-flag requirements for Codex2.
+
 ## Actual verification boundary
 
 Accepted inert runtime `adbf4bba638d35bacb172f38667f3045c4fb24ec` retains the independent
