@@ -99,3 +99,13 @@ F01–F09 historical source acceptance remains9/9; the new reconciliation has [C
 Required cross-tool/human review and protected Gate2 remain outstanding. Actual managed identities/TLS, bootstrap, same-map V3 fallback,
 reader/executor promotion, disabled staging, archive/postmerge and F-READY publication remain separately gated.
 Source checks and image builds do not prove managed or staging acceptance. No old resource grant is reused.
+
+## Effect-target repair schema3
+
+The owning migration prefix now includes additive `00003_effect_target_insert_guard.sql`;
+runtime expects schema3 and rejects schema2 or future versions. Frozen00001/00002 are
+unchanged. The accepted write fence rejects late/concurrent ambiguous target origins;
+its table/helper must remain owner-private, including effective column/group privileges.
+Migration3 refuses Down and requires a reviewed compatible forward recovery release.
+Local PostgreSQL regressions pass; managed grant/release bindings remain a Codex2
+handoff and are not implied by source promotion. No business capability is enabled.

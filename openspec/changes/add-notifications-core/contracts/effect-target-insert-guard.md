@@ -94,3 +94,14 @@ released hashes and file-scope inspection only. Hosted Go compilation, real SQL,
 least-privilege/concurrency acceptance, allocated migration promotion and focused
 independent review remain pending. No SQL, local Go build, fixture or resource run
 was executed to prepare this candidate.
+
+## December 11 source promotion and actual local SQL
+
+The unchanged candidate is promoted as owning `00003_effect_target_insert_guard.sql`
+at79833d00, with expected schema3. Its original header and hash remain unchanged for
+provenance; the active allocation is repair00003, Coordination00004, Delivery00005.
+Actual baseline/repaired/concurrency/permission/startup SQL and promoted Foundation
+results are recorded in progress.md. Baseline rejection and refused Down preserve
+complete schema/data/ledger snapshots. Old schema2 down/reapply evidence remains
+historical; migration3 requires compatible forward recovery. Managed grants/release
+binding and protected lifecycle acceptance remain separate, explicitly unverified.
