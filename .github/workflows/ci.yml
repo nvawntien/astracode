@@ -247,6 +247,7 @@ jobs:
           python3 -B scripts/release/test_gitops.py
           python3 -B scripts/release/test_delivery.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
+          python3 -B infra/postgres/managed/tests/test_gitops_migrate.py
           bash -n infra/azure/cloud-init/install-k3s.sh
           python3 -B infra/azure/cloud-init/tests/host_fixtures.py -v
           PYTHONPATH=infra/azure/lifecycle:infra/postgres/managed:scripts/release python3 -B -m unittest discover -s infra/azure/lifecycle -p 'test_*.py'

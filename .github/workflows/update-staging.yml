@@ -46,9 +46,15 @@ jobs:
         id: select
         env:
           SOURCE: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          bash tooling/scripts/release/tools.sh
+      - name: Render verified desired state
+        id: render
+        env:
+          SOURCE: ${{ github.event.workflow_run.head_sha }}
         run: python3 tooling/scripts/release/gitops.py --root desired --receipt receipt/release.json --source "$SOURCE"
       - name: Commit only the deployment version
-        if: steps.select.outputs.selected == 'true'
+        if: steps.render.outputs.selected == 'true'
         env:
           SOURCE: ${{ github.event.workflow_run.head_sha }}
         run: |

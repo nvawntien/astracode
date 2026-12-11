@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import gitops
-from policy import Refused, envelope
+from policy import Refused, envelope, verify_record
 from test_policy import fixture
 
 
@@ -21,13 +21,21 @@ class GitOps(unittest.TestCase):
         record = self.record()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            with patch.object(gitops, "latest_source", return_value=record["source"]):
+            with patch.object(gitops, "latest_source", return_value=record["source"]), patch.object(gitops, "render", return_value="fixture snapshot\n"):
                 self.assertTrue(gitops.select(root, record, record["source"]))
             selected = json.loads((root / gitops.VERSION_PATH / "release.json").read_text())
-            self.assertEqual(selected, record)
-            k = json.loads((root / gitops.VERSION_PATH / "kustomization.yaml").read_text())
+            payload = verify_record(record)
+            self.assertEqual(selected["bundle"], record["bundle"])
+            for key in ("source", "images", "versions", "configuration_revision"):
+                self.assertEqual(selected[key], payload[key])
+            self.assertEqual((root / gitops.VERSION_PATH / "workloads.yaml").read_text(), "fixture snapshot\n")
+            self.assertFalse((root / gitops.VERSION_PATH / "kustomization.yaml").exists())
+            k = gitops.manifests(record, record["source"])
             self.assertTrue(all(x["digest"].startswith("sha256:") for x in k["images"]))
             self.assertEqual(len(k["images"]), 12)
+            configs = {x["name"]: x for x in k["configMapGenerator"]}
+            for name, files in payload["environments"]["s2"]["files"].items():
+                self.assertEqual(configs[name + "-config"]["literals"], [key + "=" + value for key, value in sorted(files.items())])
 
     def test_stale_build_cannot_write_desired_state(self):
         with tempfile.TemporaryDirectory() as directory:

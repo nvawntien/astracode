@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 from policy import Refused, SHA, verify_record
 
@@ -47,10 +48,34 @@ def manifests(record, source):
             raise Refused("unmapped workload: " + name)
         repository, digest = image.rsplit("@", 1)
         images.append({"name": IMAGE_NAMES[name], "newName": repository, "digest": digest})
+    generators = [{
+        "name": name + "-config",
+        "namespace": "astracode-judge" if name == "judge-worker" else "astracode-app",
+        "behavior": "replace",
+        "literals": [key + "=" + value for key, value in sorted(files.items())],
+    } for name, files in sorted(payload["environments"]["s2"]["files"].items())]
+    generators.append({"name": "native-release", "namespace": "astracode-app",
+                       "literals": ["source=" + source, "bundle=" + record["bundle"]]})
     return {
         "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
         "resources": ["../../overlays/staging"], "images": images,
+        "components": ["../../components/on-demand"],
+        "configMapGenerator": generators,
+        "generatorOptions": {"immutable": True,
+            "labels": {"astracode.io/environment": "s2"},
+            "annotations": {"argocd.argoproj.io/sync-wave": "-5"}},
     }
+
+
+def render(root, desired):
+    # Publish a self-contained desired-state snapshot. A later feature merge
+    # must not change live templates/config before its images pass publication.
+    directory = root / "infra/kubernetes/gitops"
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".render-staging-", dir=directory) as temporary:
+        path = Path(temporary)
+        (path / "kustomization.yaml").write_text(json.dumps(desired))
+        return subprocess.check_output(["kustomize", "build", str(path.resolve())], cwd=root, text=True)
 
 
 def select(root, record, source):
@@ -63,10 +88,15 @@ def select(root, record, source):
         print("Skip stale publication; develop has advanced.")
         return False
     desired = manifests(record, source)
+    snapshot = render(root, desired)
+    payload = verify_record(record, source)
+    selected = {key: payload[key] for key in ("source", "images", "versions", "configuration_revision")}
+    selected["bundle"] = record["bundle"]
     directory = root / VERSION_PATH
     directory.mkdir(parents=True, exist_ok=True)
-    for name, value in (("kustomization.yaml", desired), ("release.json", record)):
-        (directory / name).write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    (directory / "workloads.yaml").write_text(snapshot)
+    (directory / "release.json").write_text(json.dumps(selected, indent=2, sort_keys=True) + "\n")
+    (directory / "kustomization.yaml").unlink(missing_ok=True)
     return True
 
 

@@ -105,7 +105,12 @@ def verify(path, validators, slot):
                 continue
             expected = "testing" if slot == "s3" else "staging"
             prefix = "smoke." if obj["metadata"]["name"] == "smoke" else ""
-            assert obj["spec"]["routes"][0]["match"] == f"Host(`{prefix}{expected}.invalid`)"
+            if slot == "s2" and obj["metadata"]["name"] == "tester":
+                assert obj["spec"]["routes"][0]["match"] == "Host(`staging.astracode.app`)"
+                assert "middlewares" not in obj["spec"]["routes"][0]
+                assert "options" not in obj["spec"]["tls"]
+            else:
+                assert obj["spec"]["routes"][0]["match"] == f"Host(`{prefix}{expected}.invalid`)"
     assert len(images) == 17
     volumes = [d for d in resources if d["kind"] == "PersistentVolume" and d["metadata"]["name"].startswith("telemetry-")]
     assert len(volumes) == 4

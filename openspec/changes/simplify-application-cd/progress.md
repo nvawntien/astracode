@@ -10,17 +10,19 @@
 ## Last session
 - ADR0017 directly records owner timing/CD/public-HTTPS decisions; historical ADRs/evidence untouched. Reused only PR123 state-auth source/tests/ADR0016; Entra-only/SharedKeyFalse/anonymousFalse policy preserved.
 - Terraform environment11mocktests, bootstrap8mocktests, reviewed-apply29tests PASS. Selected release policy22/delivery3/GitOps4tests PASS; actionlint changed5workflows PASS; strict selected OpenSpec/whitespace PASS.
-- make test-quick and full make test PASS. Final current source verification repeated; Go1.25.8 available and target-toolchain full run in progress.
+- make test-quick and full make test PASS. Go1.25.8 target-toolchain full make test PASS; initial PR130/261a1fee hosted required CI PASS. Material native-bootstrap follow-up still needs its own CI/review.
 - Minimal pinned Kustomize Argo install/ingress rendered and installed. Digest updater uses existing canonical receipt, native GitHub App token, latest-source check and non-force Git push; version-only commits skip publisher/image builds. Inactive until actual cutover/App setup.
 
 ## Broken or unverified
 - WEBSITE https://staging.astracode.app/ returns503, not product-ready. No staging update/rollback or production readiness claimed.
 - Retained B operation55da224d recovery-required; actual schema1/1/1 versus B target1/2/1. Journal/data not reset; safe migration/application cutover pending.
 - Normal Terraform plan REJECTED: historical custom_data drift would replace both VMs. prevent_destroy retained; only refresh-only plans applied, zero cloud replacement.
-- Argo has not assumed application workloads. Legacy CI path remains available until validated cutover; ARGOCD_ENABLED guard prevents concurrent CI guest CD once enabled.
-- Owner will configure GitHub App ruleset exception/credentials; no bypass inferred. Main workflow registration/source reviews and actual publication remain required.
+- Argo staging bootstrap Application temporarily pins9b3c1f7c with canonical-A image/config identities, prune disabled. Legacy App managers stopped and boot-skipped via persistent gitops marker; journal retained. Native on-demand and legacy loopback admission fixtures PASS, including closed zero-replica bookkeeping and unchanged-only old ReplicaSet retirement. Corrected Argo3.6.6 native ClientSideApplyMigration=false after admission rejected intermediate client-side ownership migration; new Sync running; website recovery not yet claimed.
+- Owner-authorized canonical-publication per-run reviewer gate removed; branch policy/secret scope preserved. GitHub App ruleset exception/credentials still owner-configured; no bypass inferred. Main workflow registration/source reviews and actual publication remain required.
+
+- Native rendered snapshot409748bytes built with pinned Kustomize; GitOps4/native migration6 tests PASS. Snapshot separates feature-source merges from published live templates.
 
 ## Next action
-- Publish source checkpoint for existing protected review; continue minimal native application/migration cutover independently of future features.
+- PR130 source checkpoint261a1fee published. Continue native canonical-A restoration, then normal digest/migration path and actual update/rollback. ChatGPT exact-commit PASS + required CI authorizes owner-bypass develop merge; no extra routine approval or fabricated GitHub review.
 - Codex1 authorized only private Notification guard-revoke hunk on own branch. Codex2 owns schema3 release binding/TLS gateway provisioning; frontend stays off until acceptance.
 - Keep original branches, persistent data, state security, sandbox/auth/outbox/attempt boundaries and all historical outcomes. No S3 activation or production release.

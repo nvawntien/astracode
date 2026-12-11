@@ -1,0 +1,34 @@
+# Native on-demand application lifecycle
+
+This component replaces legacy session launch wrappers with ordinary Kubernetes
+Pods and finite Argo Sync Jobs. Approved PodTemplates, immutable image references,
+Recreate, one Submission instance, runtime schema checks, private services and
+judge placement/user namespaces/network/resource limits remain enforced.
+
+Sync order is native waves: configuration, scoped RBAC and exact approved
+PodTemplates (-5); retained backing services (-4); Kafka initialization (-3);
+fenced migration (-2); application Deployments (0). The migration Job first
+requires both nodes Ready, scales the named app/worker Deployments to zero and
+waits for Pod termination. It then reuses coordinator.py and official Goose3.30.0,
+including advisory locks, catalog/file fingerprints, one-use writers, short DB
+leases, failure fences and post-migration history checks. No schema downgrade.
+Job deadlines bound migration work; they are not VM/session operating timers.
+
+Before first use, provision the existing fencer service configuration and retained
+PostgreSQL system identifier into the private migrate-control Secret as
+pg_service.conf and system_id (plus any existing referenced credential files,
+with paths under /run/astra/control). Never store values in Git/CI. Its only
+consumer is the registered migration Job. The Job's explicit projected Kubernetes
+token can read node/Pod health and scale only the named applications, with no
+Secret, Pod-create, artifact-update or Azure permission. Normal deployments need
+no per-session credential ceremony.
+
+The selected migration image must contain gitops-migrate.py; canonical publication
+builds it from the existing managed Dockerfile. Do not switch the bootstrap
+Application to this component until that image, control Secret and GitOps writer
+are ready. An interrupted/unknown migration fails closed with its durable fence;
+normal VM restarts after a successful migration use Kubernetes reconciliation.
+
+The S2 API egress exceptions are only the existing Service and App-node API
+addresses. Production uses its separately verified cluster/overlay; never apply
+S2 configuration to production without its environment bindings.
