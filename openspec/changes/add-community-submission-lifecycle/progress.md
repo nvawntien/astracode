@@ -8,12 +8,12 @@
 - PR114 quick/full PASS (627 website tests/build, strict OpenSpec16/16); prior79fe83b9 CI48803750538/OpenSpec48803750762:19PASS/3conditional skips. SQL uses synthetic queues/clock and eligibility/precheck receipts, not real owner authority.
 - Community 8.1 dependency409b2cdd:14 selected PR11479fe83b9/PR125d57c90bc files reused byte-for-byte; 8.2/8.3 application tests/race/vet PASS, transaction doubles only.
 - Community PASS: TestCommunitySubmissionEligibility, TestCommunityClaimCanonicalBindingAndReplay, TestCommunityDecisionAtomicPublicationAndPrivacy, TestCommunityDecisionRollbackAndUnavailableApproval, TestCommunityClaimAccessAndCanonicalLookup, TestCommunityCommitUncertaintyIsRetainedAndReplayDoesNotMutate.
-- Community8.6: implementation8eadd4a3 quick/full PASS (Go/vet/race, website627tests/build23pages, Compose, OpenSpec16/16); hosted19SUCCESS/3conditionalSKIPPED, Issue127 handoff. Historical ChatGPT PASS per parent handoff; no new-head review inferred.
+- Community8.6: implementation8eadd4a3 quick/full PASS (Go/vet/race, website627tests/build23pages, Compose, OpenSpec16/16); hosted19SUCCESS/3conditionalSKIPPED, Issue127 handoff. Actual ChatGPT PASS65f195b7 recorded in PR131 comment7624841282; no new-head review inferred.
 
 ## Last session
 - Restored original owner artifacts; reconciled six core paths, preserved CM-25–31 and appended unchanged CM-32/33. No behavior conflict found; historical gates distinguished from current integration authority and later actual evidence.
 - Verify PASS: `openspec validate add-community-submission-lifecycle --strict --no-interactive`; `openspec validate --all --strict --no-interactive` (25/25); 34 blob/SHA256 equalities, 23 original + 6 mapped task records, exact requirement preservation, 13 relative links, scope and six-core-file whitespace checks.
-- No Go/full/resource execution for this planning-only pass; no old resource grant or immutable manifest reused to cover this head.
+- Permanent contract/lifecycle validators PASS with the existing repository-check virtualenv (system Python lacked jsonschema); 62 Markdown files/296 links. No Go/full/resource execution or old-grant reuse for this planning-only pass.
 
 ## Broken or unverified
 - Whole staged whitespace check reports one inherited trailing space at contracts/00005_review_transactions_acceptance.sql:42, byte-identical to9eb664ed. Preserved under the explicit immutable-blob requirement; reconciled core whitespace PASS.
@@ -23,7 +23,7 @@
 - Historical documents/accepted receipts remain immutable; earlier unexecuted labels apply to their checkpoints. Consumed grants/83-input manifest do not enroll this successor or authorize new execution.
 
 ## Next action
-- Parent reviews/publishes this doc-only reconciliation; continue actual owner handoffs and remaining tasks under applicable authority. No push/PR/owner messages in this pass.
+- Publish this canonical doc resolution for PR114 synchronization: six core add/add conflicts still need these exact versions restored during the owner merge; other inherited conflicts0. No artificial runtime-branch ancestry or source adoption.
 - Do not touch source/runtime, active migrations/schema versions, shared ledgers, released candidate bytes, gateway/proto/events or production configuration.
 
 ## Notes for the reviewer
