@@ -16,7 +16,7 @@
 - Initial disposable migration packaging failed on local checkout read modes; normalized local SQL-directory read modes, no applied SQL bytes changed. Corrected final DB suites PASS.
 
 ## Broken or unverified
-- Gateway routes/verified header propagation are NOT active in this branch. Exact generation-checked six-file gateway patch is handed to Codex2; no repository gateway/production config was changed. Do not treat the context field as trusted content authority until gateway integration/tests pass.
+- Gateway routes/verified header propagation are NOT active in this branch. Exact generation-checked three-source-file gateway patch is handed to Codex2; no repository gateway/production config was changed. Do not treat the context field as trusted content authority until gateway integration/tests pass.
 - Task2.2 remains open for gateway integration;3.1/3.2 remain open for complete content/teaser enforcement and end-to-end UI rollout. Problem DSA-only CHECK/all premium guards remain active; Problem00008 reservation is unused.
 - No new event producer, notification/pilot/roadmap delivery, hosted current-business-head acceptance, staging, deployment, protected merge, release or archive claimed.
 
