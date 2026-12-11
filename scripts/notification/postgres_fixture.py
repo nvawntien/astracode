@@ -96,8 +96,12 @@ class Supervisor:
     def run(self):
         if self.env.get('NOTIFICATION_FIXTURE_ALLOW')!='1' or not self.env.get('NOTIFICATION_RESOURCE_AUTH_REF'):raise FixtureFailure('Separate resource opt-in and authorization reference required')
         if any(k in self.env for k in ('NOTIFICATION_FIXTURE_ENROLLED','NOTIFICATION_FIXTURE_STATE')):raise FixtureFailure('Inherited fixture enrollment/state is forbidden')
-        selected=self.env.get('SLICE') or 'foundation';auth=selected=='auth-directory-candidate'
-        if selected not in ('foundation','inbox','moderation','realtime','auth-directory-candidate'):raise FixtureFailure('Unknown fixture slice')
+        selected=self.env.get('SLICE') or 'foundation';auth=selected=='auth-directory-candidate';joint=selected=='inbox-realtime'
+        schema3=(self.root/'services/notification/migrations/00003_effect_target_insert_guard.sql').is_file()
+        if selected not in ('foundation','inbox','moderation','realtime','auth-directory-candidate','inbox-realtime'):raise FixtureFailure('Unknown fixture slice')
+        if joint:
+            live=self.root/'services/notification/internal/adapter/outbound/persistence/postgres/inbox_realtime_live_test.go'
+            if not live.is_file() or 'func TestInboxRealtimeCommittedFlow(' not in live.read_text():raise FixtureFailure('Missing actual joint SQL/TLS test; no Foundation fallback')
         if auth:
             if self.env.get('AUTH_DIRECTORY_FIXTURE_ALLOW')!='1' or self.env.get('AUTH_DIRECTORY_RESOURCE_AUTH_REF')!=self.env['NOTIFICATION_RESOURCE_AUTH_REF']:raise FixtureFailure('Separate exact-source Auth directory candidate SQL authorization required')
             live=self.root/'services/auth/internal/adapter/outbound/persistence/postgres/moderator_directory_live_test.go'
@@ -172,17 +176,18 @@ class Supervisor:
             test_env=dict(self.env,NOTIFICATION_TEST_PORT=port,NOTIFICATION_TEST_PASSWORD=runtime_password,NOTIFICATION_TEST_OWNER_PASSWORD=owner_password)
             if auth:test_env.update(AUTH_DIRECTORY_TEST_PORT=port,AUTH_DIRECTORY_TEST_PASSWORD=runtime_password,AUTH_DIRECTORY_TEST_OWNER_PASSWORD=owner_password,AUTH_DIRECTORY_TEST_SOURCE=source)
             self.receipt['fixture_result']='running'
-            for name in (AUTH_DIRECTORY_TESTS if auth else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']):
+            for name in (AUTH_DIRECTORY_TESTS if auth else ['TestInboxRealtimeCommittedFlow'] if joint else ['TestFoundationSchemaInvariants','TestFoundationInvariantBindings','TestFoundationEffectOrigins']):
                 text=self.command(name,[str(self.state/'tests'),'-test.run','^'+name+'$','-test.v','-test.timeout=90s'],env=test_env,limit=95)
                 (self.state/(name+'.log')).write_text(text)
                 if '--- SKIP' in text or '--- PASS: '+name+' ' not in text:raise FixtureFailure('Owning SQL test skipped or did not pass')
-            for version in (() if auth else (3,2)):
+            expected_version=3 if schema3 else 2
+            for version in ((expected_version+1,expected_version) if selected=='foundation' else ()):
                 self.docker('version_'+str(version),'exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','notification_db','-c','UPDATE goose_db_version SET version_id='+str(version)+' WHERE id=(SELECT max(id) FROM goose_db_version)',limit=5)
-                if version==3:
+                if version==expected_version+1:
                     text=self.command('version_rejection',[str(self.state/'tests'),'-test.run','^TestFoundationVersionMismatch$','-test.v','-test.timeout=10s'],env=dict(test_env,NOTIFICATION_TEST_VERSION_REJECT='1'),limit=15)
                     (self.state/'version-test.log').write_text(text)
                     if '--- SKIP' in text or '--- PASS: TestFoundationVersionMismatch ' not in text:raise FixtureFailure('Version rejection skipped')
-            if not auth:
+            if selected=='foundation' and not schema3:
                 self.command('migrate_down',migrate+['down'],env=owner_env,limit=20)
                 self.command('migrate_reapply',migrate+['up'],env=owner_env,limit=20)
             self.docker('catalog','exec',self.name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,'-c',"SELECT 1/((count(*)="+('2' if auth else '11')+")::int) FROM pg_tables WHERE schemaname='public' AND tablename NOT IN ('goose_db_version','notification_effect_target_guards')",limit=5)
