@@ -27,6 +27,11 @@ import (
 
 func newAuthoritySQLFixture(t *testing.T) (context.Context, *sql.DB, domain.Binding) {
 	t.Helper()
+	return newContestSQLFixture(t, false)
+}
+
+func newContestSQLFixture(t *testing.T, integrated bool) (context.Context, *sql.DB, domain.Binding) {
+	t.Helper()
 	socket := os.Getenv("CONTEST_SQL_SOCKET")
 	if os.Getenv("CONTEST_DISPOSABLE_SQL_FIXTURE") != "1" || socket == "" {
 		t.Skip("requires isolated Contest PostgreSQL campaign")
@@ -78,11 +83,15 @@ func newAuthoritySQLFixture(t *testing.T) (context.Context, *sql.DB, domain.Bind
 	fixtureConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	db := stdlib.OpenDB(*fixtureConfig)
 	t.Cleanup(func() { _ = db.Close() })
-	ddl, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "candidate", "schema.sql"))
+	schemaPath := filepath.Join("..", "..", "..", "..", "candidate", "schema.sql")
+	if integrated {
+		schemaPath = filepath.Join("..", "..", "..", "..", "migrations", "00001_initial_schema.sql")
+	}
+	ddl, err := os.ReadFile(schemaPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.ExecContext(ctx, string(ddl)); err != nil {
+	if _, err := db.ExecContext(ctx, strings.Split(string(ddl), "-- +goose Down")[0]); err != nil {
 		t.Fatalf("install candidate SQL: %v", err)
 	}
 

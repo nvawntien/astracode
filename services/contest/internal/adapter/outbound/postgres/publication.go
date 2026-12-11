@@ -34,7 +34,7 @@ func NewPublisher(db *sql.DB, newID application.NewID) (*Publisher, error) {
 	if newID == nil {
 		return nil, application.ErrInvalid
 	}
-	registry, err := publicationRegistry()
+	registry, err := PublicationRegistry()
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +45,7 @@ func NewPublisher(db *sql.DB, newID application.NewID) (*Publisher, error) {
 	return &Publisher{registry, store, newID}, nil
 }
 
-func publicationRegistry() (*outbox.Registry, error) {
+func PublicationRegistry() (*outbox.Registry, error) {
 	var mappings []outbox.Mapping
 	for _, typ := range []string{registeredType, reminderType, "astracode.contest.finished.v1", "astracode.contest.standings-finalized.v1"} {
 		typ := typ
@@ -79,6 +79,17 @@ func (p *Publisher) Reminder(ctx context.Context, tx *sql.Tx, v domain.ReminderP
 		return application.ErrInvalid
 	}
 	prepared, err := p.prepareReminder(v)
+	if err != nil {
+		return err
+	}
+	return p.store.Enqueue(ctx, tx, prepared)
+}
+func (p *Publisher) Finalization(ctx context.Context, tx *sql.Tx, v domain.FinalizationPublication) error {
+	s := v.State
+	if !s.Finalized || s.Revision <= 0 || !domain.IsCanonicalUUID(s.RatingInputID) {
+		return application.ErrInvalid
+	}
+	prepared, err := p.prepare("astracode.contest.standings-finalized.v1", v.ContestID, s.FactID, s.PublicationID, s.FinalizedAt, map[string]string{"contest_id": v.ContestID, "standings_revision": strconv.FormatInt(s.Revision, 10), "rating_input_id": s.RatingInputID})
 	if err != nil {
 		return err
 	}
@@ -173,3 +184,6 @@ func validatePublicationData(typ string, raw json.RawMessage) error {
 	}
 	return nil
 }
+
+// Retain the existing source-test seam.
+func publicationRegistry() (*outbox.Registry, error) { return PublicationRegistry() }

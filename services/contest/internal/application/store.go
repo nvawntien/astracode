@@ -9,6 +9,8 @@ import (
 )
 
 var (
+	ErrForbidden   = errors.New("contest action forbidden")
+	ErrNotFound    = errors.New("contest not found")
 	ErrInvalid     = errors.New("invalid contest request")
 	ErrConflict    = errors.New("contest evidence conflict")
 	ErrUnavailable = errors.New("contest authority unavailable")
@@ -45,3 +47,13 @@ type Tx interface {
 }
 
 type NewID func() (string, error)
+
+func publicError(err error) error {
+	if errors.Is(err, ErrForbidden) {
+		return ErrForbidden
+	}
+	if errors.Is(err, ErrNotFound) {
+		return ErrNotFound
+	}
+	return coreError(err)
+}

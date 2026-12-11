@@ -174,7 +174,7 @@ RFC3339Nano strings. UUID identities are lowercase strings.
   Problem reservations. Draft/private metadata is never returned by public reads.
 - `GET /api/v1/admin/contests/{uuid}`: admin draft/confirmed detail; returns the
   selected problem IDs for management. `PATCH` accepts `{title,expected_revision}`
-  and changes title before start; stale revision conflicts.
+  and changes title before start; optional starts_at records a future reschedule intent for the same four selected problems. The confirmed schedule remains authoritative until the schedule action reconciles Problem reservations. Stale revisions or an already pending conflicting intent return409.
 - `POST /api/v1/admin/contests/{uuid}/schedule`: admin body
   `{expected_revision:"0"}`; confirms the pending reservation workflow using the
   real Problem client. If that client is absent, return503 (never fake confirmation).
@@ -190,3 +190,11 @@ Codex3 owns website/src/app/contests/** and website/src/features/contests/**.
 Problem selection/search uses the existing Problem API under its access rules;
 Submission's existing POST gains contest fields only when Codex8 ships its actual
 bridge. Respect capabilities and503 states; no substitute submissions or demo rows.
+
+The ProblemReservations application port receives validated original auth.Claims
+scheduling context alongside Contest ID and immutable Intent. Management requires
+a canonical Admin identity in the application and HTTP layers. Native adapters
+must authenticate the Contest workload and preserve verified actor context under
+the existing approved trust boundary; JSON role fields and arbitrary workload
+labels are not credentials. Command maps Reserve/Reschedule from revision1/later
+with ExpectedRevision=Intent.Schedule.Revision-1 and the same four ordered int64IDs.

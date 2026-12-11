@@ -220,7 +220,7 @@ func checkScheduleTransition(tx Tx, currentRevision int64, proposed domain.Sched
 }
 
 func validSchedule(schedule domain.Schedule) bool {
-	if schedule.StartsAt.IsZero() || schedule.EndsAt.Sub(schedule.StartsAt) != 90*time.Minute ||
+	if schedule.StartsAt.IsZero() || schedule.StartsAt.UTC().Year() < 1 || schedule.EndsAt.UTC().Year() > 9999 || schedule.EndsAt.Sub(schedule.StartsAt) != 90*time.Minute ||
 		len(schedule.ProblemIDs) != 4 {
 		return false
 	}
