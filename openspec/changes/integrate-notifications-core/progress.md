@@ -30,3 +30,10 @@
 
 ## Notes for the reviewer
 - Missing historical temporary worktrees were recovered from Git objects, not recreated as competing implementations. No campaign/resource grant was reused.
+
+## Codex3 frontend successor
+- Source423f4df3 on200cf008 preserves all preparation/contributor commits; adds default-off NEXT_PUBLIC_NOTIFICATIONS_ENABLED, scope-owned pagination pending state and recovery-frame reconnect budget reset. No backend/gateway/CI/CD/migration edit.
+- Actual GOTOOLCHAIN=go1.25.8 mise exec node@22 -- make test PASS on synchronized source: Go unit/vet/race,757frontend tests/35files, production build23pages, Compose and strict23/23 OpenSpec. Node22.24.0 resolves the retained Node25/localStorage failures without product workarounds.
+- NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true mise exec node@22 -- npm --prefix website run build PASS23pages. Focused29tests, lint0errors/existing6warnings, tooling format, gateway client3tests and whitespace PASS.
+- Codex1/Codex2 coordination: PR112 comments7623600169/7623747233; website/README.md records build-time configuration, five existing gateway paths and smoke scenario. Actual backend/gateway registration and builder forwarding remain dependencies; no live browser/SSE acceptance claimed.
+- I01–I07 remain0/7; focused peer review/current-head CI and protected integration remain pending. No staging/deployment/tag/archive/activation or historical resource replay performed.
