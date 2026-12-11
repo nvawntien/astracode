@@ -1,25 +1,30 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Branch codex7/community-submission-business from develop9b3c1f7c. No Notification/Platform/Azure/Kubernetes/release source inherited.
-- Dependency commit409b2cdd reuses14 selected files byte-for-byte from PR11479fe83b9 and PR125d57c90bc (including one unchanged base file); original source/contributor provenance retained.
-- Tasks1.1–1.3 source criteria PASS. Existing PR11420/23 task receipts remain in PR114, not replaced by this increment.
-- Go1.25.8 make test-quick and final make test PASS; full run covers Go/vet/race, website627tests/build23pages, Compose and strict OpenSpec16/16. No benchmark execution.
-- Focused community/reviewlifecycle/contenttrack race and Community vet PASS. Strict child OpenSpec and whitespace PASS.
+- Reconciliation: codex7/reconcile-community-openspec, base develop e0cca3ab (Foundation95 + Community131 + Contest132); documentation only in this change folder.
+- Original PR114 source: 9eb664ed8a8b10b85f8d11c3bc1ed7a486039b17; all 34 non-core files restored byte-identically, including candidate SQL/manifests/receipts. Original sections 1–7 and all 23 checkbox IDs/statuses retained (20 complete).
+- Merged Community source: 65f195b7b90cc096822a326dee9376f24643d66f; actual develop merge bc1c685a96ac0e75d4e8ea072be6dca2b6a3eb9c. Original 1.1–1.6 map to 8.1–8.6 (four complete, 8.4/8.5 open).
+- PR114 actual PostgreSQL15.6: 00004/00005 rollback-only acceptance, TestReviewLifecycleSQLProducerConformance (7 parents/11 leaves), TestReviewSupersedePostgres, 17 TestReviewDigest.*SQL groups without skips, and 00007 legacy backfill/replay + restricted-nonowner privilege scripts PASS.
+- PR114 quick/full PASS (627 website tests/build, strict OpenSpec16/16); prior79fe83b9 CI48803750538/OpenSpec48803750762:19PASS/3conditional skips. SQL uses synthetic queues/clock and eligibility/precheck receipts, not real owner authority.
+- Community 8.1 dependency409b2cdd:14 selected PR11479fe83b9/PR125d57c90bc files reused byte-for-byte; 8.2/8.3 application tests/race/vet PASS, transaction doubles only.
+- Community PASS: TestCommunitySubmissionEligibility, TestCommunityClaimCanonicalBindingAndReplay, TestCommunityDecisionAtomicPublicationAndPrivacy, TestCommunityDecisionRollbackAndUnavailableApproval, TestCommunityClaimAccessAndCanonicalLookup, TestCommunityCommitUncertaintyIsRetainedAndReplayDoesNotMutate.
+- Community8.6: implementation8eadd4a3 quick/full PASS (Go/vet/race, website627tests/build23pages, Compose, OpenSpec16/16); hosted19SUCCESS/3conditionalSKIPPED, Issue127 handoff. Historical ChatGPT PASS per parent handoff; no new-head review inferred.
 
 ## Last session
-- Implemented bound eligibility policy with five-distinct-Accepted threshold, missing/expired evidence refusal, current TrackAccess/DSA containment and reused cross-kind reservation/replay policy.
-- Implemented canonical staff Claim/Decide use cases, exact command/private-text hash, owning transaction/publication composition, database decision time, safe references and same-command commit uncertainty.
-- PASS TestCommunityClaimCanonicalBindingAndReplay, TestCommunityDecisionAtomicPublicationAndPrivacy, TestCommunityDecisionRollbackAndUnavailableApproval, TestCommunityClaimAccessAndCanonicalLookup, TestCommunityCommitUncertaintyIsRetainedAndReplayDoesNotMutate, TestCommunitySubmissionEligibility.
-- Focused active helper review reports no actionable findings after comparison with actual PR114 UoW/publication adapters; no cross-tool/human or actual SQL acceptance inferred.
-- Official communication: Issues127Community,128Quiz,124TrackAccess,94Digest. Codex1 confirmed Notification Foundation00003/Coordination00004/Delivery00005 and owns successor promotion; PR126 stays draft, historical bytes unchanged.
+- Restored original owner artifacts; reconciled six core paths, preserved CM-25–31 and appended unchanged CM-32/33. No behavior conflict found; historical gates distinguished from current integration authority and later actual evidence.
+- Verify PASS: `openspec validate add-community-submission-lifecycle --strict --no-interactive`; `openspec validate --all --strict --no-interactive` (25/25); 34 blob/SHA256 equalities, 23 original + 6 mapped task records, exact requirement preservation, 13 relative links, scope and six-core-file whitespace checks.
+- No Go/full/resource execution for this planning-only pass; no old resource grant or immutable manifest reused to cover this head.
 
 ## Broken or unverified
-- New application tests use transaction doubles; no actual owning SQL or trusted remote authority PASS claimed. No public endpoints or service wiring added.
-- Task1.4 needs Codex8 initial admission/precheck completion/approval publication operations plus owner D01/D02/D04/D06 evidence. Existing Reserve expects an admitted cycle; existing approval intentionally remains unavailable pending canonical cutover.
-- Task1.5 queue/UI remain incomplete. Private reasons/comments are never projected into notification publications.
-- PR131 implementation8eadd4a3 hosted CI:19SUCCESS/3conditionalSKIPPED, no failed/pending checks. Source/handoff published in Issue127; task1.6 source verification complete. Existing baseline publication/runtime behavior preserved; no schema, env, gateway, feature flag or deployment change.
+- Whole staged whitespace check reports one inherited trailing space at contracts/00005_review_transactions_acceptance.sql:42, byte-identical to9eb664ed. Preserved under the explicit immutable-blob requirement; reconciled core whitespace PASS.
+- Original6.3–6.5 remain open: D01 Auth/D02 Submission/D04 trusted entitlement+freshness/D06 frozen-input Judge authority, complete writer/backfill compatibility and authoritative both-kind coverage are incomplete. Admission and production Counts remain unavailable.
+- Community8.4 admission/precheck completion/canonical approval-publication cutover and8.5 queue/UI remain incomplete; existing Reserve expects an admitted cycle and approval remains unavailable pending cutover.
+- Negative legacy corruption matrix, private transport, deployed access/Kafka/security/capacity, public registration and runtime activation remain unverified. SQL fixtures supply no real external authority.
+- Historical documents/accepted receipts remain immutable; earlier unexecuted labels apply to their checkpoints. Consumed grants/83-input manifest do not enroll this successor or authorize new execution.
 
 ## Next action
-- Publish the small Community source increment and exact issue handoff; continue independent Quiz read/answer contract and evaluation on codex7/quiz-access-evaluation.
-- Adopt actual owning source as dependencies arrive; keep dependency-sensitive runtime activation disabled. Do not duplicate Outbox or edit another owner's shared files.
+- Parent reviews/publishes this doc-only reconciliation; continue actual owner handoffs and remaining tasks under applicable authority. No push/PR/owner messages in this pass.
+- Do not touch source/runtime, active migrations/schema versions, shared ledgers, released candidate bytes, gateway/proto/events or production configuration.
+
+## Notes for the reviewer
+- PR1149eb progress records earlier fixture failures, eventual successful lifecycle4s/digest8s runs and verified cleanup. Source progress/evidence are accessible at the immutable commits; current summary does not upgrade historical receipt scope.
