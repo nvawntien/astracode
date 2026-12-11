@@ -133,3 +133,60 @@ user registers, sees statements only at start, submits a wrong and then accepted
 observes the five-minute penalty and live rank, retries the same operation without another
 submission, is denied at exact end, and sees final results only after authoritative
 reconciliation. Reminder unavailability must not block this journey.
+
+
+## Public wire contract — runtime increment
+
+NON-BREAKING new endpoints. Use the existing `{status,code,msg,data}` envelope;
+HTTP200/business20003 for reads, HTTP201/business20100 for creation/registration,
+HTTP200/business20001 for management, HTTP400/40001 invalid input,401/40100 missing
+trusted session,403/40300 forbidden role,404/40400 absent/nonpublic draft,
+409/40900 stale revision/window/binding,503/50300 unavailable dependency.
+No error includes SQL diagnostics or private reservation data.
+
+All new public problem/submission IDs and revision values are canonical positive
+base10 **JSON strings** (native private fields stay int64), preserving exact int64
+values in JavaScript. Counts/ranks/penalty minutes are JSON numbers. Times are UTC
+RFC3339Nano strings. UUID identities are lowercase strings.
+
+- `GET /api/v1/contests?page=1&page_size=20`: data is
+  `{items:[Contest],total:0,page:1,page_size:20}`; page>=1, page_size1..100.
+  Public list contains confirmed contests only, newest start first/ID tie-break.
+- `GET /api/v1/contests/{uuid}`: data is Contest. Contest is
+  `{contest_id,title,starts_at,ends_at,schedule_revision,state,problem_ids,capabilities}`.
+  `state` is draft/scheduling/upcoming/running/reconciling/finished.
+  `problem_ids` is [] before start, four decimal strings at/after start. Never
+  return statements/testcases here; fetch through the existing Problem service.
+  No personalized field is included in public cacheable reads.
+  `capabilities` is `{registration:boolean,submission:boolean,reminders:false}`;
+  submission stays false until the real private/Submission bridge is wired.
+- `GET /api/v1/contests/{uuid}/registration`: authenticated own-user read;
+  data `{registered:boolean,registration_id:string|null}`.
+- `POST /api/v1/contests/{uuid}/registrations`: authenticated own-user action,
+  empty JSON body `{}`; ignores no actor fields (unknown fields reject). Data
+  `{registered:true,registration_id:uuid}`. Per-contest/user uniqueness recovers
+  the same result on retries; no second registered event is written.
+- `POST /api/v1/admin/contests`: admin, body
+  `{contest_id:uuid,title:string,starts_at:UTC,problem_ids:["1","2","3","4"]}`.
+  Caller UUID supplies idempotency; identical retries recover the same draft.
+  Four distinct positive int64 IDs; title trimmed1..200Unicode characters;
+  fixed90-minute duration. Data is the created draft Contest. This does not confirm
+  Problem reservations. Draft/private metadata is never returned by public reads.
+- `GET /api/v1/admin/contests/{uuid}`: admin draft/confirmed detail; returns the
+  selected problem IDs for management. `PATCH` accepts `{title,expected_revision}`
+  and changes title before start; stale revision conflicts.
+- `POST /api/v1/admin/contests/{uuid}/schedule`: admin body
+  `{expected_revision:"0"}`; confirms the pending reservation workflow using the
+  real Problem client. If that client is absent, return503 (never fake confirmation).
+- `GET /api/v1/contests/{uuid}/standings`: data
+  `{contest_id,schedule_revision,standings_revision,finalized,rows:[Standing]}`.
+  Live `standings_revision` may be"0"; final is positive. Standing is
+  `{rank,user_id,solved,penalty_minutes,problems:[{problem_id,solved,wrong_attempts,pending,penalty_minutes}]}`.
+  Arrays are present even when empty. No freeze. Final standings remain immutable;
+  later contradictory facts create explicit correction work rather than changing
+  published results. No user names/emails are fabricated by Contest.
+
+Codex3 owns website/src/app/contests/** and website/src/features/contests/**.
+Problem selection/search uses the existing Problem API under its access rules;
+Submission's existing POST gains contest fields only when Codex8 ships its actual
+bridge. Respect capabilities and503 states; no substitute submissions or demo rows.
