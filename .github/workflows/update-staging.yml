@@ -1,0 +1,67 @@
+name: Update staging image digests
+
+on:
+  workflow_run:
+    workflows: [Publish canonical container release]
+    branches: [develop]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: staging-desired-state
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: vars.ARGOCD_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: tooling
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: release-canonical-${{ github.event.workflow_run.head_sha }}
+          path: receipt
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        id: app
+        with:
+          app-id: ${{ vars.GITOPS_APP_ID }}
+          private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: develop
+          path: desired
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - name: Select published images and advance desired state
+        id: select
+        env:
+          SOURCE: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          bash tooling/scripts/release/tools.sh
+      - name: Render verified desired state
+        id: render
+        env:
+          SOURCE: ${{ github.event.workflow_run.head_sha }}
+        run: python3 tooling/scripts/release/gitops.py --root desired --receipt receipt/release.json --source "$SOURCE"
+      - name: Commit only the deployment version
+        if: steps.render.outputs.selected == 'true'
+        env:
+          SOURCE: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          cd desired
+          git add infra/kubernetes/gitops/staging
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'AstraCode GitOps'
+          git config user.email 'gitops@users.noreply.github.com'
+          git commit -m "chore(deploy): select staging images for $SOURCE"
+          git push origin HEAD:develop
