@@ -177,7 +177,7 @@ func emailSQLSeed(t *testing.T, ctx context.Context, owner *pgxpool.Pool) entity
 		t.Fatal("fixture recipient seed failed")
 	}
 	if _, err := owner.Exec(ctx, `INSERT INTO channel_deliveries(id,recipient_id,channel,contest_id,schedule_revision,reminder_id,reminder_kind,starts_at,remind_at,expires_at,state,next_eligible_at,retry_budget)
- VALUES($1,$2,'email',$3,1,$4,'starting_soon_30m',$5,$5-interval '30 minutes',$5,'pending',$6,2)`, delivery, recipient, contest, reminder, start, observed); err != nil {
+ VALUES($1,$2,'email',$3,1,$4,'starting_soon_30m',$5,$5::timestamptz-interval '30 minutes',$5,'pending',$6,2)`, delivery, recipient, contest, reminder, start, observed); err != nil {
 		t.Fatal("fixture delivery seed failed")
 	}
 	t.Cleanup(func() {

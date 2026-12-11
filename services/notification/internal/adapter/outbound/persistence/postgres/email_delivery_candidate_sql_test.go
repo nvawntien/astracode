@@ -65,7 +65,7 @@ func TestEmailCandidateSQLPostLockDeadline(t *testing.T) {
 			})
 			_, err := pool.Exec(ctx, `INSERT INTO channel_deliveries(id,recipient_id,channel,contest_id,schedule_revision,reminder_id,reminder_kind,
  starts_at,remind_at,expires_at,state,next_eligible_at,retry_budget,fence,owner_id,lease_until)
- VALUES($1,$2,'email',$3,1,$4,'starting_soon_30m',$5,$5-interval '30 minutes',$5,$6,$7,2,$8,$9,$10)`,
+ VALUES($1,$2,'email',$3,1,$4,'starting_soon_30m',$5,$5::timestamptz-interval '30 minutes',$5,$6,$7,2,$8,$9,$10)`,
 				fence.DeliveryID, recipient, contest, reminder, expiry, state, now, generation, owner, lease)
 			if err != nil {
 				t.Fatal("fixture delivery seed failed")
