@@ -109,12 +109,18 @@ jobs:
           for config in envoy.yaml envoy.prod.yaml; do
             docker run --rm --entrypoint envoy -v "$PWD/envoy:/etc/envoy:ro" "$ENVOY_IMAGE" --mode validate -c "/etc/envoy/$config"
           done
-          mkdir -p "$RUNNER_TEMP/main-edge"
-          cp envoy/envoy.prod.yaml "$RUNNER_TEMP/main-edge/envoy.yaml"
-          docker run --rm -v "$PWD/gateway:/etc/krakend:ro" -v "$RUNNER_TEMP/main-edge:/out" \
+          legacy=$(mktemp -d /tmp/astracode-main-edge.XXXXXX)
+          chmod 0755 "$legacy" # Public rendered configuration only; no JWK.
+          cp envoy/envoy.prod.yaml "$legacy/envoy.yaml"
+          docker run --rm --user "$(id -u):$(id -g)" --entrypoint krakend -v "$PWD/gateway:/etc/krakend:ro" -v "$legacy:/out" \
             -e FC_ENABLE=1 -e FC_SETTINGS=/etc/krakend/settings -e FC_TEMPLATES=/etc/krakend/templates \
             -e FC_OUT=/out/krakend.json devopsfaith/krakend:2.6.0 check -t -c /etc/krakend/krakend.tmpl
-          python3 edge-verifier/envoy/tests/integration.py --legacy "$RUNNER_TEMP/main-edge"
+          chmod 0644 "$legacy/krakend.json"
+          # KrakenD runs as UID1000; keep its synthetic owner-only JWK readable
+          # without changing fixture key permissions or application configuration.
+          sudo env "PATH=$PATH" PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp \
+            setpriv --reuid=1000 --regid="$(stat -c %g /var/run/docker.sock)" --clear-groups \
+            python3 edge-verifier/envoy/tests/integration.py --legacy "$legacy"
 
   compose:
     name: Compose configuration
