@@ -1,7 +1,7 @@
 # progress.md — add-notifications-core
 
 ## Verified state
-- Codex1 branch codex1/foundation-f02 continues authoritative PR95d8d60130; accepted candidate/source reviews preserved. F02 remains unchecked pending final scoped acceptance/managed binding.
+- Codex1 branch codex1/foundation-f02 continues authoritative PR95d8d60130; accepted candidate/source reviews preserved. F02 owning SQL/source correction accepted9/9; managed binding/lifecycle remain open.
 - Promoted00003 source79833d00 is byte-identical to accepted candidate SHA25613cdd52ee4df55e3a561dfd5c5a3f33d29303bef9b230f43f3f0f4cfc018dabd; SchemaVersion3. Frozen00001/00002 hashes unchanged; Coordination00004/Delivery00005 reserved.
 - Baseline d8d60130 Go1.25.8 make test-quick PASS. Full source52b1250e GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS, including668frontend/build and strict23/23.
 
@@ -13,7 +13,7 @@
 - Source52b1250e promoted Foundation SQL PASS: TestFoundationSchemaInvariants, TestFoundationInvariantBindings, TestFoundationEffectOrigins and TestFoundationVersionMismatch against4.
 - One intermediate promoted-source run79833d00 failed only legacy harness hardcoded mismatch3; corrected to expected+1 and reran changed fixture. Failed receipt retained; no failure relabeled PASS.
 - All5invocations independently removed their containers and verified absence; baseline6.626628s. Fixture roles exclude private guard; startup rejects effective guard privileges/missing evidence.
-- Active independent scoped review caught missing ACL enrollment/group; corrected in eb6b782d/66b91f65 and actual SQL passed. Final promotion review pending, unchanged candidate review not reopened.
+- Active independent scoped review caught missing ACL enrollment/group; corrected in eb6b782d/66b91f65 and actual SQL passed. Final promotion source52b1250e active independent review PASS; unchanged candidate review not reopened.
 
 ## Broken or unverified
 - Managed owner.sql still grants broad SELECT; Codex2 asked in Issue94 comment7623949671 to own guard exclusion and existing schema3 release/smoke binding adf3700f. No independent Platform/CI/CD edit.

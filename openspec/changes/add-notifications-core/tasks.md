@@ -2,7 +2,7 @@
 
 - [x] 1.1 F01 Register Notification module in repository verification and required CI immediately. Verify: Go1.25.8 make test-quick/full and exact-head CI explicitly run Notification; TestFoundationDefaultDisabled passes; no silent unregistered module or business workers. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
-- [ ] 1.2 F02 Create reviewed owning schema/entities and migration startup contract. Verify: TestFoundationSchemaInvariants and role/rollback/version-mismatch cases pass in separately approved owning SQL fixture; no runtime DDL. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
+- [x] 1.2 F02 Create reviewed owning schema/entities and migration startup contract. Verify: TestFoundationSchemaInvariants and role/rollback/version-mismatch cases pass in separately approved owning SQL fixture; no runtime DDL. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
 - [x] 1.3 F03 Implement shared Actor/session/visibility and exact ticket-claim primitives. Verify: TestSharedActorPolicy covers original iat/exp, token-role refresh semantics, cutoff, unsupported role, digest predicate, forged/missing expiry and unavailable revocation; no business handlers. Owned files and parent cards: [permanent ledger](../../../docs/architecture/notification/program.md#task-accounting).
 
