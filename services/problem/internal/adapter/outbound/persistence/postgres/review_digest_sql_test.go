@@ -41,7 +41,8 @@ func reviewDigestPostgresFixture(t *testing.T) *reviewDigestSQLFixture {
 	if err != nil || portNumber < 1024 {
 		t.Fatal("explicit unprivileged loopback fixture port required")
 	}
-	config, err := pgx.ParseConfig(fmt.Sprintf("service='' host=127.0.0.1 port=%d user=problem_fixture password=problem_fixture dbname=review_digest_test sslmode=disable connect_timeout=2", portNumber))
+	t.Setenv("PGSERVICE", "")
+	config, err := pgx.ParseConfig(fmt.Sprintf("host=127.0.0.1 port=%d user=problem_fixture password=problem_fixture dbname=review_digest_test sslmode=disable connect_timeout=2", portNumber))
 	if err != nil {
 		t.Fatal("cannot construct isolated fixture configuration")
 	}

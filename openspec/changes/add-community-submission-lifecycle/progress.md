@@ -1,32 +1,33 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Isolated branch codex8/review-supersession-20261211, continuing PR114 receipt a77c5efc; current develop9b3c1f7c is an ancestor.
-- Baseline `make test-quick` PASS (16/16 strict OpenSpec); installed default Go1.27.0-X:nodwarf5 and Node25.9.0 differ from repository prerequisites.
-- Owning Problem `GOTOOLCHAIN=go1.25.8 go test ./...`, `go vet ./...`, `go test -race ./...` PASS.
-- Focused `TestReviewSupersedeAtomicityAndReplay` (Problem/Quiz) and `TestReviewSupersedeRollbackEvenWhenIgnored` (10 cases) PASS on Go1.25.8.
-- `TestReviewSupersedePostgres` compiles and SKIPS without the existing opt-in fixture; no actual SQL PASS.
-- Existing20/23 tasks remain complete;6.3–6.5 stay open. Scoped independent Codex supersession source review PASS; no runtime acceptance inferred.
+- PR114 continues79fe83b9 on codex8/review-supersession-20261211; accepted shared Outbox3ce3892b subtree unchanged.
+- Go1.25.8 baseline `make test-quick` and final `make test` PASS (627website tests/build,16strict OpenSpec); previous79fe83b9 hosted CI48803750538/OpenSpec48803750762:19PASS/3conditional skips.
+- Actual PostgreSQL15.6:00004 immutable-revision and00005 lifecycle-transaction acceptance scripts PASS (all rollback-only cases).
+- Actual `TestReviewLifecycleSQLProducerConformance` PASS:7parent scenarios/11leaves covering atomic publication/replay/concurrency/rollback, ordered pass+Pending, decision category and audited queue transitions.
+- Actual `TestReviewSupersedePostgres` PASS:precheck/Pending/claimed retirement, release, retained inputs/pointers/publications, replay and terminal conflict.
+- Actual17 `TestReviewDigest.*SQL` groups PASS:no skips, including concurrent creation/snapshot/replay/uncertainty/native precision/trusted retention/atomicity/window cases.
+- Actual00007 legacy backfill/replay and restricted-nonowner privilege acceptance scripts PASS. Negative legacy corruption matrix and private transport are not claimed.
+- Tasks20/23 unchanged;6.3–6.5 remain open because complete external authority/writer coverage is absent.
 
 ## Last session
-- Continued task6.4 with explicit transactional supersession of the exact current live frozen review, reservation release, rollback latching and retired-review outcome/replay binding.
-- Retains revision/dataset/claim evidence, public/current pointers and publication bytes; creates no decision, event, replacement cycle or timeout policy.
-- Added existing-fixture PostgreSQL scenarios for precheck/Pending/claimed retirement, queue exclusion, retention, replay and terminal conflict; unexecuted.
-- Codex1 integration dependency handoff: PR112 comment7623600143; current source update: PR114 comment7623689764.
+- Executed focused existing fixture source under current user instruction; no old grant reused and no new permanent runner/framework.
+- Corrected test-only pgx configuration: `service=''` wrongly requests an empty named service; clear inherited PGSERVICE and retain explicit endpoint/credentials.
+- Preserved initial failures: migration container could not read0600 temporary copies; fixed only copied-file permissions. Then pgx service lookup and host-NAT server identity guards stopped before owning test writes.
+- Used static Go1.25.8 test binary inside the existing PG network namespace, retaining loopback identity guards; never weakened fixture checks.
 
 ## Broken or unverified
-- Full `make test` PASS: Go test/vet/race,627 website tests,Next build,Compose and16/16 strict OpenSpec; existing frontend lint warnings remain. New-head hosted CI pending.
-- D01 Auth, D02 Submission, D04 freshness/TrackAccess and D06 trusted Judge contracts remain pending; successful admission/precheck/Counts remains unavailable.
-- Complete writer/backfill/canonical publication cutover, actual owning SQL/private transport/runtime grants/security and lifecycle acceptance remain outstanding.
-- Frozen83-input manifest and earlier consumed grants remain historical and unchanged; they do not enroll or authorize this successor source/test.
+- D01 Auth,D02 Submission,D04 bound trusted entitlement/freshness andD06 frozen-input Judge authority remain incomplete; successful admission/production Counts stays unavailable.
+- Complete writer/backfill/canonical approval cutover, deployed access/transport/Kafka/security/capacity and runtime activation remain unverified.
+- Earlier83-input manifest and consumed grants are historical; this source successor is not retroactively enrolled.
 
 ## Next action
-- Publish the verified bounded increment on existing PR114 and supply its final commit/hosted check status to Codex1.
-- Continue6.3–6.5 after the required contracts/coverage exist. Codex1 owns shared contracts/migration coordination and Notification tooling; Codex2 owns Platform/CI/CD.
-- Keep shared CI/CD/infra, active migrations/schema pins, native/events/gateway and production configuration outside this increment.
+- Finish source verification/publish the test correction and actual SQL handoff on PR114; Codex1 coordinates integration and candidate promotion.
+- Implement Contest backend bridges independently under add-contests3.1/3.2/3.3 in isolated codex8/contest-backend-dependencies, per Issue129decision7624055717.
+- No shared CI/CD/infra/native/gateway/production edits; final owning migration numbers stay with Codex1.
 
 ## Notes for the reviewer
-- Internal Supersede requires independently authorized explicit caller intent; no public registration or claim that unresolved execution has stopped.
-- No new migration, environment variable, service registration, route, feature flag or deployment requirement in this increment.
-- Smoke once an accepted fixture exists: create admitted current cycle, pass/claim it, explicitly supersede, verify reservation0/queue exclusion/unchanged history, replay same command, reject new command against terminal cycle.
-- Prior accepted producer/history/dormant reviews and original failures remain in handoff.md and existing verification artifacts.
+- Existing cached postgres:15.6-alpine; each fixture1CPU/512MiB RAM/512MiB memory+swap/256MiB tmpfs, loopback published port; no external DB or host data volume.
+- Successful lifecycle run4s and digest run8s; all preceding failed fixtures also removed. Final docker inspect confirmed absence; all test/Goose processes exited before removal.
+- Raw synthetic logs remain /tmp/codex8-review-sql-79fe83b9; no credentials, content or personal data added to repository.
+- Snapshot tests use synthetic fixture queues/clock; lifecycle tests use synthetic eligibility/precheck receipts. SQL PASS supplies no real Auth/Submission/TrackAccess/Judge authority.

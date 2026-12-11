@@ -37,7 +37,10 @@ func reviewPublicationSQLDatabase(t *testing.T) *sql.DB {
 	if err != nil || port < 1024 {
 		t.Fatal("explicit unprivileged fixture port required")
 	}
-	config, err := pgx.ParseConfig(fmt.Sprintf("service='' host=127.0.0.1 port=%d user=problem_fixture password=problem_fixture dbname=review_lifecycle_test sslmode=disable connect_timeout=2", port))
+	// An empty service parameter still triggers pgx service-file lookup. Clear
+	// the inherited service instead; endpoint and credentials remain explicit.
+	t.Setenv("PGSERVICE", "")
+	config, err := pgx.ParseConfig(fmt.Sprintf("host=127.0.0.1 port=%d user=problem_fixture password=problem_fixture dbname=review_lifecycle_test sslmode=disable connect_timeout=2", port))
 	if err != nil {
 		t.Fatal("fixture configuration rejected")
 	}
