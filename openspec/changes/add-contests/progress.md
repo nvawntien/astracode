@@ -24,3 +24,11 @@
 ## Next action
 - Obtain Submission-owner admission/reconciliation and Problem reservation interface agreement; allocate owning migration/runtime work with Codex1, then continue management/participation/transport integration. Admission use case and SQL adapter are source only until actual fixture and private security integration.
 - Preserve original fixture commits/hashes/evidence; do not transfer SQL acceptance to changed source. Keep unfinished reminders disabled and shared files with their owners.
+
+
+## Codex8 owning Problem dependency increment
+- Isolated codex8/contest-backend-dependencies from467ceb63, authorized Issue129decision7624055717; Codex5 authoritative branch/work remains untouched.
+- Implemented Reserve/Reschedule/Resolve plus admission-bound hidden metadata. Contract/constructors/source inventory: contracts/problem-reservation.md; candidate/problem-reservations.sql is unpromoted.
+- Go1.25.8 owning Problem test/vet/race PASS; all4 TestContestReservationSQL groups PASS on actual PG15.6 (16retries, competing owners, fourth-claim rollback, reschedule/history and hidden metadata). Successful fixture3s; container removed/absence verified.
+- Independent scoped source review PASS; source-only private methods require trusted workload/admission authority integration, coordinated native generation and owning Goose promotion before runtime exposure.
+- Tasks3.1/3.2 remain incomplete for the full Contest journey; this completes only the owning dependency methods. No new env/route/public behavior or activation.
