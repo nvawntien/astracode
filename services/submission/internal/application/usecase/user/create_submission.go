@@ -15,6 +15,7 @@ import (
 	"go-judge-system/services/submission/internal/application/port/outbound"
 	"go-judge-system/services/submission/internal/application/usecase/submissionwrite"
 	"go-judge-system/services/submission/internal/domain"
+	op "go-judge-system/services/submission/internal/domain/contestoperation"
 	"go-judge-system/services/submission/internal/domain/entity"
 	"go.uber.org/zap"
 )
@@ -66,6 +67,13 @@ func (uc *createSubmissionUseCase) Execute(
 	}
 	if !claims.Role.AtLeast(rbac.RoleUser) {
 		return dto.CreateSubmissionResponse{}, domain.ErrProblemActorForbidden
+	}
+
+	if err := req.ValidateContestFields(); err != nil {
+		return dto.CreateSubmissionResponse{}, contestSubmissionError(err)
+	}
+	if req.ContestID != nil {
+		return dto.CreateSubmissionResponse{}, contestSubmissionError(op.ErrUnavailable)
 	}
 
 	if req.ProblemID <= 0 {

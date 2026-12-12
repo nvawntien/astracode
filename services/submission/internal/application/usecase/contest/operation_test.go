@@ -1,8 +1,16 @@
 package contest
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http/httptest"
+
+	"github.com/gin-gonic/gin"
+	userhandler "go-judge-system/services/submission/internal/adapter/inbound/http/handler/user"
+	userusecase "go-judge-system/services/submission/internal/application/usecase/user"
 	"reflect"
 	"testing"
 	"time"
@@ -112,6 +120,9 @@ func (s attemptMemory) Create(ctx context.Context, a *entity.SubmissionAttempt) 
 func (m *operationMemory) Publish(ctx context.Context, j judge.JobMessage) error {
 	if ctx.Value(testTxKey{}) != m {
 		return errors.New("publication outside tx")
+	}
+	if m.row.State != op.Committed || m.row.Admission == nil || m.row.Admission.Validate(m.row.Binding) != nil || m.submission == nil || m.attempts != 1 {
+		return errors.New("publisher cannot read committed association and original attempt")
 	}
 	m.jobs = append(m.jobs, j)
 	if m.cancelOnPublish != nil {
@@ -320,5 +331,115 @@ func TestContestRejectsUntrustedIdentityAndOversizedBatchesBeforeIO(t *testing.T
 	cancel()
 	if _, err := u.Execute(ctx, claims, req); !errors.Is(err, context.Canceled) {
 		t.Fatal("cancelled request made progress")
+	}
+}
+
+type operationPracticeCounter struct{ calls int }
+
+func (p *operationPracticeCounter) Execute(context.Context, auth.Claims, dto.CreateSubmissionRequest) (dto.CreateSubmissionResponse, error) {
+	p.calls++
+	return dto.CreateSubmissionResponse{}, nil
+}
+
+func TestContestAuthorityErrorsReachSubmitHTTP(t *testing.T) {
+	for _, stage := range []string{"admission", "metadata"} {
+		for _, tt := range []struct {
+			name        string
+			cause, want error
+			status      int
+		}{
+			{"invalid", op.ErrInvalid, op.ErrInvalid, 400},
+			{"unauthorized", op.ErrUnauthorized, op.ErrUnauthorized, 403},
+			{"conflict", op.ErrConflict, op.ErrConflict, 409},
+			{"aborted", op.ErrAborted, op.ErrAborted, 409},
+			{"unavailable", op.ErrUnavailable, op.ErrUnavailable, 503},
+			{"unknown", errors.New("private adapter diagnostic"), op.ErrUnavailable, 503},
+		} {
+			t.Run(stage+"/"+tt.name, func(t *testing.T) {
+				u, memory, _, _ := fixtureUsecase(t)
+				claims, req := testRequest()
+				wrapped := fmt.Errorf("authority: %w", tt.cause)
+				if stage == "admission" {
+					u.admission = admissionFunc(func(context.Context, op.Binding) (op.Admission, error) { return op.Admission{}, wrapped })
+				} else {
+					u.problems = problemFunc(func(context.Context, op.Binding, op.Admission) (dto.ProblemMetadata, error) {
+						return dto.ProblemMetadata{}, wrapped
+					})
+				}
+				if result, err := u.Execute(context.Background(), claims, req); result != nil || !errors.Is(err, tt.want) {
+					t.Fatalf("Operations result=%+v error=%v want=%v", result, err, tt.want)
+				}
+				// Use the real Operations as the runner, then the existing browser handler.
+				practice := &operationPracticeCounter{}
+				handler := userhandler.NewCreateSubmissionHandler(userusecase.NewCreateSubmissionWithContestUseCase(practice, u))
+				payload, err := json.Marshal(dto.CreateSubmissionRequest{ProblemID: req.ProblemID, Language: string(req.Language), SourceCode: req.SourceCode, ContestID: &req.ContestID, OperationID: &req.OperationID})
+				if err != nil {
+					t.Fatal(err)
+				}
+				gin.SetMode(gin.TestMode)
+				router := gin.New()
+				router.POST("/api/v1/submissions", func(c *gin.Context) { auth.SetClaims(c, claims); handler.Handle(c) })
+				recorder := httptest.NewRecorder()
+				request := httptest.NewRequest("POST", "/api/v1/submissions", bytes.NewReader(payload))
+				request.Header.Set("Content-Type", "application/json")
+				router.ServeHTTP(recorder, request)
+				if recorder.Code != tt.status {
+					t.Fatalf("HTTP status=%d want=%d body=%s", recorder.Code, tt.status, recorder.Body.String())
+				}
+				if practice.calls != 0 || memory.row == nil || memory.row.State != op.Prepared || memory.submission != nil || memory.txCount != 0 || memory.attempts != 0 || len(memory.jobs) != 0 {
+					t.Fatal("authority failure fell back or wrote partial workload")
+				}
+			})
+		}
+	}
+}
+
+func TestContestAuthorityDeadlineOverridesKnownError(t *testing.T) {
+	for _, stage := range []string{"admission", "metadata"} {
+		t.Run(stage, func(t *testing.T) {
+			u, memory, _, _ := fixtureUsecase(t)
+			claims, req := testRequest()
+			if stage == "admission" {
+				u.admission = admissionFunc(func(ctx context.Context, _ op.Binding) (op.Admission, error) {
+					<-ctx.Done()
+					return op.Admission{}, op.ErrUnauthorized
+				})
+			} else {
+				u.problems = problemFunc(func(ctx context.Context, _ op.Binding, _ op.Admission) (dto.ProblemMetadata, error) {
+					<-ctx.Done()
+					return dto.ProblemMetadata{}, op.ErrUnauthorized
+				})
+			}
+			result, err := u.Execute(context.Background(), claims, req)
+			if result != nil || !errors.Is(err, op.ErrUnavailable) || memory.txCount != 0 {
+				t.Fatalf("expired authority result=%+v error=%v transactions=%d", result, err, memory.txCount)
+			}
+		})
+	}
+}
+
+func TestContestAuthorityPreservesParentCancellation(t *testing.T) {
+	for _, stage := range []string{"admission", "metadata"} {
+		t.Run(stage, func(t *testing.T) {
+			u, memory, _, _ := fixtureUsecase(t)
+			claims, req := testRequest()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if stage == "admission" {
+				u.admission = admissionFunc(func(context.Context, op.Binding) (op.Admission, error) {
+					cancel()
+					return op.Admission{}, op.ErrUnauthorized
+				})
+			} else {
+				u.problems = problemFunc(func(context.Context, op.Binding, op.Admission) (dto.ProblemMetadata, error) {
+					cancel()
+					return dto.ProblemMetadata{}, op.ErrUnauthorized
+				})
+			}
+			result, err := u.Execute(ctx, claims, req)
+			if result != nil || !errors.Is(err, context.Canceled) || memory.txCount != 0 {
+				t.Fatalf("canceled authority result=%+v error=%v transactions=%d", result, err, memory.txCount)
+			}
+		})
 	}
 }

@@ -104,8 +104,11 @@ func (u *Operations) Execute(ctx context.Context, claims auth.Claims, req op.Req
 	evidence, err := u.admission.AdmitSubmission(rpcCtx, prepared.Binding)
 	rpcErr := rpcCtx.Err()
 	cancel()
-	if err != nil || rpcErr != nil {
+	if rpcErr != nil {
 		return nil, safe(ctx, op.ErrUnavailable)
+	}
+	if err != nil {
+		return nil, safe(ctx, err)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -150,8 +153,11 @@ func (u *Operations) Commit(ctx context.Context, claims auth.Claims, req op.Requ
 		problem, metadataErr := u.problems.GetContestProblem(metadataCtx, prepared.Binding, evidence)
 		deadlineErr := metadataCtx.Err()
 		cancel()
-		if metadataErr != nil || deadlineErr != nil {
+		if deadlineErr != nil {
 			return nil, safe(ctx, op.ErrUnavailable)
+		}
+		if metadataErr != nil {
+			return nil, safe(ctx, metadataErr)
 		}
 		if problem.ID != req.ProblemID || problem.Track != contenttrack.DSA {
 			return nil, op.ErrInvalid
@@ -204,10 +210,12 @@ func (u *Operations) Commit(ctx context.Context, claims auth.Claims, req op.Requ
 		if u.attempts == nil {
 			return op.ErrUnavailable
 		}
-		if err := submissionwrite.Persist(txCtx, u.submissions, u.attempts, u.publisher, s, metadata.ProblemSlug); err != nil {
+		// Classification reads this committed association after Persist creates the
+		// submission and original attempt, all inside this same transaction.
+		if err := u.operations.MarkCommitted(txCtx, *operation, evidence, metadata); err != nil {
 			return err
 		}
-		if err := u.operations.MarkCommitted(txCtx, *operation, evidence, metadata); err != nil {
+		if err := submissionwrite.Persist(txCtx, u.submissions, u.attempts, u.publisher, s, metadata.ProblemSlug); err != nil {
 			return err
 		}
 		result = s

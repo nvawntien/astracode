@@ -119,3 +119,24 @@ Standings finalization SHALL use one durable owning observation of the complete 
 #### Scenario: Empty closed manifest
 - **WHEN** the complete closed admitted set is empty
 - **THEN** finality still requires one durable owning snapshot for that empty set
+
+### Requirement: Authorized Contest statement and submission
+Registered verified participants SHALL receive only safe owning statements after authoritative access begins, bound to current confirmed Contest reservation and membership. Before-start, stale/foreign/deleted/non-DSA and unavailable authority SHALL deny access; ordinary practice visibility SHALL remain unchanged. Registered participant read-only access SHALL persist from starts_at inclusive without automatic expiry, including after end, with fresh current Auth and Problem restrictions on every read. New submissions SHALL retain the exclusive ends_at boundary; statement access SHALL NOT authorize hidden-problem practice.
+#### Scenario: Contest submission retry
+- **WHEN** a verified participant repeats the identical canonical Contest operation and payload
+- **THEN** the original numeric Submission and Attempt identity are recovered without duplicate judging, while changed binding or partial/invalid Contest fields fail without practice fallback
+#### Scenario: Statement privacy
+- **WHEN** a registered participant obtains an authorized statement
+- **THEN** only the safe public statement fields and public examples are returned, without official testcase data, private storage, reference source or reservation credentials
+
+### Requirement: Official Contest judging priority
+Verified admitted official Contest submissions SHALL receive preferential dispatch over ordinary practice during competition workload, using durable authoritative classification and existing transactional Outbox/Worker execution. Normal jobs SHALL make bounded progress; otherwise idle capacity SHALL be borrowable and reclaimed only as running jobs complete. Shared RunCode SHALL NOT exhaust reserved Contest execution capacity. Total executor/sandbox limits SHALL remain enforced.
+#### Scenario: Mixed backlog
+- **WHEN** Normal backlog saturates execution and verified Contest jobs arrive
+- **THEN** available capacity preferentially dispatches Contest work while Normal retains bounded progress without preemption
+#### Scenario: Trusted durable classification
+- **WHEN** an admitted original Contest attempt is retried or remains outstanding after end
+- **THEN** its persisted lane and original identity remain, while forged browser priority cannot promote a job
+#### Scenario: Runtime acceptance
+- **WHEN** the integrated scheduler is evaluated under the same mixed workload
+- **THEN** Contest and Practice queue wait p50/p95/p99, recovery/rebalance and shared resource bounds are measured before priority acceptance is claimed

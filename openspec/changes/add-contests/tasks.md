@@ -33,3 +33,15 @@
 - [x] 5.2 Persist one request per Contest and capture all applicable operations/attempts at one owning snapshot; verify pending/retry/replay/conflict, multi-batch consistency and no writer freeze through actual PostgreSQL.
 - [x] 5.3 Prepare additive candidate SQL and NON-BREAKING constructor/DTO mapping for Codex5/Codex1; verify immutable result/manifest binding and no active migration/proto/route changes.
 - [x] 5.4 Run module tests/race/vet, full root verification, focused review and publish small owning delta PR with actual SQL evidence and exact dependencies; verify clean committed worktree.
+
+## 6. Owning Contest participation integration
+- [x] 6.1 Add paired contest_id/operation_id to existing Submit DTO with presence-sensitive validation; dispatch through existing contest.Operations or unchanged practice path; verify strict HTTP, retry/conflict/outage and owning PostgreSQL transaction cases.
+- [ ] 6.2 Implement authority-bound Contest statement GET in owning Problem Service using current reservation checks and existing safe statement projection; verify registration/window/revision/track/deletion/privacy and practice-containment cases with real PostgreSQL.
+- [x] 6.3 Compose existing Contest judged producer with the shared Outbox registry/store and real attempt repository in the existing result path; verify atomic rollback, stale/duplicate guards and postcommit SSE.
+- [ ] 6.4 Coordinate exact route/DTO/native ACL/migration activation and manifest-size/deadline compatibility with Codex1/5/2/3; publish usable source contracts and verify actual registered runtime separately from substitutes.
+- [ ] 6.5 Run module tests/race/vet/fullroot and focused independent delta review; publish small PRs, exact handoffs and real participation smoke results with remaining owner dependencies explicit.
+
+## 7. Mandatory official Contest judging priority
+- [x] 7.1 Derive Contest destination from owning committed original-admission/current job binding and persist exactly one destination in the existing job Outbox; verify forged fields, retries, rollback, after-end retention and explicit admin rejudge policy.
+- [x] 7.2 Add bounded priority-aware destination selection to the existing Outbox repository/relay without starving Normal; verify real PostgreSQL backlog/retry-exhaustion/fairness and retained legacy records.
+- [ ] 7.3 Coordinate unchanged payload/two-topic contract, consumer-before-producer rollout and one shared Worker/RunCode scheduler under Codex1/2/5 resource budget; verify real mixed-load p50/p95/p99 and reliability before claiming performance acceptance.
