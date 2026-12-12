@@ -108,3 +108,7 @@ Task10/CM35–36 are reserved by170; preserve that independent delta when integr
 ## 13. Quiz admission application integration
 - [x] 13.1 Connect the actual199 admission writer and draft resolver through a narrow consuming adapter and application operation. Verify current actor/IDs, committed recovery before mutable observations, original evidence forwarding, denial/unavailability and uncertain-response retry without another write. Preserve owning database lock/recheck/publication rules.
 - [ ] 13.2 Run focused/race/vet and applicable full/OpenSpec checks, preserve unchanged owning PG evidence and publish exact consumer source/review handoff. Keep actual authorities/native activation and8.4/8.5 open.
+
+## 14. Existing contributor runtime journey
+- [x] 14.1 Implement authenticated draft-save and review-submit handlers over actual198/199/194, with strict bounded contracts, same-primary composition, stable retry IDs and no success before structural precheck commits. Preserve existing162 moderation and Quiz evaluation/recovery.
+- [ ] 14.2 Verify application sequence/retry/cancellation, handler auth/privacy/input rejection, router session/no-store/default-off and provider policy/dependency failures; run relevant race/vet/OpenSpec and full verification after owning SMTP correction. Request focused review in existing204 only.

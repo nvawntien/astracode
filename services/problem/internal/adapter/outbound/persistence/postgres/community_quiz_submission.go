@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	"go-judge-system/services/problem/internal/application/usecase/community"
+	"go-judge-system/services/problem/internal/domain"
 	"go-judge-system/services/problem/internal/domain/reviewlifecycle"
 )
 
@@ -17,6 +18,7 @@ type CommunityQuizAdmissions struct {
 }
 
 var _ community.QuizAdmissions = (*CommunityQuizAdmissions)(nil)
+var _ community.QuizPrechecks = (*CommunityQuizAdmissions)(nil)
 
 func NewCommunityQuizAdmissions(primary *sql.DB) (*CommunityQuizAdmissions, error) {
 	unit, err := NewReviewUnitOfWork(primary)
@@ -44,4 +46,18 @@ func (s *CommunityQuizAdmissions) DraftLookup(author string, in community.QuizSu
 
 func (s *CommunityQuizAdmissions) Admit(ctx context.Context, actor community.Actor, in community.QuizSubmissionInput, evidence community.AdmissionEvidence) (reviewlifecycle.Outcome, error) {
 	return s.unit.AdmitQuiz(ctx, s.publications, actor, admissionInput(in), evidence)
+}
+
+func (s *CommunityQuizAdmissions) Complete(ctx context.Context, actor community.Actor, in community.QuizSubmissionInput, command community.QuizPrecheckCommand) (reviewlifecycle.Outcome, error) {
+	review, err := NewCommunityReviewLookup(s.primary).Get(ctx, in.ReviewID)
+	if err != nil {
+		return reviewlifecycle.Outcome{}, err
+	}
+	if review.AuthorID != actor.ID {
+		return reviewlifecycle.Outcome{}, domain.ErrPermissionDenied
+	}
+	if review.Subject != in.QuizID || review.Binding.Kind != reviewlifecycle.Quiz || review.Binding.RevisionID != in.RevisionID {
+		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrConflict
+	}
+	return s.unit.CompleteQuizPrecheck(ctx, s.publications, QuizPrecheckInput{CommandID: command.CommandID, PrecheckID: command.ID, AttemptID: command.AttemptID, ActorID: actor.ID, AuthorID: review.AuthorID, Binding: review.Binding})
 }
