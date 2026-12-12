@@ -8,9 +8,9 @@
 - Final integrated production-mode local Next/Chromium17fixture captures1440/1024/768/390 light/dark:0viewport overflow,0runtime/protocol errors,2px keyboard focus. Artifacts /home/vantien/.cache/astracode/codex3-rating-visual/. Earlier unclassified fixture-tool error was not reproduced with structured diagnostic capture; no deployed acceptance inferred.
 - Text/link/status contrast checks on existing tokens5.28–16.14:1; mobile public standings compression fixed via page-scoped table width/header padding without controller changes. Browser/server stopped after capture.
 ## Broken or unverified
-- New exact-head review/hosted CI/publication pending. Actual rating schema/runtime/visibility/routes remain owning dependencies; no1500 fallback or frontend calculation. Notification remains off.
+- PR173 publishes source2f712eeb plus compatible49876ca1 integration; exact-head review/hosted CI pending. Actual rating schema/runtime/visibility/routes remain owning dependencies; no1500 fallback or frontend calculation. Notification remains off.
 - Public username canonical-ID browser contract remains Codex9-owned. New public statement/paired Submit contracts167637c70cb/168e4396f6d are now supplied; consume in a separate frontend increment, preserving precision/retry rather than practice fallback.
 ## Next action
-- Publish focused rating PR/exact review/handoff, then implement the newly supplied participation contract independently while reviews wait.
+- PR173 opened to develop; record final head/review/handoff, then implement the newly supplied participation contract independently while reviews wait.
 ## Notes for reviewer
 - No backend/infra/dependency/env/flag/migration change. Legacy lifecycle test isolates the new child; new actual-route test verifies independent final/pending composition. Local response fixtures are visual/source evidence only.
