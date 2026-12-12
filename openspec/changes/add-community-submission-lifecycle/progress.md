@@ -1,29 +1,21 @@
-# progress.md — add-community-submission-lifecycle
+# Community moderation — Quiz approval persistence
 
 ## Verified state
-- Branch/worktree: codex7/community-authority-integration, /home/vantien/.cache/astracode-codex7/worktrees/community-authorities; current developf847f8e1 normally merged after canonical142f77081d8. No source conflicts or other-owner source edits.
-- Preserved canonical142 original1149eb664ed34 frozen blobs/candidates/receipts,23 original task IDs/statuses and merged13165f195b7 tasks8.1–8.6. Earlier actual SQL and source acceptance remain at those immutable commits/handoff.md; no scope upgrade.
-- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; durable community-authorities-baseline.log under /home/vantien/.cache/astracode-codex7.
-- Final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS: all Go tests/vet/race,764frontend tests/34files/build, Compose and30strict OpenSpec items; durable community-authorities-full.log in same cache.
-- Focused Community go test -race and go vet PASS. TestEligibilityAuthoritiesBindCanonicalOwnersAndEarliestExpiry covers Problem/Quiz exact request identity and earliest expiry. Three further test groups cover denial/outage/corruption, ownership/readiness/containment, expiry/cancellation after ignoring owner calls.
-- Strict change validation and own delta whitespace PASS. Four authority groups/27 subcases PASS. Peer technical review found no findings and independently reran focused tests; no designated ChatGPT verdict claimed.
+- Task 8.4, Quiz decision slice only. Source 72af5857966826c9f33fee8231c6b5b9fdc3f99b on 40002111.
+- PR144 feb766eb retains PR114 9eb664ed. Merge 40002111 preserves PR141 280be319 lookup and tests.
+- Integration c00d17d7 uses develop 32db1e88 versions of all six conflicting Community and Quiz documents. Earlier progress and evidence remain in those parents.
+- The current moderator must hold the claim on the exact current draft, with an immutable passed quiz-v1 precheck for that revision. The owning transaction checks the canonical Quiz payload, DSA identity, deletion and hide state.
+- The decided state precedes the pointer update as required by the anchor trigger. The reservation, draft pointer, approved pointer, decision, command and existing moderation publication commit together. A busy Quiz returns unavailable for same-command retry.
+- Coding approval still fails closed pending the actual Judge precheck and dataset cutover.
 
-## Last session
-- Task9.1: added explicit outbound account/solve ports and canonical application observation adapter; no production always-allow implementation, cross-database read or copied owner business rules.
-- Requests match139's bound request/author/review/revision/purpose; exact observations and raw int64 DISTINCT Accepted feed existing eligibility policy. Returns denial for bound negative evidence, unavailable for errors/stale/mismatched evidence.
-- Requires explicitly supplied accepted lifetime; no production5s policy or native transport acceptance inferred. Rechecks earliest expiry and caller cancellation after owner calls; future/missing/expired evidence yields no admission.
-- Task9.2: focused/full verification above; publish small source PR and issue127 handoff after commit. Actual owning admission must recheck returned evidence against frozen identity and complete reservations under existing locks.
-- Confirmed local Node25.9.0 host WebStorage breaks inherited154 Learning test setup (localStorage.clear undefined); disabling only host WebStorage makes focused16/16 and full checks pass. No Learning/test/CI source edits; Codex3 informed in1357644284898.
+## Verification
+- Integrated Problem go test -race ./..., go vet ./... and strict change validation passed on c00d17d7.
+- Baseline make test-quick passed. Go 1.25.8 make test passed on the parent stack with the implementation, 698 website tests, build, Compose and 26 strict OpenSpec items. Final added SQL assertions ran separately with focused race and vet.
+- TestQuizApprovalRequiresExactStructuralWitness and TestReviewDecisionRequiresClaimAndAtomicPublication passed, including the coding guard and swallowed failure rollback.
+- Disposable PostgreSQL 15.6, non-owner role, Goose 3.30 released 1/2 plus externally applied candidates 4/5/6/7 and quiz-attempts. Initial empty fixture mount corrected before testing. Containers removed.
+- TestQuizApprovalPostgres passed 7 scenarios. Foreign claim, busy, hidden, deleted, omitted publication and post-enqueue failure preserved the review. Four concurrent identical requests yielded one new shared publication.
+- TestQuizEvaluationPostgres passed 9 scenarios through real approval, including replacement and immutable feedback replay. Admission and precheck setup is synthetic.
 
-## Broken or unverified
-- D01 Auth/private transport and accepted freshness lifetime remain missing.139 offers real solve observations but no Auth, validity window or private workload acceptance. No public eligibility endpoint, admission or reservation writes added.
-- D06 trusted Judge evidence and owning admission/precheck writers remain missing; exact proposed interfaces/failures/tests in1277644216284. Quiz structure uses existing immutable validator, never arbitrary RunCode proof.
-- Original6.3–6.5 and Community8.4/8.5 remain open. Owning Decide currently rejects all approvals; Quiz approval/publication must be completed by Codex8 within existing transaction/Outbox, not direct production seed writes.
-- Frozen candidate whitespace at00005_review_transactions_acceptance.sql42 is inherited byte-identical; no schema/Goose allocation or migration promotion. Historical consumed grants/receipts are not transferred.
-- Hosted CI and designated exact-head ChatGPT review pending publication; SOURCE READY only, not MERGED/STAGED/DEMO VERIFIED. Digest promotion remains Codex1.
-
-## Next action
-- Obtain concrete127 owner handoffs for Auth/freshness/Judge and admission/approved cutover; consume them and existing UoW/Publications. Keep dependency-sensitive activation disabled and do not infer acceptance from silence.
-
-## Notes for the reviewer
-- New source is only outbound/review_authority.go and community/authorities.go/test; existing Community/domain/owner implementation unchanged. No env/service/migration/event/proto/gateway/CI/Platform changes.
+## Remaining work
+- Keep 8.4 open for actual admission and precheck writers, private authorities and coding approval. Codex7 retains the application and HTTP workflow. Codex1 owns schema promotion, grants and runtime registration.
+- Independent PR114/141/144 reviews and integration remain separate. No staging, broker delivery or live learner acceptance claimed.
