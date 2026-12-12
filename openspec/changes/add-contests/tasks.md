@@ -36,7 +36,7 @@
 
 ## 6. Owning Contest participation integration
 - [x] 6.1 Add paired contest_id/operation_id to existing Submit DTO with presence-sensitive validation; dispatch through existing contest.Operations or unchanged practice path; verify strict HTTP, retry/conflict/outage and owning PostgreSQL transaction cases.
-- [ ] 6.2 Implement authority-bound Contest statement GET in owning Problem Service using current reservation checks and existing safe statement projection; verify registration/window/revision/track/deletion/privacy and practice-containment cases with real PostgreSQL.
+- [x] 6.2 Implement authority-bound Contest statement GET in owning Problem Service using current reservation checks and existing safe statement projection; verify registration/window/revision/track/deletion/privacy and practice-containment cases with real PostgreSQL.
 - [x] 6.3 Compose existing Contest judged producer with the shared Outbox registry/store and real attempt repository in the existing result path; verify atomic rollback, stale/duplicate guards and postcommit SSE.
 - [ ] 6.4 Coordinate exact route/DTO/native ACL/migration activation and manifest-size/deadline compatibility with Codex1/5/2/3; publish usable source contracts and verify actual registered runtime separately from substitutes.
 - [ ] 6.5 Run module tests/race/vet/fullroot and focused independent delta review; publish small PRs, exact handoffs and real participation smoke results with remaining owner dependencies explicit.
