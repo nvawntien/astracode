@@ -1,27 +1,24 @@
 # progress.md — simplify-application-cd
 
 ## Verified state
-- Branch/worktree: build/notification-smtp-helper / codex2-smtp-helper, based onf007d668. Existing tasks1–5 implemented; production/tag runtime acceptance6 and remaining closeout7 not falsely completed.
-- M0-14 Task6.2 actual PASS/8of8; reviewed192 merged e3767ad6. Monitoring remains closed.
-- Previous sourcecd01531e/receiptf230342e/staging9839ce5c actual private Notification1/1/schema3/mTLS/Redis read-only boundary and retained PVC/AOF fixture verified; current e3767ad6 rollout failed closed before migration.
+- Branch/worktree: feat/staging-notification-frontend-build / codex2-notification-frontend-build; no new PR opened under the latest owner restriction.
+- Existing active Platform PRs completed:192e3767ad6 monitoring8/8;193bd08a57d gateway;197f007d668 protected retirement;203c9cebfef SMTP helper packaging. Exact-head ChatGPT PASS and all hosted checks recorded before merges.
+- Actual STAGED source544521e8/publication48966734460/desired2a92b023/receiptsha256:6c6383d1957763b129d990fa63b9be332c3275131eb6ae71e3541dcc3758707d; Notification image10509833/migration911a20bf. Native SyncSucceeded/Synced/Healthy; automatictrue/prunefalse/develop restored.
+- Actual old Notification ReplicaSet0/oldPodgone; matching-source migration completed after zeroPod quiescence. Schemas2/2/1/3/retained history+target/zero fences/TLS and16Deployment pins/current monitoring init+approved pins/readiness verified.
+- Actual PUBLIC HTTPS with approved fixture/normal Bearer-only session: Inbox/unread200,no-store; ticket200; SSEconnect/reconnect200,event-stream,no-cache; anonymous/spoof401,wrongOrigin denied,nonexistent mark-read404. Positive business-event/mark-read/account-isolation/browser acceptance not fabricated.
 
 ## Last session
-- Package the existing accepted cmd/smtp-attempt into /out/smtp-attempt with identical static/reproducible Go flags. Existing /out→/app copy and non-root runtime/CA/entrypoint remain unchanged. No event assets, owning code/config/secrets/schema or feature flags edited; external Email remains off.
-- Actual Docker build PASS; local image142c7758, USER65532:65532. The packaged /app/smtp-attempt executes with networknone/read-only/capabilities dropped and rejects empty unfenced stdin (exit1/no output). No SMTP server/recipient contacted. Native image publication/deployment not claimed for this packaging increment.
-- Actual both retained nodes Ready; core scaled0 by migration Job, but old Notification ReplicaSet stayed1. Live unchanged ReplicaSet0 dry-run denied by astracode-workloads-notification-service: containers differ from newly approved image.
-- Existing narrow unchanged-replicaset-retirement condition covered every native workload except Notification. Add only its name; unchanged owner/labels/template/selector/minReadySeconds and non-increasing replicas remain mandatory. New Pods, scale-up and changed bytes still require exact current approved template.
-- Add real native admission regression for Notification image advancement: old unchanged ReplicaSet may retire; old Pod creation, scale-up, changed image and changed owner remain denied. S3 has no Notification binding and stays inactive.
-- Native automatic Sync temporarily paused for operational recovery; Git-revert467bdcea selects previous actually verified cd01531e artifacts with schemas unchanged. No forced deletion, schema downgrade or admission bypass.
-- Gateway193 exact92db3d2d ChatGPT PASS/all17required green, merged bd08a57d. Full915frontend/build/Go/race/vet/strict39 and focused native admission/profile tests PASS. Actual gateway rollout follows corrected retirement; frontend remains off.
+- Current canonical website publisher omits the accepted frontend build argument, leaving staged UI disabled despite actual gateway readiness. Add only NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true for canonical website builds; other images/rehearsal and Docker default remain unchanged. No UI source/design/auth/session changes.
+- Real publisher-command regression reproduces missing flag on original source and passes corrected code; existing four native gateway/profile checks and20GitOps/V3 regressions PASS. Actual pinned Docker website build with true flag PASS. No runtime acceptance inferred from local image.
+- Official Learning202/schema1 consumed; separate Platform branch preserves unfinished native/bootstrap integration. No owning SQL bytes, business logic or AI implementation changed here.
+-203 helper immutable publication is independent/in progress; external Email remains disabled. Approved existing fixtures consumed without provisioning/repeated account setup.
 
 ## Broken or unverified
-- Native old-policy regression reproduces the exact live container-template denial. Corrected native admission/RBAC PASS, including old-Pod/scale-up/image/owner denials. 197 exact3e0e1d7c ChatGPT PASS/all required and Foundation CI SUCCESS mergedf007d668; corrected immutable publication48966271677 is pending.
-- Compatible Git-revert467bdcea Sync succeeded; actual website HTTP200 restored. Actual all six app replicas1/1, owning schemas Auth2/Problem2/Submission1/Notification3, retained target/history, zero fences and verified TLS PASS. Automatic Sync remains temporarily paused until corrected desired state is available.
-- An initial local disposable API fixture hit etcd timeout during resumed-agent load; retained as harness failure. A subsequent fixture exposed a missing app label in the new test setup, corrected without changing runtime policy; neither is claimed as the intended regression.
-- Codex9 owns intermittent SMTP parent-SIGKILL/proc disappearance test. Successful unrelated publication is not resolution; external Email off.
-- Production manual/unreleased;S3 deferred. Feature migrations/consumers/producers remain with resumed owning agents.
+- Frontend opt-in is SOURCE READY only; opening its unavoidable activation PR needs an explicit exception to the latest owner no-new-PR directive. No new approval framework or bypass inferred.
+- Actual frontend business journey waits for reviewed/green immutable publication and Codex3 browser acceptance. Codex4 integrates Notification/Learning/Membership; Codex1 retains shared producers/migrations, other owners retain source.
+- Learning runtime still not staged; its official00001 and actual grants/owning migration/TLS/Redis/13gateway routes must be bound without Practice/Email dependency. Unfinished work preserved, not claimed complete.
+- Production/manual promotion acceptance6/remaining closeout7 not falsely completed. Production unreleased;S3 and AI deferred.
 
 ## Next action
-- Follow corrected f007d668 publication/desired state, fresh schema/fence readback, actual retirement/quiescence/Goose/Ready and automatic Sync restoration. Review helper packaging independently; no source-only runtime acceptance.
-- Finish193 accepted gateway deployment then coordinate Codex3 frontend; consume Codex1 official Learning enrollment independently.
-- Do not touch owning business source/migrations, retained storage, production release or accepted monitoring evidence.
+- Request the required owner exception for this concrete tested activation commit, then existing review/CI/merge/publication/Argo flow and actual browser handoff.
+- Verify published203 helper executable without SMTP contact; continue Learning activation, preserving retained state and unchanged official migration bytes.
