@@ -74,6 +74,64 @@ func TestLearningPostgres(t *testing.T) {
 		return New(db)
 	}
 
+	t.Run("SolvedHelperSharesOwningSQLCommitAndRollback", func(t *testing.T) {
+		store := fresh()
+		problem := domain.Item{Kind: domain.Problem, ID: "17"}
+		quiz := domain.Item{Kind: domain.Quiz, ID: "17"}
+		abort := errors.New("later owning transaction operation failed")
+		err := store.Transact(ctx, func(tx application.Tx) error {
+			check(t, application.ApplySolvedInTx(tx, "alice", problem))
+			check(t, application.ApplySolvedInTx(tx, "alice", quiz))
+			check(t, tx.PutProgress("alice", "roadmap", domain.Progress{Followed: true}))
+			return abort
+		})
+		if !errors.Is(err, abort) {
+			t.Fatal("callback failure lost")
+		}
+		check(t, New(other).Transact(ctx, func(tx application.Tx) error {
+			facts, err := tx.Solved("alice")
+			if err != nil {
+				return err
+			}
+			progress, err := tx.Progress("alice", "roadmap")
+			if err != nil {
+				return err
+			}
+			if len(facts) != 0 || progress.Followed {
+				t.Fatal("fact or progress escaped rollback")
+			}
+			return nil
+		}))
+		check(t, store.Transact(ctx, func(tx application.Tx) error {
+			for range 2 {
+				if err := application.ApplySolvedInTx(tx, "alice", problem); err != nil {
+					return err
+				}
+				if err := application.ApplySolvedInTx(tx, "alice", quiz); err != nil {
+					return err
+				}
+			}
+			return tx.PutProgress("alice", "roadmap", domain.Progress{Followed: true})
+		}))
+		check(t, New(other).Transact(ctx, func(tx application.Tx) error {
+			facts, err := tx.Solved("alice")
+			if err != nil {
+				return err
+			}
+			bob, err := tx.Solved("bob")
+			if err != nil {
+				return err
+			}
+			progress, err := tx.Progress("alice", "roadmap")
+			if err != nil {
+				return err
+			}
+			if len(facts) != 2 || !facts[problem] || !facts[quiz] || len(bob) != 0 || !progress.Followed {
+				t.Fatal("committed facts lost, duplicated or crossed accounts")
+			}
+			return nil
+		}))
+	})
 	t.Run("AllPortsRoundTripIsolationAndRemovedMarks", func(t *testing.T) {
 		store := fresh()
 		r := roadmap()
