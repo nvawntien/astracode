@@ -1,32 +1,25 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-transaction-projection, codex4-learning-projection; synchronized with develop035da29a; accepted runtime169/decoder171 and shared correction172 preserved.
-- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS32; /tmp/codex4-learning-projection-baseline.log. Standalone Learning baseline PASS.
-- Focused application race PASS; /tmp/codex4-learning-projection-focused.log.
-- Full actual PostgreSQL15.6 module race PASS, zero skips; /tmp/codex4-learning-projection-pg.log.
-- TestLearningPostgres/SolvedHelperSharesOwningSQLCommitAndRollback verifies rollback of both facts/progress, cross-pool durable visibility, same-ID/different-kind dedup and account isolation.
-- TestSolvedHelperSharesCallerTransactionAndRollback verifies one caller transaction, atomic rollback/commit and duplicate facts. TestSolvedHelperFailureAndInvalidInputCannotCommit covers invalid/no-write and storage/commit failures. TestSolvedWrapperRetainsSingleTransactionAndPrevalidation preserves existing wrapper behavior.
-- Standalone vet, strict own OpenSpec, gofmt and diffcheck PASS. Full root NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS859frontend/44files/build/Go/contracts/Compose/OpenSpec32; /tmp/codex4-learning-projection-full.log.
-- Original2.1/2.2/2.3 remain unchecked; this is only the requested transaction-scoped extraction.
+- feature/learning-transitions based on 32db1e88 after accepted #175.
+- make test-quick passed. Standalone Learning race suite and vet passed (opt-in process and persistence tests skipped). Strict OpenSpec passed.
+- TestCompletionTransitions covers reading last, practice last, mixed kinds, indirect prerequisites, shared facts, publication, history isolation and replay.
+- TestRevisionIdentity covers cosmetic changes, fresh requirements, removed IDs and roadmap-scoped retirement.
+- Disposable PostgreSQL 15.6 smoke applied unnumbered completion-storage.sql over the frozen candidate shape. Verified active and retired key import, one-way retirement, retired key uniqueness, completion replay preserving event ID and duplicate receipt refusal. No official migration or broker traffic.
+- Full make test passed (Go 1.25.8, NODE_OPTIONS=--no-experimental-webstorage), including 859 frontend tests, production build, contracts, Compose and strict OpenSpec.
 
 ## Last session
-- Added ApplySolvedInTx using the existing Tx.MarkSolved inside the caller-owned transaction; opens no transaction and introduces no new port/framework.
-- Existing ApplySolved prevalidates before its single Store.Transact callback, then calls the same helper. Owning advisory lock and PostgreSQL implementation unchanged.
-- Added actual PG and application regression coverage; no qualification policy, receipt/completion schema, consumer or runtime activation is inferred.
-- Accepted171 merged324192ff and169 merged035da29a after22green checks each; supplied PASS verdicts and source equivalence recorded in PRs. Imported runtime/decoder source remains unchanged.
+- Prepared pure transition and revision checks and unnumbered storage proposal under task 2.2. No runtime wiring, reads, 00001 or permanent events changed.
+- Issue #135 records monotonic achievement and internal UUID decisions. Codex8 supplied Submission delivery and recovery semantics.
 
 ## Broken or unverified
-- Practice qualification/rejudge/correction/history coverage and stable persisted node-UUID/completion identity policy proposed explicitly in1357645153700; explicit owner acceptance still required.
-- No consumer/effect receipts/backfill/completion Outbox implementation exists here. Shared Outbox and actual owner facts/history/real published references remain dependencies.
-- Codex1 retains official allocated00001 migration promotion and module/CI enrollment; Codex2 deployment; Codex3 frontend; Codex7/8 owner producers/history.
-- No actual allocated-chain, gateway/browser/staging DemoA or mixed DemoB acceptance. Tasks2.x remain open; new source needs focused review and hosted checks.
+- Tasks 2.1–2.3 remain open. S2 catalog GET returned 404. Official enrollment, image, gateway sanitization, TLS and staff frontend integration pending.
+- Earlier removed IDs without retained marks cannot be recovered from 00001. No retroactive publication inferred.
+- Quiz evidence, owner recovery transport, shared Outbox, authenticated Kafka and additive migration agreement pending.
 
 ## Next action
-- Complete full verification and publish the small transaction-helper increment for focused new-delta review.
-- Integrate approved qualification/receipt/completion contracts using this same owning transaction after owner agreement; never nest ApplySolved.
-- Execute deployed DemoA with owners' actual numbered migration/gateway/TLS/frontend bindings; source169 is merged but not staged/demo verified.
+- Reconcile draft and grants with Codex1. Integrate both write paths under the owning lock after schema and owner contracts are available.
+- Run deployed reading journey independently when S2 bindings and staff UI are live.
 
 ## Notes for reviewer
-- No new environment variable, migration candidate, shared source edit, event schema, service, broker/relay or deployment change.
-- No auto-seed/publication, client solved toggle, external-table access or synthetic acceptance.
+- Requirement changes include reading text except CRLF and outer newlines. Display order, title and supplementary resources are cosmetic.
