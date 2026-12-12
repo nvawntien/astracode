@@ -28,7 +28,7 @@ func check(ctx context.Context, client *http.Client, url string, schema func(con
 	if res.StatusCode != http.StatusOK {
 		return errors.New("Foundation health unavailable")
 	}
-	return nil
+	return ctx.Err()
 }
 func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
