@@ -35,8 +35,10 @@ type Config struct {
 	KafkaBrokers                    []string
 }
 type Dependencies struct {
-	Problem     application.ProblemReservations
-	Submissions application.SubmissionReconciler
+	Problem           application.ProblemReservations
+	Submissions       application.SubmissionReconciler
+	RatingEligibility application.RatingEligibilitySource
+	RatingVisibility  application.RatingProfileVisibility
 }
 
 func ConfigFromEnv() (Config, error) {
@@ -96,7 +98,14 @@ func Run(ctx context.Context, c Config, deps Dependencies) error {
 	store := postgres.NewLifecycleStore(db, publisher)
 	core := application.NewCore(store, newID)
 	results := application.NewResults(store, newID, deps.Submissions)
-	services := inbound.Services{Queries: application.NewQueries(store, store), Management: application.NewManagement(store, core, deps.Problem), Core: core, Results: results}
+	var ratings *application.Ratings
+	if deps.RatingEligibility != nil {
+		if _, err := store.DueRatings(startup, 1); err != nil {
+			return errors.New("rating schema requires coordinated owning migration before activation")
+		}
+		ratings = application.NewRatings(store, newID, deps.RatingEligibility)
+	}
+	services := inbound.Services{RatingQueries: application.NewRatingQueries(store, deps.RatingVisibility), Queries: application.NewQueries(store, store), Management: application.NewManagement(store, core, deps.Problem), Core: core, Results: results}
 	var authenticate gin.HandlerFunc
 	if c.RedisURL != "" && len(c.TrustedGateways) > 0 {
 		options, err := redis.ParseURL(c.RedisURL)
@@ -134,7 +143,7 @@ func Run(ctx context.Context, c Config, deps Dependencies) error {
 	wg.Add(1)
 	go func() { defer wg.Done(); serverErr <- server.Serve(listener) }()
 	wg.Add(1)
-	go func() { defer wg.Done(); finalizeLoop(workCtx, store, results) }()
+	go func() { defer wg.Done(); finalizeLoop(workCtx, store, results, ratings) }()
 	var sender *outbox.ProcessSender
 	runnerErr := make(chan error, 2)
 	if len(c.KafkaBrokers) > 0 {
@@ -221,7 +230,7 @@ func Run(ctx context.Context, c Config, deps Dependencies) error {
 	return result
 }
 
-func finalizeLoop(ctx context.Context, store *postgres.Store, results *application.Results) {
+func finalizeLoop(ctx context.Context, store *postgres.Store, results *application.Results, ratings *application.Ratings) {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -232,14 +241,26 @@ func finalizeLoop(ctx context.Context, store *postgres.Store, results *applicati
 			query, cancel := context.WithTimeout(ctx, 2*time.Second)
 			ids, err := store.DueFinalizations(query, 20)
 			cancel()
-			if err != nil {
-				continue
-			}
-			for _, id := range ids {
-				if ctx.Err() != nil {
-					return
+			if err == nil {
+				for _, id := range ids {
+					if ctx.Err() != nil {
+						return
+					}
+					_, _ = results.Finalize(ctx, id)
 				}
-				_, _ = results.Finalize(ctx, id)
+			}
+			if ratings != nil {
+				query, cancel := context.WithTimeout(ctx, 2*time.Second)
+				due, err := store.DueRatings(query, 20)
+				cancel()
+				if err == nil {
+					for _, id := range due {
+						if ctx.Err() != nil {
+							return
+						}
+						_, _ = ratings.Apply(ctx, id)
+					}
+				}
 			}
 		}
 	}

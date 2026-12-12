@@ -23,5 +23,6 @@
 - No S3, benchmarks, production, release or deployment changes. Full3.1–3.3/3.5–3.6 and M2-02/M2-03 remain open until actual end-to-end integration. Merge still requires independent exact-head ChatGPT PASS and applicable green CI; no self-approval.
 
 ## Next action
+- Follow-on M2-03 implementation is tracked in add-elo-rating; exact owner-approved formula and candidate atomic rating/history/read/correction source do not imply deployed/native readiness.
 - Publish this focused cutoff/correction increment to PR116 and record exact source/verification plus deployment delta in129. Codex2: no new env/migration/image layout; one Admin GET route needs Codex1 registration.
 - Continue Contest-side integration when Codex8 publishes the owning snapshot; Codex3 retains frontend, Codex9 Reminder/Email/eligibility-source coordination, paused Codex1/7/9 ownership is preserved.

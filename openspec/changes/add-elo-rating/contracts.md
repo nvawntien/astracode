@@ -1,0 +1,91 @@
+# Rating interfaces — NON-BREAKING additions
+
+Version: cf-classic-v1, exact Orchestrator-approved decisions in specs/elo-rating/spec.md.
+No permanent proto/event schema changes. Use existing response status/code/msg/data,
+errors, trusted gateway/session middleware and current public standings DTO unchanged.
+All UUIDs canonical; every int64 identity/revision is a decimal string. Ratings,
+deltas and eligible ranks are JSON integers; times are UTC RFC3339Nano.
+
+## Read APIs for Codex3
+
+- GET `/api/v1/contests/{contest_id}/ratings`: data
+  `{contest_id,state:"pending",application:null}` while normal rating is not
+  applied; state is independent of finalized standings. Applied response:
+  `{contest_id,state:"applied",application:{rating_application_id,rating_input_id,
+  standings_revision,snapshot_id,algorithm:"cf-classic-v1",applied_at,entries:[]}}`.
+  Entry: `{user_id,eligible_rank,old_rating,new_rating,delta,rating_revision}`.
+  Empty eligible pools return applied with an empty entries array, never pending.
+  Entries are ordered by canonical user UUID, not public standings rank. Eligible
+  ranks are recomputed within the pool; preserve existing public standings.
+- GET `/api/v1/contest-ratings/users/{user_id}`: data
+  `{user_id,rating,rating_revision,updated_at}`. A verified visible user with no
+  history has rating1500, revision"0", updated_at:null. Auth-owned visibility is
+  checked on every profile/history read. Missing owner adapter503; hidden or
+  nonexistent account404. Do not treat an unavailable request as an unrated user.
+- GET `/api/v1/contest-ratings/users/{user_id}/history?page=1&page_size=20`:
+  data `{items,total,page,page_size}`; page_size1–100. Item:
+  `{contest_id,rating_application_id,rating_input_id,standings_revision,algorithm,
+  applied_at,change:{user_id,eligible_rank,old_rating,new_rating,delta,rating_revision}}`.
+  Newest user rating revision first; count/page use one consistent read snapshot.
+- Existing Admin corrections adds nullable `rating_application_id`; eligibility
+  correction kind is `post_cutoff_eligibility`. Existing rating_input_id also links
+  corrections recorded before rating application to the eventual application.
+  No raw eligibility/account/flag evidence is exposed by public rating endpoints.
+
+Unknown/missing actual schema or private dependencies returns503. No public write,
+recompute, approve-correction or rerating endpoint exists. Codex1 owns shared gateway
+registration; Codex3 owns website/profile integration. These are actual handlers,
+not claims of deployed/gateway readiness.
+
+## Owning eligibility contract for Codex9/Codex1
+
+`RatingEligibilitySource.Snapshot(ctx, RatingEligibilityRequest)` receives
+`ContestID, RatingInputID, SnapshotID, Cutoff, Participants[]` (complete sorted
+canonical user candidates, derived only from frozen COMMITTED admissions).
+Response `RatingEligibility{ID,ContestID,RatingInputID,SnapshotID,Cutoff,Complete,
+FlagsAvailable,Participants[]}`. Every entry has `UserID,Known,Active,Suspended,
+Disqualified,Flagged,Reason`. Complete guarantees authoritative account,
+disqualification and available F-22 flag evidence associated with the exact frozen
+cutoff, plus explicit capability availability; it cannot mean current guesses.
+Unknown/partial entries or missing evidence keep application pending. Same request
+identity is RatingInputID; owning snapshots must be immutable/recoverable for that
+cutoff. Native adapters authenticate sources and preserve authority; no public body
+or untrusted role can supply these fields. Admin/Moderator alone never excludes.
+No new anti-cheat/disqualification subsystem is requested. Preserve current owners
+of those capabilities; if unavailable, do not invent their implementation.
+
+Creator ID and all verified scheduling actors are captured locally before Problem
+reservation calls. Missing historical provenance prevents normal application.
+Application persists creator/scheduler provenance with owning eligibility evidence,
+frozen standings/snapshot/input identities, algorithm, filtered pool, old ratings,
+user revisions and resulting changes. No metadata/account API is queried while
+user rating rows are locked.
+
+`Ratings.RecordEligibilityChange(ctx, contestID, EligibilityChange)` is an internal
+application port, not an HTTP route or a second event pipeline. An authenticated
+owning adapter supplies canonical change ID/user/source-snapshot ID, observed_at
+and entry evidence. It creates durable, deduplicated pending correction work tied
+to frozen standings/input and existing rating application when present. Conflicting
+content under one source ID is retained separately. It never rerates/reopens.
+Existing judged pipeline supplies rejudge corrections unchanged.
+
+## Persistence and activation for Codex1/Codex2
+
+Candidate: services/contest/candidate/rating-schema.sql, after owning Contest00001.
+Tables: contest_user_ratings; one immutable contest_rating_applications row per
+contest with unique application/input; immutable contest_rating_history with
+unique(contest,user) and unique(user,user_revision). Existing Contest anchor plus
+sorted PostgreSQL user row locks serialize overlap. Current ratings/history,
+application and existing astracode.contest.finished.v1/shared Outbox commit together.
+N=0 still produces one application and completion without user history; N=1 records
+one zero-delta history. Lost responses recover one application before fresh lookup.
+
+Codex1 retains official migration version/allocation/schema activation and native
+registration; published00001 and runtime DDL stay unchanged. No self-allocated
+migration version, new service, scheduler, lock service, Redis rank store or bus.
+Runtime reuses its existing lifecycle ticker. Rating processing is composed only
+with an actual eligibility provider; startup read-checks table readiness when that
+provider is supplied. CLI provides none; no normal rating capability is claimed.
+Profile/history additionally require actual RatingProfileVisibility.Visible(ctx,id)
+from Auth ownership. No new env variables or deployment machinery. Codex2 applies
+the coordinated migration before enabling the existing image/native composition.

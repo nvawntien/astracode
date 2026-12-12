@@ -11,6 +11,7 @@ type Schedule struct {
 
 type Intent struct {
 	OperationID string
+	SchedulerID string
 	Schedule    Schedule
 }
 
@@ -24,12 +25,14 @@ type ReservationEvidence struct {
 }
 
 type Contest struct {
-	ID                       string
-	CurrentRevision          int64
-	Pending                  *Intent
-	LastConfirmedOperationID string
-	AdmissionClosedAt        time.Time
-	FinalizationRequestID    string
+	ID                        string
+	CurrentRevision           int64
+	Pending                   *Intent
+	LastConfirmedOperationID  string
+	AdmissionClosedAt         time.Time
+	FinalizationRequestID     string
+	SchedulerIDs              []string
+	SchedulerEvidenceComplete bool
 }
 
 type Registration struct {

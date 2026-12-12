@@ -26,6 +26,7 @@ type Services struct {
 	Core           *application.Core
 	Results        *application.Results
 	ProtectedReady bool
+	RatingQueries  *application.RatingQueries
 }
 
 func NewRouter(s Services, authenticate gin.HandlerFunc, ready func(context.Context) error) *gin.Engine {
@@ -91,6 +92,64 @@ func NewRouter(s Services, authenticate gin.HandlerFunc, ready func(context.Cont
 			rows = append(rows, gin.H{"rank": v.Rank, "user_id": v.UserID, "solved": v.Solved, "penalty_minutes": v.PenaltyMinutes, "problems": problems})
 		}
 		response.Success(c, response.CodeRetrieved, gin.H{"contest_id": view.ID, "schedule_revision": strconv.FormatInt(view.Schedule.Revision, 10), "standings_revision": strconv.FormatInt(state.Revision, 10), "finalized": state.Finalized, "rows": rows})
+	})
+	r.GET("/api/v1/contests/:contest_id/ratings", func(c *gin.Context) {
+		if s.RatingQueries == nil {
+			fail(c, application.ErrUnavailable)
+			return
+		}
+		app, err := s.RatingQueries.Contest(c.Request.Context(), c.Param("contest_id"))
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		if app == nil {
+			response.Success(c, response.CodeRetrieved, gin.H{"contest_id": c.Param("contest_id"), "state": "pending", "application": nil})
+			return
+		}
+		entries := []any{}
+		for _, v := range app.Changes {
+			entries = append(entries, ratingChangeJSON(v))
+		}
+		response.Success(c, response.CodeRetrieved, gin.H{"contest_id": app.ContestID, "state": "applied", "application": gin.H{"rating_application_id": app.ID, "rating_input_id": app.RatingInputID, "standings_revision": strconv.FormatInt(app.StandingsRevision, 10), "snapshot_id": app.SnapshotID, "algorithm": app.Algorithm, "applied_at": app.AppliedAt.UTC().Format(time.RFC3339Nano), "entries": entries}})
+	})
+	r.GET("/api/v1/contest-ratings/users/:user_id", func(c *gin.Context) {
+		if s.RatingQueries == nil {
+			fail(c, application.ErrUnavailable)
+			return
+		}
+		v, err := s.RatingQueries.User(c.Request.Context(), c.Param("user_id"))
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		var updated any
+		if !v.UpdatedAt.IsZero() {
+			updated = v.UpdatedAt.UTC().Format(time.RFC3339Nano)
+		}
+		response.Success(c, response.CodeRetrieved, gin.H{"user_id": v.UserID, "rating": v.Rating, "rating_revision": strconv.FormatInt(v.Revision, 10), "updated_at": updated})
+	})
+	r.GET("/api/v1/contest-ratings/users/:user_id/history", func(c *gin.Context) {
+		if s.RatingQueries == nil {
+			fail(c, application.ErrUnavailable)
+			return
+		}
+		page, e1 := strconv.Atoi(c.DefaultQuery("page", "1"))
+		size, e2 := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+		if e1 != nil || e2 != nil {
+			fail(c, application.ErrInvalid)
+			return
+		}
+		rows, total, err := s.RatingQueries.History(c.Request.Context(), c.Param("user_id"), page, size)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		items := []any{}
+		for _, v := range rows {
+			items = append(items, gin.H{"contest_id": v.ContestID, "rating_application_id": v.ApplicationID, "rating_input_id": v.RatingInputID, "standings_revision": strconv.FormatInt(v.StandingsRevision, 10), "algorithm": v.Algorithm, "applied_at": v.AppliedAt, "change": ratingChangeJSON(v.Change)})
+		}
+		response.Success(c, response.CodeRetrieved, gin.H{"items": items, "total": total, "page": page, "page_size": size})
 	})
 	protected := r.Group("/api/v1")
 	protected.Use(func(c *gin.Context) {
@@ -167,7 +226,10 @@ func NewRouter(s Services, authenticate gin.HandlerFunc, ready func(context.Cont
 			if row.Observation != nil {
 				operationID = row.Observation.Binding.OperationID
 			}
-			items = append(items, gin.H{"correction_id": row.ID, "status": row.Status, "kind": row.Kind, "standings_revision": strconv.FormatInt(row.StandingsRevision, 10), "snapshot_id": row.SnapshotID, "rating_input_id": row.RatingInputID, "event_id": eventID, "operation_id": operationID})
+			if row.EligibilityChange != nil {
+				eventID = row.EligibilityChange.ID
+			}
+			items = append(items, gin.H{"correction_id": row.ID, "status": row.Status, "kind": row.Kind, "standings_revision": strconv.FormatInt(row.StandingsRevision, 10), "snapshot_id": row.SnapshotID, "rating_input_id": row.RatingInputID, "rating_application_id": nullableID(row.RatingApplicationID), "event_id": eventID, "operation_id": operationID})
 		}
 		response.Success(c, response.CodeRetrieved, gin.H{"items": items, "total": total, "page": page, "page_size": size})
 	})
@@ -346,3 +408,14 @@ func fail(c *gin.Context, err error) {
 }
 
 func actorClaims(c *gin.Context) auth.Claims { claims, _ := auth.GetClaims(c); return claims }
+
+func ratingChangeJSON(v domain.RatingChange) gin.H {
+	return gin.H{"user_id": v.UserID, "eligible_rank": v.Rank, "old_rating": v.OldRating, "new_rating": v.NewRating, "delta": v.Delta, "rating_revision": strconv.FormatInt(v.UserRevision, 10)}
+}
+
+func nullableID(value string) any {
+	if value == "" {
+		return nil
+	}
+	return value
+}

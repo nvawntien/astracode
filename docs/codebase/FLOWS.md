@@ -135,3 +135,13 @@ frozen standings/snapshot/rating inputs; they do not reopen results or rerate.
 Trusted Admins can list pending corrections; execution/approval UI is deferred.
 No rating/combined completion is claimed. The runtime uses its existing bounded polling/ticker
 mechanisms; no new scheduler or ranking infrastructure is introduced.
+
+For normal rating, Contest first recovers any existing immutable application.
+Otherwise it reads frozen committed admissions and local creator/scheduler proof,
+then obtains complete eligibility associated with the finalized snapshot/cutoff
+outside the owning transaction. Unknown evidence stays pending. Eligible users are
+reranked without changing public standings; cf-classic-v1 reads current ratings
+under sorted user-row locks and commits changes/history/application/combined-finished
+Outbox together. Empty pools complete without user history; singleton pools record
+zero delta. Later rejudge or eligibility evidence becomes explicit correction work,
+never another normal rating application. Profile/history reads require Auth visibility.

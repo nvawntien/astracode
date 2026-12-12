@@ -72,10 +72,10 @@ func (m *Management) Create(ctx context.Context, id, title string, draft domain.
 		if contest != nil {
 			return ErrConflict
 		}
-		if err = tx.SaveContest(domain.Contest{ID: id}); err != nil {
+		if err = tx.SaveContest(domain.Contest{ID: id, SchedulerEvidenceComplete: true}); err != nil {
 			return err
 		}
-		result = domain.Metadata{Title: title, Draft: draft, CreatedAt: now.UTC()}
+		result = domain.Metadata{Title: title, CreatorID: actor.UserID, Draft: draft, CreatedAt: now.UTC()}
 		return tx.SaveMetadata(result)
 	})
 	if err != nil {
@@ -183,7 +183,7 @@ func (m *Management) Schedule(ctx context.Context, id string, revision int64, ac
 	if err != nil {
 		return domain.Schedule{}, publicError(err)
 	}
-	intent, err := m.core.BeginSchedule(ctx, id, revision, draft)
+	intent, err := m.core.BeginScheduleBy(ctx, id, revision, draft, actor.UserID)
 	if err != nil {
 		return domain.Schedule{}, err
 	}

@@ -182,6 +182,27 @@ func TestLifecyclePostgreSQLManagementRegistrationAndAdmission(t *testing.T) {
 	if _, err := management.Schedule(ctx, id, 0, auth.Claims{UserID: sqlIDPrefix + "90", Role: rbac.RoleAdmin}); err != nil {
 		t.Fatalf("lost schedule reply: %v", err)
 	}
+	secondScheduler := sqlIDPrefix + "91"
+	if _, err := management.Schedule(ctx, id, 0, auth.Claims{UserID: secondScheduler, Role: rbac.RoleAdmin}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Transact(ctx, id, func(tx application.Tx) error {
+		metadata, err := tx.(application.MetadataTx).Metadata()
+		if err != nil {
+			return err
+		}
+		contest, err := tx.Contest()
+		if err != nil {
+			return err
+		}
+		if metadata.CreatorID != sqlIDPrefix+"90" || !contest.SchedulerEvidenceComplete || !reflect.DeepEqual(contest.SchedulerIDs, []string{sqlIDPrefix + "90", secondScheduler}) {
+			t.Fatalf("lost author/scheduler provenance %+v %+v", metadata, contest)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	user := uuid.NewString()
 	var wg sync.WaitGroup
 	for range 8 {

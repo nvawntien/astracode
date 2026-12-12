@@ -108,3 +108,13 @@ snapshot and rating-input references. Trusted Admins have a paginated read path.
 Shared Outbox tables reuse pkg/outbox's owning table contract. Rating application,
 combined rating completion and new cross-service schema requirements remain
 separate; no Auth/Problem/Submission table is read directly by Contest.
+
+M2-03 additive candidate SQL (not yet an active Goose migration) defines
+contest_user_ratings, immutable contest_rating_applications and immutable
+contest_rating_history. Unique contest/application/input keys and unique
+(contest,user)/(user,user_revision) histories guard normal application. Initial
+user rows are seeded only inside the same transaction as their first application;
+publication failure rolls back all effects. Application JSON preserves frozen
+standings/snapshot/input, eligibility, creator/scheduler proof, old ratings,
+algorithm and deltas. Codex1 retains migration numbering/expected-version activation;
+Contest00001 and schema1 startup remain unchanged until that coordinated integration.

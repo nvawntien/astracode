@@ -130,3 +130,12 @@ disabled. Every finalization, including an empty admitted set, requires one
 Submission-owned immutable complete snapshot after durable admission closure.
 The matching frontend is independently owned by Codex3; gateway/native deployment
 registration remains with Codex1/Codex2. No cross-service table access is added.
+
+Contest also owns M2-03 rating calculation/current ratings/immutable history. Its
+existing lifecycle ticker composes rating application only with real frozen
+eligibility evidence and coordinated schema readiness; the CLI has no substitute.
+User profile/history reads preserve Auth-owned visibility. The existing Contest
+anchor followed by canonical user-row locks protects one normal application per
+contest and concurrent overlapping contests; the shared owning Outbox emits the
+existing combined finished fact atomically with rating/history completion. No
+additional scheduler, rating service or lock infrastructure is introduced.

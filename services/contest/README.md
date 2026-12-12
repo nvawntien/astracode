@@ -73,3 +73,33 @@ Configured Kafka consumes the existing judged topic with group contest-standings
 Durable receipts, explicit post-final contradiction corrections, or hash-only
 rejected-event records precede offset acknowledgement; no raw rejected message is
 stored. Reuse the existing pipeline; no global writer fence or distributed lock.
+
+## Rating
+
+M2-03 adds exact owner-approved cf-classic-v1 calculation over the eligible pool,
+initial rating1500, filtered competition ranks, fixed arithmetic/corrections and
+explicit N0/no-history and N1/zero-delta cases. Only frozen committed Contest
+submissions qualify; creator/scheduler, account, disqualification and available
+F22 exclusions use authoritative frozen evidence. Unknown eligibility stays pending.
+Scheduling provenance records verified actors before Problem calls; legacy missing
+provenance is not guessed from the current caller or role.
+
+Normal application uses the existing Contest anchor and sorted owning user row
+locks. Current ratings, immutable per-user history, one contest application and the
+existing combined finished Outbox fact commit together. Retry/lost-response recovery
+returns the existing application; overlapping contests serialize their old ratings.
+Later judge/eligibility changes produce pending corrections without automatic rerating.
+
+Additive candidate SQL is candidate/rating-schema.sql, outside migration discovery;
+Codex1 must assign/activate the owning Goose version and expected schema requirement.
+Published00001 is unchanged. Runtime executes no DDL. Its existing lifecycle ticker
+can apply ratings only with a real RatingEligibilitySource; supplying one before
+table readiness refuses startup. The standalone CLI supplies none. Profile/history
+reads additionally require real Auth-owned visibility; missing source returns503.
+No new env variables, scheduler, service, bus or Redis ranking infrastructure.
+
+Actual read routes and complete private evidence fields are documented in
+[Rating contracts](../../openspec/changes/add-elo-rating/contracts.md). Public
+standings remain unchanged. Codex3 owns profile/results UI; Codex1 owns gateway and
+native registration; Codex9 owns account/visibility dependencies. Candidate-schema
+SQL tests are not a production migration or live private/gateway acceptance claim.
