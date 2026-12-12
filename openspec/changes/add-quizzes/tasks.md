@@ -21,3 +21,7 @@
 - [x] 5.1 Mount the existing QuizPractice at /quizzes/[id] using AppShell and existing AuthProvider; add a sign-in return link and show honest API-unavailable states without mock content. Verify the real page through the shared API client with safe detail, committed feedback, guest and unavailable cases.
 - [x] 5.2 Consume now-available typed verified Claims.PremiumUntil in the Quiz handler; test read/answer propagation and preserve raw-header rejection and DSA containment for premium users/staff.
 - [x] 5.3 Run focused frontend/handler checks and full make test on current develop integration; record evidence and request focused exact-commit ChatGPT review. API registration and owning schema promotion remain Codex1-coordinated prerequisites.
+
+## 7. Producer-owned Quiz history (Issue135)
+- [x] 7.1 Supply concrete NON-BREAKING original-byte/key/SHA256, stable-identity, commit-safe bounded recovery and explicit coverage contract to Codex4/8; preserve existing event and producer ownership. Verify against accepted144 event seam and Submission182 recovery.
+- [ ] 7.2 Consume Codex8 owning capture/reader and Codex1 native/schema adoption; verify Quiz-to-Learning actual commit/recovery overlap and monotonic credit, without synthetic demo substitutes.

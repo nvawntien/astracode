@@ -73,3 +73,14 @@ The website SHALL expose /quizzes/[id] using the existing authenticated QuizPrac
 #### Scenario: API unavailable to the page
 - **WHEN** the Quiz API returns an unavailable response
 - **THEN** the page displays an unavailable message without a question, answer options or result
+
+### Requirement: Original committed Quiz practice recovery
+Qualified correct DSA Quiz facts SHALL be recovered in bounded pages using original committed event bytes, Kafka key, stable identities and SHA256. Capture SHALL share the owning answer/Outbox transaction and use a commit-safe contiguous cursor. Coverage SHALL explicitly exclude unrecorded pre-cutover history. Later visibility/revision changes SHALL NOT revoke earned credit, while interactive access rules remain enforced.
+
+#### Scenario: Recovery overlaps live delivery
+- **WHEN** the same original fact arrives through recovery and live delivery
+- **THEN** matching source/event/digest yields one monotonic Learning credit and only contiguous durable recovery advances its cursor
+
+#### Scenario: Evidence missing or changed
+- **WHEN** original committed bytes, key, identities or digest are absent or inconsistent
+- **THEN** recovery fails without inventing history or advancing its cursor
