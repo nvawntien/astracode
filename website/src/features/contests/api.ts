@@ -104,7 +104,7 @@ export function parseAdminContest(raw: unknown, expectedId: string): Contest {
 export function parseContestInteger(value: unknown, zero = false): string {
   return decimal(value, zero);
 }
-function registration(raw: unknown): ContestRegistration {
+export function parseContestRegistration(raw: unknown): ContestRegistration {
   const value = record(raw),
     registered = boolean(value.registered);
   if (!registered && value.registration_id !== null) return invalid();
@@ -165,7 +165,7 @@ export const contestApi = {
     canRetry: () => boolean,
   ): Promise<ContestRegistration> {
     uuid(id);
-    return registration(
+    return parseContestRegistration(
       await apiRequest<unknown>(`/api/v1/contests/${id}/registration`, { signal, canRetry }),
     );
   },
@@ -175,7 +175,7 @@ export const contestApi = {
     canRetry: () => boolean,
   ): Promise<ContestRegistration> {
     uuid(id);
-    const result = registration(
+    const result = parseContestRegistration(
       await apiRequest<unknown>(`/api/v1/contests/${id}/registrations`, {
         method: 'POST',
         body: {},
