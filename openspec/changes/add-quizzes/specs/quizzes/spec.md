@@ -62,3 +62,14 @@ Quiz runtime SHALL remain disabled until the owning publication mapping, immutab
 #### Scenario: Missing owner implementation
 - **WHEN** no owning persistence implementation is supplied
 - **THEN** the operation is unavailable and no route is activated
+
+### Requirement: Quiz practice page
+The website SHALL expose /quizzes/[id] using the existing authenticated QuizPractice and shared API client. It SHALL show authoritative committed feedback only after a successful answer, provide guests a sign-in return link, and display unavailable content without mock fallback when the API is missing.
+
+#### Scenario: Published quiz answered from the page
+- **WHEN** a signed-in user opens a published quiz and chooses an answer
+- **THEN** the page reads the safe detail and submits the exact revision and stable attempt identity through the shared API client, then displays only the correlated committed result
+
+#### Scenario: API unavailable to the page
+- **WHEN** the Quiz API returns an unavailable response
+- **THEN** the page displays an unavailable message without a question, answer options or result

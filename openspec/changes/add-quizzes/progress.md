@@ -1,33 +1,25 @@
 # progress.md — add-quizzes
 
 ## Verified state
-- Branch/worktree: codex7/quiz-http-integration, durable quiz-http worktree; normal develop integration preserves reviewed01457ee79aaaf734a7a938a5050a5601f6c9182b HTTP source.
-- Source commit: aee4dd1b88b58b068fe238e20bfc6be87ce51727; only new HTTP handler/tests.
-- Baseline: inherited exact 04a1f9be recorded full PASS, /tmp/codex7-quiz-account-full.log (explicitly authorized alternative). Fresh make test-quick passed Go then failed TS5033 writing generated tsconfig.tsbuildinfo; /tmp/codex7-quiz-http-baseline.log. Immediate npm run typecheck retry PASS; no tracked repair.
-- All Go verification used GOTOOLCHAIN=go1.25.8.
-- Task 4.1: TestVerifiedClaimsAndGuestProjection, TestAuthenticationBeforeParsingAndSpoofing, TestStrictAnswerBodyBeforeApplication, TestAnswerSizeBoundaryAndIntegerRange PASS.
-- Task 4.2: TestSanitizedErrorMappingAndNoFeedback, TestCanceledResultsNeverDiscloseFeedback, TestRealServiceActorBindingAndContainment PASS.
-- Focused: go test, go test -race, go vet ./internal/adapter/inbound/http/handler/quiz ./internal/application/usecase/quiz from services/problem all exit 0.
-- Initial full make test PASS (663frontend tests/strict18). Integrated current develope0cca3ab in9795bcab without conflicts; final Go1.25.8 make test PASS:704frontend tests/29files/build, Go/vet/race, Compose, strict26/26; /tmp/codex7-quiz-http-integrated-full.log. Quiz frontend/evaluator blobs equal corrected13304a1f9be.
-- Final documentation strict validation and git diff --check PASS; tasks 4.1–4.2 fulfilled. Earlier tasks 1–3 evidence retained in inherited 04a1f9be progress/history.
-
-- PR133 reviewed9ef69eae correction is MERGED as e5b29b21; normal merge preserves its formatter/account-session source unchanged. Current integration regression/CI follows.
+- PR133 account/session correction MERGED e5b29b21; PR143 reviewed01457ee7 MERGED56ad46b1. Reviewed evaluator/client/HTTP provenance retained.
+- PR155 has explicit focused integration PASS at05971bfd08664cd3c8f972d6fcbbf5a059ffb79a. Normal current develop integration resolves only this progress file; all reviewed page/sign-in/verified entitlement source/test blobs remain unchanged.
+- Current full NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS: Go tests/vet/race, frontend tests/build, Compose and35strict. Evidence /home/vantien/.cache/astracode-codex7/quiz-page-current-full.log. Earlier757test/30strict full also passed; current result supersedes it.
+- Focused Quiz HTTP/application race and vet PASS. Prior9 page/practice tests, typecheck/format/scoped lint PASS; current full run includes account-switch and page regressions.
+- Parent143 current full PASS912frontend/47files/35strict; exact combined178+143 HTTP/Community/Quiz/container race/vet PASS. Newly merged Auth165/185 user/current-account/profile race/vet PASS.
 
 ## Last session
-- Added unregistered Gin Detail/Answer methods wrapping exact application Read/Evaluate interface; no second grader.
-- Actor only from pkg/auth.GetClaims; guest reads, authenticated answers before parsing; zero premium expiry.
-- Strict three-field token parser, canonical nonzero UUIDs, integer options 1–4, 1024-byte body cap (NON-BREAKING design clarification).
-- Existing envelope/codes and fixed safe messages; no raw error logging; no-store on every handler path; cancellation suppresses success/feedback.
-- HTTP tests include real application replay/binding and containment using protocol doubles only.
+- Normal merge incorporates actual143/178 and Auth165/185 without source conflicts or changing reviewed155 implementation. Both accepted parent review dispositions remain independent.
+- Page uses AppShell and existing sign-in return; typed Claims.PremiumUntil propagates through existing Quiz actor, never raw browser header authority. DSA containment remains enforced for staff and entitled users.
+- Community170 admission observations/locked recheck and structural Quiz validator MERGED ddc6130f;178 moderation commands MERGED bda2743b. Eligibility policy community-eligibility-v1 accepted5s/RPC2s.
 
 ## Broken or unverified
-- No live routes, composition, owning Quiz SQL acceptance/durable Outbox evidence or deployment. Existing activation blockers in design.md still apply.
-- Premium remains denied including staff; shared Claims lacks expiry. Future verified entitlement propagation coordinated with Codex4, not inferred from headers.
-- Full build emits existing unrelated lint warnings. Initial baseline generated-file write failure did not recur in full verification.
+- SOURCE READY page only until current hosted checks/compatibility integration. No active Quiz API/schema/relay or genuine publication/answer demo inferred from fetch fixtures.
+-144 inspected Quiz evaluation seam PASS does not approve inherited shared Outbox/lifecycle. Current develop lacks pkg/outbox; central adoption request1277646712173 remains concrete prerequisite to144/162 native composition.
+- Codex8 owns real draft/admission/precheck/approval writers and persistence. Codex1 owns official schema/grants/provider/pinned Wire/gateway, Codex2 deployment. Actual bound observations remain required, no permissive replacement.
+- Original runtime acceptance stays open. No STAGED/DEMO VERIFIED claim; existing unrelated lint warnings unchanged.
 
 ## Next action
-- Publish a source handoff stacked after PR133; keep new handler source independently reviewable. Codex8 owns Reader/Attempts storage, Codex1 integration and Codex2 gateway/deployment; registration remains disabled.
-- Do not touch application, frontend, shared auth, routers, container, gateway, proto, migrations, CI/platform or production.
+- Confirm current required CI and unchanged reviewed source, merge through authorized workflow; consume actual owning publication/native readiness and execute real moderator-to-learner Quiz journey. Recovery1919921b2b9 contract handed1357646891844; implementation remains owning dependency.
 
 ## Notes for the reviewer
-- api-contract.md unchanged and authoritative. Separate source commit is independently reviewable; design/tasks/progress describe only this dormant increment.
+- No new env/service/flag/migration/event, CI/Platform or production change. Source PASS is not runtime acceptance. All contributor ancestry retained by normal merges.
