@@ -98,3 +98,66 @@ Completion/SSE/probe records and private metrics are bounded observations; their
 availability does not authorize processing or decide core readiness/clean drain.
 See [baseline operations](../architecture/reliability-observability.md) for field,
 privacy, query, freshness and deployment boundaries.
+
+## Contest lifecycle and results
+
+Admin creation persists an idempotent draft with four numeric DSA problem IDs and
+a90-minute window. Confirming or rescheduling records a recoverable intent before
+the authenticated Problem reservation call and confirms only complete matching
+evidence. That private adapter is pending; missing dependencies return503 and
+never create a fake confirmed schedule. Public reads hide draft details and
+pre-start problem IDs. Registration stores one identity and its required shared
+outbox publication in the same Contest transaction.
+
+The pending Submission bridge retains an operation/submission identity before
+Contest admission, obtains Problem-owned admitted metadata, and commits its own
+submission/AttemptID/judge outbox atomically. Contest admission uses primary time
+in [start,end) and recovers immutable evidence after closure; practice stays
+independent. The standalone binary keeps submission/reminder capability disabled
+until actual private dependencies are wired.
+
+Configured Sarama judged consumption validates the permanent event, applies its
+current contribution and receipt atomically, then marks the contiguous offset.
+Malformed/conflicting records are durably quarantined before acknowledgement;
+storage errors cannot advance the offset. Rejudges replace contributions rather
+than adding solves. Completion time/event arrival never supplies ranking time.
+
+Contest durably closes admission and stores a stable request UUID before calling
+Submission. Ordinary reconciliation batches of at most100 refresh live rows only;
+UNKNOWN/IN_FLIGHT/current pending work keeps completion pending. Finalization
+requires one immutable durable Submission snapshot covering the complete admitted
+set and terminal current attempts at one owning cutoff. Independent batches, even
+with matching identifiers, cannot authorize freezing. Exact snapshot inputs,
+immutable final standings and standings-finalized publication commit together.
+Lost replies/concurrent retries recover the same result. Newer local observations
+and later contradictory judgments retain explicit pending corrections referencing
+frozen standings/snapshot/rating inputs; they do not reopen results or rerate.
+Trusted Admins can list pending corrections; execution/approval UI is deferred.
+No rating/combined completion is claimed. The runtime uses its existing bounded polling/ticker
+mechanisms; no new scheduler or ranking infrastructure is introduced.
+
+For normal rating, Contest first recovers any existing immutable application.
+Otherwise it reads frozen committed admissions and local creator/scheduler proof,
+then obtains complete eligibility associated with the finalized snapshot/cutoff
+outside the owning transaction. Unknown evidence stays pending. Eligible users are
+reranked without changing public standings; cf-classic-v1 reads current ratings
+under sorted user-row locks and commits changes/history/application/combined-finished
+Outbox together. Empty pools complete without user history; singleton pools record
+zero delta. Later rejudge or eligibility evidence becomes explicit correction work,
+never another normal rating application. Profile/history reads require Auth visibility.
+
+Rating retry traversal retains an in-memory keyset cursor across lifecycle ticks,
+ordered by finalized time then Contest UUID. Each attempted candidate advances it
+even when eligibility is unavailable. Successful empty pages reset the sweep;
+query failures preserve the cursor. Thus an unavailable earliest batch cannot
+starve later candidates, and subsequent sweeps still retry the unresolved work.
+Processing is bounded and cancellation-aware, without changing application state
+or adding a scheduler/queue.
+The Contest statement authority returns only current confirmed selection,
+registration and primary-time evidence. Registered participants gain read-only
+access at starts_at inclusive and retain it after ends_at without automatic expiry.
+Problem rechecks current authentication/account/content restrictions per read and
+returns only its safe statement DTO. No result/rating completion dependency,
+automatic problem publication, testcase/reference-solution access or hidden-problem
+practice permission is introduced. Original admission recovery stays independent;
+new submission admission still uses the exclusive end.
