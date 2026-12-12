@@ -8,6 +8,8 @@
 
 - Current162 continuation normally merges develop74fc5daa and preserves all reviewed source; concrete same-primary provider integration is next, without central Wire/gateway edits.
 
+- Integrated original141280be319 canonical lookup via normal merge; its three source/test files and contract stay byte-identical. Actual SQL evidence retained in141; no new fixture/runtime claim.
+
 ## Last session
 - Normal develop merge resolves only four own OpenSpec document conflicts, preserving both accepted increments and contributor ancestry. Integration verification and current hosted checks follow this merge.
 - Prepared thin verified Claim/Decide HTTP, no-store routing and composition use existing canonical lookup/UoW/Publications. Existing auth-store50004 and body/application cancellation503 behavior preserved.
