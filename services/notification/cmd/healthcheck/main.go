@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -45,5 +46,22 @@ func main() {
 	client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if check(ctx, client, "http://127.0.0.1:8084/healthz", schema) != nil {
 		os.Exit(1)
+	}
+	if len(os.Args) > 1 {
+		if len(os.Args) != 2 || os.Args[1] != "--snapshot" {
+			os.Exit(1)
+		}
+		pool, err := postgres.OpenRuntime(ctx, os.Getenv("NOTIFICATION_DATABASE_URL"))
+		if err != nil {
+			os.Exit(1)
+		}
+		defer pool.Close()
+		result, err := snapshot(ctx, pool)
+		if err != nil {
+			os.Exit(1)
+		}
+		if json.NewEncoder(os.Stdout).Encode(result) != nil {
+			os.Exit(1)
+		}
 	}
 }

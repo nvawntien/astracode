@@ -14,7 +14,7 @@ Implement the integration vertical slice against the reviewed Foundation and per
 - Publish runbooks/contracts and per-child evidence mapping.
 - Prepare Gate 2 and actual lifecycle receipts.
 
-Owner role: Central integration owner. No named assignment. All tasks remain unchecked; Gate 1/Apply unapproved.
+Owner role: Central integration owner. No named assignment. All tasks remain unchecked; full Integration Gate 1/Apply unapproved. The Orchestrator separately authorized only the early I03 shared Auth credential source and its regression tests; see design/progress and ledger evidence.
 
 ## Capabilities
 

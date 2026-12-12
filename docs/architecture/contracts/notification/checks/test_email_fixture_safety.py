@@ -6,7 +6,6 @@ from repository import ROOT
 from test_fixture_safety import Clock,Fake,module
 
 SOURCE='a'*40
-IMAGE='sha256:555a3df232f5944f0ba21fe76ed49c731e34fd8510325d0c4cb41d3c965685fe'
 
 class EmailFake(Fake):
     def __call__(self,args,**kwargs):
@@ -34,8 +33,18 @@ class EmailFixtureSafety(unittest.TestCase):
         self.assertEqual(sum(args[:4]==['docker','--context','default','create'] for args,_ in f.calls),1)
         compile_args=next(args for args,_ in f.calls if args[:3]==['go','-C','services/notification'])
         self.assertIn('-mod=readonly',compile_args);self.assertEqual(s.env['GOWORK'],'off')
-        catalog=next(args for args,_ in f.calls if args[:4]==['docker','--context','default','exec'] and any('count(*)=12' in str(x) for x in args))
+        catalog=next(args for args,_ in f.calls if args[:4]==['docker','--context','default','exec'] and any('count(*)=13' in str(x) for x in args))
         self.assertTrue(catalog)
+        self.assertFalse(any(any('UPDATE goose_db_version' in str(arg) for arg in args) for args,_ in f.calls))
+        self.assertIn('-race',compile_args)
+        stages=[row['stage'] for row in s.receipt['commands']]
+        self.assertLess(stages.index('migrate_up'),stages.index('runtime_roles'))
+        self.assertLess(stages.index('runtime_roles'),stages.index('email_candidate_sql'))
+        self.assertLess(stages.index('email_candidate_sql'),stages.index('email_candidate_grants'))
+        self.assertLess(stages.index('email_candidate_grants'),stages.index('TestEmailCandidateSQLPostLockDeadline'))
+        for name in ['email-delivery.candidate.sql','email-fixture-grants.candidate.sql']:
+            path=module.EMAIL_CANDIDATE/name
+            self.assertEqual(s.receipt['artifact_sha256'][str(path)],hashlib.sha256((ROOT/path).read_bytes()).hexdigest())
     def test_email_authorization_is_not_inherited_from_another_slice(self):
         for key,value in [('NOTIFICATION_EMAIL_CANDIDATE_ALLOW',''),('NOTIFICATION_EMAIL_RESOURCE_AUTH_REF','foreign')]:
             s,f=self.fixture(**{key:value})
@@ -48,8 +57,9 @@ class EmailFixtureSafety(unittest.TestCase):
             self.assertNotEqual(s.run(),0)
             self.assertFalse(s.requested);self.assertTrue(s.receipt['cleanup_verified'])
     def test_networked_go_dependencies_are_rejected(self):
-        s,f=self.fixture(GOPROXY='https://proxy.example.invalid')
-        self.assertNotEqual(s.run(),0);self.assertFalse(s.requested)
+        for key in ['GOPROXY','GOSUMDB']:
+            s,f=self.fixture(**{key:'https://proxy.example.invalid'})
+            self.assertNotEqual(s.run(),0);self.assertFalse(s.requested)
     def test_failed_test_preserves_all_redacted_output_and_independent_cleanup(self):
         s,f=self.fixture()
         original=f.__class__.__call__
@@ -74,5 +84,66 @@ class EmailFixtureSafety(unittest.TestCase):
         self.assertEqual(row['diagnostics']['evidence_status'],'incomplete')
         self.assertIn('sample\n\ufffd',(s.state/row['diagnostics']['path']).read_text())
         self.assertFalse(s.receipt['process_cleanup_verified']);self.assertTrue(s.receipt['cleanup_verified'])
+
+    def test_dirty_candidate_inputs_fail_before_image_or_tool_access(self):
+        s,f=self.fixture();original=EmailFake.__call__
+        def dirty(instance,args,**kwargs):
+            if args[:3]==['git','status','--porcelain']:
+                self.assertIn(str(module.EMAIL_CANDIDATE/'email-delivery.candidate.sql'),args)
+                return '?? candidate input\n'
+            return original(instance,args,**kwargs)
+        with patch.object(EmailFake,'__call__',dirty):self.assertNotEqual(s.run(),0)
+        self.assertFalse(s.requested)
+        self.assertFalse(any(args[:4]==['docker','--context','default','image'] for args,_ in f.calls))
+        self.assertFalse(any(row['stage']=='goose_tool' for row in s.receipt['commands']))
+
+    def test_missing_schema3_candidate_or_actual_selector_refuses_before_engine_access(self):
+        paths=[ROOT/'services/notification/migrations/00003_effect_target_insert_guard.sql',
+               ROOT/module.EMAIL_CANDIDATE/'email-delivery.candidate.sql',
+               ROOT/module.EMAIL_CANDIDATE/'email-fixture-grants.candidate.sql',
+               ROOT/module.POSTGRES_PACKAGE/'email_delivery_campaign_sql_test.go']
+        original=Path.is_file
+        for missing in paths:
+            s,f=self.fixture()
+            with patch.object(Path,'is_file',lambda path:False if path==missing else original(path)):
+                with self.assertRaises(module.FixtureFailure):s.run()
+            self.assertEqual(f.calls,[])
+
+    def test_setup_uses_exact_candidate_grants_and_preserves_private_guard(self):
+        s,f=self.fixture();original=EmailFake.__call__;inputs={}
+        def capture(instance,args,**kwargs):
+            if kwargs.get('input') is not None:inputs[s.receipt['commands'][-1]['stage']]=kwargs['input']
+            return original(instance,args,**kwargs)
+        with patch.object(EmailFake,'__call__',capture):self.assertEqual(s.run(),0)
+        self.assertIn('REVOKE ALL ON public.notification_effect_target_guards FROM notification_app',inputs['runtime_roles'])
+        self.assertEqual(inputs['email_candidate_sql'],(ROOT/module.EMAIL_CANDIDATE/'email-delivery.candidate.sql').read_text())
+        self.assertEqual(inputs['email_candidate_grants'],(ROOT/module.EMAIL_CANDIDATE/'email-fixture-grants.candidate.sql').read_text())
+
+    def test_runtime_role_bootstrap_failure_redacts_both_generated_passwords(self):
+        s,f=self.fixture();original=EmailFake.__call__;secrets=[]
+        def fail(instance,args,**kwargs):
+            if s.receipt['commands'][-1]['stage']=='runtime_roles':
+                secrets.extend(s.email_redactions)
+                raise module.CommandFailure(1,'bootstrap '+secrets[0],secrets[1])
+            return original(instance,args,**kwargs)
+        with patch.object(EmailFake,'__call__',fail):self.assertNotEqual(s.run(),0)
+        log=(s.state/'runtime_roles.failure.log').read_text()
+        self.assertEqual(log.count('[redacted]'),2)
+        for secret in secrets:self.assertNotIn(secret,log)
+        self.assertTrue(s.receipt['cleanup_verified']);self.assertTrue(s.receipt['process_cleanup_verified'])
+
+    def test_runner_timeout_cleanup_is_bounded_and_evidence_is_explicit(self):
+        import subprocess
+        from unittest.mock import Mock
+        for drained in [True,False]:
+            process=Mock(pid=1234)
+            process.communicate.side_effect=[subprocess.TimeoutExpired(['synthetic'],1),
+                ('out','err') if drained else subprocess.TimeoutExpired(['synthetic'],1,output='partial')]
+            process.wait.return_value=0
+            with patch.object(module.subprocess,'Popen',return_value=process),patch.object(module.os,'killpg'):
+                with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                    module.Runner()(['synthetic'],timeout=10,env={'SLICE':'email-candidate'},cwd=ROOT)
+            self.assertEqual(caught.exception.process_cleanup_verified,drained)
+            if not drained:process.wait.assert_called_once_with(timeout=1)
 
 if __name__=='__main__':unittest.main()
