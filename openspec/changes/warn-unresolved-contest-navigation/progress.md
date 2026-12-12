@@ -1,12 +1,13 @@
 # progress.md — warn-unresolved-contest-navigation
 ## Verified state
-- Clean develop59fb48df-based feature branch adopted accepted184source4c2239c0 unchanged. Baseline Go1.25.8/Node22 make test-quick PASS35/35; log /home/vantien/.cache/astracode/codex3-recovery-baseline.log.
-- Existing22participation +6new recovery cases PASS28; first ran RED4failures showing missing lifetime warning/reload/link confirmation, then GREEN. Typecheck PASS. Logs codex3-recovery-red.log/codex3-recovery-focused.log in /home/vantien/.cache/astracode/.
+- Clean develop-based feature branch now adopts accepted4335c060 (Staff164,ratings173,participation184). Final upstream merge changed no source/test bytes; only accepted metadata/ancestry. Go1.25.8/Node22.24.0 make test PASS918frontend/47files/build, Go/vet/race/contracts/Compose/OpenSpec36/36; log /home/vantien/.cache/astracode/codex3-recovery-full.log.
+-28participation cases PASS (22existing+6new): lifetime/reload/link cancellation/confirmation, unaffected new-tab/modifier/download/hash actions, receipt/account cleanup and remount with no replay. RED4missing-behavior failures captured before implementation; GREEN after. Typecheck/format/tooling/lint0errors6existing warnings/whitespace PASS.
 ## Last session
-- Applied installed UI/UX Pro Max design generation/React/UX confirmation/error-recovery searches; reused existing master and native dialog. No redesign/library/navigation framework.
-- One effect warns reload/close and confirms ordinary same-window links while receipt is unknown. Status explicitly limits retry identity to the mounted workspace. New-tab/modifier/download/hash-only actions unaffected; receipt/account/route retirement removes handlers. No persistent operation, automatic replay or replacement UUID.
+- Applied installed UI/UX Pro Max generation/React/UX confirmation/recovery searches; existing master/page guide/native confirmation retained. One effect/status only, no framework/dialog component/library/redesign.
+- Actual local production Next+Chrome10fixture captures1440/1024/768/390 light/dark plus uncertain/accepted mobile,0viewport overflow/runtime/protocol errors and2px focus. Native confirm and beforeunload events observed; cancel both preserved workspace and identical original retry→Accepted. Confirmed receipt removed leave prompt. Real AuthProvider blur/focus reauthorization retained. Artifacts /home/vantien/.cache/astracode/codex3-recovery-visual/results.json and PNGs; fixtures, not staging acceptance.
+- Frozen original operation/source remain mounted-session-only; no persistent operation, replacement UUID or automatic replay. Browser-history/scripted routing is not represented as universally intercepted.
 ## Broken or unverified
-- Final integration/full build/browser prompt verification/publication pending;184 source-equivalent integration is separately running required CI,173merged369863a0. This delta will target develop after184 integration.
-- Actual Learning/Contest catalogs404 in real staging; owning activation/test identities stay Codex1/2/4/5/8. No deployed demo acceptance claimed.
+- Focused delta source review/hosted checks/publication pending. Accepted184 source is unchanged except the owner-requested warning effect/status; no repeated approval of unchanged protocol requested.
+- Actual staging Library/Contests200 but owning catalogs404, observed at1440/390 without interception; artifacts /home/vantien/.cache/astracode/codex3-staging-demo/. Codex1/2/4/5/8 retain runtime/schema/routes/inventory/test authority. No completed staff/learner or two-learner demo claimed.
 ## Next action
-- Adopt accepted consolidated develop, run full checks and real local production prompt/state renders, publish focused delta review. No re-review of unchanged accepted184source requested.
+- Publish focused delta PR to develop and request exact-head designated review. No new env/flag/migration/dependency or Notification activation; no cloud/S3/production operation. Continue live smoke after owning activation and public-profile185 after its source acceptance.
