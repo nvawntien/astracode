@@ -269,7 +269,7 @@ it('freezes uncertain creation and reconciles through GET without automatic muta
   expect(view.container.textContent).toContain('Save outcome uncertain');
   expect(button('Save draft').closest('fieldset')!.disabled).toBe(true);
   await click('Reconcile from server');
-  expect(view.container.textContent).toContain('Saved and verified');
+  expect(view.container.textContent).toContain('Definition reconciled from the server');
   expect(fetchMock.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
 });
 it.each([401, 403])(
@@ -316,6 +316,97 @@ it('rejects retired account saves and credential retirement removes authored con
   });
   expect(view.container.querySelector('input')).toBeNull();
 });
+it('hides a suspended foreground lease and restores same-actor edits only after fresh authorization', async () => {
+  stored = structuredClone(fixture);
+  view = await renderReact(createElement(StaffLearning, { mode: 'edit', id: fixture.id }));
+  await field('Roadmap title', 'Unsaved local changes');
+  await act(async () => {
+    source.token = null;
+    source.listeners.forEach((fn) => fn());
+  });
+  expect(view.container.querySelector('input')).toBeNull();
+  const authorization = deferred<Response>();
+  fetchMock.mockReturnValueOnce(authorization.promise);
+  await act(async () => {
+    source.token = {};
+    source.listeners.forEach((fn) => fn());
+  });
+  expect(view.container.querySelector('input')).toBeNull();
+  await act(async () => authorization.resolve(response(fixture)));
+  expect(
+    [...view.container.querySelectorAll('input')].some((n) => n.value === 'Unsaved local changes'),
+  ).toBe(true);
+  expect(fetchMock.mock.calls.every(([, o]) => o?.method === 'GET')).toBe(true);
+});
+
+it('revalidates a created definition after lease renewal without reopening the original template', async () => {
+  view = await renderReact(createElement(StaffLearning, { mode: 'new', template: fixture.id }));
+  await field('Roadmap title', 'Created title');
+  await click('Save draft');
+  await act(async () => {
+    source.token = null;
+    source.listeners.forEach((fn) => fn());
+  });
+  await act(async () => {
+    source.token = {};
+    source.listeners.forEach((fn) => fn());
+  });
+  expect(
+    [...view.container.querySelectorAll('input')].some((n) => n.value === 'Created title'),
+  ).toBe(true);
+  const id = [...view.container.querySelectorAll('label')]
+    .find((l) => l.firstChild?.textContent === 'Roadmap ID')!
+    .querySelector('input')!;
+  expect(id.disabled).toBe(true);
+  expect(fetchMock.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
+});
+
+it('reconciles a suspended in-flight save through GET without replaying it', async () => {
+  const pending = deferred<Response>();
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((p, o) => {
+    if (o?.method === 'POST') {
+      stored = structuredClone(fixture);
+      return pending.promise;
+    }
+    return original(p, o);
+  });
+  view = await renderReact(createElement(StaffLearning, { mode: 'new', template: fixture.id }));
+  await click('Save draft');
+  await act(async () => {
+    source.token = null;
+    source.listeners.forEach((fn) => fn());
+  });
+  await act(async () => {
+    source.token = {};
+    source.listeners.forEach((fn) => fn());
+  });
+  expect(view.container.textContent).toContain('Definition reconciled from the server');
+  expect(view.container.textContent).not.toContain('Saved and verified');
+  await act(async () => pending.resolve(response({ id: fixture.id })));
+  expect(fetchMock.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
+});
+
+it('discards suspended local edits if reauthorization is denied', async () => {
+  stored = structuredClone(fixture);
+  view = await renderReact(createElement(StaffLearning, { mode: 'edit', id: fixture.id }));
+  await field('Roadmap title', 'Private local edit');
+  await act(async () => {
+    source.token = null;
+    source.listeners.forEach((fn) => fn());
+  });
+  fetchMock.mockResolvedValueOnce(response(null, 403));
+  await act(async () => {
+    source.token = {};
+    source.listeners.forEach((fn) => fn());
+  });
+  expect(view.container.textContent).toContain('Staff access denied');
+  await act(async () => view!.container.querySelector('button')!.click());
+  expect(
+    [...view.container.querySelectorAll('input')].some((n) => n.value === 'Private local edit'),
+  ).toBe(false);
+});
+
 it('handles unavailable template API without sample templates or writes', async () => {
   fetchMock.mockResolvedValueOnce(response(null, 503));
   view = await renderReact(createElement(StaffLearning, { mode: 'home' }));

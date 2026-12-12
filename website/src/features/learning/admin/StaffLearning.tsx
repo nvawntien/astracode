@@ -30,7 +30,6 @@ export function StaffLearning(props: Mode) {
   const token = useSyncExternalStore(credentials.subscribe, credentials.capture, () => null);
   if (loading) return <AdminLoadingState />;
   if (!roleAtLeast(user?.role, 'moderator')) return <AdminForbiddenState />;
-  if (!token) return <AdminLoadingState title="Checking current staff session" />;
   return (
     <StaffSession
       key={JSON.stringify([user!.id, user!.role, props.mode, props.id, props.template])}
@@ -46,7 +45,7 @@ function StaffSession({
   template,
   credentials,
   token,
-}: Mode & { credentials: NotificationCredentialSource; token: object }) {
+}: Mode & { credentials: NotificationCredentialSource; token: object | null }) {
   const router = useRouter();
   const scope = useMemo(
     () => ({ mode, id, template, credentials, token }),
@@ -67,6 +66,12 @@ function StaffSession({
   const [error, setError] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [reconciled, setReconciled] = useState(false);
+  // React-local edits belong to this exact account/role/route component. They
+  // stay hidden until a renewed lease authorizes a fresh owning read.
+  const edits = useRef<RoadmapDefinition | null>(null);
+  const knownId = useRef<string | null>(null);
+  const pendingSaveId = useRef<string | null>(null);
   const [reload, setReload] = useState(0);
   const operation = useRef(false);
   const request = () => {
@@ -75,6 +80,7 @@ function StaffSession({
     const isCurrent = () =>
       live.current === scope &&
       current.current === scope &&
+      !!token &&
       credentials.isCurrent(token) &&
       !invalidation.signal.aborted;
     return {
@@ -85,6 +91,7 @@ function StaffSession({
   };
   const failure = useCallback((e: unknown) => {
     setSaved(false);
+    setReconciled(false);
     if (e instanceof ApiError && [401, 403].includes(e.httpStatus)) {
       requests.current.forEach((r) => r.invalidate());
       requests.current.clear();
@@ -94,6 +101,8 @@ function StaffSession({
       setUncertain(null);
       setLookup('');
       setDenied(true);
+      edits.current = null;
+      pendingSaveId.current = null;
     }
     setError(
       e instanceof ApiError && [400, 413].includes(e.httpStatus)
@@ -118,8 +127,13 @@ function StaffSession({
     setError(null);
     setDenied(false);
     setSaved(false);
+    setReconciled(false);
     setSelected(0);
     operation.current = false;
+    if (!token)
+      return () => {
+        if (live.current === scope) live.current = null;
+      };
     const invalidation = new CredentialScopeInvalidation();
     activeRequests.add(invalidation);
     const isCurrent = () =>
@@ -129,22 +143,35 @@ function StaffSession({
       !invalidation.signal.aborted;
     const options = { credentialScope: isCurrent, credentialInvalidation: invalidation };
     const load = async () => {
-      if (mode === 'home' || template) {
+      if (mode === 'edit' && !id) throw new Error('Invalid roadmap ID');
+      const target = pendingSaveId.current ?? knownId.current ?? (mode === 'edit' ? id : undefined);
+      if (target) {
+        const d = await staffLearningApi.get(target, options);
+        if (!isCurrent()) return;
+        const recovery = pendingSaveId.current !== null;
+        const local = edits.current;
+        setDraft(
+          !recovery && local?.id === d.id && local.track === d.track
+            ? { ...local, published: d.published }
+            : d,
+        );
+        setExisting({ id: d.id, track: d.track });
+        knownId.current = d.id;
+        if (recovery) {
+          edits.current = null;
+          pendingSaveId.current = null;
+          setReconciled(true);
+        }
+      } else if (mode === 'home' || template) {
         const items = await staffLearningApi.templates(options);
         if (!isCurrent()) return;
         if (mode === 'home') setTemplates(items);
         else {
           const item = items.find((d) => d.id === template);
           if (!item) throw new Error('Template unavailable');
-          setDraft({ ...item, published: false });
+          setDraft({ ...(edits.current ?? item), published: false });
         }
-      } else if (mode === 'edit') {
-        const d = await staffLearningApi.get(id ?? '', options);
-        if (isCurrent()) {
-          setDraft(d);
-          setExisting({ id: d.id, track: d.track });
-        }
-      } else if (isCurrent()) setDraft(blankDefinition());
+      } else if (isCurrent()) setDraft(edits.current ?? blankDefinition());
     };
     void load()
       .catch((e) => {
@@ -162,6 +189,7 @@ function StaffSession({
     operation.current = true;
     setPending(true);
     setError(null);
+    setSaved(false);
     const r = request();
     try {
       const d = await staffLearningApi.get(target, r.options);
@@ -169,7 +197,11 @@ function StaffSession({
         setDraft(d);
         setExisting({ id: d.id, track: d.track });
         setUncertain(null);
-        setSaved(true);
+        setSaved(false);
+        setReconciled(true);
+        edits.current = null;
+        pendingSaveId.current = null;
+        knownId.current = d.id;
         setSelected(0);
       }
     } catch (e) {
@@ -194,6 +226,8 @@ function StaffSession({
     setPending(true);
     setError(null);
     setSaved(false);
+    setReconciled(false);
+    pendingSaveId.current = body.id;
     const r = request();
     try {
       await staffLearningApi.save(body, existing, r.options);
@@ -208,10 +242,14 @@ function StaffSession({
         );
         setExisting({ id: d.id, track: d.track });
         setSaved(true);
+        edits.current = null;
+        pendingSaveId.current = null;
+        knownId.current = d.id;
       }
     } catch (e) {
       if (r.isCurrent()) {
         if (!(e instanceof ApiError && [400, 413].includes(e.httpStatus))) setUncertain(body.id);
+        else pendingSaveId.current = null;
         failure(e);
       }
     } finally {
@@ -222,7 +260,7 @@ function StaffSession({
       }
     }
   };
-  if (owner !== scope || !credentials.isCurrent(token)) return <AdminLoadingState />;
+  if (owner !== scope || !token || !credentials.isCurrent(token)) return <AdminLoadingState />;
   if (denied)
     return (
       <>
@@ -328,8 +366,14 @@ function StaffSession({
         <Link href="/admin/learning">Back to Learning authoring</Link>
       </>
     );
+  const editDraft = (value: RoadmapDefinition) => {
+    edits.current = value;
+    setDraft(value);
+    setSaved(false);
+    setReconciled(false);
+  };
   const updateNode = (index: number, n: DefinitionNode) => {
-    setDraft({
+    editDraft({
       ...draft,
       nodes: draft.nodes.map((v, i) => (i === index ? n : v)),
     });
@@ -351,6 +395,11 @@ function StaffSession({
           Saved and verified from the server.{' '}
           {draft.published ? 'Published for learners.' : 'Draft is private.'}{' '}
           <Link href={editHref(draft.id)}>Open saved definition</Link>
+        </p>
+      )}
+      {reconciled && (
+        <p role="status">
+          Definition reconciled from the server. Review its current state before further changes.
         </p>
       )}
       {error && (
@@ -398,7 +447,7 @@ function StaffSession({
                 value={draft.id}
                 disabled={!!existing}
                 onChange={(e) => {
-                  setDraft({ ...draft, id: e.target.value });
+                  editDraft({ ...draft, id: e.target.value });
                   setSaved(false);
                 }}
               />
@@ -409,7 +458,7 @@ function StaffSession({
                 className="ac-input"
                 value={draft.title}
                 onChange={(e) => {
-                  setDraft({ ...draft, title: e.target.value });
+                  editDraft({ ...draft, title: e.target.value });
                   setSaved(false);
                 }}
               />
@@ -421,7 +470,7 @@ function StaffSession({
                 value={draft.track}
                 disabled={!!existing}
                 onChange={(e) => {
-                  setDraft({ ...draft, track: e.target.value as RoadmapDefinition['track'] });
+                  editDraft({ ...draft, track: e.target.value as RoadmapDefinition['track'] });
                   setSaved(false);
                 }}
               >
@@ -449,7 +498,7 @@ function StaffSession({
                 type="button"
                 onClick={() => {
                   setSelected(draft.nodes.length);
-                  setDraft({ ...draft, nodes: [...draft.nodes, blankNode()] });
+                  editDraft({ ...draft, nodes: [...draft.nodes, blankNode()] });
                   setSaved(false);
                 }}
               >
@@ -465,7 +514,7 @@ function StaffSession({
                   onClick={() => {
                     const nodes = [...draft.nodes];
                     [nodes[selected - 1], nodes[selected]] = [nodes[selected], nodes[selected - 1]];
-                    setDraft({ ...draft, nodes });
+                    editDraft({ ...draft, nodes });
                     setSelected(selected - 1);
                     setSaved(false);
                   }}
@@ -479,7 +528,7 @@ function StaffSession({
                   onClick={() => {
                     const nodes = [...draft.nodes];
                     [nodes[selected], nodes[selected + 1]] = [nodes[selected + 1], nodes[selected]];
-                    setDraft({ ...draft, nodes });
+                    editDraft({ ...draft, nodes });
                     setSelected(selected + 1);
                     setSaved(false);
                   }}
@@ -492,7 +541,7 @@ function StaffSession({
                   disabled={draft.nodes.length === 1}
                   onClick={() => {
                     const removed = draft.nodes[selected].id;
-                    setDraft({
+                    editDraft({
                       ...draft,
                       nodes: draft.nodes
                         .filter((_, i) => i !== selected)
