@@ -100,3 +100,7 @@ release verified. See postgres-verification.md and evidence/postgres-20261206T11
 accounting is 4/13. Earlier skipped/pending statements above are historical, not current results. Source/tests
 were unchanged; no demonstrated defect required refactoring. Tasks 2.1–3.3 remain blocked/unauthorized; Kafka,
 persistent sender, Gate 2, merge, bypass, archive and deployment remain unauthorized.
+
+## Owner-authorized final sprint fixture correction
+
+- [x] Reproduce parent-death PID marker creation race causally, publish the complete marker atomically in the test helper, and verify unchanged SIGKILL/reaping/deadline assertions. No sender/adapter runtime change or frozen-pin update.

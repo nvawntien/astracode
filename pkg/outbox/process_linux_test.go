@@ -91,7 +91,7 @@ func TestProcessHelper(t *testing.T) {
 			}
 		}
 		if cfg.Marker != "" {
-			if os.WriteFile(cfg.Marker, []byte(strconv.Itoa(os.Getpid())), 0600) != nil {
+			if writePIDMarker(cfg.Marker, os.Getpid()) != nil {
 				return nil, ErrInvalid
 			}
 		}
@@ -198,6 +198,53 @@ func TestProcessDeadlineHungSendCloseAndIPC(t *testing.T) {
 		t.Fatal("oversized request launched helper")
 	}
 }
+
+// Publish only a complete PID. A readable empty or partial marker can make the
+// reaper fail, or worse, target a different PID while the helper is still writing.
+func writePIDMarker(path string, pid int) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".pid-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.WriteString(strconv.Itoa(pid)); err != nil {
+		f.Close()
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+
+func TestPIDMarkerPublishesOnlyCompleteIdentity(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "pid")
+	// A writer paused after creation must expose no marker to the reader.
+	staged, err := os.CreateTemp(dir, ".pid-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer staged.Close()
+	defer os.Remove(staged.Name())
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := waitMarker(ctx, path); !errors.Is(err, context.Canceled) {
+		t.Fatal("incomplete staging file appeared ready", err)
+	}
+	if err := writePIDMarker(path, os.Getpid()); err != nil {
+		t.Fatal(err)
+	}
+	pid, err := waitMarker(context.Background(), path)
+	if err != nil || pid != os.Getpid() {
+		t.Fatal("complete PID marker", pid, err)
+	}
+	st, err := os.Stat(path)
+	if err != nil || st.Mode().Perm() != 0600 {
+		t.Fatal("marker permissions", err)
+	}
+}
+
 func waitMarker(ctx context.Context, path string) (int, error) {
 	for {
 		b, e := os.ReadFile(path)
