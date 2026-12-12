@@ -1,8 +1,8 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- feature/learning-atomic-credit synchronized with #189 merge cc07b9a0. Baseline make test-quick and full NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test passed including 877 frontend tests, build, contracts, Compose and OpenSpec.
-- Standalone Learning vet and strict change validation passed. Full Learning race suite via scripts/test-postgres.py --credit passed without skips in an isolated checkout with unchanged pkg/outbox from edd1cc62. Logs /tmp/c4taglog and /tmp/c4atomicfull.
+- #188 synchronized with #189 merge cc07b9a0. make test-quick, standalone Learning tests, vet and strict change validation passed.
+- R04 TestCreditCutover reproduced legacy success before the guard. scripts/test-postgres.py --credit then passed the Learning race suite without skips using unchanged pkg/outbox from edd1cc62 in isolation. Rejected legacy calls left zero effects. Recovery and replay left one solve, receipt, completion, Outbox fact and publication.
 - TestCreditCutover exercised real PG15.6 advisory transactions, rollback at solved/completion/Outbox/receipt inserts, stable replay after store recreation, digest conflict hold, gap rejection, concurrent recovery, later wrong outcome, reading-last and practice-last, retirement and non-reuse.
 - Delivery used test Sarama session and owner-shaped fixtures. Existing Redis/mTLS process and R01–R03 tests passed independently.
 

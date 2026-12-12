@@ -92,6 +92,18 @@ func TestCreditCutover(t *testing.T) {
 			t.Fatalf("%s = %d want %d", table, got, want)
 		}
 	}
+	// Reading is already complete. A legacy solve here would suppress the
+	// subsequent evidence-driven transition without recording its receipt.
+	effects := func(want int) {
+		t.Helper()
+		for _, table := range []string{"learning_solved_items", "learning_practice_event_receipts", "learning_node_completions", "outbox_facts", "outbox_publications"} {
+			count(table, want)
+		}
+	}
+	if err := h.Projection.ApplySolved(ctx, userID, node.Practice[0]); !errors.Is(err, application.ErrForbidden) {
+		t.Fatalf("legacy solve on credit store returned %v, want forbidden", err)
+	}
+	effects(0)
 	// Faults use fixture-only revocations on a separate administrative connection.
 	owner, err := sql.Open("pgx", fmt.Sprintf("host=127.0.0.1 port=%d dbname=learning_credit_test user=postgres sslmode=disable", n))
 	must(err)
@@ -104,9 +116,7 @@ func TestCreditCutover(t *testing.T) {
 		}
 		_, err = owner.Exec("GRANT INSERT ON " + table + " TO credit_fixture")
 		must(err)
-		for _, name := range []string{"learning_solved_items", "learning_node_completions", "outbox_facts", "outbox_publications", "learning_practice_event_receipts"} {
-			count(name, 0)
-		}
+		effects(0)
 	}
 	h.SubmissionHistory = func(_ context.Context, after int64, limit int) ([]HistoryRow, error) {
 		if limit != 100 {
@@ -122,6 +132,7 @@ func TestCreditCutover(t *testing.T) {
 	if pos != 1 {
 		t.Fatal(pos)
 	}
+	effects(1)
 	var event string
 	must(db.QueryRow("SELECT event_id FROM learning_node_completions").Scan(&event))
 	store, err = postgres.NewCreditStore(db)
@@ -131,8 +142,7 @@ func TestCreditCutover(t *testing.T) {
 	if !errors.Is(send(submission("42", "18", "accepted")), application.ErrConflict) || session.marked != 1 {
 		t.Fatal("conflict advanced offset")
 	}
-	count("learning_node_completions", 1)
-	count("outbox_publications", 1)
+	effects(1)
 	var persisted string
 	must(db.QueryRow("SELECT event_id FROM outbox_facts").Scan(&persisted))
 	if persisted != event {

@@ -115,7 +115,13 @@ func (p *PracticeProjection) ApplySolved(ctx context.Context, userID string, ite
 	if strings.TrimSpace(userID) == "" || !item.Valid() {
 		return domain.ErrInvalid
 	}
-	return p.store.Transact(ctx, func(tx Tx) error { return ApplySolvedInTx(tx, userID, item) })
+	return p.store.Transact(ctx, func(tx Tx) error {
+		// After cutover only Consume can bind a solve to its receipt and completion events.
+		if _, ok := tx.(CreditTx); ok {
+			return ErrForbidden
+		}
+		return ApplySolvedInTx(tx, userID, item)
+	})
 }
 
 // ApplySolvedInTx applies an already-qualified trusted owner fact using the
