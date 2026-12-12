@@ -273,3 +273,40 @@ must not be reused as learner submission authority. M1-04 must verify all primar
 secondary and derived access paths before replacing the temporary backend/storage
 containment. `tests/content-tracks.test.ts` verifies both visibility states, positive
 DSA controls, filter forwarding and page reset.
+
+### Learning Library
+
+The header **Library** opens `/library`, with track filters and server cursor
+pagination. Open `/library/{id}` to follow a published roadmap, inspect node
+prerequisites/progress and continue the owning recommendation. Node readings at
+`/library/{id}/nodes/{node}` reuse the existing safe Markdown renderer, show
+external HTTP(S) resources, and let signed-in eligible users mark reading done.
+The home **Continue Learning** section lists followed roadmaps. Reading marks
+refetch authoritative state; they never claim that practice was solved or that
+a node is complete. Practice references stay exact strings without invented
+problem slugs or unavailable Quiz routes.
+
+This consumes Codex4 PR151's NON-BREAKING Learning API (initial45873510 plus
+bounded identifier correction in issue1357643866276). Guests use
+`/api/v1/learning/roadmaps`; signed-in views use `/api/v1/me/learning/roadmaps`
+and `/api/v1/me/learning/continue`. Follow uses PUT `{followed:boolean}`;
+reading uses POST `{}`. Authentication reuses the existing credential coordinator,
+including its Auth-bound source, cookie lock and retirement behavior. Locked
+readings omit content, retired account/route replies cannot update the view,
+and current access/prerequisites are always enforced by the owning service.
+
+There is no new environment variable, migration, flag or transport in this
+frontend slice. Existing `NEXT_PUBLIC_API_BASE_URL`/same-origin gateway settings
+apply. Codex1 retains Learning schema allocation/module enrollment and Codex2
+retains the actual runtime, TLS and route registration. Backend/content PR151,
+publication, owning practice facts/IDs and deployed acceptance remain incomplete;
+unavailable endpoints display retry rather than sample roadmaps. Notification
+remains unchanged and disabled until its separate secure runtime is ready.
+
+Smoke after runtime registration and staff publication: Library → DSA roadmap →
+reading; sign in and return, follow, mark reading, reload authoritative progress,
+then open home Continue Learning. Verify prerequisites/premium denial without
+content, account/route changes during pending requests, unavailable/retry and
+empty catalog/follow states. A reading-only node may complete server-side; a
+node with unsolved practice must remain incomplete after the reading mark.
+This scenario is not a claim of live browser/backend acceptance.

@@ -18,6 +18,7 @@ import { useNotificationRuntime } from '@/features/notifications/runtime';
 
 const NAV_ITEMS = [
   { label: 'Problems', href: '/problems' },
+  { label: 'Library', href: '/library' },
   { label: 'Contests', href: '/contests' },
   { label: 'Leaderboard', href: '/leaderboard' },
   { label: 'Discussions', href: '/discuss' },
@@ -46,7 +47,7 @@ export function Header() {
   // The desktop navigation, search, and account controls no longer fit reliably
   // at tablet widths. Privileged navigation needs one extra item, so it moves
   // to the compact menu slightly earlier to prevent page-level overflow.
-  const isMobile = width < (canAccessAdminConsole ? 1240 : canAccessContributions ? 1060 : 960);
+  const isMobile = width < (canAccessAdminConsole ? 1320 : canAccessContributions ? 1140 : 1040);
 
   const [menu, setMenu] = useState<'notif' | 'user' | 'mobile' | null>(null);
   const [query, setQuery] = useState('');

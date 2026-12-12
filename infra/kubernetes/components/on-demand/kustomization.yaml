@@ -225,5 +225,8 @@ patches:
     name: auth-service|problem-service|submission-service|website|envoy|judge-worker
   patch: '[{"op": "add", "path": "/metadata/annotations", "value": {"argocd.argoproj.io/sync-wave":
     "0"}}]'
+- target:
+    kind: ConfigMap
+  patch: '[{"op": "add", "path": "/metadata/annotations/argocd.argoproj.io~1compare-options", "value": "IgnoreExtraneous"}]'
 resources:
 - migration-rbac.yaml
