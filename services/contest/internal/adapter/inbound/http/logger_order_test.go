@@ -28,6 +28,7 @@ func TestContestRouterRecoversSanitizedPanicAndRecordsOneCompletion(t *testing.T
 	if envelope["status"] != "error" || envelope["code"] != float64(50000) || envelope["msg"] != "internal server error" {
 		t.Fatalf("panic envelope=%v", envelope)
 	}
+	t.Logf("recorded panic response: status=%d code=%v msg=%q", recorder.Code, envelope["code"], envelope["msg"])
 	if got := recorder.Body.String(); got == "" || containsAny(got, "nil pointer", "panic", "runtime error") {
 		t.Fatalf("panic response is not sanitized: %q", got)
 	}

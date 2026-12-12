@@ -201,6 +201,7 @@ func TestContestDetailSerializesLargeProblemIDsAsExactDecimalStrings(t *testing.
 	if len(ids) != 4 || ids[0] != "9223372036854775807" || ids[1] != "3" || ids[2] != "4" || ids[3] != "5" {
 		t.Fatalf("problem_ids=%v", ids)
 	}
+	t.Logf("recorded detail response: status=%d contest_id=%q problem_ids=%v", recorder.Code, data["contest_id"], ids)
 }
 
 func TestContestStandingsRouteKeepsRevisionIDsAndEmptyArrays(t *testing.T) {
@@ -316,6 +317,11 @@ func TestRegistrationDecoderBoundsAndStrictness(t *testing.T) {
 			if recorder.Code != test.want {
 				t.Fatalf("status=%d want=%d body=%s", recorder.Code, test.want, recorder.Body.String())
 			}
+			envelope := decodeEnvelope(t, recorder)
+			if envelope["status"] != "error" || envelope["code"] != float64(40001) || envelope["msg"] != "invalid contest request" {
+				t.Fatalf("%s error envelope=%v", test.name, envelope)
+			}
+			t.Logf("recorded strict-request response: case=%q status=%d code=%v msg=%q", test.name, recorder.Code, envelope["code"], envelope["msg"])
 		})
 	}
 }
