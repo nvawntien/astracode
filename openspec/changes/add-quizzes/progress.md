@@ -1,31 +1,31 @@
 # progress.md — add-quizzes
 
 ## Verified state
-- Branch/worktree: codex7/quiz-http-handlers, /tmp/codex7-quiz-http-20261211; inherited head 04a1f9be.
-- Source commit: aee4dd1b88b58b068fe238e20bfc6be87ce51727; only new HTTP handler/tests.
-- Baseline: inherited exact 04a1f9be recorded full PASS, /tmp/codex7-quiz-account-full.log (explicitly authorized alternative). Fresh make test-quick passed Go then failed TS5033 writing generated tsconfig.tsbuildinfo; /tmp/codex7-quiz-http-baseline.log. Immediate npm run typecheck retry PASS; no tracked repair.
-- All Go verification used GOTOOLCHAIN=go1.25.8.
-- Task 4.1: TestVerifiedClaimsAndGuestProjection, TestAuthenticationBeforeParsingAndSpoofing, TestStrictAnswerBodyBeforeApplication, TestAnswerSizeBoundaryAndIntegerRange PASS.
-- Task 4.2: TestSanitizedErrorMappingAndNoFeedback, TestCanceledResultsNeverDiscloseFeedback, TestRealServiceActorBindingAndContainment PASS.
-- Focused: go test, go test -race, go vet ./internal/adapter/inbound/http/handler/quiz ./internal/application/usecase/quiz from services/problem all exit 0.
-- Initial full make test PASS (663frontend tests/strict18). Integrated current develope0cca3ab in9795bcab without conflicts; final Go1.25.8 make test PASS:704frontend tests/29files/build, Go/vet/race, Compose, strict26/26; /tmp/codex7-quiz-http-integrated-full.log. Quiz frontend/evaluator blobs equal corrected13304a1f9be.
-- Final documentation strict validation and git diff --check PASS; tasks 4.1–4.2 fulfilled. Earlier tasks 1–3 evidence retained in inherited 04a1f9be progress/history.
+- Branch/worktree: codex7/quiz-runtime-integration, /home/vantien/.cache/astracode-codex7/worktrees/quiz-runtime.
+- Base: current develop a7a3aecb; normal merge76bd3236 preserves HTTP14301457ee7 and Quiz1339ef69eae/provenance without conflicts. No owning144 source imported.
+- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; durable runtime-baseline.log in /home/vantien/.cache/astracode-codex7.
+- Final GOTOOLCHAIN=go1.25.8 make test PASS (exit0): all Go module tests/vet/race,757 frontend tests/35files, production build with /quizzes/[id], Compose, strict OpenSpec30/30. Durable quiz-page-full.log in the same cache directory.
+- Focused npm test -- tests/quiz-page.test.ts tests/quiz-practice.test.ts PASS9; typecheck, format:check:tooling, scoped ESLint PASS.
+- Focused Problem handler/evaluator go test -race and go vet PASS; strict add-quizzes validation/diff check PASS.
+- Task5.1: page tests use real shared API client/explicit fetch fixtures for safe detail→revision-bound answer→committed feedback, Guest disabled answer/sign-in return, unavailable API with no fabricated content.
+- Task5.2: TestVerifiedClaimsAndGuestProjection covers typed PremiumUntil propagation on GET/POST with spoofed header; TestRealServiceActorBindingAndContainment still denies premium tracks for entitled users/admins.
+- Prior tasks1–4/source/reviews remain preserved. Exact app/API/account-switch test bytes match143; only page/sign-in link/verified claims source changes in this increment.
 
 ## Last session
-- Added unregistered Gin Detail/Answer methods wrapping exact application Read/Evaluate interface; no second grader.
-- Actor only from pkg/auth.GetClaims; guest reads, authenticated answers before parsing; zero premium expiry.
-- Strict three-field token parser, canonical nonzero UUIDs, integer options 1–4, 1024-byte body cap (NON-BREAKING design clarification).
-- Existing envelope/codes and fixed safe messages; no raw error logging; no-store on every handler path; cancellation suppresses success/feedback.
-- HTTP tests include real application replay/binding and containment using protocol doubles only.
+- Recovered clean work and published sources after /tmp worktree cleanup; durable home worktree replaces expired /tmp paths.
+- Added AppShell Quiz page and existing /login?next= flow. Used now-available verified Claims.PremiumUntil; no raw-header authority or containment relaxation.
+- Focused Codex peer delta review: no findings; this is not designated ChatGPT acceptance or formal GitHub approval.
+- Requested actual ChatGPT re-review of1339ef69eae in PR comment7643899246; its22SUCCESS/3conditionalSKIPPED readback does not supersede REQUEST_CHANGES at6778e4b4.
 
 ## Broken or unverified
-- No live routes, composition, owning Quiz SQL acceptance/durable Outbox evidence or deployment. Existing activation blockers in design.md still apply.
-- Premium remains denied including staff; shared Claims lacks expiry. Future verified entitlement propagation coordinated with Codex4, not inferred from headers.
-- Full build emits existing unrelated lint warnings. Initial baseline generated-file write failure did not recur in full verification.
+- No live Quiz API registration, runtime composition, gateway mapping or production SQL/publication acceptance is established by the page or fetch fixtures.
+- Owning adapter144feb766eb has separate real PG evidence; its candidate schema allocation/promotion and actual approval/publication remain Codex1/Codex8 prerequisites.
+- Community D01 account authority/private freshness/D06 precheck requested in127comment7643969227. No fabricated eligibility/precheck/publication; accepted131 implementation remains merged.
+- Premium runtime remains denied under DSA containment, including staff. Full build has pre-existing unrelated lint warnings.
+- New PR hosted CI and designated exact-head ChatGPT review remain required before merge; no bypass or production action performed.
 
 ## Next action
-- Publish a source handoff stacked after PR133; keep new handler source independently reviewable. Codex8 owns Reader/Attempts storage, Codex1 integration and Codex2 gateway/deployment; registration remains disabled.
-- Do not touch application, frontend, shared auth, routers, container, gateway, proto, migrations, CI/platform or production.
+- Finish task5.3 by publishing source/evidence and focused exact-head review request. Continue owning authoring/admission integration with actual authority/schema dependencies; do not duplicate Outbox or edit others' shared runtime files without coordination.
 
 ## Notes for the reviewer
-- api-contract.md unchanged and authoritative. Separate source commit is independently reviewable; design/tasks/progress describe only this dormant increment.
+- Issues128/127/124 retain coordination; stable Codex4 Learning API unchanged. No new env/service/flag/migration/event/gateway/CI/Platform changes.

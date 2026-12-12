@@ -98,18 +98,18 @@ func check(t *testing.T, w *httptest.ResponseRecorder, status, code int) map[str
 	return e
 }
 func TestVerifiedClaimsAndGuestProjection(t *testing.T) {
-	for _, cl := range []*auth.Claims{nil, claims(), {UserID: userID, Role: rbac.RoleModerator}, {UserID: userID, Role: rbac.RoleAdmin}} {
+	for _, cl := range []*auth.Claims{nil, claims(), {UserID: userID, Role: rbac.RoleModerator}, {UserID: userID, Role: rbac.RoleAdmin}, {UserID: userID, Role: rbac.RoleUser, PremiumUntil: time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC)}} {
 		s := serviceDouble{read: func(_ context.Context, a application.Actor, id string) (application.Detail, error) {
 			want := application.Actor{}
 			if cl != nil {
-				want.UserID, want.Role = cl.UserID, cl.Role
+				want.UserID, want.Role, want.PremiumUntil = cl.UserID, cl.Role, cl.PremiumUntil
 			}
 			if a != want || id != quizID {
 				t.Fatalf("actor/id: %+v %s", a, id)
 			}
 			return application.Detail{QuizID: id, RevisionID: revisionID, Track: contenttrack.DSA, Question: "question", Options: [4]string{"a", "b", "c", "d"}}, nil
 		}, evaluate: func(_ context.Context, a application.Answer) (application.Result, error) {
-			if a.Actor.UserID != cl.UserID || a.Actor.Role != cl.Role || !a.Actor.PremiumUntil.IsZero() || a.QuizID != quizID || a.AttemptID != attemptID || a.RevisionID != revisionID || a.SelectedOption != 2 {
+			if a.Actor.UserID != cl.UserID || a.Actor.Role != cl.Role || !a.Actor.PremiumUntil.Equal(cl.PremiumUntil) || a.QuizID != quizID || a.AttemptID != attemptID || a.RevisionID != revisionID || a.SelectedOption != 2 {
 				t.Fatalf("answer: %+v", a)
 			}
 			return application.Result{AttemptID: a.AttemptID, QuizID: a.QuizID, RevisionID: a.RevisionID, SelectedOption: 2, Correct: false, CorrectOption: 3, Explanation: "committed feedback"}, nil
@@ -316,7 +316,7 @@ func TestRealServiceActorBindingAndContainment(t *testing.T) {
 	for _, track := range []contenttrack.Track{contenttrack.BeyondLeetcode, contenttrack.Track("system-design")} {
 		reader.snapshot.Track = track
 		attempts.snapshot.Track = track
-		for _, cl := range []*auth.Claims{nil, claims(), {UserID: userID, Role: rbac.RoleAdmin}} {
+		for _, cl := range []*auth.Claims{nil, claims(), {UserID: userID, Role: rbac.RoleAdmin}, {UserID: userID, Role: rbac.RoleUser, PremiumUntil: time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC)}} {
 			check(t, serve(s, cl, request("GET", "")), 404, 40400)
 			if cl != nil {
 				check(t, serve(s, cl, request("POST", body())), 404, 40400)
