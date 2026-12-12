@@ -269,3 +269,38 @@ content, account/route changes during pending requests, unavailable/retry and
 empty catalog/follow states. A reading-only node may complete server-side; a
 node with unsolved practice must remain incomplete after the reading mark.
 This scenario is not a claim of live browser/backend acceptance.
+
+### Staff Learning authoring
+
+Moderator/Admin **Admin Console → Learning** supports blank or unpublished-template
+creation and exact-ID lookup. `/admin/learning/new` creates a local draft;
+`/admin/learning/edit/{id}` edits an authoritative definition (including valid
+ID `new` without colliding with creation). Templates and RichText preview never
+persist. Forms support ordered nodes, prerequisite selection, Markdown, exact
+kind-sensitive practice references and external resources. DFS validation checks
+bounded IDs, duplicates, unknown/self/cyclic dependencies and required/safe fields.
+
+POST creates; PUT replaces with immutable path ID/track and explicit publication.
+Save draft, Publish and Unpublish are distinct. Requests use the existing scoped
+credential coordinator and no automatic mutation replay. Saved appears only after
+authoritative GET; uncertain outcomes freeze editing and offer GET reconciliation.
+401/403 or credential retirement removes privileged content. The server retains
+Moderator ownership/Admin authorization and all content access decisions.
+
+Consumes Codex4 PR1510bbc8a62 strict JSON/bounded-ID contract. No new frontend env,
+flag, migration, service, transport or route-registration file is introduced.
+Codex1/Codex2 retain runtime/schema/module/TLS/gateway integration. No staff listing
+endpoint or fake practice IDs/solved state is introduced. Notification stays off.
+
+Design uses existing ui-ux-pro-max generation/searches mapped to current tokens in
+`design-system/astracode/MASTER.md`, existing AdminShell/controls and safe RichText.
+Actual local Next+Chromium captures at1440/1024/768/390 in light/dark verified no
+viewport overflow, stacked editing/preview, keyboard focus2px and responsive
+controls. Files: `/home/vantien/.cache/astracode/codex3-visual/`. These isolated
+browser API fixtures are visual/source evidence, not deployed acceptance.
+
+Smoke after registration: staff selects template → edits/reorders nodes and safe
+preview → saves draft → reopens by ID → explicitly publishes → learner opens
+Library/follows/reads/marks reading → sees authoritative Continue Learning. Verify
+ownership denial, account retirement, uncertain-save reconciliation, unpublished
+content protection and unsolved practice remaining incomplete.
