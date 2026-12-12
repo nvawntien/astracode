@@ -1,7 +1,7 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-transaction-projection, codex4-learning-projection; synchronized with develop3e783804; accepted decoder171 and shared correction172 preserved.
+- Branch/worktree: feature/learning-transaction-projection, codex4-learning-projection; synchronized with develop035da29a; accepted runtime169/decoder171 and shared correction172 preserved.
 - Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS32; /tmp/codex4-learning-projection-baseline.log. Standalone Learning baseline PASS.
 - Focused application race PASS; /tmp/codex4-learning-projection-focused.log.
 - Full actual PostgreSQL15.6 module race PASS, zero skips; /tmp/codex4-learning-projection-pg.log.
@@ -14,7 +14,7 @@
 - Added ApplySolvedInTx using the existing Tx.MarkSolved inside the caller-owned transaction; opens no transaction and introduces no new port/framework.
 - Existing ApplySolved prevalidates before its single Store.Transact callback, then calls the same helper. Owning advisory lock and PostgreSQL implementation unchanged.
 - Added actual PG and application regression coverage; no qualification policy, receipt/completion schema, consumer or runtime activation is inferred.
-- Independent accepted171 decoder merged324192ff;169 supplied PASS recorded and accepted shared correction172 adopted without changing reviewed process source. Those increments remain independently reviewable.
+- Accepted171 merged324192ff and169 merged035da29a after22green checks each; supplied PASS verdicts and source equivalence recorded in PRs. Imported runtime/decoder source remains unchanged.
 
 ## Broken or unverified
 - Practice qualification/rejudge/correction/history coverage and stable persisted node-UUID/completion identity policy proposed explicitly in1357645153700; explicit owner acceptance still required.
@@ -25,7 +25,7 @@
 ## Next action
 - Complete full verification and publish the small transaction-helper increment for focused new-delta review.
 - Integrate approved qualification/receipt/completion contracts using this same owning transaction after owner agreement; never nest ApplySolved.
-- Merge169 only after new required checks are green, then execute deployed DemoA with owners' actual migration/gateway/TLS/frontend bindings.
+- Execute deployed DemoA with owners' actual numbered migration/gateway/TLS/frontend bindings; source169 is merged but not staged/demo verified.
 
 ## Notes for reviewer
 - No new environment variable, migration candidate, shared source edit, event schema, service, broker/relay or deployment change.

@@ -23,3 +23,8 @@
 - [x] 4.1 LEARNING-R01: sample trusted authorization clocks after the owning transaction lock; verify real PostgreSQL expiry-crossing reads and no reading mutation.
 - [x] 4.2 LEARNING-R02: reject ambiguous/case-insensitive/duplicate/null JSON and invalid explicit update IDs; verify no-write HTTP regressions.
 - [x] 4.3 LEARNING-R03: validate bounded routable local identifiers before authoring; reconcile OpenAPI and verify rejected writes plus valid round trips.
+
+## 5. Reading runtime and trusted practice integration
+- [x] 5.1 Add actual process/configuration, non-root service packaging and loopback health/readiness around NewServer; verify fail-closed inputs, schema/DML-role checks, TLS and bounded shutdown without auto-seeding.
+- [ ] 5.2 Decode committed owner events with exact numeric/UUID identities and permanent topic/source/key contracts; keep decoding distinct from eligibility/effect/publication acceptance.
+- [ ] 5.3 Complete allocated migration/runtime integration and the two distinct demonstrations through owning contracts; retain2.1/2.2/2.3 until their full evidence exists.
