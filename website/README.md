@@ -25,17 +25,17 @@ npm run dev            # http://localhost:3000
 > The gateway's CORS policy only allows `http://localhost:3000`
 > (`envoy/generate.py`), so the dev server must stay on port 3000.
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Dev server on :3000 |
-| `npm run build` | Production build |
-| `npm run start` | Serve the production build (run `npm run build` first) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | Next.js, TypeScript and React hooks lint checks |
-| `npm test` | Run the pure-helper Vitest suite once, without watch mode |
-| `npm run format:check` | Read-only formatting check across the frontend |
-| `npm run format:check:tooling` | Formatting gate for tooling, manifest and unit tests |
-| `npm run format` | Format the frontend; do not run across legacy source as part of unrelated work |
+| Script                         | Purpose                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `npm run dev`                  | Dev server on :3000                                                            |
+| `npm run build`                | Production build                                                               |
+| `npm run start`                | Serve the production build (run `npm run build` first)                         |
+| `npm run typecheck`            | `tsc --noEmit`                                                                 |
+| `npm run lint`                 | Next.js, TypeScript and React hooks lint checks                                |
+| `npm test`                     | Run the pure-helper Vitest suite once, without watch mode                      |
+| `npm run format:check`         | Read-only formatting check across the frontend                                 |
+| `npm run format:check:tooling` | Formatting gate for tooling, manifest and unit tests                           |
+| `npm run format`               | Format the frontend; do not run across legacy source as part of unrelated work |
 
 ## Quality gates and incremental adoption
 
@@ -87,25 +87,25 @@ this task; do not run `npm audit fix --force` as part of tooling setup.
 
 ## Environment
 
-| Variable | Default | Notes |
-| --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8080` | Envoy gateway |
+| Variable                   | Default                   | Notes                                                      |
+| -------------------------- | ------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8080`   | Envoy gateway                                              |
 | `NEXT_PUBLIC_RUN_ENDPOINT` | `/api/v1/submissions/run` | Custom-test execution; **not implemented yet** — see below |
 
 ## Screens → API
 
-| Route | Endpoints |
-| --- | --- |
-| `/` (dashboard) | `GET /api/v1/me`, `GET /api/v1/me/submissions`, `GET /api/v1/problems` |
-| `/problems` | `GET /api/v1/problems`, `GET /api/v1/tags` |
-| `/problems/[slug]` (workspace) | `GET /api/v1/problems/{slug}`, `POST /api/v1/submissions`, `GET /api/v1/submissions/{id}` (polled), `GET /api/v1/me/submissions?problem_id=` |
-| `/submissions` | `GET /api/v1/me/submissions`, `GET /api/v1/submissions/{id}` (row expansion) |
-| `/profile` | `GET /api/v1/me`, `GET /api/v1/me/submissions`, `GET /api/v1/problems` |
-| `/u/[username]` | `GET /api/v1/users/{username}/profile` |
-| `/settings` | `PATCH /api/v1/me/profile`, `POST /api/v1/me/avatar`, `PUT /api/v1/auth/password/change` |
-| `/login` | `POST /api/v1/auth/{login,register}`, `POST /api/v1/auth/password/forgot` |
-| `/contests`, `/leaderboard`, `/discuss` | none — no service exists |
-| `/design-system` | none — static design notes |
+| Route                                   | Endpoints                                                                                                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` (dashboard)                         | `GET /api/v1/me`, `GET /api/v1/me/submissions`, `GET /api/v1/problems`                                                                       |
+| `/problems`                             | `GET /api/v1/problems`, `GET /api/v1/tags`                                                                                                   |
+| `/problems/[slug]` (workspace)          | `GET /api/v1/problems/{slug}`, `POST /api/v1/submissions`, `GET /api/v1/submissions/{id}` (polled), `GET /api/v1/me/submissions?problem_id=` |
+| `/submissions`                          | `GET /api/v1/me/submissions`, `GET /api/v1/submissions/{id}` (row expansion)                                                                 |
+| `/profile`                              | `GET /api/v1/me`, `GET /api/v1/me/submissions`, `GET /api/v1/problems`                                                                       |
+| `/u/[username]`                         | `GET /api/v1/users/{username}/profile`                                                                                                       |
+| `/settings`                             | `PATCH /api/v1/me/profile`, `POST /api/v1/me/avatar`, `PUT /api/v1/auth/password/change`                                                     |
+| `/login`                                | `POST /api/v1/auth/{login,register}`, `POST /api/v1/auth/password/forgot`                                                                    |
+| `/contests`, `/leaderboard`, `/discuss` | none — no service exists                                                                                                                     |
+| `/design-system`                        | none — static design notes                                                                                                                   |
 
 Types in [`src/lib/types.ts`](src/lib/types.ts) mirror the Go DTOs one-for-one; the
 gateway's `{status, code, msg, data}` envelope is unwrapped in
@@ -128,16 +128,16 @@ at 100 items × 10 pages; past that the profile labels the count "last 1000".
 
 These are backend limitations, not missing UI work. Nothing is mocked.
 
-| Prototype feature | Status |
-| --- | --- |
-| **Run** (custom test execution) | No endpoint. The button is wired to `NEXT_PUBLIC_RUN_ENDPOINT` and expects `RunResponse` from `src/lib/types.ts`; until that route exists it reports the gap in the Console tab. **Submit** runs the full judge and works today. |
-| Runtime / memory per submission | `GetSubmissionResponse` does not return `execution_time` / `memory_used` even though `entity.Submission` stores them — those columns are omitted rather than faked. |
-| Per-test-case verdict breakdown | The judge only returns a single status; the verdict panel shows the status, not a passed/total ladder. |
-| Acceptance rate & solver counts on problems | Not in `ProblemResponse`; the table shows time/memory limits instead. |
-| Leaderboard, discussions, notifications, editorials | No services — the routes render an explicit "not available" state. |
-| Rating history graph | Only the current `rating` scalar is exposed. |
-| GitHub / Google sign-in | No OAuth in the auth service; the buttons were dropped. |
-| Bookmarks | No endpoint. |
+| Prototype feature                           | Status                                                                                                                                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Run** (custom test execution)             | No endpoint. The button is wired to `NEXT_PUBLIC_RUN_ENDPOINT` and expects `RunResponse` from `src/lib/types.ts`; until that route exists it reports the gap in the Console tab. **Submit** runs the full judge and works today. |
+| Runtime / memory per submission             | `GetSubmissionResponse` does not return `execution_time` / `memory_used` even though `entity.Submission` stores them — those columns are omitted rather than faked.                                                              |
+| Per-test-case verdict breakdown             | The judge only returns a single status; the verdict panel shows the status, not a passed/total ladder.                                                                                                                           |
+| Acceptance rate & solver counts on problems | Not in `ProblemResponse`; the table shows time/memory limits instead.                                                                                                                                                            |
+| Leaderboard, discussions, editorials        | No services — the routes render an explicit "not available" state.                                                                                                                                                               |
+| Rating history graph                        | Only the current `rating` scalar is exposed.                                                                                                                                                                                     |
+| GitHub / Google sign-in                     | No OAuth in the auth service; the buttons were dropped.                                                                                                                                                                          |
+| Bookmarks                                   | No endpoint.                                                                                                                                                                                                                     |
 
 `time_limit` has no documented unit — the admin DTO caps it at 30 (seconds) while seeded
 rows store `1000` (milliseconds). `formatTimeLimit()` reads values ≥ 50 as milliseconds.
@@ -146,6 +146,47 @@ rows store `1000` (milliseconds). `formatTimeLimit()` reads values ≥ 50 as mil
 
 Envoy owns CORS, JWT verification and explicit API routing. See
 [`envoy/README.md`](../envoy/README.md) for generation, verification and rollback.
+
+## Notification inbox and realtime
+
+Set `NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true` before `npm run dev` or `npm run build`
+to enable the existing header bell and inbox throughout the website. It defaults to
+off; only the exact value `true` enables it. An explicit `enabled: false` on the
+existing notification runtime prop overrides the build setting. This is a Next.js
+build-time value: changing a running container's environment does not change its
+browser bundle. The image build owner must provide it to the builder stage before
+the Next.js build; the current Dockerfile does not forward this setting.
+
+The bell, unread badge, paginated history and read buttons use one shared controller.
+Read state is monotonic; the API has no mark-unread operation. Realtime uses a fresh
+single-use ticket on reconnect, repairs history from REST and ignores old account
+responses. Valid frames reset the consecutive-failure backoff; repeated failures
+remain bounded. Loading, empty and safe retry/error states retain existing history
+when possible. Historical moderation detail remains unavailable until its owning
+adapter and access checks are integrated.
+
+Codex1 owns final integration in PR #112; Codex2 owns deployment configuration.
+Before enabling, the Notification backend and gateway must support these existing
+contracts, preserving JWT/trusted identity and ticket validation:
+
+- `GET /api/v1/notifications` (bounded page and limit)
+- `GET /api/v1/notifications/unread-count`
+- `PATCH /api/v1/notifications/{notification_id}/read` with `{"is_read":true}`
+- `POST /api/v1/notifications/events/ticket`
+- `GET /events/notifications?ticket=...` with SSE streaming and proxy buffering disabled
+
+Use the existing `NEXT_PUBLIC_API_BASE_URL` for the gateway; production normally
+uses same-origin `/api` and `/events`. This frontend change adds no migrations,
+events, gateway registrations or backend feature flags. Enabling the client does
+not establish backend readiness.
+
+Smoke test against an enabled, integrated backend: sign in, open the bell and check
+the unread count and history; load a second page; mark an unread notice read and
+verify its count changes once. Create an owning notification and confirm the open
+inbox updates. Interrupt the stream, restore it and verify current history with a
+fresh ticket. Sign out and sign into another account while a page/read is pending;
+the previous account's rows and count must disappear. With the flag off there must
+be no Notification REST, ticket or SSE requests. Do not record ticket URLs.
 
 ## Contest journey
 
@@ -248,3 +289,78 @@ must not be reused as learner submission authority. M1-04 must verify all primar
 secondary and derived access paths before replacing the temporary backend/storage
 containment. `tests/content-tracks.test.ts` verifies both visibility states, positive
 DSA controls, filter forwarding and page reset.
+
+### Learning Library
+
+The header **Library** opens `/library`, with track filters and server cursor
+pagination. Open `/library/{id}` to follow a published roadmap, inspect node
+prerequisites/progress and continue the owning recommendation. Node readings at
+`/library/{id}/nodes/{node}` reuse the existing safe Markdown renderer, show
+external HTTP(S) resources, and let signed-in eligible users mark reading done.
+The home **Continue Learning** section lists followed roadmaps. Reading marks
+refetch authoritative state; they never claim that practice was solved or that
+a node is complete. Practice references stay exact strings without invented
+problem slugs or unavailable Quiz routes.
+
+This consumes Codex4 PR151's NON-BREAKING Learning API (initial45873510 plus
+bounded identifier correction in issue1357643866276). Guests use
+`/api/v1/learning/roadmaps`; signed-in views use `/api/v1/me/learning/roadmaps`
+and `/api/v1/me/learning/continue`. Follow uses PUT `{followed:boolean}`;
+reading uses POST `{}`. Authentication reuses the existing credential coordinator,
+including its Auth-bound source, cookie lock and retirement behavior. Locked
+readings omit content, retired account/route replies cannot update the view,
+and current access/prerequisites are always enforced by the owning service.
+
+There is no new environment variable, migration, flag or transport in this
+frontend slice. Existing `NEXT_PUBLIC_API_BASE_URL`/same-origin gateway settings
+apply. Codex1 retains Learning schema allocation/module enrollment and Codex2
+retains the actual runtime, TLS and route registration. Backend/content PR151,
+publication, owning practice facts/IDs and deployed acceptance remain incomplete;
+unavailable endpoints display retry rather than sample roadmaps. Notification
+remains unchanged and disabled until its separate secure runtime is ready.
+
+Smoke after runtime registration and staff publication: Library → DSA roadmap →
+reading; sign in and return, follow, mark reading, reload authoritative progress,
+then open home Continue Learning. Verify prerequisites/premium denial without
+content, account/route changes during pending requests, unavailable/retry and
+empty catalog/follow states. A reading-only node may complete server-side; a
+node with unsolved practice must remain incomplete after the reading mark.
+This scenario is not a claim of live browser/backend acceptance.
+
+### Staff Learning authoring
+
+Moderator/Admin **Admin Console → Learning** supports blank or unpublished-template
+creation and exact-ID lookup. `/admin/learning/new` creates a local draft;
+`/admin/learning/edit/{id}` edits an authoritative definition (including valid
+ID `new` without colliding with creation). Templates and RichText preview never
+persist. Forms support ordered nodes, prerequisite selection, Markdown, exact
+kind-sensitive practice references and external resources. DFS validation checks
+bounded IDs, duplicates, unknown/self/cyclic dependencies and required/safe fields.
+
+POST creates; PUT replaces with immutable path ID/track and explicit publication.
+Save draft, Publish and Unpublish are distinct. Requests use the existing scoped
+credential coordinator and no automatic mutation replay. Saved appears only after
+authoritative GET; uncertain outcomes freeze editing and offer GET reconciliation.
+401/403 or credential retirement removes privileged content. Same-account local edits
+remain hidden until a fresh owning read authorizes recovery; account/role/route
+changes or denial discard them. Suspended writes recover through GET without
+mutation replay, and reconciliation is distinguished from confirmed save. The server retains
+Moderator ownership/Admin authorization and all content access decisions.
+
+Consumes Codex4 PR1510bbc8a62 strict JSON/bounded-ID contract. No new frontend env,
+flag, migration, service, transport or route-registration file is introduced.
+Codex1/Codex2 retain runtime/schema/module/TLS/gateway integration. No staff listing
+endpoint or fake practice IDs/solved state is introduced. Notification stays off.
+
+Design uses existing ui-ux-pro-max generation/searches mapped to current tokens in
+`design-system/astracode/MASTER.md`, existing AdminShell/controls and safe RichText.
+Actual local Next+Chromium captures at1440/1024/768/390 in light/dark verified no
+viewport overflow, stacked editing/preview, keyboard focus2px and responsive
+controls. Files: `/home/vantien/.cache/astracode/codex3-visual/`. These isolated
+browser API fixtures are visual/source evidence, not deployed acceptance.
+
+Smoke after registration: staff selects template → edits/reorders nodes and safe
+preview → saves draft → reopens by ID → explicitly publishes → learner opens
+Library/follows/reads/marks reading → sees authoritative Continue Learning. Verify
+ownership denial, account retirement, uncertain-save reconciliation, unpublished
+content protection and unsolved practice remaining incomplete.
