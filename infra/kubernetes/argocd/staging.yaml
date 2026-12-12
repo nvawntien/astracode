@@ -18,12 +18,14 @@ spec:
     namespace: astracode-app
   syncPolicy:
     automated:
+      enabled: true
       prune: false
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
       - ClientSideApplyMigration=false
       - RespectIgnoreDifferences=true
+      - PrunePropagationPolicy=background
     retry:
       limit: 2
   ignoreDifferences:

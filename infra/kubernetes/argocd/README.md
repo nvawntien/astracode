@@ -21,8 +21,10 @@ channel. RBAC permits AstraCode Sync and read-only operations, with exec disable
 The existing staging TLS certificate is copied within the cluster without logging
 its private key; no certificate or credential belongs in source control.
 
-Cutover remains open: verify retained schema/operation state, add the staging
-Application with automatic sync and pruning disabled, then retire old guest CD.
+Staging cutover is operational: the staging Application tracks develop with
+automatic Sync and pruning disabled; obsolete guest CD is disabled. After
+deallocation, native reconciliation recovered Synced/Healthy. Keep background
+hook deletion and retain prior generated ConfigMaps for compatible rollback.
 Never enable competing controllers. The production Application must reference a
 verified separate destination and manual Sync; do not point it at staging's
 namespaces. Production topology is not established by this installation.

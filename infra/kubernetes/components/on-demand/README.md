@@ -23,6 +23,14 @@ token can read node/Pod health and scale only the named applications, with no
 Secret, Pod-create, artifact-update or Azure permission. Normal deployments need
 no per-session credential ceremony.
 
+Keep libpq service files in `key=value` format without delimiter padding;
+PostgreSQL 15 rejects `key = value`. Preserve credential values and TLS settings.
+Staging uses native background hook deletion so completed Jobs can be replaced
+without foreground finalizer updates conflicting with newer approved templates.
+Pruning stays disabled. ConfigMaps use Argo's `IgnoreExtraneous` annotation to
+retain previous configurations for compatible rollback without reporting them
+as deployment drift. Desired ConfigMap differences are still reconciled.
+
 The selected migration image must contain gitops-migrate.py; canonical publication
 builds it from the existing managed Dockerfile. Do not switch the bootstrap
 Application to this component until that image, control Secret and GitOps writer
