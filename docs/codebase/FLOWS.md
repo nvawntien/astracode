@@ -40,7 +40,7 @@ Code trace:
 
 ## Self profile statistics
 
-`GET /api/v1/me/profile-stats` follows gateway-derived authenticated claims to a Submission-only use case. It issues a fixed set of PostgreSQL aggregate/group queries over the caller's `submissions` rows for totals, distinct attempted problems, current terminal verdicts, languages, and the last 365 UTC submission days. It has no Auth/Problem dependency and does not load paginated submission history into the application.
+`GET /api/v1/me/profile-stats` follows gateway-derived authenticated claims to a Submission-only use case. It issues a fixed set of PostgreSQL aggregate/group queries in one owning read-only repeatable-read transaction over the caller's `submissions` rows for totals, distinct attempted problems, current terminal verdicts, languages, and the last 365 UTC submission days. A concurrent submission or rejudge cannot mix observations across totals, verdicts, languages and activity. Failed or canceled reads return no partial aggregates. Unverified enclosing transactions are refused rather than silently using weaker isolation. It has no Auth/Problem dependency and does not load paginated submission history into the application.
 
 ## Public competitive profile statistics
 

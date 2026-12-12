@@ -276,3 +276,43 @@ bounded soft delay so they cannot lock an account globally.
 
 ---
 Built for the Go Judge System.
+
+## Private Notification recipient listener
+
+The public Auth HTTP/gRPC API is unchanged. Empty `AUTH_PRIVATE_ENABLE_FEATURES`
+(the default) constructs no private listener/pool and reads no private credentials.
+Set it to exactly `email-recipient` to compose the existing recipient reader,
+use case and generated `NotificationRecipientService` on a **separate** mTLS listener.
+No private method is registered on PublicUserService or exposed through Envoy.
+
+Required enabled-mode configuration:
+
+| Variable | Purpose |
+| --- | --- |
+| `AUTH_PRIVATE_LISTEN_ADDRESS` | Dedicated TCP address, recommended `:9092`; no public gateway route |
+| `AUTH_PRIVATE_DATABASE_URL` | `auth_db` URL for a dedicated read-only private role, distinct from and not a member of the public Auth runtime role |
+| `AUTH_PRIVATE_TLS_CERT_FILE` / `AUTH_PRIVATE_TLS_KEY_FILE` | Private Auth server certificate/key; certificate DNS SAN must match the Notification client's verified server name |
+| `AUTH_PRIVATE_CLIENT_CA_FILE` | Trust roots for Notification client certificates |
+| `AUTH_PRIVATE_NOTIFICATION_URI` | Exact authorized Notification SPIFFE URI SAN; never supplied by an RPC header |
+
+The owning database must already be at Auth schema2 (Membership); no new migration
+is needed for recipient lookup. The private role needs CONNECT, schema USAGE,
+SELECT on `goose_db_version`, and SELECT on `users(id,email,is_active,is_suspended)`.
+It must have neither superuser nor BYPASSRLS nor public-runtime-role membership.
+The private pool has two connections, a two-second statement/connect bound,
+one-second lock timeout, and read-only transactions. Each connection pins
+`search_path=pg_catalog,public`; DSN options cannot override these session controls.
+Startup verifies schema,
+role separation and required columns without reading a user's data. The server
+binds before public startup, uses verified mTLS and exact caller identity, applies
+bounded non-queuing admission/deadlines and drains on the Auth lifecycle with a
+forced-stop fallback. Raw connection/credential/SQL diagnostics are not logged.
+
+This does **not** enable Email delivery, Digest or any Notification worker.
+ModeratorDirectory's existing handler remains unregistered in production until
+its allocated Auth00003 owning migration, startup version and grants are accepted.
+The historical candidate00002 is not a substitute for the active Membership00002.
+Disable this listener by removing `AUTH_PRIVATE_ENABLE_FEATURES` and restarting
+Auth; do not downgrade the database or change public Auth credentials. Deployment
+Secret objects and certificate issuance belong to Codex2; these file-path variables
+do not imply that any Secret has been provisioned.
