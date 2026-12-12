@@ -7,7 +7,7 @@
 - Post-develop full standalone Learning module race and vet PASS; /tmp/codex4-learning-codec-integrated-module.log. PostgreSQL opt-in tests skip without fixture; decoder introduces no persistence changes.
 - Tests cover full positive int64 including >2^53/MaxInt64, exact canonical Quiz UUID, all terminal/wrong outcomes, topic/source/key bindings, duplicate/null/missing fields, bounded payloads, compatibility and detached inputs.
 - Strict own OpenSpec, gofmt and diffcheck PASS.
-- Parent source baseline make test-quick passed; integrated full repository verification is running in /tmp/codex4-learning-codec-integrated-root.log.
+- Parent source baseline make test-quick PASS. Final integrated NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS:859frontend/44files/build, Go/vet/race/contracts/Compose/OpenSpec32; /tmp/codex4-learning-codec-integrated-root.log.
 - No new full-runtime task is marked complete;2.1/2.2/2.3 remain unchecked.
 
 ## Last session
