@@ -91,7 +91,7 @@ func TestProcessHelper(t *testing.T) {
 			}
 		}
 		if cfg.Marker != "" {
-			if writePIDMarker(cfg.Marker, os.Getpid()) != nil {
+			if publishPIDMarker(cfg.Marker, os.Getpid(), os.Rename) != nil {
 				return nil, ErrInvalid
 			}
 		}
@@ -201,7 +201,7 @@ func TestProcessDeadlineHungSendCloseAndIPC(t *testing.T) {
 
 // Publish only a complete PID. A readable empty or partial marker can make the
 // reaper fail, or worse, target a different PID while the helper is still writing.
-func writePIDMarker(path string, pid int) error {
+func publishPIDMarker(path string, pid int, rename func(string, string) error) error {
 	f, err := os.CreateTemp(filepath.Dir(path), ".pid-*")
 	if err != nil {
 		return err
@@ -214,34 +214,65 @@ func writePIDMarker(path string, pid int) error {
 	if err = f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	return rename(f.Name(), path)
 }
 
 func TestPIDMarkerPublishesOnlyCompleteIdentity(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "pid")
-	// A writer paused after creation must expose no marker to the reader.
-	staged, err := os.CreateTemp(dir, ".pid-*")
+	wantPID := os.Getpid()
+	renamed := false
+	err := publishPIDMarker(path, wantPID, func(stagedPath, finalPath string) error {
+		// The writer cannot publish until these checks finish and we rename.
+		if filepath.Dir(stagedPath) != dir || finalPath != path {
+			t.Fatalf("unexpected rename paths %q -> %q", stagedPath, finalPath)
+		}
+		if _, err := os.Lstat(finalPath); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("final marker must be absent before rename, got %v", err)
+		}
+		data, err := os.ReadFile(stagedPath)
+		if err != nil || string(data) != strconv.Itoa(wantPID) {
+			t.Fatalf("staged PID = %q, want %d, read error %v", data, wantPID, err)
+		}
+		staged, err := os.Stat(stagedPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := staged.Mode().Perm(); got != 0600 {
+			t.Fatalf("staged marker permissions = %04o, want 0600", got)
+		}
+		fds, err := os.ReadDir("/proc/self/fd")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, fd := range fds {
+			info, err := os.Stat(filepath.Join("/proc/self/fd", fd.Name()))
+			if errors.Is(err, os.ErrNotExist) {
+				continue // A descriptor can close after ReadDir.
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if os.SameFile(info, staged) {
+				t.Fatalf("staged marker still open on descriptor %s", fd.Name())
+			}
+		}
+		renamed = true
+		return os.Rename(stagedPath, finalPath)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer staged.Close()
-	defer os.Remove(staged.Name())
+	if !renamed {
+		t.Fatal("marker writer bypassed the rename")
+	}
+	// waitMarker reads once before checking cancellation. A missing marker
+	// after the synchronous rename must fail immediately.
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := waitMarker(ctx, path); !errors.Is(err, context.Canceled) {
-		t.Fatal("incomplete staging file appeared ready", err)
-	}
-	if err := writePIDMarker(path, os.Getpid()); err != nil {
-		t.Fatal(err)
-	}
-	pid, err := waitMarker(context.Background(), path)
-	if err != nil || pid != os.Getpid() {
-		t.Fatal("complete PID marker", pid, err)
-	}
-	st, err := os.Stat(path)
-	if err != nil || st.Mode().Perm() != 0600 {
-		t.Fatal("marker permissions", err)
+	pid, err := waitMarker(ctx, path)
+	if err != nil || pid != wantPID {
+		t.Fatalf("published PID = %d, want %d, read error %v", pid, wantPID, err)
 	}
 }
 

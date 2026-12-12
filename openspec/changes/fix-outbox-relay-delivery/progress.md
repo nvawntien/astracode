@@ -7,7 +7,8 @@
 - Current-develop isolated accepted-core compatibility copy targeted100 FAILED with original exit2 symptom.
 - Diagnostic-only overlay500 reproduced natural reaper strconv.Atoi empty-string failure. Controlled create-before-write handshake reproduces same cause and exit2 without added sleeps.
 - Fixture now writes PID to0600 staging file and atomically renames it. waitMarker parsing, deadlines, kernel SIGKILL, subreaper and Wait4 assertions unchanged.
-- Regression verifies incomplete staging is invisible, completed PID identity and0600 permissions.
+- PR #206 follow-up uses the real publishPIDMarker path with a synchronous rename callback. The regression checks the final path is absent and the actual staged file contains the full PID, has mode 0600 and is closed before the real rename. It reads the published PID through waitMarker.
+- PR #206 follow-up verification with Go 1.25.8: focused outbox race checks passed 10 repetitions each for TestPIDMarkerPublishesOnlyCompleteIdentity, TestProcessParentDeathAndReaping and TestProcessCapacityCancellationAndShutdown. TestProcessParentDeathAndReaping passed 30 additional repetitions and go vet ./outbox passed.
 - Corrected targeted500 PASS on parent core and current-develop compatibility copy.
 - Integrated Outbox race/vet PASS. Parent-core race/vet verification recorded in private logs.
 - No runtime implementation/adapter changes, schema, deployment, benchmark or S3 activity.
