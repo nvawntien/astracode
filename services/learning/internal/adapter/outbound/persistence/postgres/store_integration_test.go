@@ -1,11 +1,17 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gin-gonic/gin"
+	"go-judge-system/pkg/auth"
+	learninghttp "go-judge-system/services/learning/internal/adapter/inbound/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -300,7 +306,7 @@ func TestLearningPostgres(t *testing.T) {
 					s = second
 				}
 				svc := application.New(s)
-				if err := svc.Follow(ctx, actor, "r", true, time.Unix(123, 0)); err != nil {
+				if err := svc.Follow(ctx, actor, "r", true, clockAt(time.Unix(123, 0))); err != nil {
 					errs <- err
 					return
 				}
@@ -308,7 +314,7 @@ func TestLearningPostgres(t *testing.T) {
 				if i%2 == 1 {
 					node = "b"
 				}
-				if err := svc.MarkReading(ctx, actor, "r", node, time.Unix(123, 0)); err != nil {
+				if err := svc.MarkReading(ctx, actor, "r", node, clockAt(time.Unix(123, 0))); err != nil {
 					errs <- err
 					return
 				}
@@ -322,7 +328,7 @@ func TestLearningPostgres(t *testing.T) {
 		for err := range errs {
 			check(t, err)
 		}
-		view, err := service.Read(ctx, actor, "r", time.Unix(123, 0))
+		view, err := service.Read(ctx, actor, "r", clockAt(time.Unix(123, 0)))
 		check(t, err)
 		if !view.Followed || view.Completed != 2 || view.Next != nil {
 			t.Fatal("lost concurrent follow/reading update")
@@ -463,6 +469,232 @@ func TestLearningPostgres(t *testing.T) {
 			return tx.MarkSolved("alice", domain.Item{Kind: domain.Problem, ID: "after-cancel"})
 		}))
 	})
+	t.Run("CatalogBytewiseCursorTrackAndPublication", func(t *testing.T) {
+		store := fresh()
+		check(t, store.Transact(ctx, func(tx application.Tx) error {
+			for _, id := range []string{"z", "a", "Z", "A"} {
+				r := roadmap()
+				r.ID = id
+				r.Published = id != "A"
+				if id == "a" {
+					r.Track = contenttrack.BeyondLeetcode
+				}
+				if err := tx.PutRoadmap(r); err != nil {
+					return err
+				}
+			}
+			first, err := tx.PublishedRoadmaps("", "", 2)
+			if err != nil {
+				return err
+			}
+			if len(first) != 2 || first[0].ID != "Z" || first[1].ID != "a" {
+				t.Fatal("catalog order/publication differs from bytewise cursor")
+			}
+			next, err := tx.PublishedRoadmaps(first[1].ID, "", 2)
+			if err != nil {
+				return err
+			}
+			if len(next) != 1 || next[0].ID != "z" {
+				t.Fatal("cursor omitted or repeated a record")
+			}
+			filtered, err := tx.PublishedRoadmaps("", contenttrack.DSA, 51)
+			if err != nil {
+				return err
+			}
+			if len(filtered) != 2 || filtered[0].ID != "Z" || filtered[1].ID != "z" {
+				t.Fatal("catalog track filter leaked another track")
+			}
+			if _, err = tx.PublishedRoadmaps("", "", 52); !errors.Is(err, domain.ErrInvalid) {
+				t.Fatal("unbounded catalog query accepted")
+			}
+			return nil
+		}))
+	})
+
+	t.Run("EntitlementSampledAfterAdvisoryLockAcrossExpiry", func(t *testing.T) {
+		for _, name := range []string{"Read", "ReadNode", "Continue", "Catalog", "MarkReading"} {
+			t.Run(name, func(t *testing.T) {
+				store := fresh()
+				r := roadmap()
+				r.Track = contenttrack.BeyondLeetcode
+				check(t, store.Transact(ctx, func(tx application.Tx) error {
+					if err := tx.PutRoadmap(r); err != nil {
+						return err
+					}
+					return tx.PutProgress("alice", r.ID, domain.Progress{Followed: true})
+				}))
+				expiry := time.Unix(2000, 0)
+				actor := application.Actor{UserID: "alice", Role: rbac.RoleUser, PremiumUntil: expiry}
+				var instant, clockCalls atomic.Int64
+				instant.Store(expiry.Add(-time.Nanosecond).UnixNano())
+				clock := func() time.Time { clockCalls.Add(1); return time.Unix(0, instant.Load()) }
+				other.SetMaxOpenConns(1)
+				defer other.SetMaxOpenConns(8)
+				var pid int
+				check(t, other.QueryRowContext(ctx, `SELECT pg_backend_pid()`).Scan(&pid))
+				holder, err := db.BeginTx(ctx, nil)
+				check(t, err)
+				defer holder.Rollback()
+				_, err = holder.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, transactionLock)
+				check(t, err)
+				type outcome struct {
+					value any
+					err   error
+				}
+				done := make(chan outcome, 1)
+				go func() {
+					s := application.New(New(other))
+					var v any
+					var e error
+					switch name {
+					case "Read":
+						v, e = s.Read(ctx, actor, r.ID, clock)
+					case "ReadNode":
+						v, e = s.ReadNode(ctx, actor, r.ID, "a", clock)
+					case "Continue":
+						v, e = s.Continue(ctx, actor, clock)
+					case "Catalog":
+						v, e = s.Catalog(ctx, actor, "", "", 20, clock)
+					case "MarkReading":
+						e = s.MarkReading(ctx, actor, r.ID, "a", clock)
+					}
+					done <- outcome{v, e}
+				}()
+				// PostgreSQL confirms the request is waiting on the actual owning
+				// lock. Advance the trusted deterministic clock across exact expiry.
+				waitForAdvisoryLock(t, ctx, db, pid)
+				if clockCalls.Load() != 0 {
+					t.Fatal("authorization time sampled before owning lock")
+				}
+				instant.Store(expiry.UnixNano())
+				check(t, holder.Rollback())
+				got := <-done
+				if clockCalls.Load() == 0 {
+					t.Fatal("authorization did not sample its trusted clock")
+				}
+				if name == "MarkReading" {
+					if !errors.Is(got.err, application.ErrForbidden) {
+						t.Fatal("expired lock-wait reading mutation authorized")
+					}
+				} else {
+					check(t, got.err)
+				}
+				locked := func(v application.RoadmapView) {
+					t.Helper()
+					if v.Access != contenttrack.Teaser {
+						t.Fatal("stale Full entitlement survived lock wait")
+					}
+					for _, n := range v.Nodes {
+						if n.Content != nil || !n.Locked {
+							t.Fatal("protected reading disclosed after expiry")
+						}
+					}
+				}
+				switch v := got.value.(type) {
+				case application.RoadmapView:
+					locked(v)
+				case application.NodeView:
+					if v.Content != nil || !v.Locked {
+						t.Fatal("protected node disclosed after expiry")
+					}
+				case []application.RoadmapView:
+					if len(v) != 1 {
+						t.Fatal("missing followed roadmap")
+					}
+					locked(v[0])
+				case application.CatalogPage:
+					if len(v.Items) != 1 || v.Items[0].Access != contenttrack.Teaser {
+						t.Fatal("catalog retained stale Full access")
+					}
+				}
+				check(t, store.Transact(ctx, func(tx application.Tx) error {
+					p, e := tx.Progress("alice", r.ID)
+					if e == nil && p.ReadingDone["a"] {
+						t.Fatal("expired request persisted reading progress")
+					}
+					return e
+				}))
+			})
+		}
+	})
+
+	t.Run("ActualHTTPAuthoringLibraryAndContinueJourney", func(t *testing.T) {
+		service := application.New(fresh())
+		actor := auth.Claims{UserID: "00000000-0000-4000-8000-000000000010", Role: rbac.RoleModerator}
+		router := learninghttp.NewRouter(service, func(c *gin.Context) { auth.SetClaims(c, actor); c.Next() })
+		call := func(method, path string, body any, want int) map[string]json.RawMessage {
+			t.Helper()
+			var payload []byte
+			if body != nil {
+				var err error
+				payload, err = json.Marshal(body)
+				check(t, err)
+			}
+			req := httptest.NewRequest(method, path, bytes.NewReader(payload))
+			req.Header.Set("Content-Type", "application/json")
+			// These untrusted headers must never upgrade a public Guest read.
+			req.Header.Set("X-Role", "admin")
+			req.Header.Set("X-User-Premium-Until", "9999999999")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			if w.Code != want {
+				t.Fatalf("%s %s: %d want %d: %s", method, path, w.Code, want, w.Body.String())
+			}
+			var envelope map[string]json.RawMessage
+			check(t, json.Unmarshal(w.Body.Bytes(), &envelope))
+			var data map[string]json.RawMessage
+			if raw, ok := envelope["data"]; ok {
+				check(t, json.Unmarshal(raw, &data))
+			}
+			return data
+		}
+		data := call("GET", "/api/v1/admin/learning/templates", nil, 200)
+		var drafts []map[string]any
+		check(t, json.Unmarshal(data["items"], &drafts))
+		if len(drafts) != 2 {
+			t.Fatal("missing authored templates")
+		}
+		dsa := drafts[0]
+		call("POST", "/api/v1/admin/learning/roadmaps", dsa, 201)
+		call("GET", "/api/v1/learning/roadmaps/dsa-foundations", nil, 404)
+		dsa["published"] = true
+		call("PUT", "/api/v1/admin/learning/roadmaps/dsa-foundations", dsa, 200)
+		catalog := call("GET", "/api/v1/learning/roadmaps?track=dsa&limit=1", nil, 200)
+		if bytes.Contains(catalog["items"], []byte(`"reading":`)) {
+			t.Fatal("catalog leaked a reading body")
+		}
+		actor = auth.Claims{UserID: "00000000-0000-4000-8000-000000000020", Role: rbac.RoleUser}
+		call("GET", "/api/v1/admin/learning/templates", nil, 403)
+		call("PUT", "/api/v1/me/learning/roadmaps/dsa-foundations/follow", map[string]any{"followed": true}, 200)
+		call("POST", "/api/v1/me/learning/roadmaps/dsa-foundations/nodes/arrays/reading", map[string]any{}, 200)
+		continued := call("GET", "/api/v1/me/learning/continue", nil, 200)
+		var followed []struct {
+			Completed int `json:"completed"`
+		}
+		check(t, json.Unmarshal(continued["items"], &followed))
+		if len(followed) != 1 || followed[0].Completed != 1 {
+			t.Fatal("actual persisted reading progress missing")
+		}
+		actor = auth.Claims{UserID: "00000000-0000-4000-8000-000000000010", Role: rbac.RoleModerator}
+		osDraft := drafts[1]
+		osDraft["published"] = true
+		call("POST", "/api/v1/admin/learning/roadmaps", osDraft, 201)
+		teaser := call("GET", "/api/v1/learning/roadmaps/os-basics", nil, 200)
+		if bytes.Contains(teaser["nodes"], []byte(`"content":`)) {
+			t.Fatal("public spoof upgraded premium teaser")
+		}
+		actor = auth.Claims{UserID: "00000000-0000-4000-8000-000000000020", Role: rbac.RoleUser, PremiumUntil: time.Now().Add(time.Minute)}
+		full := call("GET", "/api/v1/me/learning/roadmaps/os-basics", nil, 200)
+		if !bytes.Contains(full["nodes"], []byte(`"reading":`)) {
+			t.Fatal("verified premium read has no authored OS content")
+		}
+		actor.PremiumUntil = time.Now().Add(-time.Second)
+		locked := call("GET", "/api/v1/me/learning/roadmaps/os-basics", nil, 200)
+		if bytes.Contains(locked["nodes"], []byte(`"content":`)) {
+			t.Fatal("expired account retained premium body")
+		}
+	})
+
 }
 func roadmap() domain.Roadmap {
 	return domain.Roadmap{ID: "r", Title: "Roadmap", OwnerID: "staff", Track: contenttrack.DSA, Published: true, Nodes: []domain.Node{
@@ -497,3 +729,6 @@ func waitForAdvisoryLock(t *testing.T, ctx context.Context, db *sql.DB, pid int)
 		}
 	}
 }
+
+// clockAt is a deterministic trusted clock; sampling occurs inside the transaction.
+func clockAt(at time.Time) func() time.Time { return func() time.Time { return at } }

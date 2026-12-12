@@ -4,7 +4,7 @@ Guide learners through flat prerequisite roadmaps with reading and mixed practic
 ## ADDED Requirements
 
 ### Requirement: Flat validated roadmap graph
-A roadmap SHALL contain uniquely identified nodes in stable author-defined order, with zero or more prerequisites on the same roadmap and no subroadmaps. Missing, self, duplicate or cyclic dependencies SHALL be rejected. Each node SHALL have Reading, Practice and Resources sections; practice SHALL reference problem or quiz items and resources SHALL be external HTTP(S) links only. Duplicate practice references within a node SHALL be rejected; reuse across nodes SHALL be allowed.
+Roadmap and node identifiers SHALL match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`: case-sensitive ASCII, 1–64 characters, beginning with an alphanumeric character. Invalid identifiers SHALL be rejected before any authoring write. A roadmap SHALL contain uniquely identified nodes in stable author-defined order, with zero or more prerequisites on the same roadmap and no subroadmaps. Missing, self, duplicate or cyclic dependencies SHALL be rejected. Each node SHALL have Reading, Practice and Resources sections; practice SHALL reference problem or quiz items and resources SHALL be external HTTP(S) links only. Duplicate practice references within a node SHALL be rejected; reuse across nodes SHALL be allowed.
 
 #### Scenario: Invalid definition
 - **WHEN** a definition contains duplicate nodes, a missing/self/cyclic prerequisite, an unsupported item kind or a non-external resource
@@ -26,7 +26,7 @@ Only authenticated Moderator or Admin callers SHALL author roadmaps. A Moderator
 - **THEN** no roadmap content is returned
 
 ### Requirement: Safe track and prerequisite projections
-Every roadmap, node and Continue Learning read SHALL evaluate track access with explicit current time. Premium structure SHALL remain visible as a teaser without Full access. Reading bodies, practice references and resource details SHALL appear only with Full access and all prerequisites complete. Staff track entitlement SHALL NOT bypass publication. Unsupported roles or tracks SHALL disclose nothing. Premium access SHALL expire at the exact expiry instant.
+Every roadmap, node, catalog and Continue Learning read SHALL evaluate track access using a trusted clock sampled inside the owning transaction after acquiring its consistency lock. Reading-progress authorization SHALL use the same boundary. A timestamp captured before waiting for that lock SHALL NOT authorize content or progress after entitlement expires. Premium structure SHALL remain visible as a teaser without Full access. Reading bodies, practice references and resource details SHALL appear only with Full access and all prerequisites complete. Staff track entitlement SHALL NOT bypass publication. Unsupported roles or tracks SHALL disclose nothing. Premium access SHALL expire at the exact expiry instant.
 
 #### Scenario: Teaser and expiry
 - **WHEN** a guest or non-premium User reads premium content, including at or after expiry
@@ -58,6 +58,35 @@ Authenticated learners SHALL follow or unfollow visible roadmaps idempotently, w
 - **WHEN** learners follow different roadmaps and entitlement expires or publication is withdrawn
 - **THEN** each sees only their own follows with current safe access projection, and unpublished roadmaps are absent
 
+### Requirement: Bounded catalog and explicit authoring reads
+The Learning catalog SHALL page published roadmaps in stable identifier order with at most 50 entries, optional supported-track filtering and an opaque-to-client continuation identifier. Catalog entries SHALL contain only safe structure and personal progress, never reading bodies, practice identities or resource details. Staff definition reads SHALL require Moderator ownership or Admin authority independently of publication and SHALL preserve ownership.
+
+#### Scenario: Paged safe catalog
+- **WHEN** a guest or learner requests a catalog page
+- **THEN** only published safe summaries matching the supported filter are returned in stable order with a continuation identifier when more entries exist
+
+### Requirement: Separate public and authenticated HTTP journeys
+Public Learning reads SHALL use Guest access regardless of supplied identity headers. Personal reads, Continue Learning, follows and reading marks SHALL derive the actor only from verified ingress and existing authenticated session context. Staff authoring and template reads SHALL require staff authority. Mutations SHALL accept one bounded JSON value with known fields only; no learner HTTP endpoint SHALL apply solved-practice facts. API fields SHALL use snake_case and existing response envelopes.
+
+#### Scenario: Spoofed public identity
+- **WHEN** a public request supplies staff or premium headers
+- **THEN** it remains a Guest read and no premium private section is returned
+
+#### Scenario: Actual authoring and personal progress
+- **WHEN** verified staff creates and publishes a valid roadmap and a learner follows it and marks eligible reading done
+- **THEN** subsequent owning reads and Continue Learning reflect the persisted definition and only that learner's progress
+
+### Requirement: Safe runtime composition and migration policy
+Runtime construction SHALL verify the configured allocated owning schema in learning_db with bounded startup time before serving. Protected paths SHALL require a verified gateway TLS peer and existing session revocation checks, with no plaintext/header-only fallback. Requests and HTTP reads/writes SHALL have bounded deadlines. The unnumbered Learning candidate SHALL remain unnumbered until Codex1 allocation; downgrade SHALL refuse retained Learning definitions, progress or solved facts.
+
+#### Scenario: Unsafe activation rejected
+- **WHEN** schema allocation/verification, gateway TLS identity or revocation dependencies are absent
+- **THEN** runtime construction fails and no listener is activated
+
+#### Scenario: Retained data downgrade
+- **WHEN** the candidate downgrade is attempted with any retained Learning data
+- **THEN** the transaction fails without deleting any Learning data or schema
+
 ### Requirement: Initial authored reading content
 The system SHALL provide original unpublished authoring drafts for DSA foundations (arrays, hash maps, two pointers and binary search) and the Beyond LeetCode OS basics pilot (processes and threads, virtual memory and synchronization). Each reading SHALL include an explanation, worked example and self-check reasoning. Drafts SHALL have stable identities and ordering, valid prerequisite graphs and independent editable copies. They SHALL contain no fabricated practice references or solved facts; empty practice SHALL retain reading-only completion. Providing these drafts SHALL NOT automatically persist, publish or expose their bodies to learners.
 
@@ -72,3 +101,18 @@ The system SHALL provide original unpublished authoring drafts for DSA foundatio
 #### Scenario: Original useful reading material
 - **WHEN** an author reviews the initial draft readings
 - **THEN** each of the seven topics contains original explanatory text, a worked example and self-check reasoning without third-party excerpts
+
+### Requirement: Exact unambiguous Learning JSON requests
+Learning mutation requests SHALL use the declared case-sensitive snake_case field names at every object level. Duplicate keys, including escaped aliases, and explicit null for nonnullable fields or array elements SHALL be rejected before any transaction or write. An update definition MAY omit id; if supplied, id SHALL be nonempty and equal the path identifier. The existing1MiB limit, one-object/one-value rule and safe error envelope SHALL remain.
+
+#### Scenario: Invalid JSON leaves persisted state unchanged
+- **WHEN** a mutation supplies a case variant, duplicate followed/published key, published:null or empty/mismatching update id
+- **THEN** it returns a safe400response without entering a transaction or changing definitions/progress
+
+#### Scenario: Expiry while waiting for the owning lock
+- **WHEN** a premium request starts before expiry and waits on the owning PostgreSQL transaction lock until expiry
+- **THEN** roadmap/node/Continue/catalog authorization observes the clock after lock acquisition, no protected reading is disclosed and reading progress is not written
+
+#### Scenario: Identifier round trip
+- **WHEN** staff creates a roadmap and node with bounded valid identifiers
+- **THEN** each identifier round-trips unchanged through its HTTP path; invalid create/update identifiers cannot persist or alter the existing valid route

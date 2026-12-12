@@ -5,12 +5,21 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"go-judge-system/pkg/contenttrack"
 )
 
 var ErrInvalid = errors.New("invalid roadmap definition")
+
+// Roadmap and node IDs are bounded single URL path segments. External practice
+// identifiers and ownership identifiers retain their separate validation rules.
+var roadmapIdentifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
+
+func validRoadmapIdentifier(id string) bool {
+	return len(id) <= 64 && roadmapIdentifier.MatchString(id)
+}
 
 type PracticeKind string
 
@@ -46,12 +55,12 @@ type Roadmap struct {
 // the stable recommendation order; a topological order is not required of authors.
 func (r Roadmap) Validate() error {
 	invalid := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalid, why) }
-	if !nonempty(r.ID) || !nonempty(r.Title) || !nonempty(r.OwnerID) || !r.Track.Valid() || len(r.Nodes) == 0 {
+	if !validRoadmapIdentifier(r.ID) || !nonempty(r.Title) || !nonempty(r.OwnerID) || !r.Track.Valid() || len(r.Nodes) == 0 {
 		return invalid("identity, track or nodes")
 	}
 	nodes := make(map[string]Node, len(r.Nodes))
 	for _, n := range r.Nodes {
-		if !nonempty(n.ID) || !nonempty(n.Title) || !nonempty(n.Reading) {
+		if !validRoadmapIdentifier(n.ID) || !nonempty(n.Title) || !nonempty(n.Reading) {
 			return invalid("node identity or reading")
 		}
 		if _, exists := nodes[n.ID]; exists {
