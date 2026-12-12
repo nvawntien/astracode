@@ -32,6 +32,7 @@ jobs:
           - services/problem
           - services/submission
           - services/notification
+          - services/learning
           - workers/judge
     steps:
       - name: Check out repository
@@ -280,10 +281,14 @@ jobs:
           bash -n infra/kafka/kafka-init.sh
           python3 scripts/deploy-release-transition_test.py
           python3 -B scripts/release/test_policy.py
+          python3 -B scripts/release/test_gitops.py
+          python3 -B scripts/release/test_notification_gateway.py
+          python3 -B infra/kubernetes/tests/test-native-telemetry.py
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_notification_release.py
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_v3_compatibility.py
           python3 -B scripts/release/test_delivery.py
           python3 -B infra/azure/environment/tests/test_reviewed_apply.py
+          python3 -B infra/postgres/managed/tests/test_gitops_migrate.py
           bash -n infra/azure/cloud-init/install-k3s.sh
           python3 -B infra/azure/cloud-init/tests/host_fixtures.py -v
           PYTHONPATH=infra/azure/lifecycle:infra/postgres/managed:scripts/release python3 -B -m unittest discover -s infra/azure/lifecycle -p 'test_*.py'
@@ -484,7 +489,7 @@ jobs:
             esac
             case "$path" in
               .github/workflows/*|.github/actions/*) exit 0 ;;
-              *.md|docs/assets/*.svg) ;;
+              *.md|docs/assets/*.svg|infra/kubernetes/gitops/*) ;;
               *) exit 0 ;;
             esac
           done <"$changes"

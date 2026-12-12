@@ -1,25 +1,25 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Branch codex7/community-submission-business from develop9b3c1f7c. No Notification/Platform/Azure/Kubernetes/release source inherited.
-- Dependency commit409b2cdd reuses14 selected files byte-for-byte from PR11479fe83b9 and PR125d57c90bc (including one unchanged base file); original source/contributor provenance retained.
-- Tasks1.1–1.3 source criteria PASS. Existing PR11420/23 task receipts remain in PR114, not replaced by this increment.
-- Go1.25.8 make test-quick and final make test PASS; full run covers Go/vet/race, website627tests/build23pages, Compose and strict OpenSpec16/16. No benchmark execution.
-- Focused community/reviewlifecycle/contenttrack race and Community vet PASS. Strict child OpenSpec and whitespace PASS.
+- PR170 reviewed2f37b1ef MERGED as ddc6130f461567ce0539a4c7efa02bcf9f02b607: original admission observations/locked recheck and bound Quiz structural precheck. Required hosted checks passed; no runtime acceptance inferred.
+- PR178 reviewed58cca0ec0247dc94487a56efd710635feda2eb51 has explicit focused ChatGPT PASS. This normal develop merge combines task10/CM35–36 with task11/CM37–38 without changing reviewed HTTP/provider/router source.
+- Prior final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS:859frontend tests/44files/build, Go/vet/race, Compose,32strict; community-http-final-full.log under /home/vantien/.cache/astracode-codex7.
+- Prior HTTP/review/Community race/vet PASS; handler parser/auth/privacy/cancellation, actual-application protocol doubles, router session revocation/outage and8 OpenAPI witnesses passed. No SQL campaign rerun or genuine demo inferred.
 
 ## Last session
-- Implemented bound eligibility policy with five-distinct-Accepted threshold, missing/expired evidence refusal, current TrackAccess/DSA containment and reused cross-kind reservation/replay policy.
-- Implemented canonical staff Claim/Decide use cases, exact command/private-text hash, owning transaction/publication composition, database decision time, safe references and same-command commit uncertainty.
-- PASS TestCommunityClaimCanonicalBindingAndReplay, TestCommunityDecisionAtomicPublicationAndPrivacy, TestCommunityDecisionRollbackAndUnavailableApproval, TestCommunityClaimAccessAndCanonicalLookup, TestCommunityCommitUncertaintyIsRetainedAndReplayDoesNotMutate, TestCommunitySubmissionEligibility.
-- Focused active helper review reports no actionable findings after comparison with actual PR114 UoW/publication adapters; no cross-tool/human or actual SQL acceptance inferred.
-- Official communication: Issues127Community,128Quiz,124TrackAccess,94Digest. Codex1 confirmed Notification Foundation00003/Coordination00004/Delivery00005 and owns successor promotion; PR126 stays draft, historical bytes unchanged.
+- Normal develop merge resolves only four own OpenSpec document conflicts, preserving both accepted increments and contributor ancestry. Integration verification and current hosted checks follow this merge.
+- Prepared thin verified Claim/Decide HTTP, no-store routing and composition use existing canonical lookup/UoW/Publications. Existing auth-store50004 and body/application cancellation503 behavior preserved.
+- Codex1 accepted community-eligibility-v1 lifetime5s/RPC2s in1277644714358. Runtime consumes explicitly configured accepted policy; no default or authority availability inferred.
 
 ## Broken or unverified
-- New application tests use transaction doubles; no actual owning SQL or trusted remote authority PASS claimed. No public endpoints or service wiring added.
-- Task1.4 needs Codex8 initial admission/precheck completion/approval publication operations plus owner D01/D02/D04/D06 evidence. Existing Reserve expects an admitted cycle; existing approval intentionally remains unavailable pending canonical cutover.
-- Task1.5 queue/UI remain incomplete. Private reasons/comments are never projected into notification publications.
-- PR131 implementation8eadd4a3 hosted CI:19SUCCESS/3conditionalSKIPPED, no failed/pending checks. Source/handoff published in Issue127; task1.6 source verification complete. Existing baseline publication/runtime behavior preserved; no schema, env, gateway, feature flag or deployment change.
+- SOURCE READY; not STAGED or DEMO VERIFIED. Actual native registration/schema/grants/shared relay remain Codex1/2/8 dependencies.
+- Actual draft/admission/precheck/atomic approval writers belong Codex8. PR181 Quiz approval and precheck handoffs require their own review/adoption. No guard removed or SQL seed publication substituted.
+- PR144 acceptance covers its Quiz seam, not inherited shared Outbox/lifecycle. Current develop lacks pkg/outbox; central selective adoption/acceptance requested in1277646712173.
+- Original6.3–6.5/8.4/8.5 remain open;34historical frozen blobs retained. UI/UX Pro Max exact skill source remains requested from Codex3 in1287644634527.
+- No new env, migration, proto/event, CI/Platform or production changes.
 
 ## Next action
-- Publish the small Community source increment and exact issue handoff; continue independent Quiz read/answer contract and evaluation on codex7/quiz-access-evaluation.
-- Adopt actual owning source as dependencies arrive; keep dependency-sensitive runtime activation disabled. Do not duplicate Outbox or edit another owner's shared files.
+- Verify unchanged reviewed source, focused/full checks and current hosted CI; integrate through authorized workflow. Consume owning authority/writer/native prerequisites and run real Quiz moderation/answer journeys when available.
+
+## Notes for the reviewer
+- This merge preserves both reviewed application increments. Protocol doubles prove software behavior only; no database, broker, staging or user-journey acceptance claimed.
