@@ -5,6 +5,7 @@ import (
 	"github.com/google/uuid"
 	"go-judge-system/services/auth/internal/application/port/outbound"
 	"go-judge-system/services/auth/internal/domain/accountstate"
+	"gorm.io/gorm"
 	"time"
 )
 
@@ -25,7 +26,12 @@ func (r *CurrentAccountStateReader) ObserveCurrentAccountState(ctx context.Conte
 	if id == uuid.Nil {
 		return accountstate.Current{}, time.Time{}, accountstate.ErrInvalidIdentity
 	}
-	if r == nil || r.db == nil {
+	if r == nil || r.db == nil || r.db.Statement == nil {
+		return accountstate.Current{}, time.Time{}, accountstate.ErrUnavailable
+	}
+	// A caller transaction could retain an older MVCC snapshot while this
+	// statement supplies a new timestamp. Only a fresh owning pool read is valid.
+	if _, inTransaction := r.db.Statement.ConnPool.(gorm.TxCommitter); inTransaction {
 		return accountstate.Current{}, time.Time{}, accountstate.ErrUnavailable
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
