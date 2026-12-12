@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 JWT = "envoy.filters.http.jwt_authn"
 TYPE = "type.googleapis.com/envoy.extensions.filters.http."
 PORTS = {"auth-service": 8081, "problem-service": 8082, "submission-service": 8083,
-         "website": 3000, "minio": 9000}
+         "website": 3000, "minio": 9000, "notification-service": 8084}
 
 
 def metadata_permission(namespace, path, value):
@@ -45,10 +45,20 @@ def match(method, path):
 
 
 def cluster(name):
-    return {"name": name, "type": "STRICT_DNS", "connect_timeout": "2s",
+    result = {"name": name, "type": "STRICT_DNS", "connect_timeout": "2s",
             "lb_policy": "ROUND_ROBIN", "load_assignment": {"cluster_name": name,
             "endpoints": [{"lb_endpoints": [{"endpoint": {"address": {"socket_address": {
                 "address": name, "port_value": PORTS[name]}}}}]}]}}
+    if name == "notification-service":
+        result["transport_socket"] = {"name": "envoy.transport_sockets.tls", "typed_config": {
+            "@type": "type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext",
+            "sni": "notification-service", "common_tls_context": {
+                "tls_params": {"tls_minimum_protocol_version": "TLSv1_2"},
+                "tls_certificates": [{"certificate_chain": {"filename": "/etc/envoy/secrets/notification-gateway/tls.crt"},
+                                      "private_key": {"filename": "/etc/envoy/secrets/notification-gateway/tls.key"}}],
+                "validation_context": {"trusted_ca": {"filename": "/etc/envoy/secrets/notification-upstream/ca.crt"},
+                    "match_typed_subject_alt_names": [{"san_type": "DNS", "matcher": {"exact": "notification-service"}}]}}}}
+    return result
 
 
 def access_logs():
@@ -75,8 +85,9 @@ def access_logs():
         for level, filter_ in branches]
 
 
-def build(production=False):
-    inventory = json.loads((ROOT / "routes.json").read_text())
+def build(production=False, notifications=False):
+    inventory = [item for item in json.loads((ROOT / "routes.json").read_text())
+                 if not item.get("feature") or (notifications and item["feature"] == "notifications")]
     routes = [{"match": match("GET", "/envoy-health"),
                "direct_response": {"status": 200, "body": {"inline_string": "ok\n"}}}]
     routes.append({"match": match("GET", "/events/submissions/{submission_id}"),
@@ -87,6 +98,8 @@ def build(production=False):
                  "match": match(item["method"], item["path"]),
                  "route": {"cluster": item["service"], "timeout": item["timeout"]},
                  "metadata": {"filter_metadata": {"envoy.filters.http.lua": {"query": item["query"]}}}}
+        if item["path"] == "/events/notifications":
+            route["route"]["idle_timeout"] = "75s"
         if item["headers"] != ["*"]:
             route["metadata"]["filter_metadata"]["envoy.filters.http.lua"]["input_headers"] = item["headers"]
         if item["auth"]:
@@ -127,7 +140,7 @@ def build(production=False):
                 "from_headers": [{"name": "Authorization", "value_prefix": "Bearer "}],
                 "forward": True, "clock_skew_seconds": 60, "payload_in_metadata": "verified",
                 "claim_to_headers": [{"claim_name": claim, "header_name": header} for claim, header in
-                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat")]]}
+                    [("sub", "x-user-id"), ("role", "x-role"), ("username", "x-username"), ("iat", "x-token-iat"), ("exp", "x-token-exp")]]}
     hcm = {"@type": "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager",
            "stat_prefix": "edge_http", "codec_type": "AUTO", "use_remote_address": True,
            # Treat the private Traefik hop as external for HCM header sanitation.
@@ -154,7 +167,7 @@ def build(production=False):
                {"name": "envoy.filters.http.header_mutation", "typed_config": {
                    "@type": TYPE + "header_mutation.v3.HeaderMutation", "mutations": {
                        "request_mutations": [{"remove": header} for header in (
-                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-client-ip",
+                           "x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp", "x-client-ip",
                            "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded")]}}},
                {"name": "envoy.filters.http.lua", "typed_config": {
                    "@type": TYPE + "lua.v3.Lua", "clear_route_cache": False, "default_source_code": {"filename": "/etc/envoy/edge.lua"}}},
@@ -167,6 +180,14 @@ def build(production=False):
                {"name": "envoy.filters.http.lua", "typed_config": {
                    "@type": TYPE + "lua.v3.Lua", "clear_route_cache": False,
                    "default_source_code": {"inline_string": '''function envoy_on_request(handle)
+  local edge = handle:streamInfo():dynamicMetadata():get("astracode.edge")
+  local jwt = handle:streamInfo():dynamicMetadata():get("envoy.filters.http.jwt_authn")
+  local exp = edge and edge.exact_exp
+  if handle:metadata():get("protected") and exp and exp ~= "" and jwt and jwt.verified and jwt.verified.exp == tonumber(exp) then
+    handle:headers():replace("x-token-exp", exp)
+  else
+    handle:headers():remove("x-token-exp")
+  end
   if handle:headers():get(":method") == "OPTIONS" and handle:headers():get(":path"):sub(1, 5) == "/api/" then
     handle:respond({[":status"] = "404"}, "")
     return
@@ -175,7 +196,11 @@ def build(production=False):
 end
 '''}}},
                {"name": "envoy.filters.http.router", "typed_config": {"@type": TYPE + "router.v3.Router"}}]}
-    names = list(PORTS) if production else list(PORTS)[:3]
+    names = ["auth-service", "problem-service", "submission-service"]
+    if production:
+        names += ["website", "minio"]
+    if notifications:
+        names.append("notification-service")
     return {"admin": {"address": {"socket_address": {"address": "127.0.0.1", "port_value": 9901}}},
             "static_resources": {"listeners": [{"name": "edge_listener",
                 "address": {"socket_address": {"address": "0.0.0.0", "port_value": 8080}},
@@ -187,11 +212,18 @@ end
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--notifications", action="store_true", help="Render default-off Notification routes with verified mTLS upstream")
+    parser.add_argument("--output-dir", type=Path, default=ROOT, help="Destination for rendered bootstraps/inventory")
     args = parser.parse_args()
+    output_dir = args.output_dir.resolve()
+    if args.notifications and output_dir == ROOT:
+        parser.error("--notifications requires a separate --output-dir; canonical default profiles remain off")
+    if not args.check:
+        output_dir.mkdir(parents=True, exist_ok=True)
     for production in (False, True):
-        path = ROOT / ("envoy.prod.yaml" if production else "envoy.yaml")
+        path = output_dir / ("envoy.prod.yaml" if production else "envoy.yaml")
         output = "# Generated by envoy/generate.py; edit routes.json, edge.lua or generate.py.\n" + yaml.safe_dump(
-            copy.deepcopy(build(production)), sort_keys=False, width=110)
+            copy.deepcopy(build(production, args.notifications)), sort_keys=False, width=110)
         if args.check:
             if not path.exists() or path.read_text() != output:
                 raise SystemExit(f"Stale generated configuration: {path}")
@@ -201,11 +233,17 @@ def main():
     table = """# Public API route inventory
 
 Generated by `generate.py`. All upstream paths equal external paths, with no prefix rewrite.
+Notification entries are default-off; render them with `--notifications --output-dir <separate-directory>`.
+That profile requires the documented verified-mTLS upstream certificate mounts.
+Other routes and their existing authorization are unchanged.
 All protected routes accept exactly one access-token credential (cookie OR Bearer),
 verify HS256 and require nonempty string `sub`/`username`, a known `role` and numeric
 nonnegative integer `iat`. They propagate `sub`, `role`, `username`, `iat` into
 `X-User-ID`, `X-Role`, `X-Username`, `X-Token-Iat`. Backend Redis revocation, RBAC
-and ownership checks remain authoritative. Public routes receive no identity headers.
+and ownership checks remain authoritative. Exact verified integer `exp` additionally populates `X-Token-Exp`
+for Notification; malformed/missing/fractional/exponent/wide expiry produces no expiry header. Existing core
+authorization decisions are unchanged. Notification independently rejects missing/expired metadata.
+Public routes receive no identity headers.
 Bodies and backend responses (including multiple Set-Cookie headers) pass through.
 Request headers pass through after edge sanitization except the refresh allowlist
 in routes.json. Query allowlists below retain repeated values and original encoding.
@@ -227,7 +265,7 @@ edge for API routes only; API OPTIONS never reaches a backend. Unknown API/event
 404. Production additionally routes `/avatars/` to MinIO (30s) and the remaining
 website paths to Next.js (45s). No service health or internal gRPC endpoint is exposed.
 """
-    path = ROOT / "ROUTES.md"
+    path = output_dir / "ROUTES.md"
     if args.check:
         if not path.exists() or path.read_text() != table:
             raise SystemExit(f"Stale route inventory: {path}")

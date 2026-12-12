@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "change_id": "add-contest-reminder-client",
+  "tasks": {
+    "E01": {
+      "status": "pending",
+      "evidence": null
+    },
+    "E02": {
+      "status": "pending",
+      "evidence": null
+    },
+    "E03": {
+      "status": "pending",
+      "evidence": null
+    },
+    "E04": {
+      "status": "pending",
+      "evidence": null
+    },
+    "E05": {
+      "status": "pending",
+      "evidence": null
+    },
+    "E06": {
+      "status": "pending",
+      "evidence": null
+    }
+  },
+  "evidence": {}
+}
