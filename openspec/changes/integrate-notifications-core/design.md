@@ -580,3 +580,54 @@ Existing private_server/private_runtime, container registration and dedicated qu
 pool provisioning remain unchanged and parent-owned. No listener registers the new
 method, no production activation is authorized, and new source still requires review;
 no inherited or fabricated PASS, I02 completion or deployed readiness is claimed.
+
+### NON-BREAKING private Review runtime registration (existing #204 follow-up)
+
+The separately reviewed native seam 0d371b80 is unchanged. The existing
+NewPrivateServer accepts zero or one optional typed ReviewAccountHandler after
+its existing arguments; a Review-only caller passes nil Email and Directory.
+Only selected Email/Review services are registered. Directory is rejected rather
+than registered. Static certificate validation, cloned TLS config, shared two-RPC
+non-queuing admission, two-second/earlier call budget, one-second handshake bound
+and corrected two-second drain/forced-stop lifecycle remain the existing path.
+No public Auth/User/Membership registration is changed.
+
+AUTH_PRIVATE_ENABLE_FEATURES remains empty by default and reads no private
+credentials while disabled. Supported explicit values are email-recipient,
+review-account and email-recipient,review-account; other selections fail closed.
+Review-only reads AUTH_PRIVATE_REVIEW_DATABASE_URL and AUTH_PRIVATE_PROBLEM_URI
+plus existing common AUTH_PRIVATE_LISTEN_ADDRESS/TLS_CERT_FILE/TLS_KEY_FILE/
+CLIENT_CA_FILE, never Email's database URL or Notification URI. Email-only does
+not read Review inputs. Both selected features must pass their prerequisites
+before the listener is constructed; no partial startup is offered.
+
+Each enabled feature owns a distinct pool capped at two open/idle connections,
+with a five-minute lifetime. Review never borrows public Auth, reserved Email or
+history-writer capacity. Both use privateConnectionConfig's pinned search_path
+pg_catalog,public, read-only sessions, 2000ms statement/1000ms lock timeouts and
+2s connect timeout, removing DSN options overrides. Startup shares a bounded 5s
+budget and verifies auth_db's current schema version (2). Review composition is
+NewCurrentAccountStateReader -> NewReviewAccountObservation -> ReviewAccountHandler;
+its exact configured Problem SPIFFE identity is checked before payload/source.
+
+Review requires a dedicated login matching current_user/session_user. Startup
+rejects elevated/predefined role membership, public Auth or active Email role
+membership, database/schema/relation ownership membership, database CREATE/TEMP
+or application-schema CREATE. Required grants are column SELECT(id,is_active,
+is_suspended) on public.users and table SELECT on public.goose_db_version.
+Other users columns (including mailbox), other application relations, sequences,
+column/table writes and Goose writes are rejected, including inherited/PUBLIC
+grants. Thus operations must revoke default PUBLIC TEMP if present; runtime
+performs no DDL/grant. Combined configuration rejects duplicate DSN role names
+and checks Review against the actual connected Email role. Cleanup stops the
+listener through its existing lifecycle before closing all owned pools.
+
+Focused SQLMock tests verify schema/role/grant-check failures and sanitized errors,
+not execution of PostgreSQL privilege predicates. Existing mTLS fixtures exercise
+actual Review-only/combined service registration, workload/certificate rejection,
+cancellation and disconnected-reader bounded shutdown. Default-off and Email
+regressions remain covered. No accepted PostgreSQL campaign is repeated and no
+new-role PostgreSQL grant acceptance is claimed; actual dedicated-role privileges,
+real runtime composition/pool isolation and operational activation remain owning
+acceptance limits. Parent owns final wiring, #204 adoption, source review and
+deployment handoff. No production activation, new PASS or task closure is inferred.

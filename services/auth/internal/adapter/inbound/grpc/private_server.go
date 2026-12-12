@@ -29,7 +29,7 @@ const (
 	privateHandshakeTimeout  = time.Second
 )
 
-// PrivateServer owns only the Auth notification RPCs and a separate mTLS listener.
+// PrivateServer owns only explicitly selected private Auth RPCs on a separate mTLS listener.
 // Construction reserves the address; callers must Stop even if Start is never called.
 type PrivateServer struct {
 	server      *googlegrpc.Server
@@ -45,10 +45,18 @@ type PrivateServer struct {
 }
 
 // NewPrivateServer requires static server credentials, verified client roots and
-// TLS 1.2 or newer. Directory registration is optional until its dependency is promoted.
-func NewPrivateServer(address string, transport *tls.Config, email *handler.EmailRecipientHandler, directory *handler.ModeratorDirectoryHandler) (*PrivateServer, error) {
-	if strings.TrimSpace(address) == "" || email == nil {
-		return nil, errors.New("private Auth listener requires an address and email handler")
+// TLS 1.2 or newer. The optional Review handler shares the existing admission and
+// lifecycle. Directory remains unsupported until its dependency is promoted.
+func NewPrivateServer(address string, transport *tls.Config, email *handler.EmailRecipientHandler, directory *handler.ModeratorDirectoryHandler, review ...*handler.ReviewAccountHandler) (*PrivateServer, error) {
+	if len(review) > 1 || directory != nil {
+		return nil, errors.New("private Auth listener has unsupported handlers")
+	}
+	var account *handler.ReviewAccountHandler
+	if len(review) == 1 {
+		account = review[0]
+	}
+	if strings.TrimSpace(address) == "" || (email == nil && account == nil) {
+		return nil, errors.New("private Auth listener requires an address and selected handler")
 	}
 	if transport == nil || transport.MinVersion < tls.VersionTLS12 || transport.MinVersion > tls.VersionTLS13 ||
 		(transport.MaxVersion != 0 && (transport.MaxVersion < transport.MinVersion || transport.MaxVersion > tls.VersionTLS13)) ||
@@ -111,9 +119,11 @@ func NewPrivateServer(address string, transport *tls.Config, email *handler.Emai
 		googlegrpc.ConnectionTimeout(privateHandshakeTimeout),
 		googlegrpc.UnaryInterceptor(private.admit),
 	)
-	authv1.RegisterNotificationRecipientServiceServer(server, email)
-	if directory != nil {
-		authv1.RegisterModeratorDirectoryServiceServer(server, directory)
+	if email != nil {
+		authv1.RegisterNotificationRecipientServiceServer(server, email)
+	}
+	if account != nil {
+		authv1.RegisterReviewAccountServiceServer(server, account)
 	}
 	private.server = server
 	return private, nil
