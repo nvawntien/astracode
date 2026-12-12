@@ -53,6 +53,8 @@ spec:
             secretKeyRef:
               name: learning-runtime
               key: LEARNING_REDIS_URL
+        - name: LOGGER_ENVIRONMENT
+          value: s2
         - name: LEARNING_SCHEMA_VERSION
           value: '1'
         - name: LEARNING_LISTEN_ADDR
@@ -197,6 +199,8 @@ template:
           secretKeyRef:
             name: learning-runtime
             key: LEARNING_REDIS_URL
+      - name: LOGGER_ENVIRONMENT
+        value: s2
       - name: LEARNING_SCHEMA_VERSION
         value: '1'
       - name: LEARNING_LISTEN_ADDR
