@@ -109,3 +109,4 @@ Roadmap/node identifiers are case-sensitive1..64ASCII characters matching
 `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. Mutation JSON uses exact declared keys, rejects
 duplicates/nulls, and permits omitted update id but requires a supplied id to be
 nonempty and match the path. See the focused regression suites for these rules.
+\nSee [RUNTIME.md](RUNTIME.md) for the single process/build/configuration/probe/rollback\nhandoff. Codex1 allocated first version00001; official chain promotion/enrollment\nremains with that owner. The executable is not activated without those actual\ninputs and Codex2 deployment bindings. Reading process source fixtures are separate\nfrom allocated-schema and browser/staging acceptance or full mixed-practice DemoB.\n
