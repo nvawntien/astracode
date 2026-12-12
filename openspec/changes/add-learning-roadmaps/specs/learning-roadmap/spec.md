@@ -57,3 +57,18 @@ Authenticated learners SHALL follow or unfollow visible roadmaps idempotently, w
 #### Scenario: Personal followed roadmaps
 - **WHEN** learners follow different roadmaps and entitlement expires or publication is withdrawn
 - **THEN** each sees only their own follows with current safe access projection, and unpublished roadmaps are absent
+
+### Requirement: Initial authored reading content
+The system SHALL provide original unpublished authoring drafts for DSA foundations (arrays, hash maps, two pointers and binary search) and the Beyond LeetCode OS basics pilot (processes and threads, virtual memory and synchronization). Each reading SHALL include an explanation, worked example and self-check reasoning. Drafts SHALL have stable identities and ordering, valid prerequisite graphs and independent editable copies. They SHALL contain no fabricated practice references or solved facts; empty practice SHALL retain reading-only completion. Providing these drafts SHALL NOT automatically persist, publish or expose their bodies to learners.
+
+#### Scenario: Valid unpublished reading-only drafts
+- **WHEN** an initial DSA or OS basics authoring draft is obtained
+- **THEN** it is unpublished with a valid ordered prerequisite graph and no practice references, and completing its readings requires no nonexistent problem or quiz facts
+
+#### Scenario: Independent draft edits
+- **WHEN** an author edits a returned draft's title, reading, prerequisites or attached items
+- **THEN** a later draft retains the original stable identities, content and graph
+
+#### Scenario: Original useful reading material
+- **WHEN** an author reviews the initial draft readings
+- **THEN** each of the seven topics contains original explanatory text, a worked example and self-check reasoning without third-party excerpts
