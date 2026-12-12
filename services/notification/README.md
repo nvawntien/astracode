@@ -153,3 +153,18 @@ after gateway configuration and live acceptance. Smoke: sign in, list/count,
 mark one visible item read, confirm the count and SSE changed version, then
 reconnect with a fresh ticket and switch accounts; old account state must clear.
 Digest, Moderation producers, Email and Reminders remain unregistered here.
+
+### Enabled-mode exec health probe
+
+The existing `/app/healthcheck` now supports `NOTIFICATION_ENABLE_FEATURES=inbox,realtime`.
+Set `NOTIFICATION_HEALTH_URL` to the HTTPS `/healthz` URL whose hostname matches the
+server certificate, `NOTIFICATION_HEALTH_CA_FILE` to its CA PEM, and
+`NOTIFICATION_HEALTH_CERT_FILE` / `NOTIFICATION_HEALTH_KEY_FILE` to dedicated probe
+client credentials accepted by the runtime's client CA. Trust and hostname checks
+are mandatory; redirects, missing credentials and plain HTTP fail closed. The
+probe retains its owning schema check and existing two-second HTTP/four-second
+operation bounds. Enabled mode rejects `--snapshot`: an active service cannot
+claim disabled/no-effects evidence. With the feature selector unset, the existing
+loopback HTTP probe and disabled snapshot behavior are unchanged. Credential mounts,
+URLs and GitOps probe configuration remain Codex2-owned; no secret reference is
+assumed by this source change.
