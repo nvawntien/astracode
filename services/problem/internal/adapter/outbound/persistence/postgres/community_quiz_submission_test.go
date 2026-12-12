@@ -2,6 +2,9 @@ package postgres
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"regexp"
 	"testing"
@@ -12,7 +15,6 @@ import (
 	"go-judge-system/pkg/rbac"
 	"go-judge-system/services/problem/internal/application/port/outbound"
 	"go-judge-system/services/problem/internal/application/usecase/community"
-	"go-judge-system/services/problem/internal/domain"
 	"go-judge-system/services/problem/internal/domain/reviewlifecycle"
 )
 
@@ -23,40 +25,39 @@ func (a noAdmissionAccountRPC) ObserveAccount(context.Context, outbound.ReviewAu
 	return outbound.ReviewAccountObservation{}, reviewlifecycle.ErrUnavailable
 }
 
-func TestCommunityQuizPrecheckRequiresCanonicalAuthorAndRevision(t *testing.T) {
-	for _, mode := range []string{"foreign author", "changed revision", "changed quiz"} {
-		t.Run(mode, func(t *testing.T) {
-			primary, mock, err := sqlmock.New()
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = primary.Close() })
-			adapter, err := NewCommunityQuizAdmissions(primary)
-			if err != nil {
-				t.Fatal(err)
-			}
-			actor := community.Actor{ID: lookupAuthorID, Role: rbac.RoleUser}
-			in := community.QuizSubmissionInput{ReviewID: lookupReviewID, RevisionID: lookupRevisionID, QuizID: lookupQuizID}
-			want := reviewlifecycle.ErrConflict
-			switch mode {
-			case "foreign author":
-				actor.ID = uuid.NewString()
-				want = domain.ErrPermissionDenied
-			case "changed revision":
-				in.RevisionID = uuid.NewString()
-			case "changed quiz":
-				in.QuizID = uuid.NewString()
-			}
-			mock.ExpectQuery(regexp.QuoteMeta(communityReviewLookupSQL)).WithArgs(lookupReviewID).
-				WillReturnRows(sqlmock.NewRows(lookupColumns).AddRow(lookupQuizValues()...))
-			got, err := adapter.Complete(context.Background(), actor, in, community.QuizPrecheckCommand{CommandID: uuid.NewString(), ID: uuid.NewString(), AttemptID: uuid.NewString()})
-			if !errors.Is(err, want) || got.ID != "" {
-				t.Fatal("foreign precheck reached owning writer", got, err)
-			}
-			if err := mock.ExpectationsWereMet(); err != nil {
-				t.Fatal(err)
-			}
-		})
+// Authorization is exercised at the application boundary. This test proves the
+// adapter forwards the canonical binding and all retry IDs to owning recovery,
+// without consulting a second lookup or starting another publication.
+func TestCommunityQuizPrecheckForwardsCanonicalCommandToOwningRecovery(t *testing.T) {
+	primary, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = primary.Close() })
+	adapter, err := NewCommunityQuizAdmissions(primary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor := community.Actor{ID: lookupAuthorID, Role: rbac.RoleUser}
+	current := community.Review{AuthorID: lookupAuthorID, Subject: lookupQuizID, Binding: reviewlifecycle.FrozenBinding{ReviewID: lookupReviewID, ContentID: lookupContentID, RevisionID: lookupRevisionID, Kind: reviewlifecycle.Quiz, ValidatorRevision: reviewlifecycle.QuizValidatorRevision}}
+	ids := community.QuizPrecheckCommand{CommandID: uuid.NewString(), ID: uuid.NewString(), AttemptID: uuid.NewString()}
+	input := QuizPrecheckInput{CommandID: ids.CommandID, PrecheckID: ids.ID, AttemptID: ids.AttemptID, AuthorID: current.AuthorID, ActorID: actor.ID, Binding: current.Binding}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(raw)
+	command := reviewlifecycle.Command{ID: ids.CommandID, AuthorID: current.AuthorID, ActorID: actor.ID, ContentID: current.Binding.ContentID, RevisionID: current.Binding.RevisionID, Purpose: "complete-precheck", PayloadSHA256: hex.EncodeToString(digest[:])}
+	result := reviewlifecycle.Outcome{ID: ids.ID}
+	expectReviewLocks(mock, command)
+	mock.ExpectQuery(regexp.QuoteMeta(reviewCommandRead)).WithArgs(command.ID).WillReturnRows(reviewCommandRows(command, result))
+	mock.ExpectRollback()
+	got, err := adapter.Complete(context.Background(), actor, current, ids)
+	if err != nil || got != result {
+		t.Fatal("canonical recovery input changed", got, err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }
 
