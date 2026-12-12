@@ -1,28 +1,28 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Branch codex1/pr112-foundation-sync, /var/tmp/codex1-pr112-foundation-sync-20261211; preserved edba4f59 and prior accepted Foundation/native/runtime source. Merged actual develop388e9c12 asaba1e110 without conflicts, preserving Learning/Notification frontend controls and Codex2 GitOps work.
-- Final source3427265e: GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS — Go unit/vet/race,196contract/tooling,853frontend tests/43files+production build,Compose,strict30/30. Log /tmp/codex1-runtime-shutdown-final.log. No unchanged F02/PostgreSQL campaign repeated.
-- Auth2/Membership and Notification3/F02 unchanged; frozen00001/00002 and Coordination00004→Delivery00005 preserved. Broad I01–I07 remain unchecked while remaining capabilities/managed criteria are incomplete.
+- PR112 reviewed4ca18082 received actual owner-supplied ChatGPT PASS, all17required/all applicableCI green, no blocking threads. Merged49876ca199293d728899a9fbc5cb52cfa7aac667 via authorized develop bypass; exact tree matches tested current-develope5b29b21 integrationcbb2654b.
+- Compatibility: pkg/Auth/Notification/Submission Go tests and strict31/31 PASS; incoming Problem/Quiz Go tests/frontend typecheck859tests/44files PASS. Prior full853frontend/build/196tooling/Go-vet-race/Compose/strict30 and Foundation SQL preserved. MERGED source, not staged/demo/full lifecycle acceptance.
+- Current separate branch codex1/notification-moderation-runtime in /var/tmp/codex1-notification-moderation-runtime-20261212, from49876ca1. Schema/migrations unchanged; Foundation3 and frozen00001/00002/Coordination4→Delivery5 preserved; I01–I07 remain unchecked.
 
 ## Last session
-- Private Auth recipient runtime92b5166c composes existing handler/use case/reader on a separate verified-mTLS listener with exact caller SPIFFE, dedicated read-only pool2, schema/grant/role validation and bounded admission/deadlines/lifecycle. Public Auth/Membership/JWT/Wire remain unchanged; default-off reads no private credentials.
-- Fixed actual schema-resolution review finding: private pgx connections pin pg_catalog,public and remove DSN options overrides. Conflicting/excluded-path tests PASS; independent technical finding closure, not designated ChatGPT approval.
-- Code2 explicitly allocated generator/routes+builder source in Issue94comment7644311386. Implementedb90ccb0f default-off mTLS Notification cluster/fourJWT/ticketSSE routes and default-false Next.js builder ARG/ENV. No independently modified GitOps/publication/CI file.
-- Focused2profile tests,50legacy route parity and14exact-expiry Lua cases PASS; actual pinned Envoy dev/prod config validation PASS network-none with synthetic credentials removed, not live forwarding. Canonical50-route bootstraps unchanged.
-- Both pinned-grpc shutdown defects actually reproduced: pending TLS and disconnected ignoring-context handler tests FAIL3s before correction.3427265e bounds handshakes1s, rejects new admissions during stop, drains owned calls2s then directly stops transports; both regressions and focused race PASS. Independent technical closure, not formal review.
-- Focused Auth/private/config/role/registration/deadline/lifecycle and Inbox/Realtime regression/race tests PASS; reduced pkg+Auth image-workspace tests/build PASS. Initial standalone GOWORK=off Auth probe failed on existing standalone manifest; no standalone PASS or unrelated module rewrite claimed.
-- Existing Inbox/Realtime composition reused; fail-closed command startup regressions cover missing/bad TLS/CA/signing/Redis config. No new framework, supervisor or fixture runner.
+- Selectively adopted actual PR100/63143596 mapper/SQL writer/claim processor/tests; mapper and writer byte-identical, Codex7 correction ownership retained. No full inherited branch/ledger/supervisor/testkit copy.
+- Implemented actual default-off Sarama group binding, existing decoder→mapper→Foundation atomic receipt/effects/disposition/version→Frontier→confirmed offsets. Existing topic astracode.problem.events/group notification-moderation-v1. Only claim delta is per-record persistence2s; no Email/Directory/Digest/Reminder dependency.
+- App composes and owns readiness/cancellation/join; worker failure stops listener. Kafka constructor/readiness share5s, lifetime context remains independent.3unavailable attempts/backoff; terminal conflict takes precedence over racing error/cancel and never advances failed position. Main fails before dependent cleanup if worker cannot join.
+- Focused Go1.25.8 mapping/effect/claim/privacy tests and runtime/config/lifecycle/race PASS. Tests cover replay counts, durable-only marking, unavailable3/conflict1, canceled-session conflict, startup socket deadline, startup-vs-lifetime separation and blocked unused-client cleanup.
+- Peer production findings corrected. Initial test compile used wrong existing Clock API, corrected to NewClock; later blocked-close fake lacked its channel hooks, corrected and actual focused race PASS. No failed setup relabeled as acceptance.
+- Added only existing pinned Sarama1.46.2 dependency to owning Notification manifest via tidy; no framework/service/envelope/SQL table introduced. Existing fixture selectors already enroll moderation SQL3groups/Kafka rebalance group; actual execution follows committed source.
 
 ## Broken or unverified
-- Exact integrated-head ChatGPT PASS and applicable new hostedCI pending. Prior edba hosted checks green are not new-head acceptance. No merged/staged/demo claim.
-- Directory remains unregistered until owning Auth00003 promotion/startup/grants; Email/Digest/Reminder workers disabled. Code9 PR102a2e7c080→1089d5fb87f review/order remain separate; accepted SQL0597691a retained unchanged.
-- Code2 must provision actual Secret references/certificates/probe/private Service/profile/publication opt-in; source names/mounts are in the existing consolidated Issue94comment7623657074. Runtime-only frontend env cannot enable the compiled bundle.
-- Codex7/8 must supply the existing real business-event consumer path; Codex3 owns actual staging Inbox/read/count/pagination/SSE/reconnect/account-switch smoke after Code2 activation. Fixtures/config validation are not this product demonstration.
+- Actual new SQL/Kafka source-bound runs and final full/currentCI/designated review pending. Fixtures are not the product demo.
+- Code2 reports actual merged publication48933453478 failure in accepted healthcheck ctx-cancel/HTTP200 race; isolated Code2 two-file correction underway, acknowledged94/7645047522. No duplicate health edit or rerun-until-green; integrate accepted fix before final full verification/publication.
+- Event assets need existing image packaging; exact one-hunk Dockerfile allocation requested94/7644812101. Code2 retains deployment/Secrets/gateway/build publication; prepared bindings7644504510, full handoff7623657074.
+- Code8 actual producer handoff94/7644765964 confirms1149eb664ed source but missing canonical lookup/authorized moderation endpoint/Problem relay. Owner7/8 concrete source request127/7644945549; no synthetic operation, direct Inbox row or permissive authority.
+- Directory/Auth3, Email, Digest, Reminder remain off. Shared allocation/registration inventory is existing124comment7644945119; Learning1, Auth-history4, Quiz9 reservations do not imply promotion.
 
 ## Next action
-- Publish current head on PR112 and request focused designated ChatGPT review of new source plus outstanding edba probe/adoption review; preserve unchanged accepted verdicts. Merge only after genuine exact-head PASS/current CI/compatible integration under owner authorization.
-- Code2 consumes single deployment handoff; continue independent Directory/SMTP/remaining capability adoption with their active owners. No full Notification completion inferred from minimum runtime source.
+- Execute existing focused registered moderation SQL and broker tests on this committed source; preserve actual failures/cleanup. Integrate accepted Code2 probe fix/asset hunk, run full checks, publish small PR to develop for exact-head ChatGPT review.
+- Continue Learning135 executable/allocation/enrollment, Contest129 approved native/priority routing contract and Quiz127 actual writer/freshness coordination independently; no full Notification dependency.
 
 ## Notes for reviewer
-- No new migration, independent Platform/CI/CD/GitOps edit, Azure operation, S3 activation, infrastructure benchmark or credential disclosure. Source ready for review, merged, staged and demo verified remain separate states.
+- No Azure/S3/production action, new testing framework/supervisor, independent GitOps/CI edit, fabricated formal approval or repeated unchanged F02 SQL campaign. Staging/browser replay/account-isolation acceptance remains Code2/3 after actual producer/consumer readiness.

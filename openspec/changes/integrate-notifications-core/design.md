@@ -546,3 +546,26 @@ a one-second handshake bound and two-second owned-admission drain before direct
 transport Stop. No additional supervisor or framework is introduced. Shutdown may
 retire an in-flight response; existing recipient reads/request-identity replay remain
 safe. Production dependencies must honor their existing request deadlines.
+
+### Moderation consumer binding — I01/I04 source increment
+
+NON-BREAKING runtime binding, no API/event/schema change. Selectively reuse PR100
+63143596 author mapper, owning SQL writer, serial claim processor and focused tests;
+no whole inherited branch, ledger, supervisor or Digest source is imported. Only the
+claim's persistence call gains a two-second operation context. Foundation3's existing
+ApplyFactOnce and Frontier own atomicity, identity/digest consistency and offsets.
+New Sarama glue uses existing pinned1.46.2/broker3.7 protocol/private topology, fixed
+group notification-moderation-v1 and existing astracode.problem.events. Empty/false
+NOTIFICATION_ENABLE_MODERATION constructs nothing; true requires Inbox/Realtime.
+Accepted event artifacts remain single-source docs/architecture/contracts/events;
+image packaging to /app/contracts/events is coordinated with Codex2.
+
+The App owns group cancellation/join and reports terminal worker failure to main.
+Construction/readiness share5s but worker lifetime remains the service context.
+Unavailability is bounded to3attempts; conflict holds stop without skip, including
+racing session cancellation/transport errors. Main exits on failed join before
+shared dependency cleanup. Pre-start clients have asynchronous owned cleanup so a
+slow Close cannot escape startup. Existing SQL/broker supervisors/selectors are
+reused; no new fixture framework or production repair is added. Actual producer
+operation/canonical lookup/Problem relay and lifecycle4–7 cutover remain owner
+handoffs; no direct Inbox insert or synthetic event can satisfy the product demo.
