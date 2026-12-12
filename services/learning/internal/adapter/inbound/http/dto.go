@@ -1,6 +1,11 @@
 package http
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+
 	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/services/learning/internal/application"
 	"go-judge-system/services/learning/internal/domain"
@@ -22,12 +27,120 @@ type definitionNodeDTO struct {
 	Practice      []practiceDTO `json:"practice"`
 	Resources     []resourceDTO `json:"resources"`
 }
+type followDTO struct {
+	Followed *bool `json:"followed"`
+}
+
 type definitionDTO struct {
+	idPresent bool
 	ID        string              `json:"id"`
 	Title     string              `json:"title"`
 	Track     contenttrack.Track  `json:"track"`
 	Published bool                `json:"published"`
 	Nodes     []definitionNodeDTO `json:"nodes"`
+}
+
+// strictObject checks wire keys before encoding/json can fold their case or
+// overwrite duplicates. Every supplied request field is non-nullable.
+func strictObject(raw []byte, allowed ...string) (map[string]json.RawMessage, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	token, err := dec.Token()
+	if err != nil || token != json.Delim('{') {
+		return nil, fmt.Errorf("object required")
+	}
+	fields := make(map[string]json.RawMessage)
+	for dec.More() {
+		token, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		key, ok := token.(string)
+		if !ok {
+			return nil, fmt.Errorf("object key required")
+		}
+		known := false
+		for _, name := range allowed {
+			if key == name {
+				known = true
+				break
+			}
+		}
+		if !known {
+			return nil, fmt.Errorf("unknown field")
+		}
+		if _, exists := fields[key]; exists {
+			return nil, fmt.Errorf("duplicate field")
+		}
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, err
+		}
+		if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return nil, fmt.Errorf("null field")
+		}
+		fields[key] = value
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("single object required")
+	}
+	return fields, nil
+}
+
+func (d *followDTO) UnmarshalJSON(raw []byte) error {
+	if _, err := strictObject(raw, "followed"); err != nil {
+		return err
+	}
+	type wire followDTO
+	return json.Unmarshal(raw, (*wire)(d))
+}
+func (d *definitionDTO) UnmarshalJSON(raw []byte) error {
+	fields, err := strictObject(raw, "id", "title", "track", "published", "nodes")
+	if err != nil {
+		return err
+	}
+	type wire definitionDTO
+	if err := json.Unmarshal(raw, (*wire)(d)); err != nil {
+		return err
+	}
+	_, d.idPresent = fields["id"]
+	return nil
+}
+func (d *definitionNodeDTO) UnmarshalJSON(raw []byte) error {
+	fields, err := strictObject(raw, "id", "title", "prerequisites", "reading", "practice", "resources")
+	if err != nil {
+		return err
+	}
+	// encoding/json accepts null as a string element's zero value too.
+	if raw, ok := fields["prerequisites"]; ok {
+		var values []json.RawMessage
+		if err := json.Unmarshal(raw, &values); err != nil {
+			return err
+		}
+		for _, value := range values {
+			if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+				return fmt.Errorf("null prerequisite")
+			}
+		}
+	}
+	type wire definitionNodeDTO
+	return json.Unmarshal(raw, (*wire)(d))
+}
+func (d *practiceDTO) UnmarshalJSON(raw []byte) error {
+	if _, err := strictObject(raw, "kind", "id"); err != nil {
+		return err
+	}
+	type wire practiceDTO
+	return json.Unmarshal(raw, (*wire)(d))
+}
+func (d *resourceDTO) UnmarshalJSON(raw []byte) error {
+	if _, err := strictObject(raw, "title", "url"); err != nil {
+		return err
+	}
+	type wire resourceDTO
+	return json.Unmarshal(raw, (*wire)(d))
 }
 
 func (d definitionDTO) definition() application.Definition {

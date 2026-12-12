@@ -407,9 +407,11 @@ paths:
           $ref: '#/components/responses/Error413'
       requestBody:
         required: true
-        description: JSON object only; at most 1048576 bytes, unknown fields rejected
-          at every level, exactly one JSON value. No identity/owner/solved fields
-          accepted.
+        description: JSON object only; at most 1048576 bytes, exactly one JSON value.
+          Exact snake_case keys required at every level; unknown, case-variant and
+          duplicate keys rejected, including escaped spellings of duplicate keys.
+          Explicit null fields and null array elements rejected. No identity/owner/solved
+          fields accepted.
         content:
           application/json:
             schema:
@@ -470,9 +472,11 @@ paths:
           $ref: '#/components/responses/Error413'
       requestBody:
         required: true
-        description: JSON object only; at most 1048576 bytes, unknown fields rejected
-          at every level, exactly one JSON value. No identity/owner/solved fields
-          accepted.
+        description: JSON object only; at most 1048576 bytes, exactly one JSON value.
+          Exact snake_case keys required at every level; unknown, case-variant and
+          duplicate keys rejected, including escaped spellings of duplicate keys.
+          Explicit null fields and null array elements rejected. No identity/owner/solved
+          fields accepted.
         content:
           application/json:
             schema:
@@ -579,9 +583,11 @@ paths:
           $ref: '#/components/responses/Error413'
       requestBody:
         required: true
-        description: JSON object only; at most 1048576 bytes, unknown fields rejected
-          at every level, exactly one JSON value. No identity/owner/solved fields
-          accepted.
+        description: JSON object only; at most 1048576 bytes, exactly one JSON value.
+          Exact snake_case keys required at every level; unknown, case-variant and
+          duplicate keys rejected, including escaped spellings of duplicate keys.
+          Explicit null fields and null array elements rejected. No identity/owner/solved
+          fields accepted.
         content:
           application/json:
             schema:
@@ -638,7 +644,8 @@ paths:
     put:
       operationId: updateRoadmap
       description: Owning Moderator or Admin full replacement; retained owner, immutable
-        track, path id authoritative, body id mismatch rejected.
+        track, path id authoritative. Omitted body id allowed; explicit empty, null
+        or mismatching body id rejected.
       security:
       - gatewayTLS: []
         accessCookie: []
@@ -647,7 +654,8 @@ paths:
       responses:
         '200':
           description: Owning Moderator or Admin full replacement; retained owner,
-            immutable track, path id authoritative, body id mismatch rejected.
+            immutable track, path id authoritative. Omitted body id allowed; explicit empty,
+            null or mismatching body id rejected.
           headers: *id001
           content:
             application/json:
@@ -689,9 +697,11 @@ paths:
           $ref: '#/components/responses/Error413'
       requestBody:
         required: true
-        description: JSON object only; at most 1048576 bytes, unknown fields rejected
-          at every level, exactly one JSON value. No identity/owner/solved fields
-          accepted.
+        description: JSON object only; at most 1048576 bytes, exactly one JSON value.
+          Exact snake_case keys required at every level; unknown, case-variant and
+          duplicate keys rejected, including escaped spellings of duplicate keys.
+          Explicit null fields and null array elements rejected. No identity/owner/solved
+          fields accepted.
         content:
           application/json:
             schema:
@@ -937,8 +947,9 @@ components:
       - title
       - track
       - nodes
-      description: Full replacement; id may be omitted. When present id must equal
-        path id; path is authoritative. Ownership is retained and track cannot change.
+      description: Full replacement; id may be omitted. When present id must be a
+        nonempty, non-null string equal to path id; path is authoritative. Ownership
+        is retained and track cannot change.
     Templates:
       type: object
       additionalProperties: false

@@ -196,9 +196,7 @@ func (h handlers) continueLearning(c *gin.Context) {
 }
 func (h handlers) follow(c *gin.Context) {
 	a := actor(c, true)
-	var body struct {
-		Followed *bool `json:"followed"`
-	}
+	var body followDTO
 	if !decode(c, &body) {
 		return
 	}
@@ -230,7 +228,7 @@ func (h handlers) save(update bool) gin.HandlerFunc {
 			return
 		}
 		if update {
-			if body.ID != "" && body.ID != c.Param("id") {
+			if body.idPresent && (body.ID == "" || body.ID != c.Param("id")) {
 				response.Error(c, response.CodeBadRequest, "body id must match path id")
 				return
 			}
