@@ -507,6 +507,11 @@ func TestLifecyclePostgreSQLHTTPContractAndRoleBoundaries(t *testing.T) {
 		if view["registered"] != false || !present || value != nil {
 			t.Fatalf("nullable registration DTO %+v", view)
 		}
+		wire, err := json.Marshal(view)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("actual local PostgreSQL HTTP response: status=%d data=%s", code, wire)
 	}
 	status, first := call("POST", "/api/v1/contests/"+id+"/registrations", "user", `{}`)
 	if status != 201 {
