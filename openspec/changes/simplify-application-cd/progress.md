@@ -1,26 +1,23 @@
 # progress.md — simplify-application-cd
 
-## Verified live state
-- S2 App/Judge running; K3s nodes Ready, retained ext4 App disk mounted, core Pods Ready/Judge2of2. Initial budget13.97/80USD, alerts retained. No S3 operations or production release.
-- S2 schedules/notifications Disabled; public App443 only, management/backend/Judge restrictions preserved. Refresh-only state33→34→35 preserves lineage14a6c272-6513-9dc7-89b0-e8b6f8b756da/all managed IDs. Replacement-producing normal plan rejected; prevent_destroy retained. Entra-only state policy unchanged.
-- https://staging.astracode.app/ and public problems200, unauthenticated profile401. Argo dashboard TLS200, anonymous API401, authenticated scoped deployer verified; admin/exec/anonymous disabled. Secrets remain private.
-- Argo v3.6.6 control plane healthy; bootstrap9b3c1f7c/canonical-A schemas1/1/1, fresh Sync Succeeded/Healthy. Pruning off retains inactive extraneous resources/OutOfSync. Legacy guest managers stopped and boot-skipped. Historical interrupted B journal retained, no DB reset.
-- Prepared postgres-public-ca/postgres-server-tls/migrate-control with retained identity; no DB migration/restart. Applied reviewed Argo project permissions for finite migration Job. TLS/control secrets never enter Git/logs.
+## Verified deployment and recovery
+- PR130 reviewed818238f6 PASS/green CI, merged589a2ca1. R01 verified first-install Notification absence and fail-closed migration fences remain accepted. PR149 reviewedf7c49967 PASS/22green, merged4995517b; non-root packaged import smoke fixed.
+- PR146 original workflows reviewed797da5c5 PASS. Narrow main CI compatibility job ran real15edge tests; all17required checks48832939667 passed. Owner explicitly authorized this main-only exception; merged50cdf256. Main/history protections unchanged; production not released.
+- Canonical publication48829641254 SUCCESS; source4995517b, bundle sha256:5815f9e51f08843c3114ea6d429dabc1a3dc47cabea05fea6d9bf96301464e58. Protected updater48835522876 SUCCESS, staging-only botcommitfc5aa179 selects18 immutable images; no recursive publication.
+- First native Goose migration succeeded: auth2/problem2/submission1/notification3. TLS-first retained Notification control bootstrap, no database reset. Migration control libpq file corrected to key=value without changing credential values; certificate verification/fences preserved.
+- Argo native background hook deletion avoids forbidden foreground finalizer updates against old completed templates. Pruning remains off. Six historical generated ConfigMaps retained with IgnoreExtraneous; no data deletion or admission weakening.
+- On2026-12-12 resume both VMs actually deallocated. Budget15.54/80USD, alerts enabled. Started both through existing authority; Argo recovered Synced/Healthy/Succeeded, no bootstrap override or legacy ceremony. Website/public problems200, unauthenticated profile401, anonymous Argo API401. Post-start detailed image/database readback pending command completion.
+- Dashboard https://staging.astracode.app/argocd/ uses scoped deployer, trusted TLS, no anonymous/admin/exec. Private password remains outside Git. Legacy guest managers boot-skipped; direct staging CD and obsolete reconciliation workflows disabled.
 
-## Source and review
-- PR130 reviewed head818238f6: owner-supplied ChatGPT focused PASS on R01/R02,22applicable hosted checks green; merged via authorized develop bypass at589a2ca155664fa99bf625dff5de2b04a6aa0d80. No fabricated formal review or main bypass.
-- R01 verifies first Notification absence using exact Kubernetes NotFound, retained target/authority/lock/no fence, schema0/catalog/files, zero Pods and Ready nodes; unexpected absence/permission/transport/node failures stay closed. Regression8cases/native8tests PASS.
-- R02 protected-ref jobs use existing canonical-publication Environment, validate same-repository develop publication/SHA/receipt and render before token creation. Repository-only token, non-force push and staging-only path guard retained.
-- Protected-develop probe48827024107 SUCCESS, then repository key deleted. Probe48827365246 SUCCESS with Environment secret only; repo secret list empty. Environment branch restrictions develop/main unchanged, no per-run reviewer gate. Feature-ref48825507829 credential job skipped. Initial feature-ref48823629275 remains historical exposure evidence.
-- Canonical publication stays disabled. Disabled-publication push48827023523 cancelled to free the immediate protected-auth slot; no failed acceptance was hidden.
-- Main registration PR146/797da5c5:16green checks, genuine formal reviewer bmngxn requested; approval absent. Normal main merge only after actual approval. Publisher rerun must rerun all jobs to resolve updated reusable main tooling.
+## Security and infrastructure retained
+- R02 Environment-only protected App authentication48827365246 SUCCESS; repository private-key copy deleted, feature-ref48825507829 skipped credentials. Branch restrictions/main/history unchanged. App commits only staging GitOps paths, non-force push, validates publication/source/receipt before token.
+- S2 schedules disabled, public App443 only; management/backend/Judge restrictions preserved. State33→35 retained lineage14a6c272-6513-9dc7-89b0-e8b6f8b756da/all IDs; replacement plan rejected, prevent_destroy/Entra/native leases remain. No S3 operations.
+- Notification632bfca7 and Platform118/122/123 histories preserved. Codex1 owns Notification/contracts/migrations; source review in PRs, coordination issue94. Resumed owners retain their work.
 
-## Current implementation
-- Go1.25.8 make test, Terraform11/8/guard29, GitOps5, strict S2185/S3175 schemas and native admission passed. Original branches/Notification632bfca7 and Platform118/122/123 preserved.
-- Post-review non-root/read-only image smoke found packaged coordinator import IndexError at /platform: parents[2] exceeded root depth. Follow-up uses safe parent traversal and adds image-build import validation. Native8tests, Docker build and actual non-root/read-only entrypoint import PASS. No database access occurred in this smoke.
-- Follow-up branch fix/gitops-migration-image-import from merged develop589a2ca1; focused review/hosted CI pending for this narrow new correction.
+## Current correction and verification
+- Branch fix/argocd-hook-deletion preserves three previous uncommitted edits. Explicit automatic Sync enabled, native background hook deletion and ConfigMap retention annotations are reconciled into source plus essential operating docs.
+- Rendered resource comparison: only ConfigMap compare annotation differs; images, Pod specs, security and configuration data unchanged. Focused GitOps/V3 tests13 PASS; native admission/RBAC fixture PASS; strict OpenSpec PASS. Prior full make test and hosted publisher CI passed; no application source changed in this correction.
 
-## Remaining work
-- Merge narrow import fix after focused PASS/CI, complete PR146's existing formal approval/normal merge, enable publication and rerun the develop push through current main tooling. Verify actual receipt/digest commit/Argo forward migration/website and compatible V3 rollback; none claimed complete yet.
-- First Notification DB/control bootstrap must precede migration, after PostgreSQL TLS is operational. Do not run Notification plaintext or schema3 images against current1/1/1. Never roll back upgraded schemas to incompatible canonical-A images.
-- S1 VM inventory empty; no verified production destination. Production manual/unreleased; S3 deferred. Codex1/7/9 ownership preserved while paused; Codex2 owns Platform, Codex1 Notification/contracts/migrations. Coordinate in issue94.
+## Remaining acceptance
+- Focused exact-head ChatGPT review/required CI, merge correction, then verify second automatic publication/deployment and schema-compatible Git-revert rollback. Never rollback schemas2/2/1/3 to canonical-A images1/1/1.
+- Production manual GitOps definitions exist but S1 VM inventory empty; destination/tag promotion runtime acceptance not complete. No premature production release. S3 deferred until features/production finish.
