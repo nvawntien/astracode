@@ -15,10 +15,12 @@
 - Earlier hosted contracts failure was only progress exceeding40lines; obsolete prose corrected without weakening validator. Prior reviewer access timeouts were REVIEW BLOCKED, never source rejection/PASS. Current concrete finding is NOTIF-R01 and requires focused correction review.
 
 ## Broken or unverified
-- New177 exact-head NOTIF-R01 correction review and applicable hostedCI/current-develop compatibility remain before merge. No managed migration, consumer rollout, genuine moderation delivery or browser acceptance claimed.
+- Genuine ChatGPT PASS177 exact11451d31 recorded177/7650936760 resolves NOTIF-R01. Hosted full contract job150617441402 then failed existing Outbox TestProcessParentDeathAndReaping; original /tmp/codex1-notif-r01-hosted-failed.log retained. Applicable CI and new fixture-delta review remain before merge. No managed migration, consumer rollout, genuine moderation delivery or browser acceptance claimed.
 - Source182/195 designated verdicts, owning schemas/grants/startup versions, authenticated native methods and genuine shared relay remain prerequisites. Existing178 moderation HTTP is merged; do not repeat obsolete missing-endpoint blocker.
 - Owner9 verified approved synthetic normal User/Moderator sessions94/7650606993. Owner8 actual four-problem publishing/Judge135/7650697114 and owner4 partial Inbox/count/SSE/reconnect94/7650703399 do not establish new producer delivery, Learning credit or browser isolation.
 
 ## Next action
 - Complete focused correction/full current integration verification, preserve accepted SQL/Kafka, update existing177 and obtain exact-head NOTIF-R01 verdict plus CI. No new PR, architecture, AI or production change.
 - Codex1 owns shared/native/migration dependencies; Codex4 Notification/Learning/Membership acceptance, Codex7/8 actual source/writer, Codex2 deployment and Codex3 actual browser. Keep incomplete capabilities independently disabled; Reading proceeds with schema1.
+
+- Actual CI fixture correction: waitMarker treated create-before-write empty PID bytes as Atoi failure. New deterministic TestProcessIncompleteMarkerHonorsCancellation reproduced empty parse failure before correction. Pending empty/missing marker now polls only within existing deadline; malformed/non-not-exist errors still fail. Added isolated helper diagnostic on failure, no production Outbox change. Focused parent-death/capacity/cancellation tests race-count25 PASS2.468s; package Outbox/Postgres race PASS. All kernel SIGKILL/reaping/PID/fencing/limits assertions preserved; no skip/new sleep/framework. Source acceptance200 remains closed.
