@@ -1266,7 +1266,7 @@ data:
                       level: error
                       service: envoy
                       environment: s2
-                      version: sha-b8c8d3439a8dde338a2005e8c33c9fc05377a06a
+                      version: sha-cd01531e28da39723d98927aeaf75db7de7dde43
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1291,7 +1291,7 @@ data:
                       level: warn
                       service: envoy
                       environment: s2
-                      version: sha-b8c8d3439a8dde338a2005e8c33c9fc05377a06a
+                      version: sha-cd01531e28da39723d98927aeaf75db7de7dde43
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1332,7 +1332,7 @@ data:
                       level: info
                       service: envoy
                       environment: s2
-                      version: sha-b8c8d3439a8dde338a2005e8c33c9fc05377a06a
+                      version: sha-cd01531e28da39723d98927aeaf75db7de7dde43
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -5120,7 +5120,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: envoy-config-8bg2f845b7
+  name: envoy-config-7bgffmgf5d
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -6205,9 +6205,9 @@ metadata:
 ---
 apiVersion: v1
 data:
-  bundle: sha256:9f805fd7f351afea42d9fec89f6fbd5e89336e186d45f53cb472b08bbc6968ef
+  bundle: sha256:f230342e5331734d051048c21e79a2a4322938af9efd8a81cfa31a7793fa442d
   release_format: application/vnd.astracode.release.v3+json
-  source: b8c8d3439a8dde338a2005e8c33c9fc05377a06a
+  source: cd01531e28da39723d98927aeaf75db7de7dde43
 immutable: true
 kind: ConfigMap
 metadata:
@@ -6216,7 +6216,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: native-release-mfh8f5bbb4
+  name: native-release-77mhtg54k5
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -6691,6 +6691,22 @@ spec:
     targetPort: 9000
   selector:
     app.kubernetes.io/name: minio
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    astracode.io/environment: s2
+  name: notification-service
+  namespace: astracode-app
+spec:
+  ports:
+  - name: https
+    port: 8084
+    targetPort: https
+  selector:
+    app.kubernetes.io/name: notification-service
+  type: ClusterIP
 ---
 apiVersion: v1
 kind: Service
@@ -7210,7 +7226,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -7317,7 +7333,7 @@ spec:
         envFrom:
         - secretRef:
             name: auth-service-runtime
-        image: ghcr.io/nvawntien/astracode/auth-service@sha256:2905883a74be2217ce9c993e4ef4fc911b8e45a9257285b1ee87752b7a3b53aa
+        image: ghcr.io/nvawntien/astracode/auth-service@sha256:845483b824ea07c9375d5ad0da21e1f7cc804d22d50ece3521cf2820259af6c2
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -7467,7 +7483,7 @@ spec:
         tolerationSeconds: 300
       volumes:
       - configMap:
-          name: envoy-config-8bg2f845b7
+          name: envoy-config-7bgffmgf5d
         name: config
       - name: jwk
         secret:
@@ -7530,7 +7546,7 @@ spec:
             secretKeyRef:
               key: GF_SECURITY_ADMIN_PASSWORD
               name: grafana-runtime
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:537b44fb4a78227a271da3eb9e92f837bef7745992d7bf2fe0aad62e9896ea62
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
         name: grafana
         ports:
         - containerPort: 3000
@@ -7622,7 +7638,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -7658,7 +7674,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:537b44fb4a78227a271da3eb9e92f837bef7745992d7bf2fe0aad62e9896ea62
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
         name: grafana-plugin
         resources:
           limits:
@@ -7917,13 +7933,15 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
   labels:
     astracode.io/environment: s2
     astracode.io/template: notification-service
   name: notification-service
   namespace: astracode-app
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: notification-service
@@ -7946,12 +7964,9 @@ spec:
                 - app
       automountServiceAccountToken: false
       containers:
-      - args:
-        - notification-service
-        - --
-        - /app/notification
+      - args: []
         command:
-        - /platform/launch-guard
+        - /app/notification
         env:
         - name: NOTIFICATION_DATABASE_URL
           valueFrom:
@@ -7962,7 +7977,38 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/notification-service@sha256:25ed8dd3bef11fdae2eecf37f558d3b5bd4de5aff83d2d765284f287ba86831c
+        - name: NOTIFICATION_ENABLE_FEATURES
+          value: inbox,realtime
+        - name: NOTIFICATION_LISTEN_ADDRESS
+          value: :8084
+        - name: NOTIFICATION_TLS_CERT_FILE
+          value: /run/astra/notification-server/tls.crt
+        - name: NOTIFICATION_TLS_KEY_FILE
+          value: /run/astra/notification-server/tls.key
+        - name: NOTIFICATION_GATEWAY_CA_FILE
+          value: /run/astra/notification-ca/ca.crt
+        - name: NOTIFICATION_GATEWAY_URI
+          value: spiffe://astracode/gateway
+        - name: NOTIFICATION_ALLOWED_ORIGIN
+          value: https://staging.astracode.app
+        - name: NOTIFICATION_TICKET_KEY_FILE
+          value: /run/astra/notification-ticket/key
+        - name: NOTIFICATION_TICKET_KEY_ID
+          value: s2-notification-v1
+        - name: NOTIFICATION_HEALTH_URL
+          value: https://localhost:8084/healthz
+        - name: NOTIFICATION_HEALTH_CA_FILE
+          value: /run/astra/notification-ca/ca.crt
+        - name: NOTIFICATION_HEALTH_CERT_FILE
+          value: /run/astra/notification-health/tls.crt
+        - name: NOTIFICATION_HEALTH_KEY_FILE
+          value: /run/astra/notification-health/tls.key
+        - name: NOTIFICATION_REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              key: NOTIFICATION_REDIS_URL
+              name: notification-service-runtime
+        image: ghcr.io/nvawntien/astracode/notification-service@sha256:b18311cd9db54c0b2d0c637d81bbb1f0464095440797b6893fdca464cd391713
         livenessProbe:
           exec:
             command:
@@ -7971,6 +8017,9 @@ spec:
           periodSeconds: 20
           timeoutSeconds: 5
         name: notification-service
+        ports:
+        - containerPort: 8084
+          name: https
         readinessProbe:
           exec:
             command:
@@ -8000,19 +8049,26 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 5
         volumeMounts:
-        - mountPath: /platform/launch-guard
-          name: guard
-          readOnly: true
-        - mountPath: /run/astra/permits
-          name: notification-permits
-          readOnly: true
         - mountPath: /run/astra/pg-ca
           name: postgres-ca
+          readOnly: true
+        - mountPath: /run/astra/notification-server
+          name: notification-server
+          readOnly: true
+        - mountPath: /run/astra/notification-ca
+          name: notification-ca
+          readOnly: true
+        - mountPath: /run/astra/notification-health
+          name: notification-health
+          readOnly: true
+        - mountPath: /run/astra/notification-ticket
+          name: notification-ticket
           readOnly: true
       enableServiceLinks: false
       imagePullSecrets:
       - name: release-pull
       securityContext:
+        fsGroup: 65532
         runAsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
@@ -8028,18 +8084,26 @@ spec:
         operator: Exists
         tolerationSeconds: 300
       volumes:
-      - hostPath:
-          path: /usr/local/libexec/astra/launch-guard
-          type: File
-        name: guard
-      - hostPath:
-          path: /run/astracode/permits/notification-service
-          type: Directory
-        name: notification-permits
       - name: postgres-ca
         secret:
           defaultMode: 292
           secretName: postgres-public-ca
+      - name: notification-server
+        secret:
+          defaultMode: 288
+          secretName: notification-server-tls
+      - name: notification-ca
+        secret:
+          defaultMode: 288
+          secretName: notification-upstream-ca
+      - name: notification-health
+        secret:
+          defaultMode: 288
+          secretName: notification-health-tls
+      - name: notification-ticket
+        secret:
+          defaultMode: 288
+          secretName: notification-ticket-key
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -8193,7 +8257,7 @@ spec:
         envFrom:
         - secretRef:
             name: problem-service-runtime
-        image: ghcr.io/nvawntien/astracode/problem-service@sha256:7f1e6810a0ef4e06e5be07b27fef4db6fd1698e180522a16d493ec9f3d3090a7
+        image: ghcr.io/nvawntien/astracode/problem-service@sha256:2251b4506be9cadad934ce27fc17f57df2f1ba0085df88bc55c667054bb05393
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8358,7 +8422,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -8501,13 +8565,16 @@ spec:
         operator: Exists
         tolerationSeconds: 300
       volumes:
-      - name: data
-        persistentVolumeClaim:
-          claimName: redis-data
       - name: acl
         secret:
           defaultMode: 292
+          items:
+          - key: users.acl
+            path: users.acl
           secretName: redis-runtime
+      - name: data
+        persistentVolumeClaim:
+          claimName: redis-data
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -8556,7 +8623,7 @@ spec:
         envFrom:
         - secretRef:
             name: submission-service-runtime
-        image: ghcr.io/nvawntien/astracode/submission-service@sha256:71da192045395522080428008a74a201e0050582a6986fe12b42d88ad07b8ea6
+        image: ghcr.io/nvawntien/astracode/submission-service@sha256:733ccdb44f399e8b7200589ab7c2d8390d05b2c0efdfe7fbdd49ad8d292333b8
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8721,7 +8788,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -8809,7 +8876,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/website@sha256:1232fe98b45b3cbc846a8ba1d1f9067049edf4ad4b9db7c6b91234c3cecc5acb
+        image: ghcr.io/nvawntien/astracode/website@sha256:844efdc8c60b980e63f78ce8c14e215a1a0b97946788e127840da7ad8f529566
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8905,7 +8972,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:74818308a95c0c4be4addc0f534bbde674b50ed5e96747bae4c8c3f638fd3114
+        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:afd49f46e18c16bdf5dd305c19d6bf2d9aab08f63eb8e9a7d971816d8765ad40
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -9942,15 +10009,15 @@ spec:
           valueFrom:
             configMapKeyRef:
               key: source
-              name: native-release-mfh8f5bbb4
+              name: native-release-77mhtg54k5
         - name: PYTHONDONTWRITEBYTECODE
           value: "1"
         - name: ASTRA_RELEASE_FORMAT
           valueFrom:
             configMapKeyRef:
               key: release_format
-              name: native-release-mfh8f5bbb4
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+              name: native-release-77mhtg54k5
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: migrate
         resources:
           limits:
@@ -10641,7 +10708,21 @@ spec:
       podSelector:
         matchLabels:
           k8s-app: kube-dns
-  ingress: []
+  - ports:
+    - port: 6379
+      protocol: TCP
+    to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: redis
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: envoy
+    ports:
+    - port: 8084
+      protocol: TCP
   podSelector:
     matchLabels:
       app.kubernetes.io/name: notification-service
@@ -11017,6 +11098,30 @@ spec:
   policyTypes:
   - Ingress
   - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  labels:
+    astracode.io/environment: s2
+  name: redis-from-notification
+  namespace: astracode-app
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: notification-service
+    ports:
+    - port: 6379
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  policyTypes:
+  - Ingress
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -11736,7 +11841,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -11836,7 +11941,7 @@ template:
       envFrom:
       - secretRef:
           name: auth-service-runtime
-      image: ghcr.io/nvawntien/astracode/auth-service@sha256:2905883a74be2217ce9c993e4ef4fc911b8e45a9257285b1ee87752b7a3b53aa
+      image: ghcr.io/nvawntien/astracode/auth-service@sha256:845483b824ea07c9375d5ad0da21e1f7cc804d22d50ece3521cf2820259af6c2
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -11979,7 +12084,7 @@ template:
       tolerationSeconds: 300
     volumes:
     - configMap:
-        name: envoy-config-8bg2f845b7
+        name: envoy-config-7bgffmgf5d
       name: config
     - name: jwk
       secret:
@@ -12037,7 +12142,7 @@ template:
           secretKeyRef:
             key: GF_SECURITY_ADMIN_PASSWORD
             name: grafana-runtime
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:537b44fb4a78227a271da3eb9e92f837bef7745992d7bf2fe0aad62e9896ea62
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
       name: grafana
       ports:
       - containerPort: 3000
@@ -12129,7 +12234,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -12165,7 +12270,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:537b44fb4a78227a271da3eb9e92f837bef7745992d7bf2fe0aad62e9896ea62
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
       name: grafana-plugin
       resources:
         limits:
@@ -12432,15 +12537,15 @@ template:
         valueFrom:
           configMapKeyRef:
             key: source
-            name: native-release-mfh8f5bbb4
+            name: native-release-77mhtg54k5
       - name: PYTHONDONTWRITEBYTECODE
         value: "1"
       - name: ASTRA_RELEASE_FORMAT
         valueFrom:
           configMapKeyRef:
             key: release_format
-            name: native-release-mfh8f5bbb4
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+            name: native-release-77mhtg54k5
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: migrate
       resources:
         limits:
@@ -12605,7 +12710,7 @@ kind: PodTemplate
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-5"
-    astracode.io/activation: closed
+    astracode.io/activation: authorized
   labels:
     astracode.io/environment: s2
   name: approved-notification-service
@@ -12627,12 +12732,9 @@ template:
               - app
     automountServiceAccountToken: false
     containers:
-    - args:
-      - notification-service
-      - --
-      - /app/notification
+    - args: []
       command:
-      - /platform/launch-guard
+      - /app/notification
       env:
       - name: NOTIFICATION_DATABASE_URL
         valueFrom:
@@ -12643,7 +12745,38 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/notification-service@sha256:25ed8dd3bef11fdae2eecf37f558d3b5bd4de5aff83d2d765284f287ba86831c
+      - name: NOTIFICATION_ENABLE_FEATURES
+        value: inbox,realtime
+      - name: NOTIFICATION_LISTEN_ADDRESS
+        value: :8084
+      - name: NOTIFICATION_TLS_CERT_FILE
+        value: /run/astra/notification-server/tls.crt
+      - name: NOTIFICATION_TLS_KEY_FILE
+        value: /run/astra/notification-server/tls.key
+      - name: NOTIFICATION_GATEWAY_CA_FILE
+        value: /run/astra/notification-ca/ca.crt
+      - name: NOTIFICATION_GATEWAY_URI
+        value: spiffe://astracode/gateway
+      - name: NOTIFICATION_ALLOWED_ORIGIN
+        value: https://staging.astracode.app
+      - name: NOTIFICATION_TICKET_KEY_FILE
+        value: /run/astra/notification-ticket/key
+      - name: NOTIFICATION_TICKET_KEY_ID
+        value: s2-notification-v1
+      - name: NOTIFICATION_HEALTH_URL
+        value: https://localhost:8084/healthz
+      - name: NOTIFICATION_HEALTH_CA_FILE
+        value: /run/astra/notification-ca/ca.crt
+      - name: NOTIFICATION_HEALTH_CERT_FILE
+        value: /run/astra/notification-health/tls.crt
+      - name: NOTIFICATION_HEALTH_KEY_FILE
+        value: /run/astra/notification-health/tls.key
+      - name: NOTIFICATION_REDIS_URL
+        valueFrom:
+          secretKeyRef:
+            key: NOTIFICATION_REDIS_URL
+            name: notification-service-runtime
+      image: ghcr.io/nvawntien/astracode/notification-service@sha256:b18311cd9db54c0b2d0c637d81bbb1f0464095440797b6893fdca464cd391713
       livenessProbe:
         exec:
           command:
@@ -12652,6 +12785,9 @@ template:
         periodSeconds: 20
         timeoutSeconds: 5
       name: notification-service
+      ports:
+      - containerPort: 8084
+        name: https
       readinessProbe:
         exec:
           command:
@@ -12681,19 +12817,26 @@ template:
         periodSeconds: 5
         timeoutSeconds: 5
       volumeMounts:
-      - mountPath: /platform/launch-guard
-        name: guard
-        readOnly: true
-      - mountPath: /run/astra/permits
-        name: notification-permits
-        readOnly: true
       - mountPath: /run/astra/pg-ca
         name: postgres-ca
+        readOnly: true
+      - mountPath: /run/astra/notification-server
+        name: notification-server
+        readOnly: true
+      - mountPath: /run/astra/notification-ca
+        name: notification-ca
+        readOnly: true
+      - mountPath: /run/astra/notification-health
+        name: notification-health
+        readOnly: true
+      - mountPath: /run/astra/notification-ticket
+        name: notification-ticket
         readOnly: true
     enableServiceLinks: false
     imagePullSecrets:
     - name: release-pull
     securityContext:
+      fsGroup: 65532
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -12709,18 +12852,26 @@ template:
       operator: Exists
       tolerationSeconds: 300
     volumes:
-    - hostPath:
-        path: /usr/local/libexec/astra/launch-guard
-        type: File
-      name: guard
-    - hostPath:
-        path: /run/astracode/permits/notification-service
-        type: Directory
-      name: notification-permits
     - name: postgres-ca
       secret:
         defaultMode: 292
         secretName: postgres-public-ca
+    - name: notification-server
+      secret:
+        defaultMode: 288
+        secretName: notification-server-tls
+    - name: notification-ca
+      secret:
+        defaultMode: 288
+        secretName: notification-upstream-ca
+    - name: notification-health
+      secret:
+        defaultMode: 288
+        secretName: notification-health-tls
+    - name: notification-ticket
+      secret:
+        defaultMode: 288
+        secretName: notification-ticket-key
 ---
 apiVersion: v1
 kind: PodTemplate
@@ -12860,7 +13011,7 @@ template:
       envFrom:
       - secretRef:
           name: problem-service-runtime
-      image: ghcr.io/nvawntien/astracode/problem-service@sha256:7f1e6810a0ef4e06e5be07b27fef4db6fd1698e180522a16d493ec9f3d3090a7
+      image: ghcr.io/nvawntien/astracode/problem-service@sha256:2251b4506be9cadad934ce27fc17f57df2f1ba0085df88bc55c667054bb05393
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13020,7 +13171,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -13156,13 +13307,16 @@ template:
       operator: Exists
       tolerationSeconds: 300
     volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: redis-data
     - name: acl
       secret:
         defaultMode: 292
+        items:
+        - key: users.acl
+          path: users.acl
         secretName: redis-runtime
+    - name: data
+      persistentVolumeClaim:
+        claimName: redis-data
 ---
 apiVersion: v1
 kind: PodTemplate
@@ -13204,7 +13358,7 @@ template:
       envFrom:
       - secretRef:
           name: submission-service-runtime
-      image: ghcr.io/nvawntien/astracode/submission-service@sha256:71da192045395522080428008a74a201e0050582a6986fe12b42d88ad07b8ea6
+      image: ghcr.io/nvawntien/astracode/submission-service@sha256:733ccdb44f399e8b7200589ab7c2d8390d05b2c0efdfe7fbdd49ad8d292333b8
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13364,7 +13518,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:9219a40b0c3c54f097f44dc5d1d1ae0b84650804968dd3ffadcee82449e0d546
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -13445,7 +13599,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/website@sha256:1232fe98b45b3cbc846a8ba1d1f9067049edf4ad4b9db7c6b91234c3cecc5acb
+      image: ghcr.io/nvawntien/astracode/website@sha256:844efdc8c60b980e63f78ce8c14e215a1a0b97946788e127840da7ad8f529566
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13534,7 +13688,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:74818308a95c0c4be4addc0f534bbde674b50ed5e96747bae4c8c3f638fd3114
+      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:afd49f46e18c16bdf5dd305c19d6bf2d9aab08f63eb8e9a7d971816d8765ad40
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
