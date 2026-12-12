@@ -1,7 +1,7 @@
 # progress.md — add-quizzes
 
 ## Verified state
-- Branch/worktree: codex7/quiz-runtime-integration, /home/vantien/.cache/astracode-codex7/worktrees/quiz-runtime.
+- Branch/worktree: codex7/quiz-runtime-integration, durable quiz-page-review worktree. Normal current develop merge resolves only this progress file; reviewed05971bfd source remains unchanged.
 - Base: current develop a7a3aecb; normal merge76bd3236 preserves HTTP14301457ee7 and Quiz1339ef69eae/provenance without conflicts. No owning144 source imported.
 - Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; durable runtime-baseline.log in /home/vantien/.cache/astracode-codex7.
 - Final GOTOOLCHAIN=go1.25.8 make test PASS (exit0): all Go module tests/vet/race,757 frontend tests/35files, production build with /quizzes/[id], Compose, strict OpenSpec30/30. Durable quiz-page-full.log in the same cache directory.
@@ -15,14 +15,14 @@
 - Recovered clean work and published sources after /tmp worktree cleanup; durable home worktree replaces expired /tmp paths.
 - Added AppShell Quiz page and existing /login?next= flow. Used now-available verified Claims.PremiumUntil; no raw-header authority or containment relaxation.
 - Focused Codex peer delta review: no findings; this is not designated ChatGPT acceptance or formal GitHub approval.
-- Requested actual ChatGPT re-review of1339ef69eae in PR comment7643899246; its22SUCCESS/3conditionalSKIPPED readback does not supersede REQUEST_CHANGES at6778e4b4.
+- PR133 correction reviewed9ef69eae is MERGED e5b29b21. PR155 reviewed05971bfd has explicit focused integration PASS; parent143 reviewed01457ee7 now has explicit focused PASS and separate compatible integration underway.
 
 ## Broken or unverified
 - No live Quiz API registration, runtime composition, gateway mapping or production SQL/publication acceptance is established by the page or fetch fixtures.
 - Owning adapter144feb766eb has separate real PG evidence; its candidate schema allocation/promotion and actual approval/publication remain Codex1/Codex8 prerequisites.
-- Community D01 account authority/private freshness/D06 precheck requested in127comment7643969227. No fabricated eligibility/precheck/publication; accepted131 implementation remains merged.
+- Admission evidence/precheck170 is MERGED ddc6130f; community-eligibility-v1 lifetime5s/RPC2s accepted1277644714358. Actual bound observations and owning draft/admission/approval/native activation remain prerequisites.
 - Premium runtime remains denied under DSA containment, including staff. Full build has pre-existing unrelated lint warnings.
-- PR155 sourceb492f26d published; hosted CI running. Actual designated ChatGPT review requested in155comment7644002008; no verdict, bypass or production action claimed.
+- Current-head hosted CI and integrated verification follow normal merge. No runtime/deployment acceptance follows source PASS.144 acceptance covers its Quiz seam only, not inherited lifecycle/shared Outbox; central adoption remains1277646712173.
 
 ## Next action
 - Task5.3: full verification recorded above; source/evidence published in155 and designated review requested. Next: address actual review/CI findings and owning authoring/admission integration as authority/schema dependencies arrive; do not duplicate Outbox or edit others' shared runtime files without coordination.

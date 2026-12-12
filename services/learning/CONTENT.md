@@ -14,6 +14,13 @@ small self-checks with reasoning; no third-party excerpts are included.
 |---|---|---|---|
 | `dsa-foundations` | DSA foundations | `dsa` | `arrays`, `hashmaps`, `two-pointers`, `binary-search` |
 | `os-basics` | OS basics | `beyond-leetcode` | `processes-and-threads`, `virtual-memory`, `synchronization` |
+| `data-structures` | Data structures by example | `dsa` | `arrays-strings`, `linked-lists`, `stack-queue`, `trees` |
+
+For the reading demo, staff can select **Data structures by example**, save a
+draft, edit its title and publish explicitly. After Arrays and Strings, both
+middle readings are eligible. Continue recommends Linked Lists first by author
+order. Trees opens after both middle readings. Use **OS basics** separately
+for Free teaser, Premium reading and expiry checks. Access applies by track.
 
 The DSA reading on arrays introduces scans and half-open ranges; hash maps cover
 membership and distinct positions; two pointers explain safe candidate removal;
