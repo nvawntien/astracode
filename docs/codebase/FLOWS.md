@@ -153,3 +153,11 @@ query failures preserve the cursor. Thus an unavailable earliest batch cannot
 starve later candidates, and subsequent sweeps still retry the unresolved work.
 Processing is bounded and cancellation-aware, without changing application state
 or adding a scheduler/queue.
+The Contest statement authority returns only current confirmed selection,
+registration and primary-time evidence. Registered participants gain read-only
+access at starts_at inclusive and retain it after ends_at without automatic expiry.
+Problem rechecks current authentication/account/content restrictions per read and
+returns only its safe statement DTO. No result/rating completion dependency,
+automatic problem publication, testcase/reference-solution access or hidden-problem
+practice permission is introduced. Original admission recovery stays independent;
+new submission admission still uses the exclusive end.
