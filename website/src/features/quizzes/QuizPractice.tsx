@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { ApiError } from '@/lib/api';
@@ -7,7 +8,6 @@ import { quizApi, type QuizAnswer, type QuizClient, type QuizDetail, type QuizRe
 
 type Props = { quizId: string; client?: QuizClient };
 
-// The host route remains unregistered until owning storage and gateway readiness.
 // This component uses real API operations; it supplies no fallback quiz or grade.
 export function QuizPractice({ quizId, client = quizApi }: Props) {
   const { user, loading } = useAuth();
@@ -130,7 +130,12 @@ function PracticeSession({ quizId, client, signedIn }: Required<Props> & { signe
           {submitting ? 'Checking answer…' : attempt ? 'Retry answer' : 'Submit answer'}
         </button>
       )}
-      {!signedIn && <p>Sign in to answer this quiz.</p>}
+      {!signedIn && (
+        <p>
+          <Link href={`/login?next=${encodeURIComponent(`/quizzes/${quizId}`)}`}>Sign in</Link> to
+          answer this quiz.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {result && (
         <section aria-label="Answer result" role="status">

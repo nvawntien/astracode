@@ -1,20 +1,25 @@
-# Learning practice — Submission owner
+# progress.md — add-learning-roadmaps
 
 ## Verified state
-- Task 2.2 practice producer and recovery slice on #168 e4396f6d plus develop b8c8d343. Prior Learning projection #175 is unchanged.
-- Verified DSA practice metadata is create-only and nullable. The unconfigured repository omits the column. Foreign Problem responses fail closed.
-- Current Accepted transition, attempt, shared judged publication and ordered recovery reference commit together. Original evidence survives ordinary rejudging.
-- NON-BREAKING wire and rollout details in contracts/submission-practice.md. No Learning table access or new Judge pipeline.
+- #188 synchronized with #189 merge cc07b9a0. make test-quick, standalone Learning tests, vet and strict change validation passed.
+- R04 TestCreditCutover reproduced legacy success before the guard. scripts/test-postgres.py --credit then passed the Learning race suite without skips using unchanged pkg/outbox from edd1cc62 in isolation. Rejected legacy calls left zero effects. Recovery and replay left one solve, receipt, completion, Outbox fact and publication.
+- TestCreditCutover exercised real PG15.6 advisory transactions, rollback at solved/completion/Outbox/receipt inserts, stable replay after store recreation, digest conflict hold, gap rejection, concurrent recovery, later wrong outcome, reading-last and practice-last, retirement and non-reuse.
+- Delivery used test Sarama session and owner-shaped fixtures. Existing Redis/mTLS process and R01–R03 tests passed independently.
 
-## Evidence
-- Go 1.25.8 make test-quick baseline and make test PASS including 859 frontend tests, build and 33 strict OpenSpec items. Submission race and vet PASS.
-- TestPracticeJudgedPostgres on a disposable non-owner PG15.6 fixture with Goose 3.30 schema 1 and externally installed candidates passed. Fixture removed.
-- Forced rollback, duplicate result, NULL legacy evidence, retained original Accepted after Wrong Answer, exact digest/key and two concurrent commits paged in order verified.
-- Temporary Go test overlay passed all three recovered event values through the unchanged Learning Decode. No live Kafka or Learning transaction exercised.
-- Actual S2 public list and detail returned DSA Problem 1, m013-s2-add-two-integers. Handed off in #135 comment 7645809260.
+## Last session
+- #189 merged after owner PASS and 22 green checks. Original template handoff #135/7646734879 retained. Reading-only fixture covers progress across restart, authorization and account isolation. S2 and Membership routes returned 404.
+- Recorded owner PASS and merged #183 with no source conflict. #164 also merged.
+- Added optional coordinated credit store, shared Outbox binding, Sarama claim handling and Submission recovery. Existing schema 1 reading deployment remains independent.
+- Historical coverage starts at ledger cutover plus retained marks. Publication never infers pre-cutover completions.
 
-## Remaining
-- Task 2.2 stays open. Codex1 owns promotion, least-privilege grants and authenticated client/method registration. Codex2 owns deployment.
-- Stop old verdict writers, drain existing v1 streams and use AdvanceMapping before v2. Ensure all result consumers support practice before marking new submissions.
-- Coverage begins with marked submissions and retained qualifying facts only. No earlier coverage inferred.
-- Confirm real delivery, overlap and monotonic Learning effects with Codex4. Quiz correctness and history remain separate.
+## Broken or unverified
+- 2.1–2.3 remain open. S2 catalog returned 404. Official enrollment and active gateway/Redis/TLS/image bindings remain external.
+- No authenticated owner transport, actual broker, Quiz recovery, production grants, shared relay or deployed journey verified. #182 and shared Outbox source are pending adoption.
+- No runtime registration or migration allocation in this increment. Existing schema 1 and permanent contracts unchanged.
+
+## Next action
+- Reconcile schema, grants and registry with Codex1 and authenticated delivery with Codex2. Bind owner history and resolve unrelated shared-topic disposition before activation.
+- Verify deployed staff/learner reading path with Codex3 as soon as S2 routes exist.
+
+## Notes for reviewer
+- Only the shared Outbox constructor and credit integration test require the learning_outbox tag. Keep schema 1 writers stopped after ledger cutover.

@@ -22,10 +22,11 @@ static Retain PVs under the verified `/srv/astracode/telemetry` filesystem; abse
 or mismatched mounts cannot fall back to local-path/parent/OS directories. Core
 readiness and launch authority stay independent of monitoring health.
 
-Operator HTTPS uses its dedicated client-certificate trust and expiring authority
-through existing Traefik, with Grafana authentication. Preserve the committed
-pinned-version header-forwarding amendment and full negative tests. Install only
-through separately approved exact release/template/host procedures, not ad hoc
-replica or grant patches. The [baseline guide](../../docs/architecture/reliability-observability.md)
+S2 operator HTTPS uses native Grafana login/roles at `/grafana/` through existing
+Traefik and TLS, with no client certificate, IP allowlist or session grant. Keep
+the eight-request concurrency limit, body bounds and upstream timeouts. The S2
+HTTPS entrypoint advertises eight HTTP/2 streams per connection to queue browser
+asset bursts; see the [retained-installation instructions](../../docs/architecture/s2-operations.md#state-and-access).
+Install application changes through immutable publication and Argo Sync. The [baseline guide](../../docs/architecture/reliability-observability.md)
 and [scenario matrix](../../docs/evidence/m0-14-scenario-matrix.md) distinguish
 render/API checks, actual disposable runtime and pending canonical S2 evidence.

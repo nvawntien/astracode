@@ -739,7 +739,7 @@ func TestLearningPostgres(t *testing.T) {
 		data := call("GET", "/api/v1/admin/learning/templates", nil, 200)
 		var drafts []map[string]any
 		check(t, json.Unmarshal(data["items"], &drafts))
-		if len(drafts) != 2 {
+		if len(drafts) != 3 || drafts[2]["id"] != "data-structures" {
 			t.Fatal("missing authored templates")
 		}
 		dsa := drafts[0]
