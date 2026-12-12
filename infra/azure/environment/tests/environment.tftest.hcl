@@ -55,6 +55,17 @@ run "prepare_without_compute_or_schedules" {
   }
 
   assert {
+    condition = length([for rule in azurerm_network_security_group.node["app"].security_rule : rule
+      if rule.direction == "Inbound" && rule.access == "Allow" &&
+      rule.source_address_prefix == "0.0.0.0/0" && rule.destination_port_range == "443" && rule.protocol == "Tcp"
+    ]) == 1 && alltrue([for rule in azurerm_network_security_group.node["app"].security_rule :
+      rule.direction != "Inbound" || rule.access != "Allow" ||
+      rule.source_address_prefix != "0.0.0.0/0" || rule.destination_port_range == "443"
+    ])
+    error_message = "Only S2 App HTTPS may be public; no public management or backend ports."
+  }
+
+  assert {
     condition = (
       !contains(one(azurerm_role_definition.emergency.permissions).actions, "Microsoft.Compute/virtualMachines/start/action") &&
       contains(one(azurerm_role_definition.emergency.permissions).actions, "Microsoft.Compute/virtualMachines/deallocate/action") &&
@@ -110,6 +121,9 @@ run "s3_stays_in_separate_state" {
   assert {
     condition = (
       output.plan_target.state_container == "s3-tfstate" &&
+      alltrue([for rule in azurerm_network_security_group.node["app"].security_rule :
+        rule.direction != "Inbound" || rule.access != "Allow" || rule.source_address_prefix != "0.0.0.0/0"
+      ]) &&
       length(azurerm_dev_test_global_vm_shutdown_schedule.node) == 0 &&
       length(azurerm_role_assignment.delivery) == 0
     )
@@ -222,6 +236,9 @@ run "plan_only_the_approved_vm_pair" {
       length(azurerm_virtual_machine_data_disk_attachment.app) == 1 &&
       length(azurerm_linux_virtual_machine.node["app"].identity) == 1 &&
       length(azurerm_linux_virtual_machine.node["judge"].identity) == 0 &&
+      alltrue([for schedule in azurerm_dev_test_global_vm_shutdown_schedule.node :
+        !schedule.enabled && !one(schedule.notification_settings).enabled
+      ]) &&
       alltrue([for vm in azurerm_linux_virtual_machine.node :
         length(vm.boot_diagnostics) == 1 && one(vm.boot_diagnostics).storage_account_uri == null
       ])
@@ -230,12 +247,15 @@ run "plan_only_the_approved_vm_pair" {
   }
 }
 
-run "reject_window_without_off_time_margin" {
+run "s2_has_no_window_or_off_time_requirement" {
   command = plan
   variables {
     operations = merge(var.operations, { earliest_start = "0600", shutdown = "1830" })
   }
-  expect_failures = [var.operations]
+  assert {
+    condition     = var.target.slot == "S2"
+    error_message = "S2 accepts operating times without a minimum off-time under ADR-0017."
+  }
 }
 
 run "delivery_role_cannot_start_or_deallocate" {
