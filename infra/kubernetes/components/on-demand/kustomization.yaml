@@ -227,6 +227,15 @@ patches:
     "0"}}]'
 - target:
     kind: ConfigMap
-  patch: '[{"op": "add", "path": "/metadata/annotations/argocd.argoproj.io~1compare-options", "value": "IgnoreExtraneous"}]'
+  patch: '[{"op": "add", "path": "/metadata/annotations/argocd.argoproj.io~1compare-options",
+    "value": "IgnoreExtraneous"}]'
+- path: observability.yaml
+- target:
+    kind: ValidatingAdmissionPolicy
+    name: astracode-workloads
+  patch: '[{"op": "replace", "path": "/spec/validations/13/expression", "value": "variables.label
+    in [\"alloy\", \"victorialogs\", \"prometheus\", \"grafana\"] ? has(variables.p.initContainers)
+    && variables.p.initContainers == variables.approved.initContainers : !has(variables.p.initContainers)"}]'
 resources:
 - migration-rbac.yaml
+- observability-access.yaml
