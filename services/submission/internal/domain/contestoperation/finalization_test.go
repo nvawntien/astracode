@@ -19,6 +19,19 @@ func finalAdmission() Admission {
 	return Admission{Binding: Binding{OperationID: "30000000-0000-4000-8000-000000000001", ContestID: finalContestID, UserID: "40000000-0000-4000-8000-000000000001", ProblemID: 42, SubmissionID: 101}, RegistrationID: "50000000-0000-4000-8000-000000000001", ScheduleRevision: 7, AdmittedAt: time.Date(2026, 12, 11, 10, 0, 0, 123456789, time.FixedZone("local", 7*3600))}
 }
 
+func TestFinalizationRequestRejectsUTCYearOverflow(t *testing.T) {
+	for _, instant := range []time.Time{
+		time.Date(9999, 12, 31, 23, 30, 0, 0, time.FixedZone("west", -3600)),
+		time.Date(1, 1, 1, 0, 30, 0, 0, time.FixedZone("east", 3600)),
+	} {
+		a := finalAdmission()
+		a.AdmittedAt = instant
+		if _, err := NewFinalizationRequest(finalRequestID, finalContestID, []Admission{a}); err != ErrInvalid {
+			t.Fatalf("accepted unrepresentable UTC year %d: %v", instant.UTC().Year(), err)
+		}
+	}
+}
+
 func finalEvidence(t *testing.T) (FinalizationRequest, FinalizationSnapshot) {
 	t.Helper()
 	r, err := NewFinalizationRequest(finalRequestID, finalContestID, []Admission{finalAdmission()})

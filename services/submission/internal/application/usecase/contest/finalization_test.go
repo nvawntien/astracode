@@ -9,6 +9,7 @@ import (
 	"time"
 
 	op "go-judge-system/services/submission/internal/domain/contestoperation"
+	"go-judge-system/services/submission/internal/domain/entity"
 )
 
 type finalizationReaderFunc func(context.Context, op.FinalizationRequest) (op.FinalizationSnapshot, error)
@@ -28,6 +29,29 @@ func finalizationInput() (string, string, []op.Admission) {
 }
 func finalizationPending(r op.FinalizationRequest) op.FinalizationSnapshot {
 	return op.FinalizationSnapshot{RequestID: r.RequestID, ContestID: r.ContestID}
+}
+
+func TestFinalizationApplicationDoesNotTrustMutatedAdapterManifest(t *testing.T) {
+	request, contest, input := finalizationInput()
+	reader := finalizationReaderFunc(func(_ context.Context, r op.FinalizationRequest) (op.FinalizationSnapshot, error) {
+		r.Admissions[0].ScheduleRevision++
+		completed := time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)
+		result := op.FinalizationSnapshot{RequestID: r.RequestID, ContestID: r.ContestID, SnapshotID: "90000000-0000-4000-8000-000000000001", Cutoff: completed, Complete: true}
+		for _, a := range r.Admissions {
+			admission := a
+			result.Operations = append(result.Operations, op.FinalizedOperation{Snapshot: op.Snapshot{
+				Binding: a.Binding, State: op.Committed, Admission: &admission, ReceivedAt: a.AdmittedAt,
+				AttemptID: "80000000-0000-4000-8000-000000000001", AttemptRevision: 1,
+				Status: entity.StatusAccepted, Verdict: entity.StatusAccepted, CompletedAt: &completed,
+			}})
+		}
+		if result.Validate(r) != nil {
+			t.Fatal("regression fixture must be valid against the mutated adapter request")
+		}
+		return result, nil
+	})
+	result, err := NewFinalizationSnapshots(reader).FinalizationSnapshot(context.Background(), request, contest, input)
+	requireFinalizationFailure(t, result, err, op.ErrUnavailable)
 }
 func requireFinalizationFailure(t *testing.T, result op.FinalizationSnapshot, err, want error) {
 	t.Helper()

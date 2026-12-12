@@ -31,7 +31,12 @@ func (s *FinalizationSnapshots) FinalizationSnapshot(ctx context.Context, reques
 	if s == nil || s.repository == nil {
 		return op.FinalizationSnapshot{}, op.ErrUnavailable
 	}
-	result, err := s.repository.FinalizationSnapshot(ctx, r)
+	// Keep the validation baseline separate from the adapter's mutable slice.
+	adapterRequest, err := op.NewFinalizationRequest(r.RequestID, r.ContestID, r.Admissions)
+	if err != nil {
+		return op.FinalizationSnapshot{}, err
+	}
+	result, err := s.repository.FinalizationSnapshot(ctx, adapterRequest)
 	if err = safe(ctx, err); err != nil {
 		return op.FinalizationSnapshot{}, err
 	}

@@ -30,6 +30,9 @@ func NewFinalizationRequest(id, contest string, admissions []Admission) (Finaliz
 		}
 		seenOperation[a.OperationID], seenSubmission[a.SubmissionID] = true, true
 		a.AdmittedAt = a.AdmittedAt.UTC().Round(0)
+		if !finalizationTime(a.AdmittedAt) {
+			return FinalizationRequest{}, ErrInvalid
+		}
 		r.Admissions[i] = a
 	}
 	sort.Slice(r.Admissions, func(i, j int) bool { return r.Admissions[i].OperationID < r.Admissions[j].OperationID })
