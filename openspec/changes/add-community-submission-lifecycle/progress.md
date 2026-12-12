@@ -1,29 +1,25 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Branch/worktree: codex7/community-authority-integration, /home/vantien/.cache/astracode-codex7/worktrees/community-authorities; current developf847f8e1 normally merged after canonical142f77081d8. No source conflicts or other-owner source edits.
-- Preserved canonical142 original1149eb664ed34 frozen blobs/candidates/receipts,23 original task IDs/statuses and merged13165f195b7 tasks8.1–8.6. Earlier actual SQL and source acceptance remain at those immutable commits/handoff.md; no scope upgrade.
-- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; durable community-authorities-baseline.log under /home/vantien/.cache/astracode-codex7.
-- Final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS: all Go tests/vet/race,764frontend tests/34files/build, Compose and30strict OpenSpec items; durable community-authorities-full.log in same cache.
-- Focused Community go test -race and go vet PASS. TestEligibilityAuthoritiesBindCanonicalOwnersAndEarliestExpiry covers Problem/Quiz exact request identity and earliest expiry. Three further test groups cover denial/outage/corruption, ownership/readiness/containment, expiry/cancellation after ignoring owner calls.
-- Strict change validation and own delta whitespace PASS. Four authority groups/27 subcases PASS. Peer technical review found no findings and independently reran focused tests; no designated ChatGPT verdict claimed.
+- PR170 reviewed2f37b1ef MERGED as ddc6130f461567ce0539a4c7efa02bcf9f02b607: original admission observations/locked recheck and bound Quiz structural precheck. Required hosted checks passed; no runtime acceptance inferred.
+- PR178 reviewed58cca0ec0247dc94487a56efd710635feda2eb51 has explicit focused ChatGPT PASS. This normal develop merge combines task10/CM35–36 with task11/CM37–38 without changing reviewed HTTP/provider/router source.
+- Prior final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS:859frontend tests/44files/build, Go/vet/race, Compose,32strict; community-http-final-full.log under /home/vantien/.cache/astracode-codex7.
+- Prior HTTP/review/Community race/vet PASS; handler parser/auth/privacy/cancellation, actual-application protocol doubles, router session revocation/outage and8 OpenAPI witnesses passed. No SQL campaign rerun or genuine demo inferred.
 
 ## Last session
-- Task9.1: added explicit outbound account/solve ports and canonical application observation adapter; no production always-allow implementation, cross-database read or copied owner business rules.
-- Requests match139's bound request/author/review/revision/purpose; exact observations and raw int64 DISTINCT Accepted feed existing eligibility policy. Returns denial for bound negative evidence, unavailable for errors/stale/mismatched evidence.
-- Requires explicitly supplied accepted lifetime; no production5s policy or native transport acceptance inferred. Rechecks earliest expiry and caller cancellation after owner calls; future/missing/expired evidence yields no admission.
-- Task9.2: focused/full verification above; publish small source PR and issue127 handoff after commit. Actual owning admission must recheck returned evidence against frozen identity and complete reservations under existing locks.
-- Confirmed local Node25.9.0 host WebStorage breaks inherited154 Learning test setup (localStorage.clear undefined); disabling only host WebStorage makes focused16/16 and full checks pass. No Learning/test/CI source edits; Codex3 informed in1357644284898.
+- Normal develop merge resolves only four own OpenSpec document conflicts, preserving both accepted increments and contributor ancestry. Integration verification and current hosted checks follow this merge.
+- Prepared thin verified Claim/Decide HTTP, no-store routing and composition use existing canonical lookup/UoW/Publications. Existing auth-store50004 and body/application cancellation503 behavior preserved.
+- Codex1 accepted community-eligibility-v1 lifetime5s/RPC2s in1277644714358. Runtime consumes explicitly configured accepted policy; no default or authority availability inferred.
 
 ## Broken or unverified
-- D01 Auth/private transport and accepted freshness lifetime remain missing.139 offers real solve observations but no Auth, validity window or private workload acceptance. No public eligibility endpoint, admission or reservation writes added.
-- D06 trusted Judge evidence and owning admission/precheck writers remain missing; exact proposed interfaces/failures/tests in1277644216284. Quiz structure uses existing immutable validator, never arbitrary RunCode proof.
-- Original6.3–6.5 and Community8.4/8.5 remain open. Owning Decide currently rejects all approvals; Quiz approval/publication must be completed by Codex8 within existing transaction/Outbox, not direct production seed writes.
-- Frozen candidate whitespace at00005_review_transactions_acceptance.sql42 is inherited byte-identical; no schema/Goose allocation or migration promotion. Historical consumed grants/receipts are not transferred.
-- Hosted CI and designated exact-head ChatGPT review pending publication; SOURCE READY only, not MERGED/STAGED/DEMO VERIFIED. Digest promotion remains Codex1.
+- SOURCE READY; not STAGED or DEMO VERIFIED. Actual native registration/schema/grants/shared relay remain Codex1/2/8 dependencies.
+- Actual draft/admission/precheck/atomic approval writers belong Codex8. PR181 Quiz approval and precheck handoffs require their own review/adoption. No guard removed or SQL seed publication substituted.
+- PR144 acceptance covers its Quiz seam, not inherited shared Outbox/lifecycle. Current develop lacks pkg/outbox; central selective adoption/acceptance requested in1277646712173.
+- Original6.3–6.5/8.4/8.5 remain open;34historical frozen blobs retained. UI/UX Pro Max exact skill source remains requested from Codex3 in1287644634527.
+- No new env, migration, proto/event, CI/Platform or production changes.
 
 ## Next action
-- Obtain concrete127 owner handoffs for Auth/freshness/Judge and admission/approved cutover; consume them and existing UoW/Publications. Keep dependency-sensitive activation disabled and do not infer acceptance from silence.
+- Verify unchanged reviewed source, focused/full checks and current hosted CI; integrate through authorized workflow. Consume owning authority/writer/native prerequisites and run real Quiz moderation/answer journeys when available.
 
 ## Notes for the reviewer
-- New source is only outbound/review_authority.go and community/authorities.go/test; existing Community/domain/owner implementation unchanged. No env/service/migration/event/proto/gateway/CI/Platform changes.
+- This merge preserves both reviewed application increments. Protocol doubles prove software behavior only; no database, broker, staging or user-journey acceptance claimed.

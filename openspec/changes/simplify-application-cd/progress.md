@@ -1,42 +1,25 @@
 # progress.md — simplify-application-cd
 
-## Verified deployment and recovery
-- PR130 reviewed818238f6 PASS/green CI, merged589a2ca1. R01 verified first-install Notification absence and fail-closed migration fences remain accepted. PR149 reviewedf7c49967 PASS/22green, merged4995517b; non-root packaged import smoke fixed.
-- PR146 original workflows reviewed797da5c5 PASS. Narrow main CI compatibility job ran real15edge tests; all17required checks48832939667 passed. Owner explicitly authorized this main-only exception; merged50cdf256. Main/history protections unchanged; production not released.
-- Canonical publication48829641254 SUCCESS; source4995517b, bundle sha256:5815f9e51f08843c3114ea6d429dabc1a3dc47cabea05fea6d9bf96301464e58. Protected updater48835522876 SUCCESS, staging-only botcommitfc5aa179 selects18 immutable images; no recursive publication.
-- First native Goose migration succeeded: auth2/problem2/submission1/notification3. TLS-first retained Notification control bootstrap, no database reset. Migration control libpq file corrected to key=value without changing credential values; certificate verification/fences preserved.
-- Argo native background hook deletion avoids forbidden foreground finalizer updates against old completed templates. Pruning remains off. Six historical generated ConfigMaps retained with IgnoreExtraneous; no data deletion or admission weakening.
-- On2026-12-12 resume both VMs actually deallocated. Budget15.54/80USD, alerts enabled. Started both through existing authority; Argo recovered Synced/Healthy/Succeeded, no bootstrap override or legacy ceremony. Website/public problems200, unauthenticated profile401, anonymous Argo API401. Post-start detailed image/database readback pending command completion.
-- Dashboard https://staging.astracode.app/argocd/ uses scoped deployer, trusted TLS, no anonymous/admin/exec. Private password remains outside Git. Legacy guest managers boot-skipped; direct staging CD and obsolete reconciliation workflows disabled.
+## Verified state
+- Branch/worktree: fix/notification-native-retirement / codex2-notification-retirement, based on74fc5daa. Existing tasks1–5 implemented; production/tag runtime acceptance6 and remaining closeout7 not falsely completed.
+- M0-14 Task6.2 actual PASS/8of8; reviewed192 merged e3767ad6. Monitoring remains closed.
+- Previous sourcecd01531e/receiptf230342e/staging9839ce5c actual private Notification1/1/schema3/mTLS/Redis read-only boundary and retained PVC/AOF fixture verified; current e3767ad6 rollout failed closed before migration.
 
-## Security and infrastructure retained
-- R02 Environment-only protected App authentication48827365246 SUCCESS; repository private-key copy deleted, feature-ref48825507829 skipped credentials. Branch restrictions/main/history unchanged. App commits only staging GitOps paths, non-force push, validates publication/source/receipt before token.
-- S2 schedules disabled, public App443 only; management/backend/Judge restrictions preserved. State33→35 retained lineage14a6c272-6513-9dc7-89b0-e8b6f8b756da/all IDs; replacement plan rejected, prevent_destroy/Entra/native leases remain. No S3 operations.
-- Notification632bfca7 and Platform118/122/123 histories preserved. Codex1 owns Notification/contracts/migrations; source review in PRs, coordination issue94. Resumed owners retain their work.
+## Last session
+- Actual both retained nodes Ready; core scaled0 by migration Job, but old Notification ReplicaSet stayed1. Live unchanged ReplicaSet0 dry-run denied by astracode-workloads-notification-service: containers differ from newly approved image.
+- Existing narrow unchanged-replicaset-retirement condition covered every native workload except Notification. Add only its name; unchanged owner/labels/template/selector/minReadySeconds and non-increasing replicas remain mandatory. New Pods, scale-up and changed bytes still require exact current approved template.
+- Add real native admission regression for Notification image advancement: old unchanged ReplicaSet may retire; old Pod creation, scale-up, changed image and changed owner remain denied. S3 has no Notification binding and stays inactive.
+- Native automatic Sync temporarily paused for operational recovery; Git-revert467bdcea selects previous actually verified cd01531e artifacts with schemas unchanged. No forced deletion, schema downgrade or admission bypass.
+- Gateway193 exact92db3d2d ChatGPT PASS/all17required green, merged bd08a57d. Full915frontend/build/Go/race/vet/strict39 and focused native admission/profile tests PASS. Actual gateway rollout follows corrected retirement; frontend remains off.
 
-## Current correction and verification
-- Branch fix/argocd-hook-deletion preserves three previous uncommitted edits. Explicit automatic Sync enabled, native background hook deletion and ConfigMap retention annotations are reconciled into source plus essential operating docs.
-- Rendered resource comparison: only ConfigMap compare annotation differs; images, Pod specs, security and configuration data unchanged. Focused GitOps/V3 tests13 PASS; native admission/RBAC fixture PASS; strict OpenSpec PASS. Prior full make test and hosted publisher CI passed; no application source changed in this correction.
+## Broken or unverified
+- Native old-policy regression reproduces the exact live container-template denial. Corrected native admission/RBAC PASS, including old-Pod/scale-up/image/owner denials. Correction exact-head review/requiredCI/merge remains pending; current accepted gateway source is integrated without source changes.
+- Compatible Git-revert467bdcea Sync succeeded; actual website HTTP200 restored. Actual all six app replicas1/1, owning schemas Auth2/Problem2/Submission1/Notification3, retained target/history, zero fences and verified TLS PASS. Automatic Sync remains temporarily paused until corrected desired state is available.
+- An initial local disposable API fixture hit etcd timeout during resumed-agent load; retained as harness failure. A subsequent fixture exposed a missing app label in the new test setup, corrected without changing runtime policy; neither is claimed as the intended regression.
+- Codex9 owns intermittent SMTP parent-SIGKILL/proc disappearance test. Successful unrelated publication is not resolution; external Email off.
+- Production manual/unreleased;S3 deferred. Feature migrations/consumers/producers remain with resumed owning agents.
 
-## Remaining acceptance
-- Focused exact-head ChatGPT review/required CI, merge correction, then verify second automatic publication/deployment and schema-compatible Git-revert rollback. Never rollback schemas2/2/1/3 to canonical-A images1/1/1.
-- Production manual GitOps definitions exist but S1 VM inventory empty; destination/tag promotion runtime acceptance not complete. No premature production release. S3 deferred until features/production finish.
-
-##2026-12-12 operational continuation
-- PR152 exact512ed172 owner-supplied ChatGPT PASS/17required green; conflict-free merge79062a97. Learning canonical publication48927646420/updater48928541442 selecteda7a3aecb; native forward Sync succeeded and services healthy. Subsequent79062a97 publication48928760983/updater48929775822 also succeeded; later feature revisions may supersede normally.
-- Compatible Git revert24e77ce6268fe1af87bdfcd49485b288a1d493c1 on ops/verify-compatible-gitops-rollback reverted only botcommita6f13aaf. Native automatic Sync paused, exact revert SHA manually Synced. Actual18pins returned to accepted4995517b; all core services Ready, schemas2/2/1/3/retained target/TLS unchanged and fences0. Website200. Native Sync requested develop again and automatic Sync restored enabled=true/prune=false; feature publication continued without a deployment race.
-- M0-14 readback found monitoring replicas0, retained4GiB ext4 mounted and empty Grafana/operator Secrets. Healthy scaled-zero resources are not live monitoring acceptance. New native monitoring source uses original images/PVCs/limits, rootless filesystem-binding init and exact init admission, authenticated Grafana subpath and private bootstrap. Native admission/RBAC (including removed/altered storage init rejection), four actual filesystem-check cases and strict OpenSpec PASS. Actual protected bootstrap verified retained storage and prepared identity/login Secrets without resetting data. Source review/CI/deployed observations remain pending; Task6.2 stays open. No old session machinery is revived.
-
-## OBS-R01 focused correction
-- PR159/b7f248e8 review accepted storage/init/admission/native-auth design but requested bounded Grafana ingress restoration. Replaced only the new native Ingress with a namespaced IngressRoute referencing existing concurrency/buffer Middleware and ServersTransport:8concurrent,1MiB request,4MiB response,2s dial,5s header/idle. Native TLS/login/roles/cookies retained; no IP/mTLS/session/launch/window gates restored. Live/WebSocket paths remain unavailable.
-- Actual rendered route/reference/value checks PASS. Disposable pinned Traefik10cc4f33 fixture exercised401/authenticated forwarding, host/path/live isolation,413oversized request, bounded oversized response,8held upstream requests/429ninth, and actual5s header timeout PASS. Backend authentication is synthetic for proxy regression; no Grafana browser acceptance claimed. Previous accepted native storage/admission evidence retained. Task6.2 remains OPEN pending focused delta PASS/CI and actual activation/observations.
-
-## Grafana subpath metrics integration
-- PR159 exact687fc8ba PASS/green, merged6557f67f after fresh GitHub MERGEABLE/conflict-free integration; OBS-R01 remains CLOSED. Subsequent accepted develop revisions may supersede publication normally; monitoring/Task6.2 are not inferred Ready from publication.
-- Real pinned Grafana13.3.2 runtime with accepted native subpath configuration returned301for /metrics to public /grafana/metrics,200for anonymous /grafana/metrics, and401for /grafana/api/user. This exposes component metrics publicly and makes the original private Prometheus path follow an external redirect.
-- Narrow correction: S2-only Prometheus relabel sets Grafana's private __metrics_path__=/grafana/metrics; other targets, base and S3 unchanged. Native public route excludes /grafana/metrics. Existing bounded middleware/transport, TLS/login and roles unchanged. S2 overlay render and real pinned Traefik regressions including metrics404 pass. Actual staging observations remain pending; no15-minute/browser/central-ingestion acceptance claimed.
-
-## Publication health-probe cancellation correction
-- Actual canonical publication48933453478/sourcea118f50a failed required full Notification race verification: TestEnabledProbeMTLS/deadline returned nil after its40ms parent deadline. No failed-CI bypass or rerun-until-green. Codex1 explicitly allocated the isolated correction to Codex2 in Issue94; service/business ownership remains Codex1.
-- Deterministic cancel-then-HTTP200 transport regression fails against the original check(). One-line successful-status return now returns ctx.Err(), rejecting canceled success while preserving schema-first ordering, TLS/redirect controls and2sHTTP/4soperation bounds.
-- Targeted race suite10runs PASS; full Notification module race PASS; healthcheck vet PASS. Original failed publication remains preserved. This new delta awaits focused exact-head review/required CI before merge. Monitoring actual replicas/browser/central logs/15-minute criteria remain unclaimed until executed.
+## Next action
+- Verify old-policy regression and corrected native admission; reviewed/green correction merge, actual latest rollout and automatic Sync restoration.
+- Finish193 accepted gateway deployment then coordinate Codex3 frontend; consume Codex1 official Learning enrollment independently.
+- Do not touch owning business source/migrations, retained storage, production release or accepted monitoring evidence.

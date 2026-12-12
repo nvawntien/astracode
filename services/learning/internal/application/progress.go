@@ -55,9 +55,15 @@ func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID st
 			if !n.Eligible {
 				return ErrLocked
 			}
-			p = p.Clone()
-			p.ReadingDone[nodeID] = true
-			return tx.PutProgress(a.UserID, roadmapID, p)
+			next := p.Clone()
+			next.ReadingDone[nodeID] = true
+			if err := tx.PutProgress(a.UserID, roadmapID, next); err != nil {
+				return err
+			}
+			if credit, ok := tx.(CreditTx); ok {
+				return recordDelta(credit, a.UserID, r, p, solved, next, solved)
+			}
+			return nil
 		}
 		return ErrNotFound
 	})
@@ -109,5 +115,22 @@ func (p *PracticeProjection) ApplySolved(ctx context.Context, userID string, ite
 	if strings.TrimSpace(userID) == "" || !item.Valid() {
 		return domain.ErrInvalid
 	}
-	return p.store.Transact(ctx, func(tx Tx) error { return tx.MarkSolved(userID, item) })
+	return p.store.Transact(ctx, func(tx Tx) error {
+		// After cutover only Consume can bind a solve to its receipt and completion events.
+		if _, ok := tx.(CreditTx); ok {
+			return ErrForbidden
+		}
+		return ApplySolvedInTx(tx, userID, item)
+	})
+}
+
+// ApplySolvedInTx applies an already-qualified trusted owner fact using the
+// caller's owning transaction. It opens no transaction and must not escape the
+// Store.Transact callback. The caller owns eligibility, receipts and completion
+// publication; this helper establishes none of those contracts.
+func ApplySolvedInTx(tx Tx, userID string, item domain.Item) error {
+	if tx == nil || strings.TrimSpace(userID) == "" || !item.Valid() {
+		return domain.ErrInvalid
+	}
+	return tx.MarkSolved(userID, item)
 }

@@ -1266,7 +1266,7 @@ data:
                       level: error
                       service: envoy
                       environment: s2
-                      version: sha-51156438af9af85e85328b743f9569566cfbdbae
+                      version: sha-544521e806bde4e8966c0f0ad0f1163e96b3492d
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1291,7 +1291,7 @@ data:
                       level: warn
                       service: envoy
                       environment: s2
-                      version: sha-51156438af9af85e85328b743f9569566cfbdbae
+                      version: sha-544521e806bde4e8966c0f0ad0f1163e96b3492d
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1332,7 +1332,7 @@ data:
                       level: info
                       service: envoy
                       environment: s2
-                      version: sha-51156438af9af85e85328b743f9569566cfbdbae
+                      version: sha-544521e806bde4e8966c0f0ad0f1163e96b3492d
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -4416,68 +4416,349 @@ data:
                           query: []
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
+                  - name: GET /api/v1/notifications
+                    match:
+                      path: /api/v1/notifications
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: GET
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    metadata:
+                      filter_metadata:
+                        envoy.filters.http.lua:
+                          query:
+                          - '*'
+                          protected: true
+                    typed_per_filter_config:
+                      envoy.filters.http.jwt_authn:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                        requirement_name: access_token
+                      envoy.filters.http.rbac:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                        rbac:
+                          rules:
+                            action: ALLOW
+                            policies:
+                              edge_contract:
+                                permissions:
+                                - and_rules:
+                                    rules:
+                                    - metadata:
+                                        filter: astracode.edge
+                                        path:
+                                        - key: sanitized
+                                        value:
+                                          bool_match: true
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: sub
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: username
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: role
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: user|moderator|admin
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: iat
+                                        value:
+                                          double_match:
+                                            range:
+                                              start: 0
+                                              end: 9007199254740992
+                                    - header:
+                                        name: x-token-iat
+                                        string_match:
+                                          safe_regex:
+                                            regex: '[0-9]+'
+                                principals:
+                                - any: true
+                      envoy.filters.http.cors: *id001
+                  - name: GET /api/v1/notifications/unread-count
+                    match:
+                      path: /api/v1/notifications/unread-count
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: GET
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    metadata:
+                      filter_metadata:
+                        envoy.filters.http.lua:
+                          query:
+                          - '*'
+                          protected: true
+                    typed_per_filter_config:
+                      envoy.filters.http.jwt_authn:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                        requirement_name: access_token
+                      envoy.filters.http.rbac:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                        rbac:
+                          rules:
+                            action: ALLOW
+                            policies:
+                              edge_contract:
+                                permissions:
+                                - and_rules:
+                                    rules:
+                                    - metadata:
+                                        filter: astracode.edge
+                                        path:
+                                        - key: sanitized
+                                        value:
+                                          bool_match: true
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: sub
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: username
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: role
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: user|moderator|admin
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: iat
+                                        value:
+                                          double_match:
+                                            range:
+                                              start: 0
+                                              end: 9007199254740992
+                                    - header:
+                                        name: x-token-iat
+                                        string_match:
+                                          safe_regex:
+                                            regex: '[0-9]+'
+                                principals:
+                                - any: true
+                      envoy.filters.http.cors: *id001
+                  - name: PATCH /api/v1/notifications/{notification_id}/read
+                    match:
+                      safe_regex:
+                        regex: /api/v1/notifications/[^/]+/read
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: PATCH
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    metadata:
+                      filter_metadata:
+                        envoy.filters.http.lua:
+                          query:
+                          - '*'
+                          protected: true
+                    typed_per_filter_config:
+                      envoy.filters.http.jwt_authn:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                        requirement_name: access_token
+                      envoy.filters.http.rbac:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                        rbac:
+                          rules:
+                            action: ALLOW
+                            policies:
+                              edge_contract:
+                                permissions:
+                                - and_rules:
+                                    rules:
+                                    - metadata:
+                                        filter: astracode.edge
+                                        path:
+                                        - key: sanitized
+                                        value:
+                                          bool_match: true
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: sub
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: username
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: role
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: user|moderator|admin
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: iat
+                                        value:
+                                          double_match:
+                                            range:
+                                              start: 0
+                                              end: 9007199254740992
+                                    - header:
+                                        name: x-token-iat
+                                        string_match:
+                                          safe_regex:
+                                            regex: '[0-9]+'
+                                principals:
+                                - any: true
+                      envoy.filters.http.cors: *id001
+                  - name: POST /api/v1/notifications/events/ticket
+                    match:
+                      path: /api/v1/notifications/events/ticket
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: POST
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    metadata:
+                      filter_metadata:
+                        envoy.filters.http.lua:
+                          query:
+                          - '*'
+                          protected: true
+                    typed_per_filter_config:
+                      envoy.filters.http.jwt_authn:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                        requirement_name: access_token
+                      envoy.filters.http.rbac:
+                        '@type': type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                        rbac:
+                          rules:
+                            action: ALLOW
+                            policies:
+                              edge_contract:
+                                permissions:
+                                - and_rules:
+                                    rules:
+                                    - metadata:
+                                        filter: astracode.edge
+                                        path:
+                                        - key: sanitized
+                                        value:
+                                          bool_match: true
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: sub
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: username
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: '[^\x00-\x1f\x7f]+'
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: role
+                                        value:
+                                          string_match:
+                                            safe_regex:
+                                              regex: user|moderator|admin
+                                    - metadata:
+                                        filter: envoy.filters.http.jwt_authn
+                                        path:
+                                        - key: verified
+                                        - key: iat
+                                        value:
+                                          double_match:
+                                            range:
+                                              start: 0
+                                              end: 9007199254740992
+                                    - header:
+                                        name: x-token-iat
+                                        string_match:
+                                          safe_regex:
+                                            regex: '[0-9]+'
+                                principals:
+                                - any: true
+                      envoy.filters.http.cors: *id001
+                  - name: GET /events/notifications
+                    match:
+                      path: /events/notifications
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: GET
+                    route:
+                      cluster: notification-service
+                      timeout: 0s
+                      idle_timeout: 75s
+                    metadata:
+                      filter_metadata:
+                        envoy.filters.http.lua:
+                          query:
+                          - '*'
                   - match:
                       path: /api/v1/auth/register
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: auth-service
-                      timeout: 3s
-                    name: edge_52
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/auth/email/verify
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: auth-service
-                      timeout: 3s
-                    name: edge_53
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/auth/email/resend-verification
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: auth-service
-                      timeout: 3s
-                    name: edge_54
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/auth/password/forgot
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: auth-service
-                      timeout: 3s
-                    name: edge_55
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/auth/verify-forgot-password
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: auth-service
-                      timeout: 3s
-                    name: edge_56
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/auth/password/reset
                       headers:
                       - name: :method
                         string_match:
@@ -4489,7 +4770,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/auth/login
+                      path: /api/v1/auth/email/verify
                       headers:
                       - name: :method
                         string_match:
@@ -4501,7 +4782,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/auth/refresh-token
+                      path: /api/v1/auth/email/resend-verification
                       headers:
                       - name: :method
                         string_match:
@@ -4513,7 +4794,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/auth/password/change
+                      path: /api/v1/auth/password/forgot
                       headers:
                       - name: :method
                         string_match:
@@ -4525,7 +4806,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/auth/logout
+                      path: /api/v1/auth/verify-forgot-password
                       headers:
                       - name: :method
                         string_match:
@@ -4537,7 +4818,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/auth/logout-all
+                      path: /api/v1/auth/password/reset
                       headers:
                       - name: :method
                         string_match:
@@ -4549,7 +4830,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/me
+                      path: /api/v1/auth/login
                       headers:
                       - name: :method
                         string_match:
@@ -4561,7 +4842,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/me/profile
+                      path: /api/v1/auth/refresh-token
                       headers:
                       - name: :method
                         string_match:
@@ -4573,7 +4854,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/me/avatar
+                      path: /api/v1/auth/password/change
                       headers:
                       - name: :method
                         string_match:
@@ -4585,7 +4866,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/users/search
+                      path: /api/v1/auth/logout
                       headers:
                       - name: :method
                         string_match:
@@ -4594,6 +4875,66 @@ data:
                       cluster: auth-service
                       timeout: 3s
                     name: edge_66
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/auth/logout-all
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: auth-service
+                      timeout: 3s
+                    name: edge_67
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/me
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: auth-service
+                      timeout: 3s
+                    name: edge_68
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/me/profile
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: auth-service
+                      timeout: 3s
+                    name: edge_69
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/me/avatar
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: auth-service
+                      timeout: 3s
+                    name: edge_70
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/users/search
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: auth-service
+                      timeout: 3s
+                    name: edge_71
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4606,7 +4947,7 @@ data:
                     route:
                       cluster: auth-service
                       timeout: 3s
-                    name: edge_67
+                    name: edge_72
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4618,7 +4959,7 @@ data:
                     route:
                       cluster: auth-service
                       timeout: 3s
-                    name: edge_68
+                    name: edge_73
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4631,7 +4972,7 @@ data:
                     route:
                       cluster: auth-service
                       timeout: 3s
-                    name: edge_69
+                    name: edge_74
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4644,7 +4985,7 @@ data:
                     route:
                       cluster: auth-service
                       timeout: 3s
-                    name: edge_70
+                    name: edge_75
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4657,74 +4998,11 @@ data:
                     route:
                       cluster: auth-service
                       timeout: 3s
-                    name: edge_71
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/problems
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: problem-service
-                      timeout: 3s
-                    name: edge_72
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      safe_regex:
-                        regex: /api/v1/problems/[^/]+
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: problem-service
-                      timeout: 3s
-                    name: edge_73
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/tags
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: problem-service
-                      timeout: 3s
-                    name: edge_74
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      path: /api/v1/admin/problems
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: problem-service
-                      timeout: 3s
-                    name: edge_75
-                    typed_per_filter_config:
-                      envoy.filters.http.cors: *id001
-                  - match:
-                      safe_regex:
-                        regex: /api/v1/admin/problems/[^/]+
-                      headers:
-                      - name: :method
-                        string_match:
-                          exact: OPTIONS
-                    route:
-                      cluster: problem-service
-                      timeout: 3s
                     name: edge_76
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      safe_regex:
-                        regex: /api/v1/admin/problems/[^/]+/publish
+                      path: /api/v1/problems
                       headers:
                       - name: :method
                         string_match:
@@ -4737,7 +5015,7 @@ data:
                       envoy.filters.http.cors: *id001
                   - match:
                       safe_regex:
-                        regex: /api/v1/admin/problems/[^/]+/hidden
+                        regex: /api/v1/problems/[^/]+
                       headers:
                       - name: :method
                         string_match:
@@ -4749,8 +5027,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      safe_regex:
-                        regex: /api/v1/admin/problems/[^/]+/testcases
+                      path: /api/v1/tags
                       headers:
                       - name: :method
                         string_match:
@@ -4762,7 +5039,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/my/problems
+                      path: /api/v1/admin/problems
                       headers:
                       - name: :method
                         string_match:
@@ -4774,7 +5051,8 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/admin/tags
+                      safe_regex:
+                        regex: /api/v1/admin/problems/[^/]+
                       headers:
                       - name: :method
                         string_match:
@@ -4787,7 +5065,7 @@ data:
                       envoy.filters.http.cors: *id001
                   - match:
                       safe_regex:
-                        regex: /api/v1/admin/tags/[^/]+
+                        regex: /api/v1/admin/problems/[^/]+/publish
                       headers:
                       - name: :method
                         string_match:
@@ -4799,69 +5077,70 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/submissions
+                      safe_regex:
+                        regex: /api/v1/admin/problems/[^/]+/hidden
                       headers:
                       - name: :method
                         string_match:
                           exact: OPTIONS
                     route:
-                      cluster: submission-service
+                      cluster: problem-service
                       timeout: 3s
                     name: edge_83
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/submissions/run
+                      safe_regex:
+                        regex: /api/v1/admin/problems/[^/]+/testcases
                       headers:
                       - name: :method
                         string_match:
                           exact: OPTIONS
                     route:
-                      cluster: submission-service
+                      cluster: problem-service
                       timeout: 3s
                     name: edge_84
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      safe_regex:
-                        regex: /api/v1/submissions/[^/]+/events/ticket
+                      path: /api/v1/my/problems
                       headers:
                       - name: :method
                         string_match:
                           exact: OPTIONS
                     route:
-                      cluster: submission-service
+                      cluster: problem-service
                       timeout: 3s
                     name: edge_85
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      safe_regex:
-                        regex: /api/v1/submissions/[^/]+
+                      path: /api/v1/admin/tags
                       headers:
                       - name: :method
                         string_match:
                           exact: OPTIONS
                     route:
-                      cluster: submission-service
+                      cluster: problem-service
                       timeout: 3s
                     name: edge_86
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/me/submissions
+                      safe_regex:
+                        regex: /api/v1/admin/tags/[^/]+
                       headers:
                       - name: :method
                         string_match:
                           exact: OPTIONS
                     route:
-                      cluster: submission-service
+                      cluster: problem-service
                       timeout: 3s
                     name: edge_87
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/me/profile-stats
+                      path: /api/v1/submissions
                       headers:
                       - name: :method
                         string_match:
@@ -4873,7 +5152,7 @@ data:
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
-                      path: /api/v1/admin/submissions
+                      path: /api/v1/submissions/run
                       headers:
                       - name: :method
                         string_match:
@@ -4886,7 +5165,7 @@ data:
                       envoy.filters.http.cors: *id001
                   - match:
                       safe_regex:
-                        regex: /api/v1/admin/submissions/[^/]+
+                        regex: /api/v1/submissions/[^/]+/events/ticket
                       headers:
                       - name: :method
                         string_match:
@@ -4899,7 +5178,7 @@ data:
                       envoy.filters.http.cors: *id001
                   - match:
                       safe_regex:
-                        regex: /api/v1/admin/submissions/[^/]+/rejudge
+                        regex: /api/v1/submissions/[^/]+
                       headers:
                       - name: :method
                         string_match:
@@ -4908,6 +5187,68 @@ data:
                       cluster: submission-service
                       timeout: 3s
                     name: edge_91
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/me/submissions
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: submission-service
+                      timeout: 3s
+                    name: edge_92
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/me/profile-stats
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: submission-service
+                      timeout: 3s
+                    name: edge_93
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/admin/submissions
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: submission-service
+                      timeout: 3s
+                    name: edge_94
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      safe_regex:
+                        regex: /api/v1/admin/submissions/[^/]+
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: submission-service
+                      timeout: 3s
+                    name: edge_95
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      safe_regex:
+                        regex: /api/v1/admin/submissions/[^/]+/rejudge
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: submission-service
+                      timeout: 3s
+                    name: edge_96
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4920,7 +5261,7 @@ data:
                     route:
                       cluster: submission-service
                       timeout: 3s
-                    name: edge_92
+                    name: edge_97
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
                   - match:
@@ -4933,31 +5274,90 @@ data:
                     route:
                       cluster: submission-service
                       timeout: 3s
-                    name: edge_93
+                    name: edge_98
                     typed_per_filter_config:
                       envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/notifications
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    name: edge_99
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/notifications/unread-count
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    name: edge_100
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      safe_regex:
+                        regex: /api/v1/notifications/[^/]+/read
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    name: edge_101
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /api/v1/notifications/events/ticket
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    name: edge_102
+                    typed_per_filter_config:
+                      envoy.filters.http.cors: *id001
+                  - match:
+                      path: /events/notifications
+                      headers:
+                      - name: :method
+                        string_match:
+                          exact: OPTIONS
+                    route:
+                      cluster: notification-service
+                      timeout: 3s
+                    name: edge_103
                   - match:
                       prefix: /api/
                     direct_response:
                       status: 404
-                    name: edge_94
+                    name: edge_104
                   - match:
                       prefix: /events/
                     direct_response:
                       status: 404
-                    name: edge_95
+                    name: edge_105
                   - match:
                       prefix: /avatars/
                     route:
                       cluster: minio
                       timeout: 30s
-                    name: edge_96
+                    name: edge_106
                   - match:
                       prefix: /
                     route:
                       cluster: website
                       timeout: 45s
-                    name: edge_97
+                    name: edge_107
               http_filters:
               - name: envoy.filters.http.header_mutation
                 typed_config:
@@ -5112,6 +5512,39 @@ data:
                   socket_address:
                     address: minio
                     port_value: 9000
+      - name: notification-service
+        type: STRICT_DNS
+        connect_timeout: 2s
+        lb_policy: ROUND_ROBIN
+        load_assignment:
+          cluster_name: notification-service
+          endpoints:
+          - lb_endpoints:
+            - endpoint:
+                address:
+                  socket_address:
+                    address: notification-service
+                    port_value: 8084
+        transport_socket:
+          name: envoy.transport_sockets.tls
+          typed_config:
+            '@type': type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+            sni: notification-service
+            common_tls_context:
+              tls_params:
+                tls_minimum_protocol_version: TLSv1_2
+              tls_certificates:
+              - certificate_chain:
+                  filename: /etc/envoy/secrets/notification-gateway/tls.crt
+                private_key:
+                  filename: /etc/envoy/secrets/notification-gateway/tls.key
+              validation_context:
+                trusted_ca:
+                  filename: /etc/envoy/secrets/notification-upstream/ca.crt
+                match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher:
+                    exact: notification-service
 immutable: true
 kind: ConfigMap
 metadata:
@@ -5120,7 +5553,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: envoy-config-tm4tbc6ft9
+  name: envoy-config-22tbfkf856
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -6205,9 +6638,9 @@ metadata:
 ---
 apiVersion: v1
 data:
-  bundle: sha256:72aba279e8d4b471b7b073a753ade5b7bfab467734ce96d1dedaa3ee50be9851
+  bundle: sha256:6c6383d1957763b129d990fa63b9be332c3275131eb6ae71e3541dcc3758707d
   release_format: application/vnd.astracode.release.v3+json
-  source: 51156438af9af85e85328b743f9569566cfbdbae
+  source: 544521e806bde4e8966c0f0ad0f1163e96b3492d
 immutable: true
 kind: ConfigMap
 metadata:
@@ -6216,7 +6649,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: native-release-7h68b5bk4k
+  name: native-release-h9bcmfc4ch
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -6691,6 +7124,22 @@ spec:
     targetPort: 9000
   selector:
     app.kubernetes.io/name: minio
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    astracode.io/environment: s2
+  name: notification-service
+  namespace: astracode-app
+spec:
+  ports:
+  - name: https
+    port: 8084
+    targetPort: https
+  selector:
+    app.kubernetes.io/name: notification-service
+  type: ClusterIP
 ---
 apiVersion: v1
 kind: Service
@@ -7195,10 +7644,10 @@ spec:
       - command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -7210,7 +7659,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
         name: verify-retained-storage
         resources:
           limits:
@@ -7317,7 +7766,7 @@ spec:
         envFrom:
         - secretRef:
             name: auth-service-runtime
-        image: ghcr.io/nvawntien/astracode/auth-service@sha256:71033160af24d00de074200ac5803fcf09caadcee7ae34140ae26a8ccd6329fd
+        image: ghcr.io/nvawntien/astracode/auth-service@sha256:1dff2f1c5da4185d2ed86fb09e3db1ea6e18e4904ac5ea1a3a10f81a5ef36261
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -7373,7 +7822,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-wave: "1"
   labels:
     astracode.io/environment: s2
     astracode.io/template: envoy
@@ -7446,6 +7895,12 @@ spec:
           tcpSocket:
             port: 8080
         volumeMounts:
+        - mountPath: /etc/envoy/secrets/notification-upstream
+          name: notification-upstream
+          readOnly: true
+        - mountPath: /etc/envoy/secrets/notification-gateway
+          name: notification-gateway
+          readOnly: true
         - mountPath: /etc/envoy
           name: config
           readOnly: true
@@ -7466,8 +7921,16 @@ spec:
         operator: Exists
         tolerationSeconds: 300
       volumes:
+      - name: notification-upstream
+        secret:
+          defaultMode: 288
+          secretName: notification-upstream-ca
+      - name: notification-gateway
+        secret:
+          defaultMode: 288
+          secretName: notification-gateway-tls
       - configMap:
-          name: envoy-config-tm4tbc6ft9
+          name: envoy-config-22tbfkf856
         name: config
       - name: jwk
         secret:
@@ -7530,7 +7993,7 @@ spec:
             secretKeyRef:
               key: GF_SECURITY_ADMIN_PASSWORD
               name: grafana-runtime
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:c6c45ebea9f32942c183963a65612e8033258b579f5a3173503f5b14aa9eefde
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:9462c803f305c770ba2d97f14d97ce5206cc74210d3b3c65188b618a08e524e2
         name: grafana
         ports:
         - containerPort: 3000
@@ -7607,10 +8070,10 @@ spec:
       - command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -7622,7 +8085,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
         name: verify-retained-storage
         resources:
           limits:
@@ -7658,7 +8121,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:c6c45ebea9f32942c183963a65612e8033258b579f5a3173503f5b14aa9eefde
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:9462c803f305c770ba2d97f14d97ce5206cc74210d3b3c65188b618a08e524e2
         name: grafana-plugin
         resources:
           limits:
@@ -7917,13 +8380,15 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
   labels:
     astracode.io/environment: s2
     astracode.io/template: notification-service
   name: notification-service
   namespace: astracode-app
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: notification-service
@@ -7946,12 +8411,9 @@ spec:
                 - app
       automountServiceAccountToken: false
       containers:
-      - args:
-        - notification-service
-        - --
-        - /app/notification
+      - args: []
         command:
-        - /platform/launch-guard
+        - /app/notification
         env:
         - name: NOTIFICATION_DATABASE_URL
           valueFrom:
@@ -7962,7 +8424,38 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/notification-service@sha256:6749ac46a0c5f51412fc8045c98045b31ae2e8b69a8a8a9cb5a9b68370d77e49
+        - name: NOTIFICATION_ENABLE_FEATURES
+          value: inbox,realtime
+        - name: NOTIFICATION_LISTEN_ADDRESS
+          value: :8084
+        - name: NOTIFICATION_TLS_CERT_FILE
+          value: /run/astra/notification-server/tls.crt
+        - name: NOTIFICATION_TLS_KEY_FILE
+          value: /run/astra/notification-server/tls.key
+        - name: NOTIFICATION_GATEWAY_CA_FILE
+          value: /run/astra/notification-ca/ca.crt
+        - name: NOTIFICATION_GATEWAY_URI
+          value: spiffe://astracode/gateway
+        - name: NOTIFICATION_ALLOWED_ORIGIN
+          value: https://staging.astracode.app
+        - name: NOTIFICATION_TICKET_KEY_FILE
+          value: /run/astra/notification-ticket/key
+        - name: NOTIFICATION_TICKET_KEY_ID
+          value: s2-notification-v1
+        - name: NOTIFICATION_HEALTH_URL
+          value: https://localhost:8084/healthz
+        - name: NOTIFICATION_HEALTH_CA_FILE
+          value: /run/astra/notification-ca/ca.crt
+        - name: NOTIFICATION_HEALTH_CERT_FILE
+          value: /run/astra/notification-health/tls.crt
+        - name: NOTIFICATION_HEALTH_KEY_FILE
+          value: /run/astra/notification-health/tls.key
+        - name: NOTIFICATION_REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              key: NOTIFICATION_REDIS_URL
+              name: notification-service-runtime
+        image: ghcr.io/nvawntien/astracode/notification-service@sha256:105098338d32636a67cfd3bf6a6a6fea2ac746a3c47d224ae05e9dd0578d55d9
         livenessProbe:
           exec:
             command:
@@ -7971,6 +8464,9 @@ spec:
           periodSeconds: 20
           timeoutSeconds: 5
         name: notification-service
+        ports:
+        - containerPort: 8084
+          name: https
         readinessProbe:
           exec:
             command:
@@ -8000,19 +8496,26 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 5
         volumeMounts:
-        - mountPath: /platform/launch-guard
-          name: guard
-          readOnly: true
-        - mountPath: /run/astra/permits
-          name: notification-permits
-          readOnly: true
         - mountPath: /run/astra/pg-ca
           name: postgres-ca
+          readOnly: true
+        - mountPath: /run/astra/notification-server
+          name: notification-server
+          readOnly: true
+        - mountPath: /run/astra/notification-ca
+          name: notification-ca
+          readOnly: true
+        - mountPath: /run/astra/notification-health
+          name: notification-health
+          readOnly: true
+        - mountPath: /run/astra/notification-ticket
+          name: notification-ticket
           readOnly: true
       enableServiceLinks: false
       imagePullSecrets:
       - name: release-pull
       securityContext:
+        fsGroup: 65532
         runAsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
@@ -8028,18 +8531,26 @@ spec:
         operator: Exists
         tolerationSeconds: 300
       volumes:
-      - hostPath:
-          path: /usr/local/libexec/astra/launch-guard
-          type: File
-        name: guard
-      - hostPath:
-          path: /run/astracode/permits/notification-service
-          type: Directory
-        name: notification-permits
       - name: postgres-ca
         secret:
           defaultMode: 292
           secretName: postgres-public-ca
+      - name: notification-server
+        secret:
+          defaultMode: 288
+          secretName: notification-server-tls
+      - name: notification-ca
+        secret:
+          defaultMode: 288
+          secretName: notification-upstream-ca
+      - name: notification-health
+        secret:
+          defaultMode: 288
+          secretName: notification-health-tls
+      - name: notification-ticket
+        secret:
+          defaultMode: 288
+          secretName: notification-ticket-key
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -8193,7 +8704,7 @@ spec:
         envFrom:
         - secretRef:
             name: problem-service-runtime
-        image: ghcr.io/nvawntien/astracode/problem-service@sha256:755f41c0ad7512d619e996289011bccfcd041c974346198af348b3a50300e073
+        image: ghcr.io/nvawntien/astracode/problem-service@sha256:fa080b9446ac9d21f4e8a61ba59d9bd1f4cec3c96c2d05b9291ef64be37fd67e
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8343,10 +8854,10 @@ spec:
       - command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -8358,7 +8869,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
         name: verify-retained-storage
         resources:
           limits:
@@ -8501,13 +9012,16 @@ spec:
         operator: Exists
         tolerationSeconds: 300
       volumes:
-      - name: data
-        persistentVolumeClaim:
-          claimName: redis-data
       - name: acl
         secret:
           defaultMode: 292
+          items:
+          - key: users.acl
+            path: users.acl
           secretName: redis-runtime
+      - name: data
+        persistentVolumeClaim:
+          claimName: redis-data
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -8556,7 +9070,7 @@ spec:
         envFrom:
         - secretRef:
             name: submission-service-runtime
-        image: ghcr.io/nvawntien/astracode/submission-service@sha256:918a87f43aa7f6ef8e574e6f9418702f7dad735313674603b67873f13093bb3e
+        image: ghcr.io/nvawntien/astracode/submission-service@sha256:d78546941ac7cfd1112f6bb50b0beb032eb413c4af8c3846c49407f9860ab42c
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8706,10 +9220,10 @@ spec:
       - command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -8721,7 +9235,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
         name: verify-retained-storage
         resources:
           limits:
@@ -8809,7 +9323,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/website@sha256:d7a8ea62028b7526513704b845b4fc82c49d2af484b4450760a684a8c08bdb8e
+        image: ghcr.io/nvawntien/astracode/website@sha256:67faaf4492792d01122049a9d4791b37633b22c29800ead40955031f9e74cc73
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8905,7 +9419,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:68dcc3f953f2bff74e698ffd8bc639e0c18af50ed01f81c9517714f91ebb9e69
+        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:d0158404ac826bee56db0ff2eef1d19e3b86e60a3b032cd705098a8afcb46059
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -9215,7 +9729,7 @@ spec:
   failurePolicy: Fail
   matchConditions:
   - expression: |-
-      !(request.operation == "UPDATE" && object.kind == "ReplicaSet" && object.metadata.labels["astracode.io/template"] in ["auth-service", "problem-service", "submission-service", "website", "envoy", "judge-worker", "postgres", "redis", "kafka", "minio", "alloy", "victorialogs", "prometheus", "grafana"] && object.metadata.labels == oldObject.metadata.labels && has(object.metadata.ownerReferences) && has(oldObject.metadata.ownerReferences) && object.metadata.ownerReferences == oldObject.metadata.ownerReferences && oldObject.metadata.ownerReferences.exists(r, r.kind == "Deployment"
+      !(request.operation == "UPDATE" && object.kind == "ReplicaSet" && object.metadata.labels["astracode.io/template"] in ["auth-service", "problem-service", "submission-service", "website", "envoy", "judge-worker", "postgres", "redis", "kafka", "minio", "alloy", "victorialogs", "prometheus", "grafana", "notification-service"] && object.metadata.labels == oldObject.metadata.labels && has(object.metadata.ownerReferences) && has(oldObject.metadata.ownerReferences) && object.metadata.ownerReferences == oldObject.metadata.ownerReferences && oldObject.metadata.ownerReferences.exists(r, r.kind == "Deployment"
 
         && r.name == object.metadata.labels["astracode.io/template"] && has(r.controller) && r.controller)
       && has(object.spec.replicas) && has(oldObject.spec.replicas) && object.spec.replicas >= 0 && object.spec.replicas <= oldObject.spec.replicas && object.spec.template == oldObject.spec.template && object.spec.selector == oldObject.spec.selector && has(object.spec.minReadySeconds) == has(oldObject.spec.minReadySeconds) && (!has(object.spec.minReadySeconds) || object.spec.minReadySeconds == oldObject.spec.minReadySeconds))
@@ -9942,15 +10456,15 @@ spec:
           valueFrom:
             configMapKeyRef:
               key: source
-              name: native-release-7h68b5bk4k
+              name: native-release-h9bcmfc4ch
         - name: PYTHONDONTWRITEBYTECODE
           value: "1"
         - name: ASTRA_RELEASE_FORMAT
           valueFrom:
             configMapKeyRef:
               key: release_format
-              name: native-release-7h68b5bk4k
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+              name: native-release-h9bcmfc4ch
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
         name: migrate
         resources:
           limits:
@@ -10332,6 +10846,33 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
+  name: envoy-to-notification
+  namespace: astracode-app
+spec:
+  egress:
+  - ports:
+    - port: 8084
+      protocol: TCP
+    to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: astracode-app
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: notification-service
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+  policyTypes:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  labels:
+    astracode.io/environment: s2
   name: grafana
   namespace: astracode-app
 spec:
@@ -10641,7 +11182,21 @@ spec:
       podSelector:
         matchLabels:
           k8s-app: kube-dns
-  ingress: []
+  - ports:
+    - port: 6379
+      protocol: TCP
+    to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: redis
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: envoy
+    ports:
+    - port: 8084
+      protocol: TCP
   podSelector:
     matchLabels:
       app.kubernetes.io/name: notification-service
@@ -11017,6 +11572,30 @@ spec:
   policyTypes:
   - Ingress
   - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  labels:
+    astracode.io/environment: s2
+  name: redis-from-notification
+  namespace: astracode-app
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: notification-service
+    ports:
+    - port: 6379
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  policyTypes:
+  - Ingress
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -11721,10 +12300,10 @@ template:
     - command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -11736,7 +12315,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
       name: verify-retained-storage
       resources:
         limits:
@@ -11836,7 +12415,7 @@ template:
       envFrom:
       - secretRef:
           name: auth-service-runtime
-      image: ghcr.io/nvawntien/astracode/auth-service@sha256:71033160af24d00de074200ac5803fcf09caadcee7ae34140ae26a8ccd6329fd
+      image: ghcr.io/nvawntien/astracode/auth-service@sha256:1dff2f1c5da4185d2ed86fb09e3db1ea6e18e4904ac5ea1a3a10f81a5ef36261
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -11958,6 +12537,12 @@ template:
         tcpSocket:
           port: 8080
       volumeMounts:
+      - mountPath: /etc/envoy/secrets/notification-upstream
+        name: notification-upstream
+        readOnly: true
+      - mountPath: /etc/envoy/secrets/notification-gateway
+        name: notification-gateway
+        readOnly: true
       - mountPath: /etc/envoy
         name: config
         readOnly: true
@@ -11978,8 +12563,16 @@ template:
       operator: Exists
       tolerationSeconds: 300
     volumes:
+    - name: notification-upstream
+      secret:
+        defaultMode: 288
+        secretName: notification-upstream-ca
+    - name: notification-gateway
+      secret:
+        defaultMode: 288
+        secretName: notification-gateway-tls
     - configMap:
-        name: envoy-config-tm4tbc6ft9
+        name: envoy-config-22tbfkf856
       name: config
     - name: jwk
       secret:
@@ -12037,7 +12630,7 @@ template:
           secretKeyRef:
             key: GF_SECURITY_ADMIN_PASSWORD
             name: grafana-runtime
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:c6c45ebea9f32942c183963a65612e8033258b579f5a3173503f5b14aa9eefde
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:9462c803f305c770ba2d97f14d97ce5206cc74210d3b3c65188b618a08e524e2
       name: grafana
       ports:
       - containerPort: 3000
@@ -12114,10 +12707,10 @@ template:
     - command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -12129,7 +12722,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
       name: verify-retained-storage
       resources:
         limits:
@@ -12165,7 +12758,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:c6c45ebea9f32942c183963a65612e8033258b579f5a3173503f5b14aa9eefde
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:9462c803f305c770ba2d97f14d97ce5206cc74210d3b3c65188b618a08e524e2
       name: grafana-plugin
       resources:
         limits:
@@ -12432,15 +13025,15 @@ template:
         valueFrom:
           configMapKeyRef:
             key: source
-            name: native-release-7h68b5bk4k
+            name: native-release-h9bcmfc4ch
       - name: PYTHONDONTWRITEBYTECODE
         value: "1"
       - name: ASTRA_RELEASE_FORMAT
         valueFrom:
           configMapKeyRef:
             key: release_format
-            name: native-release-7h68b5bk4k
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+            name: native-release-h9bcmfc4ch
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
       name: migrate
       resources:
         limits:
@@ -12605,7 +13198,7 @@ kind: PodTemplate
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-5"
-    astracode.io/activation: closed
+    astracode.io/activation: authorized
   labels:
     astracode.io/environment: s2
   name: approved-notification-service
@@ -12627,12 +13220,9 @@ template:
               - app
     automountServiceAccountToken: false
     containers:
-    - args:
-      - notification-service
-      - --
-      - /app/notification
+    - args: []
       command:
-      - /platform/launch-guard
+      - /app/notification
       env:
       - name: NOTIFICATION_DATABASE_URL
         valueFrom:
@@ -12643,7 +13233,38 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/notification-service@sha256:6749ac46a0c5f51412fc8045c98045b31ae2e8b69a8a8a9cb5a9b68370d77e49
+      - name: NOTIFICATION_ENABLE_FEATURES
+        value: inbox,realtime
+      - name: NOTIFICATION_LISTEN_ADDRESS
+        value: :8084
+      - name: NOTIFICATION_TLS_CERT_FILE
+        value: /run/astra/notification-server/tls.crt
+      - name: NOTIFICATION_TLS_KEY_FILE
+        value: /run/astra/notification-server/tls.key
+      - name: NOTIFICATION_GATEWAY_CA_FILE
+        value: /run/astra/notification-ca/ca.crt
+      - name: NOTIFICATION_GATEWAY_URI
+        value: spiffe://astracode/gateway
+      - name: NOTIFICATION_ALLOWED_ORIGIN
+        value: https://staging.astracode.app
+      - name: NOTIFICATION_TICKET_KEY_FILE
+        value: /run/astra/notification-ticket/key
+      - name: NOTIFICATION_TICKET_KEY_ID
+        value: s2-notification-v1
+      - name: NOTIFICATION_HEALTH_URL
+        value: https://localhost:8084/healthz
+      - name: NOTIFICATION_HEALTH_CA_FILE
+        value: /run/astra/notification-ca/ca.crt
+      - name: NOTIFICATION_HEALTH_CERT_FILE
+        value: /run/astra/notification-health/tls.crt
+      - name: NOTIFICATION_HEALTH_KEY_FILE
+        value: /run/astra/notification-health/tls.key
+      - name: NOTIFICATION_REDIS_URL
+        valueFrom:
+          secretKeyRef:
+            key: NOTIFICATION_REDIS_URL
+            name: notification-service-runtime
+      image: ghcr.io/nvawntien/astracode/notification-service@sha256:105098338d32636a67cfd3bf6a6a6fea2ac746a3c47d224ae05e9dd0578d55d9
       livenessProbe:
         exec:
           command:
@@ -12652,6 +13273,9 @@ template:
         periodSeconds: 20
         timeoutSeconds: 5
       name: notification-service
+      ports:
+      - containerPort: 8084
+        name: https
       readinessProbe:
         exec:
           command:
@@ -12681,19 +13305,26 @@ template:
         periodSeconds: 5
         timeoutSeconds: 5
       volumeMounts:
-      - mountPath: /platform/launch-guard
-        name: guard
-        readOnly: true
-      - mountPath: /run/astra/permits
-        name: notification-permits
-        readOnly: true
       - mountPath: /run/astra/pg-ca
         name: postgres-ca
+        readOnly: true
+      - mountPath: /run/astra/notification-server
+        name: notification-server
+        readOnly: true
+      - mountPath: /run/astra/notification-ca
+        name: notification-ca
+        readOnly: true
+      - mountPath: /run/astra/notification-health
+        name: notification-health
+        readOnly: true
+      - mountPath: /run/astra/notification-ticket
+        name: notification-ticket
         readOnly: true
     enableServiceLinks: false
     imagePullSecrets:
     - name: release-pull
     securityContext:
+      fsGroup: 65532
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -12709,18 +13340,26 @@ template:
       operator: Exists
       tolerationSeconds: 300
     volumes:
-    - hostPath:
-        path: /usr/local/libexec/astra/launch-guard
-        type: File
-      name: guard
-    - hostPath:
-        path: /run/astracode/permits/notification-service
-        type: Directory
-      name: notification-permits
     - name: postgres-ca
       secret:
         defaultMode: 292
         secretName: postgres-public-ca
+    - name: notification-server
+      secret:
+        defaultMode: 288
+        secretName: notification-server-tls
+    - name: notification-ca
+      secret:
+        defaultMode: 288
+        secretName: notification-upstream-ca
+    - name: notification-health
+      secret:
+        defaultMode: 288
+        secretName: notification-health-tls
+    - name: notification-ticket
+      secret:
+        defaultMode: 288
+        secretName: notification-ticket-key
 ---
 apiVersion: v1
 kind: PodTemplate
@@ -12860,7 +13499,7 @@ template:
       envFrom:
       - secretRef:
           name: problem-service-runtime
-      image: ghcr.io/nvawntien/astracode/problem-service@sha256:755f41c0ad7512d619e996289011bccfcd041c974346198af348b3a50300e073
+      image: ghcr.io/nvawntien/astracode/problem-service@sha256:fa080b9446ac9d21f4e8a61ba59d9bd1f4cec3c96c2d05b9291ef64be37fd67e
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13005,10 +13644,10 @@ template:
     - command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -13020,7 +13659,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
       name: verify-retained-storage
       resources:
         limits:
@@ -13156,13 +13795,16 @@ template:
       operator: Exists
       tolerationSeconds: 300
     volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: redis-data
     - name: acl
       secret:
         defaultMode: 292
+        items:
+        - key: users.acl
+          path: users.acl
         secretName: redis-runtime
+    - name: data
+      persistentVolumeClaim:
+        claimName: redis-data
 ---
 apiVersion: v1
 kind: PodTemplate
@@ -13204,7 +13846,7 @@ template:
       envFrom:
       - secretRef:
           name: submission-service-runtime
-      image: ghcr.io/nvawntien/astracode/submission-service@sha256:918a87f43aa7f6ef8e574e6f9418702f7dad735313674603b67873f13093bb3e
+      image: ghcr.io/nvawntien/astracode/submission-service@sha256:d78546941ac7cfd1112f6bb50b0beb032eb413c4af8c3846c49407f9860ab42c
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13349,10 +13991,10 @@ template:
     - command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -13364,7 +14006,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:7211c68de27a71823861ed2e38b5aeb203fada06ce0396b84efd76d16da5e352
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:911a20bfdd6b18575186200b51b07076d46b54f899d3157bde0b7c26d3b00c47
       name: verify-retained-storage
       resources:
         limits:
@@ -13445,7 +14087,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/website@sha256:d7a8ea62028b7526513704b845b4fc82c49d2af484b4450760a684a8c08bdb8e
+      image: ghcr.io/nvawntien/astracode/website@sha256:67faaf4492792d01122049a9d4791b37633b22c29800ead40955031f9e74cc73
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13534,7 +14176,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:68dcc3f953f2bff74e698ffd8bc639e0c18af50ed01f81c9517714f91ebb9e69
+      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:d0158404ac826bee56db0ff2eef1d19e3b86e60a3b032cd705098a8afcb46059
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
