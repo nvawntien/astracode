@@ -7,3 +7,5 @@
 - [x] 1.5 Run focused tests/race/vet,existing quick/full and strict OpenSpec checks; publish small develop PR and request exact-head focused review with actual evidence. Record commands/results in progress.md.
 
 - [x] 1.6 Execute actual owning PostgreSQL query against the authorized existing Auth fixture with only its Auth selector extension. Verify TestKPISourcePostgresCounts:12subtests PASS,real aggregate counts,owning00001/00002 Goose migrations,existing retained-data guard and cleanup.
+
+- [x] 1.7 Execute the real December report command on the same disposable PostgreSQL server with strict auth_db identity and read-only sessions; assert retained counts 1/1 and explicitly unavailable metrics. Preserve the original fixture and downgrade guard.
