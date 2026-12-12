@@ -281,6 +281,7 @@ jobs:
           python3 scripts/deploy-release-transition_test.py
           python3 -B scripts/release/test_policy.py
           python3 -B scripts/release/test_gitops.py
+          python3 -B infra/kubernetes/tests/test-native-telemetry.py
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_notification_release.py
           PYTHONPATH=infra/azure/lifecycle:scripts/release python3 -B scripts/release/test_v3_compatibility.py
           python3 -B scripts/release/test_delivery.py
