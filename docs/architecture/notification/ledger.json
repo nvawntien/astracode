@@ -881,8 +881,8 @@
       "prerequisites": [],
       "requirement_ids": [],
       "skip_specs": true,
-      "status": "Proposed",
-      "gate1": "pending",
+      "status": "Implemented",
+      "gate1": "approved",
       "gate2": "pending",
       "merge_commit": null,
       "archive_commit": null,
@@ -928,7 +928,7 @@
           "id": "S05",
           "title": "Publish refactor evidence and normal lifecycle gates",
           "owned_files": "own docs/progress/PR",
-          "acceptance": "pkg/Auth tests/race/vet/full/CI and owner review; controlled staging Auth mail verification before archive; no managed email/resources authorized now",
+          "acceptance": "Pre-merge: S01\u2013S04 acceptance, focused corrections independently re-reviewed, pkg/Auth regressions/race/vet/quick/full/exact-head CI, genuine technical PASS and Auth-owner implementation acceptance. Gate2, protected merge, authorized staging/archive and postmerge remain separately mandatory lifecycle receipts",
           "parent_cards": [
             "T08"
           ]
@@ -943,17 +943,36 @@
         "archive": "tasks/evidence complete, actual applicable approved staging, separate archive authorization, official CLI and canonical/contract/postmerge checks",
         "activation": "separate named remote/security/deadline/capacity gates; never implied by mock conformance/merge/archive"
       },
-      "head_sha": null,
-      "gate1_sha": null,
-      "history": [],
+      "head_sha": "0290bc72c8969a57631e15a8022594a31ec3ceaa",
+      "gate1_sha": "f69ffeadf02363830749ea4c82b7e50f00ae4fd4",
+      "history": [
+        {
+          "from": "Proposed",
+          "to": "Gate1Approved",
+          "evidence": "smtp-gate1-technical",
+          "at": "2026-12-07T17:03:46.452648Z"
+        },
+        {
+          "from": "Gate1Approved",
+          "to": "Implementing",
+          "evidence": "smtp-apply-authorization",
+          "at": "2026-12-07T17:05:37.338062Z"
+        },
+        {
+          "from": "Implementing",
+          "to": "Implemented",
+          "evidence": "smtp.S05.0290bc72c896",
+          "at": "2026-12-08T16:31:35.467759Z"
+        }
+      ],
       "receipts": {
-        "gate1": null,
+        "gate1": "smtp-gate1-technical",
         "gate2": null,
         "ci": null,
         "merge": null,
         "staging": null,
         "archive": null,
-        "apply_authorization": null,
+        "apply_authorization": "smtp-apply-authorization",
         "archive_authorization": null
       },
       "contract_refs": {},
@@ -1181,6 +1200,46 @@
         "moderation",
         "realtime"
       ]
+    },
+    "smtp-gate1-technical": {
+      "kind": "gate1_review",
+      "subject_sha": "f69ffeadf02363830749ea4c82b7e50f00ae4fd4",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7489686568",
+      "verified_by": "Codex recording explicit Orchestrator instruction",
+      "verified_at": "2026-12-07T17:03:46.452648Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Independent technical Gate 1 PASS as reported by Orchestrator; Auth-owner approval and effective Apply remain pending",
+      "synthetic": false,
+      "change_id": "extract-shared-smtp-transport",
+      "author": "Codex 4 proposal author",
+      "reviewer": "Orchestrator reporting independent technical review PASS; reviewer identity not supplied"
+    },
+    "smtp-auth-owner-approval": {
+      "kind": "auth_owner_review",
+      "subject_sha": "f69ffeadf02363830749ea4c82b7e50f00ae4fd4",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7489742961",
+      "verified_by": "Codex recording explicit accountable Auth-owner instruction",
+      "verified_at": "2026-12-07T17:05:37.338062Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Auth-owner approval and bounded isolated S01\u2013S04 source Apply; no other owner readiness, GitHub approval, merge or deployment",
+      "synthetic": false,
+      "change_id": "extract-shared-smtp-transport",
+      "author": "Codex 4 proposal author",
+      "reviewer": "Orchestrator explicitly acting as accountable Auth owner"
+    },
+    "smtp-apply-authorization": {
+      "kind": "apply_authorization",
+      "subject_sha": "f69ffeadf02363830749ea4c82b7e50f00ae4fd4",
+      "reference": "https://github.com/nvawntien/astracode/pull/102#issuecomment-7489742961",
+      "verified_by": "Codex recording explicit accountable Auth-owner instruction",
+      "verified_at": "2026-12-07T17:05:37.338062Z",
+      "verification_method": "orchestrator_instruction",
+      "result": "approved",
+      "scope": "Auth-owner approval and bounded isolated S01\u2013S04 source Apply; no other owner readiness, GitHub approval, merge or deployment",
+      "synthetic": false,
+      "change_id": "extract-shared-smtp-transport"
     },
     "foundation-r10-ci-4492385": {
       "kind": "hosted_ci",

@@ -26,3 +26,8 @@
 ## Notes for the reviewer
 - Primary record: docs/evidence/m0-14-immediate-s2.md and its sanitized evidence directory. Prior PR113/PR115 manifests, release identities, reader archives and execution evidence are preserved unchanged.
 - All historical failures, M0-13/S2-FU-01–09 obligations, owner review exceptions and deferred reliability/capacity work retain their recorded scope; no inherited handoff approval or fabricated completion.
+
+## Final-sprint continuation (ADR-0017)
+- Historical observations above remain unchanged. Their expired session/window conditions are superseded for ordinary S2 operations by ADR-0017; no new session authorization or mandatory shutdown is required.
+- Codex2 resumed current native GitOps deployment after approved PR130/149/152/146 integration. Actual V3 deployment and schema-compatible Git-revert rollback passed; no historical V2/canonical-A downgrade. Monitoring readback found all four Deployments at0 replicas, while retained telemetry ext4 is mounted. No live log/metric/browser/15-minute acceptance is claimed.
+- Native monitoring activation correction is in progress on fix/native-staging-observability: retained filesystem binding, original resources/limits/static PVCs, exact approved init and authenticated Grafana. Prior offline evidence remains accepted. Task6.2 remains OPEN pending source review/CI, actual activation, submission/log/metric/browser observations and measured interval.
