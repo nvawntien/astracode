@@ -49,6 +49,17 @@ The full Learning feature is already user-authorized. Remaining runtime tasks ne
 - Roadmap/node IDs use the bounded single-segment ASCII rule shared by domain validation and OpenAPI LocalIdentifier. External practice/owner identifiers are unaffected. Existing accepted templates remain byte-identical.
 - Real PostgreSQL regression confirms all five affected operations wait on the actual advisory lock, advances a deterministic injected clock to expiry, and proves teaser-only projections/no reading mutation. An official Go overlay reproducing pre-lock sampling makes that regression fail, without changing tracked source. JSON regressions assert zero transaction/write calls and unchanged state; identifier tests reject authoring before writes and exercise valid HTTP route round trips.
 
+## Transaction-scoped solved application
+
+ApplySolvedInTx accepts only a caller-owned Tx inside Store.Transact, validates the same trusted fact identity and delegates to MarkSolved without opening another transaction. The existing ApplySolved wrapper retains prevalidation and opens exactly one owning transaction before using that helper. This extraction does not approve event eligibility, create durable receipt/completion identity or publish events. Future consumer integration must reuse the same owning lock/transaction for those approved effects; no transaction-opening wrapper may be nested.
+
+## Reading process increment
+- The own cmd/server loads explicit LEARNING_* inputs and reuses NewServer without duplicating its routes/authentication. Schema/column verification, non-owning DML role and Auth Redis checks precede both binds. Remote primary/fallback database targets verify TLS; literal loopback fixtures may use local transport. No runtime migration/grant/seed/publication operation exists.
+- Business TLS retains verified gateway mTLS and existing session revocation. A separate literal-loopback HTTP listener exposes only healthz/readyz, so exec probes do not need gateway private keys and cannot reach business routes. Readiness checks owning schema, runtime grants and revocation-store availability under2s. Both servers drain within5s on process cancellation; resource pools close after serving stops.
+- Packaging follows existing pinned Go1.25.8/root-context/scratch/UID65532 conventions. RUNTIME.md is the single actionable configuration/build/probe/rollback handoff. Deployment, image publication, routes and certificate binding remain Codex2-owned.
+- Codex1 allocated learning00001 in1357644713847; official SQL promotion, expected-version/workspace/verification enrollment remain centrally owned. The existing test runner stages candidate SQL under a synthetic fixture filename; this is not official-chain activation. It uses separate DML-only roles/databases for persistence tests and a real PG/Redis/mTLS reading process/restart test to avoid cross-test role escalation.
+- The running-process fixture proves persisted source-level reading DemoA, isolation, revocation, restart and absence of startup publication. It does not prove actual allocated-chain readiness, gateway JWT/browser/S2 acceptance, practice history/consumer effects or node-completion Outbox acceptance. Tasks2.1/2.2/2.3 stay open.
+
 ## Committed practice event decoding
 
 The Learning inbound practice adapter decodes the existing permanent Submission judged and Quiz answered envelopes, binding type/source/topic and Kafka key/subject. Numeric identities retain exact positive int64 tokens; Quiz identity is canonical UUID. It reports the owner's accepted/correct outcome separately from Learning eligibility. Decoding neither authenticates broker delivery nor applies a projection, acknowledges delivery, stores deduplication evidence, backfills history or publishes completion. Task2.2 remains open until those actual owning contracts and integrations are accepted. Unknown optional event fields remain opaque, with bounded payload size and no payload-bearing errors.
@@ -67,3 +78,73 @@ Codex2 retains owning migration-image/database/role/route/image publication and
 GitOps registration. Runtime169 remains owner4's accepted executable, not copied
 or replaced here. Reading DemoA is independent of the separately approved monotonic
 Practice credit policy and its still-required immutable owner-history contracts.
+
+## Completion storage proposal (task 2.2)
+
+Review contracts/completion-storage.sql with Codex1 before allocation. Preserve 00001.
+Backfill active keys from stored Go node JSON and retire missing keys evidenced by
+retained reading marks. Earlier removals without retained evidence are unknowable.
+On authoring validate changed requirements and retired keys under the existing lock,
+insert fresh keys and retire removals atomically. Titles, links, order and newline
+normalization are cosmetic. Other reading text or practice/prerequisite set changes
+require a new key. No read path mutates history.
+
+Evaluate every affected published roadmap after reading or ApplySolvedInTx using
+current marks and facts. Recorded history only suppresses duplicates. Resolve each
+returned key to its active UUID. Insert completion ON CONFLICT (user_id,
+internal_node_uuid) DO NOTHING RETURNING event_id, completed_at. Only returned
+rows enqueue node-completed.v1 with that ID and UUID subject via shared Outbox.
+Keep receipt, evidence, solved fact, completions and enqueue in one Store.Transact.
+Hold conflicting digests without acknowledging. Bind validated source and key to
+the original payload SHA256. Preserve eligible non-Contest Accepted and correct
+Quiz credit through rejudges. Subscription precedes recovery. For Submission use
+owner-serialized positions from zero in pages up to 100 and advance only after
+commit. Replay from zero is safe with receipts. Coverage starts at atomic owner
+publication. Quiz recovery binding and authenticated transport remain pending.
+
+## Atomic credit integration
+
+The schema 1 reading process remains independent. The post-cutover NewCreditStore
+wraps its existing transaction and advisory lock. Use this same store for HTTP
+authoring, reading and practice when the ledger is officially enabled. Stop
+schema 1 writers before cutover. Reverting to a writer unaware of identities
+would violate retirement guarantees. Preserve data and use a forward fix.
+
+The learning_outbox build tag isolates the binding until shared pkg/outbox
+lands on develop. The binding uses the existing Registry and PostgreSQL Enqueue
+on the same sql.Tx. No local relay or alternate event schema. The proposed
+registry learning-completion-v1 uses roadmap-node, node-progress, UUID subject
+and astracode.learning.events. Reserve it with the shared registry owner.
+Run python3 services/learning/scripts/test-postgres.py --credit in a checkout
+containing the shared package and its PostgreSQL test schema from #182.
+The disposable fixture uses broader grants for fault injection than production.
+
+The Sarama handler is unwired. Supply an authenticated owner-only group and
+private Submission history reader. After assignment, partition zero scans
+history from zero before processing its live claim. Rebalance restarts recovery
+from zero. Receipts converge concurrent live claims and recovery. The bounded
+owner page contains at most 100 records. Each effect has a five-second budget.
+A conflicting digest, unsupported message, invalid evidence or uncertain commit
+returns an error without marking the position. Shared-topic disposition for
+unrelated types, group lifecycle and recovery duration versus rebalance timeout
+must be reconciled before activation. No Quiz history coverage is claimed.
+
+For both write paths, compare the current graph before and after the mutation.
+Only newly satisfied keys reach the unique completion insert. Existing ledger
+rows suppress duplicate publication. No historical events are synthesized.
+
+## Enrollment recovery against accepted develop (2026-12-12)
+
+Compared 00001 against accepted #188/#189 at 74fc5daa before merging.
+The reading candidate remains byte-identical SHA256
+1e5edc33802a8f23107079cbe4c5ecfa3227d887edd88e993d0c18a5fd72ebb2.
+NewServer still selects the reading Store and probes its three original tables;
+credit composition remains separate. contracts/completion-storage.sql is SHA256
+955e870addf8bd6655c5483923dc841b948afa2e6394c331f58bd4a16df3f0e8;
+its identities/completions/receipts/retirement trigger and shared Outbox storage
+are additional cutover requirements, not silently folded into 00001. No initial
+version has been merged/applied and actual S2 has no Learning. This recovery
+preserves the proposed split without allocating a credit migration. Preserved actual Goose3.30.0 numbered-chain SQL proof covers these identical
+initial bytes: Up/repeat-Up, empty Down/reapply, retained-data Down refusal
+and unchanged ledger, plus TestLearningPostgres race execution without skips.
+It does not establish credit cutover or staged runtime readiness.

@@ -36,10 +36,10 @@ spec:
         command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -109,10 +109,10 @@ template:
       command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -182,10 +182,10 @@ spec:
         command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -253,10 +253,10 @@ template:
       command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -329,10 +329,10 @@ spec:
         command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -403,10 +403,10 @@ template:
       command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:
@@ -481,10 +481,10 @@ spec:
         command:
         - python3
         - -B
-        - -c
-        - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-          and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained
-          telemetry filesystem identity differs'
+        - /platform/telemetry_storage.py
+        - verify-bound
+        - --path
+        - /verified-data
         env:
         - name: EXPECTED_FSID
           valueFrom:
@@ -573,10 +573,10 @@ template:
       command:
       - python3
       - -B
-      - -c
-      - import os; s=os.statvfs('/verified-data'); assert s.f_fsid==int(os.environ['EXPECTED_FSID'])
-        and s.f_blocks*s.f_frsize==int(os.environ['EXPECTED_BYTES']), 'retained telemetry
-        filesystem identity differs'
+      - /platform/telemetry_storage.py
+      - verify-bound
+      - --path
+      - /verified-data
       env:
       - name: EXPECTED_FSID
         valueFrom:

@@ -116,3 +116,14 @@ Learning mutation requests SHALL use the declared case-sensitive snake_case fiel
 #### Scenario: Identifier round trip
 - **WHEN** staff creates a roadmap and node with bounded valid identifiers
 - **THEN** each identifier round-trips unchanged through its HTTP path; invalid create/update identifiers cannot persist or alter the existing valid route
+
+### Requirement: Owning reading process and bounded private probes
+The executable SHALL reuse NewServer and verify owning schema, non-owning DML-only grants and Auth revocation-store availability before binding. Business transport SHALL remain verified gateway mTLS; remote database primary/fallbacks SHALL verify TLS. A separate literal-loopback listener SHALL expose only healthz/readyz, never business routes. Startup/shutdown and probes SHALL be bounded. Startup SHALL NOT migrate, change grants, seed templates, publish drafts or invent practice facts.
+
+#### Scenario: Reading process restart
+- **WHEN** staff explicitly authors/publishes a reading roadmap and a learner follows/completes an eligible reading, then the process restarts against its retained owning database
+- **THEN** authoritative progress and Continue Learning survive, another account has separate progress, and no other template becomes published automatically
+
+#### Scenario: Unsafe process configuration
+- **WHEN** schema/configuration/role/TLS/revocation readiness is missing or the probe address is not literal loopback
+- **THEN** the process cannot activate its business listener and errors do not disclose configuration secrets

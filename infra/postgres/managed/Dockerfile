@@ -17,7 +17,7 @@ RUN set -eu; sha256sum */*.sql > sha256sums; \
     done
 COPY infra/postgres/managed/catalog.sql infra/postgres/managed/notification-catalog.sql infra/postgres/managed/package-prefixes.sh /platform/
 COPY infra/postgres/managed/coordinator.py infra/postgres/managed/gitops-migrate.py /platform/
-COPY infra/azure/lifecycle/release_profile.py /platform/
+COPY infra/azure/lifecycle/release_profile.py infra/azure/lifecycle/telemetry_storage.py /platform/
 RUN chmod -R a+rX /migrations /platform && chown postgres /migrations \
     && su-exec postgres sh /platform/package-prefixes.sh && chown -R root:root /migrations
 USER 65532:65532
