@@ -2,7 +2,7 @@
 
 ## Verified state
 - Recovery branch codex7/quiz-recovery-contract based develop4335c060, clean baseline NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test-quick PASS35strict; quiz-recovery-baseline.log under /home/vantien/.cache/astracode-codex7.
-- Initial/final openspec validate add-quizzes --strict and own-delta whitespace PASS. Final merged37strict validation follows final source; no application behavior changed.
+- Initial/final openspec validate add-quizzes --strict and own-delta whitespace PASS. Final merged all-strict validation PASS39items; quiz-recovery-final-strict.log records actual output. No application behavior changed.
 - Contract inspected against accepted144feb766eb quiz_evaluation_event.go/receipt transaction and Submission182 original-byte recovery contract. Original Kafka key/subject is AttemptID, not public QuizID.
 - PR133 reviewed9ef69eae is MERGED e5b29b21; its account/session correction is preserved. Historical application/UI test evidence remains in that accepted PR, not superseded by this documentation increment.
 
