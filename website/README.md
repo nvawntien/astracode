@@ -348,3 +348,86 @@ preview → saves draft → reopens by ID → explicitly publishes → learner o
 Library/follows/reads/marks reading → sees authoritative Continue Learning. Verify
 ownership denial, account retirement, uncertain-save reconciliation, unpublished
 content protection and unsolved practice remaining incomplete.
+
+### Contest ratings
+
+The standings route composes an independent **Rating changes** section without
+replacing the existing standings controller. It consumes Codex5 PR1560e0a0942
+`add-elo-rating/contracts.md`: pending stays independent of final standings; an
+applied empty pool succeeds; nonempty entries join a matching frozen standings
+revision by canonical user UUID, preserving public row order. Old/change/new are
+server values; the browser never calculates ratings or uses eligible rank as a
+public join key. Your own verified Auth identity is labeled without inventing
+other participant names.
+
+Own `/profile` shows authoritative current rating and paginated history; Contest
+participant links open `/contest-ratings/users/{uuid}` with the same visibility
+checks. GET current/history use existing scoped credentials when signed in and
+Guest behavior otherwise. Hidden/unavailable/retired responses remove old data;
+there is no default1500 unless the owning API explicitly returns it. Revisions
+remain exact decimal strings. No additional chart dependency is introduced.
+
+Existing ui-ux-pro-max generation/Next.js/UX guidance informed compact semantic
+tables, captions, signed deltas, theme colors,44px controls, bounded horizontal
+scroll and focus. Page guidance is in design-system/astracode/pages. Local
+Next+Chromium fixture captures at1440/1024/768/390 in light/dark live under
+`/home/vantien/.cache/astracode/codex3-rating-visual/`; they do not establish
+deployed acceptance. The existing standings table gets scoped minimum width
+and header padding to prevent compressed mobile columns, with no controller edit.
+
+No new environment, flag, service, migration or gateway file. Codex1/Codex2 retain
+actual rating schema/native/visibility/routes/runtime activation. Codex9 must
+provide an accepted username→canonical UUID browser contract before wiring
+`/u/{username}` (the current profile DTO omits UUID); own/canonical-ID journeys
+remain usable independently. Codex5/Codex8 retain actual safe Contest statement
+and paired official Submit DTOs; no practice fallback. Notification remains off.
+
+Smoke after activation: final standings with pending rating → explicit refresh →
+applied old/signed delta/new in public order → participant history link → page
+next/previous; verify applied empty pool, hidden profile, unavailable API and
+account/contest retirement. Existing live results PR147 stays independently
+reviewable; no earlier PASS is reused for this increment.
+
+### Contest participation workspace
+
+`/contests/{contest_uuid}/problems/{exact_decimal_problem_id}` opens from the
+existing Contest detail problem list. A verified current account and registered,
+started, selected Contest context precede the owning safe statement GET. Retained
+post-end statements remain readable; new attempts require the authoritative
+running/submission capability. There is no practice statement or RunCode fallback.
+
+The existing CodeEditor, language/settings toolbar, preferences, RichText and
+actor-scoped draft hook are reused. Contest draft scopes include Contest UUID and
+exact Problem ID, keeping numeric practice keys unchanged. Credential retirement
+hides private content and requires fresh owning access before redisplay. Account,
+role and route changes retire old responses and reset the operation binding.
+
+Official Submit uses `/api/v1/submissions` with paired Contest/operation UUIDs.
+Problem/Submission IDs retain exact int64 decimal identities; opt-in wire codecs
+in the existing API transport preserve numeric JSON fields without changing other
+clients. No priority or actor assertion is sent. An uncertain operation freezes its
+source/language/UUID and offers only explicit original retry, including after end;
+mutations never automatically replay. A paired POST receipt binds the verdict GET,
+which correlates actor/problem/source and displays server-owned status/AttemptID,
+runtime/memory and counts. Pending verdicts refresh serially while visible, stop
+on terminal/error/retirement, and have manual refresh. No frontend judging or
+standings calculation, private testcase data or unsafe generic numeric-ID route.
+The frozen operation is held only in the mounted account/route session; this slice
+does not claim cross-reload operation lookup or recovery.
+
+Contracts: Codex8 PR167637c70cb and PR168e4396f6d,
+`openspec/changes/add-contests/contracts/participation.md`; Codex5 lifecycle and
+statement authorization. Codex1/Codex2/owners retain private registration, owning
+schema, gateway route, consumer/producer and Judge activation. In particular register
+GET `/api/v1/contests/{id}/problems/{problem_id}/statement` to Problem with verified
+JWT headers; preserve the existing Submit/detail route and sanitization. No new
+frontend environment variables, flags, dependency, migration or service; existing
+`NEXT_PUBLIC_API_BASE_URL` or same-origin gateway applies. Notification stays off.
+
+Smoke after real activation: register → wait for authoritative start → select
+problem → read statement → choose language/code → Submit → server verdict →
+standings → final/rating views once separately integrated. Exercise unavailable and
+unauthorized statements, account/route changes, uncertain Submit → identical retry
+(including post-end), read-only post-end access and no new submission after end.
+Local browser response fixtures prove source/render behavior only, not deployed
+backend acceptance, priority scheduling or runtime integration.
