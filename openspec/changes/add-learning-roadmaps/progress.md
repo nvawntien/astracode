@@ -1,22 +1,25 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- feature/learning-reading-demo based on develop 369863a0, independent of #188.
-- Go 1.25.8 make test-quick and full make test passed with NODE_OPTIONS=--no-experimental-webstorage, including 890 frontend tests, production build and strict OpenSpec. Standalone Learning vet passed.
-- python3 services/learning/scripts/test-postgres.py passed with no skips after updating a two-template assertion. TestReadingProcessCandidateFixture exercised the actual reading process, PostgreSQL, Redis and mTLS without Kafka or shared Outbox.
-- Verified staff create/edit, other-moderator denial, unpublished denial, explicit publication, public catalog, Free and Premium access, expired entitlement, follow, marks, Continue order, locked Trees, process restart and account isolation.
+- #188 synchronized with #189 merge cc07b9a0. make test-quick, standalone Learning tests, vet and strict change validation passed.
+- R04 TestCreditCutover reproduced legacy success before the guard. scripts/test-postgres.py --credit then passed the Learning race suite without skips using unchanged pkg/outbox from edd1cc62 in isolation. Rejected legacy calls left zero effects. Recovery and replay left one solve, receipt, completion, Outbox fact and publication.
+- TestCreditCutover exercised real PG15.6 advisory transactions, rollback at solved/completion/Outbox/receipt inserts, stable replay after store recreation, digest conflict hold, gap rejection, concurrent recovery, later wrong outcome, reading-last and practice-last, retirement and non-reuse.
+- Delivery used test Sarama session and owner-shaped fixtures. Existing Redis/mTLS process and R01–R03 tests passed independently.
 
 ## Last session
-- Added the unpublished data-structures template to existing staff authoring. Existing OS basics exercises Premium. No automatic publication or direct data insertion.
-- #188 is independently mergeable with 22 successful checks and three skips. Focused review requested.
+- #189 merged after owner PASS and 22 green checks. Original template handoff #135/7646734879 retained. Reading-only fixture covers progress across restart, authorization and account isolation. S2 and Membership routes returned 404.
+- Recorded owner PASS and merged #183 with no source conflict. #164 also merged.
+- Added optional coordinated credit store, shared Outbox binding, Sarama claim handling and Submission recovery. Existing schema 1 reading deployment remains independent.
+- Historical coverage starts at ledger cutover plus retained marks. Publication never infers pre-cutover completions.
 
 ## Broken or unverified
-- S2 GET https://staging.astracode.app/api/v1/learning/roadmaps returned HTTP 404 with zero response bytes. No authenticated browser or deployed restart acceptance.
-- Local test uses the candidate ledger and fixture gateway identity. Official enrollment, staging bindings and gateway sanitization remain pending. Tasks 2.1–2.3 stay open.
-- Practice requires #182, shared Outbox adoption, Quiz recovery, authenticated transport, ledger grants and cutover.
+- 2.1–2.3 remain open. S2 catalog returned 404. Official enrollment and active gateway/Redis/TLS/image bindings remain external.
+- No authenticated owner transport, actual broker, Quiz recovery, production grants, shared relay or deployed journey verified. #182 and shared Outbox source are pending adoption.
+- No runtime registration or migration allocation in this increment. Existing schema 1 and permanent contracts unchanged.
 
 ## Next action
-- Codex1/2 promote and bind the reading runtime. Codex3 use the staff template through the authenticated browser and coordinate restart with Codex2.
+- Reconcile schema, grants and registry with Codex1 and authenticated delivery with Codex2. Bind owner history and resolve unrelated shared-topic disposition before activation.
+- Verify deployed staff/learner reading path with Codex3 as soon as S2 routes exist.
 
 ## Notes for reviewer
-- No changes to authorization, schema, deployment, shared dependencies or previous template content.
+- Only the shared Outbox constructor and credit integration test require the learning_outbox tag. Keep schema 1 writers stopped after ledger cutover.
