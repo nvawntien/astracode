@@ -9,9 +9,9 @@
 - Actual local Next+Chromium rendered1440/1024/768/390 editor light/dark plus home1440/390;10PNG captures,0overflow/runtime exceptions, native keyboard2px solid focus at all4sizes. Findings fixed selected-node treatment, action-row alignment and tablet stacking.
 - Artifacts /home/vantien/.cache/astracode/codex3-visual/results.json and staff-*.png. API interception is browser-fixture-only, not live backend acceptance. Dev server/browser stopped after capture.
 ## Broken or unverified
-- New exact-head review/hosted CI pending publication. Actual Learning runtime/schema/routes and deployed staff→learner acceptance remain Codex1/Codex2/Codex4 dependencies. No additional env/flag/migration/service, backend or infra change.
+- PR164 published; new exact-head review/hosted CI pending. Actual Learning runtime/schema/routes and deployed staff→learner acceptance remain Codex1/Codex2/Codex4 dependencies. No additional env/flag/migration/service, backend or infra change.
 - Notification unchanged/default-off. No S2/S3/production operation. Unsolved practice remains authoritative/incomplete.
 ## Next action
-- Synchronize current develop, publish focused staff PR/exact review/handoff; continue independent ratings worktree. Do not merge without new exact PASS/green checks.
+- Accepted develop153b294a1d8 synchronized without website changes; post-sync quick32PASS. PR164 published; record final head/exact review/handoff and continue separate ratings worktree. Do not merge without new exact PASS/green checks.
 ## Notes for reviewer
 - Existing ID new opens through edit/{id}; no listing invention. Mutations never include owner/identity/solved fields. GET confirmation precedes success; authority retirement clears privileged source.
