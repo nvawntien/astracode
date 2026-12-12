@@ -1,25 +1,26 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- Existing204 continues on owning199c1071f75. Original198/199/194/181 writers remain unchanged;13 admission source74c084fb and original SMTP failure evidence retained.
-- Problem baseline and relevant Community/HTTP/container/postgres tests/race/vet PASS. New authoring groups cover immutable draft/verified owner, precheck-after-admission, uncertain precheck retry without new admission/RPC, cancellation, strict JSON/reference-only output, spoofed header denial before body read, session retirement/no-store/default-off, canonical owner/revision denial and explicit provider dependencies/policy.
-- Change/all-strict validation PASS39items; quiz-authoring-strict.log; own whitespace PASS.
-- Full repository check remains RED: TestSMTPAdapter/paused_child/data_deadline smtp_test.go:530 child never reached relay. Original quiz-submission-final-full.log preserved; owner1077650473386. No unchanged full rerun while awaiting Codex9 correction.
+- Existing204 source7916b311 implements real contributor draft save and admission→194 precheck. Auth D01bcdc09de/f3c13290 and SMTP diagnosticd42f6225 adopted with -x; remote duplicate adoptions normally merged, preserving all contributor commits. Source tree1825f208 equals fully tested33e9cfe5 exactly.
+- Final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS915frontend/48files/build, Go/race/vet/Compose and39strict; quiz-authoring-d01-full-after-diagnostic.log under /home/vantien/.cache/astracode-codex7.
+- Original FAILED paused_child/data_deadline evidence remains untouched in quiz-submission-final-full.log/1077650473386. One justified verification followed owning diagnostic adoption; historical trigger remains unproven, no rerun-to-green or widened budget.
+- Focused Auth accountstate/user/postgres and Problem Community/HTTP/container/postgres race/vet PASS. New authoring tests cover exact immutable draft, auth-before-body/raw-header denial, strict bounded input, no private output, canonical owner/revision denial, session retirement, no-store, explicit authority/policy and precheck retry without replacing admission/RPCs.
+- All-strict39 and whitespace PASS. Peer static authoring review: no blocking/important findings; no designated ChatGPT verdict inferred. Original owning PG evidence preserved; no duplicate SQL campaign.
 
 ## Last session
--14.1: actual198 draft Save plus199 submission and194 post-commit structural precheck now have contributor HTTP handlers and one-primary provider. Submit returns review reference only after both commands confirm; all retry IDs remain stable. No SQL copied or publication bypass.
-- NON-BREAKING PUT /quizzes/{quiz_id}/draft and POST /quizzes/{quiz_id}/reviews documented in contracts/quiz-authoring.md. Typed verified actor only, strict128KiB JSON, immutable validator, no-store, no private feedback; configured policy5s with existing2s owner RPC bounds.
-- Default Wire/gateway unchanged; Codex1 selects registration only after real authority/schema/grants/relay readiness. Existing162 same-primary moderation boundary and Quiz evaluation preserved.
-- Normal synthetic User/Moderator sessions are approved/verified94/7650606993. Secure procedure consumed; no account setup/reverification requested or credential values read/output. Staging business demo awaits owning route deployment.
-- Shared core200/ADR201 are now merged per1277650689011; adopt current accepted main without re-auditing core. Remaining shared README compatibility is coordinated with Codex1, not silently overwritten.
+-14 contributor commands delegate actual198/199/194. Submit succeeds only after admission and structural precheck commits, with separate stable IDs. No second SQL writer, moderation service, grader or publication pipeline.
+- NON-BREAKING contracts/quiz-authoring.md, PUT /quizzes/{quiz_id}/draft and POST /quizzes/{quiz_id}/reviews. Same-primary provider requires real ports and explicit community-eligibility-v1/5s; existing observation RPC budget2s, no network under locks.
+- Accepted shared200/201 normally adopted; authoritative README retained exactly (only two evidence-link differences from historical3ce), implementation/test blobs unchanged.162 normal integration73675945 preserves all its prior Problem source.
+- Auth D01 source equals owningf3c13290 exactly, including stale-transaction rejection and one opt-in existing runner alternative; Codex1 retains native generation/method ACL and primary pool.
+- Existing verified User/Moderator sessions94/7650606993 and five real Accepted Moderator Problems1277650773450 are available. No account setup/reverification, credential output, synthetic authority or SQL publication seeding.
 
 ## Broken or unverified
-- SOURCE READY runtime consumer, not MERGED/STAGED/DEMO VERIFIED. Existing204/162 new deltas need focused exact-head review/current CI; parent source acceptance remains independent.
-- Codex9 D01 implementation is in progress1277650720410; Codex1 owns real account/Submission native mapping, official124 schema/grants/registration/relay. No runtime test authority or session forging.
--8.4/8.5 and Quiz7.2 remain OPEN; browser acceptance belongs Codex3 after actual rollout.195 recovery constructor/cutover instructions remain1357650510601. External Email disabled; no AI work.
+- SOURCE READY only; new204 and162 deltas await designated exact-head review/current CI. No MERGED/STAGED/DEMO VERIFIED claim for these increments.
+- Native D01/D02 mapping, official124 schemas/grants/Wire/gateway/relay and owning parent acceptance remain Codex1/8 dependencies. Source absence and fixture access are no longer blockers.
+-8.4/8.5 and Quiz7.2 stay OPEN pending actual backend/browser journey and195 recovery/live overlap. External Email disabled; no frontend or AI work.
 
 ## Next action
-- Resolve accepted-main shared README adoption with Codex1, publish existing204 successor and focused review; integrate actual Auth/SMTP owning corrections when provided, then run full verification and real supported-API staging journey.
+- Publish existing204 exact-head review/evidence and constructors; consume approved native activation/deployment, then use normal approved Moderator author and reviewer sessions for the genuine journey.
 
 ## Notes for the reviewer
-- New runtime source reuses owning stores/transactions. Focused doubles/SQLmock are software evidence only; no new live-PG or staging result claimed. No new PR, schema/event/env/CI/Platform change.
+- Scoped new Problem runtime plus exact delegated Auth/diagnostic source. Full passing checks establish software verification, not actual transport, database migration, staging or browser acceptance.
