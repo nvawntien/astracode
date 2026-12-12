@@ -78,22 +78,32 @@ func (s *Store) ContestRatings(ctx context.Context, id string) (*domain.RatingAp
 	})
 	return result, err
 }
-func (s *Store) DueRatings(ctx context.Context, limit int) ([]string, error) {
-	if limit < 1 || limit > 100 {
+func (s *Store) DueRatings(ctx context.Context, after application.RatingCursor, limit int) ([]application.RatingCursor, error) {
+	if limit < 1 || limit > 100 || (after.FinalizedAt.IsZero() && after.ContestID != "") || (!after.FinalizedAt.IsZero() && !domain.IsCanonicalUUID(after.ContestID)) {
 		return nil, application.ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT r.contest_id::text FROM contest_result_states r LEFT JOIN contest_rating_applications a ON a.contest_id=r.contest_id WHERE r.finalized AND a.contest_id IS NULL ORDER BY (r.body->>'FinalizedAt')::timestamptz,r.contest_id LIMIT $1`, limit)
+	var afterTime, afterID any
+	if !after.FinalizedAt.IsZero() {
+		afterTime = after.FinalizedAt.UTC()
+		afterID = after.ContestID
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT r.contest_id::text,(r.body->>'FinalizedAt')::timestamptz AS finalized_at
+ FROM contest_result_states r LEFT JOIN contest_rating_applications a ON a.contest_id=r.contest_id
+ WHERE r.finalized AND a.contest_id IS NULL AND
+ ($1::timestamptz IS NULL OR ((r.body->>'FinalizedAt')::timestamptz,r.contest_id)>($1::timestamptz,$2::uuid))
+ ORDER BY finalized_at,r.contest_id LIMIT $3`, afterTime, afterID, limit)
 	if err != nil {
 		return nil, application.ErrUnavailable
 	}
 	defer rows.Close()
-	result := []string{}
+	result := []application.RatingCursor{}
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+		var cursor application.RatingCursor
+		if err := rows.Scan(&cursor.ContestID, &cursor.FinalizedAt); err != nil {
 			return nil, application.ErrUnavailable
 		}
-		result = append(result, id)
+		cursor.FinalizedAt = cursor.FinalizedAt.UTC()
+		result = append(result, cursor)
 	}
 	if rows.Err() != nil {
 		return nil, application.ErrUnavailable

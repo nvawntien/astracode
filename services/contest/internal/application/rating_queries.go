@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"go-judge-system/services/contest/internal/domain"
+	"time"
 )
 
 type RatingHistory struct {
@@ -71,4 +72,11 @@ func (q *RatingQueries) authorize(ctx context.Context, id string) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// RatingCursor orders pending applications without making eligibility failures
+// permanent. A zero cursor starts a new sweep; it carries no account evidence.
+type RatingCursor struct {
+	FinalizedAt time.Time
+	ContestID   string
 }

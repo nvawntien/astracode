@@ -89,3 +89,18 @@ provider is supplied. CLI provides none; no normal rating capability is claimed.
 Profile/history additionally require actual RatingProfileVisibility.Visible(ctx,id)
 from Auth ownership. No new env variables or deployment machinery. Codex2 applies
 the coordinated migration before enabling the existing image/native composition.
+
+## Fair pending traversal — RATING-R01
+
+The existing lifecycle ticker uses an application-owned `(FinalizedAt,ContestID)`
+keyset cursor and queries at most20pending applications per step. It advances after
+every actual attempt, including unavailable eligibility, and resets only after a
+successful empty page. Query failure preserves the cursor. Previously unavailable
+contests remain pending and are retried in the next sweep; restart simply begins
+at the start, with existing transactional once-per-contest guards unchanged.
+Each rating step has a30-second processing budget and a2-second query deadline;
+cancellation stops before the next candidate. The cursor is in memory only.
+Static failure categories use the existing sanitized/rate-limited logger, never
+raw account evidence, snapshot bodies or transport errors. This is an internal Go
+query/loop correction; no public DTO, native schema, migration, env or registration
+changes are introduced by R01.

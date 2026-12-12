@@ -103,3 +103,10 @@ Actual read routes and complete private evidence fields are documented in
 standings remain unchanged. Codex3 owns profile/results UI; Codex1 owns gateway and
 native registration; Codex9 owns account/visibility dependencies. Candidate-schema
 SQL tests are not a production migration or live private/gateway acceptance claim.
+
+Pending ratings traverse finalized-time/Contest-ID keysets in the existing ticker.
+Unavailable eligibility advances traversal without changing pending state; an
+empty page resets the sweep for later retry. Each step queries at most20items with
+a2-second query deadline and a30-second total rating budget. Restarts use the same
+owning idempotency guards. Failure diagnostics contain static retry categories via
+the existing sanitized logger, with no account/snapshot/error payloads.

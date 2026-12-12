@@ -145,3 +145,11 @@ under sorted user-row locks and commits changes/history/application/combined-fin
 Outbox together. Empty pools complete without user history; singleton pools record
 zero delta. Later rejudge or eligibility evidence becomes explicit correction work,
 never another normal rating application. Profile/history reads require Auth visibility.
+
+Rating retry traversal retains an in-memory keyset cursor across lifecycle ticks,
+ordered by finalized time then Contest UUID. Each attempted candidate advances it
+even when eligibility is unavailable. Successful empty pages reset the sweep;
+query failures preserve the cursor. Thus an unavailable earliest batch cannot
+starve later candidates, and subsequent sweeps still retry the unresolved work.
+Processing is bounded and cancellation-aware, without changing application state
+or adding a scheduler/queue.

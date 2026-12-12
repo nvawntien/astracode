@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -59,6 +60,10 @@ func newRatingFixture(t *testing.T, count int) (context.Context, *sql.DB, *Store
 // database. Finalization still executes its actual application and Outbox path;
 // private snapshot/account evidence here is controlled test evidence, not RPC.
 func seedRatingContest(t *testing.T, ctx context.Context, store *Store, count int) (string, []string) {
+	return seedRatingContestAt(t, ctx, store, count, nil)
+}
+
+func seedRatingContestAt(t *testing.T, ctx context.Context, store *Store, count int, at *time.Time) (string, []string) {
 	t.Helper()
 	id := uuid.NewString()
 	var previousSubmission int64
@@ -115,7 +120,11 @@ func seedRatingContest(t *testing.T, ctx context.Context, store *Store, count in
 		}
 		return result, nil
 	})
-	if _, err := application.NewResults(store, newUUID, reply).Finalize(ctx, id); err != nil {
+	var finalizationStore application.Store = store
+	if at != nil {
+		finalizationStore = fixedRatingFinalizationStore{Store: store, now: *at}
+	}
+	if _, err := application.NewResults(finalizationStore, newUUID, reply).Finalize(ctx, id); err != nil {
 		t.Fatal(err)
 	}
 	return id, users
@@ -470,5 +479,135 @@ func TestRatingPostgreSQLReadContractsAndEligibilityCorrections(t *testing.T) {
 	recovered, err := ratings.Apply(ctx, id)
 	if err != nil || !reflect.DeepEqual(app, recovered) {
 		t.Fatalf("eligibility change rerated %+v %v", recovered, err)
+	}
+}
+
+// Controlled owning clock only for equal-timestamp keyset fixtures. Final rows
+// are still created once through the actual application/transaction/Outbox path.
+type fixedRatingFinalizationStore struct {
+	application.Store
+	now time.Time
+}
+type fixedRatingFinalizationTx struct {
+	application.ResultsTx
+	now time.Time
+}
+
+func (t fixedRatingFinalizationTx) Now() (time.Time, error) { return t.now, nil }
+func (s fixedRatingFinalizationStore) Transact(ctx context.Context, id string, f func(application.Tx) error) error {
+	return s.Store.Transact(ctx, id, func(tx application.Tx) error {
+		return f(fixedRatingFinalizationTx{ResultsTx: tx.(application.ResultsTx), now: s.now})
+	})
+}
+
+func TestRatingPostgreSQLFairCursorSweepAndRecovery(t *testing.T) {
+	ctx, db, store, _, _ := newRatingFixture(t, 0)
+	// The empty fixture application is completed so the exact pending set below
+	// contains25contests, all at one equal timestamp with distinct canonical IDs.
+	var fixtureID string
+	if err := db.QueryRowContext(ctx, `SELECT contest_id::text FROM contest_result_states WHERE finalized`).Scan(&fixtureID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := application.NewRatings(store, newUUID, nil).Apply(ctx, fixtureID); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().UTC().Truncate(time.Microsecond)
+	ids := make([]string, 25)
+	for i := range ids {
+		ids[i], _ = seedRatingContestAt(t, ctx, store, 2, &at)
+	}
+	slices.Sort(ids)
+	available := map[string]bool{}
+	for _, id := range ids[20:] {
+		available[id] = true
+	}
+	source := eligibilityReply(func(r domain.RatingEligibilityRequest) domain.RatingEligibility {
+		result := knownEligibility(r)
+		result.Complete = available[r.ContestID]
+		return result
+	})
+	ratings := application.NewRatings(store, newUUID, source)
+	var cursor application.RatingCursor
+	batches := []int{}
+	step := func() {
+		batch, err := store.DueRatings(ctx, cursor, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		batches = append(batches, len(batch))
+		if len(batch) == 0 {
+			cursor = application.RatingCursor{}
+			return
+		}
+		for _, candidate := range batch {
+			if !candidate.FinalizedAt.Equal(at) {
+				t.Fatalf("timestamp cursor mismatch %+v", candidate)
+			}
+			_, err := ratings.Apply(ctx, candidate.ContestID)
+			if available[candidate.ContestID] && err != nil {
+				t.Fatalf("eligible application %v", err)
+			}
+			if !available[candidate.ContestID] && !errors.Is(err, application.ErrUnavailable) {
+				t.Fatalf("unknown eligibility was not pending %v", err)
+			}
+			cursor = candidate
+		}
+	}
+	step()
+	if cursor.ContestID != ids[19] {
+		t.Fatalf("equal-time first batch cursor %+v", cursor)
+	}
+	step()
+	var applied int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM contest_rating_applications WHERE contest_id<>$1`, fixtureID).Scan(&applied); err != nil || applied != 5 {
+		t.Fatalf("later5starved: applied%d %v", applied, err)
+	}
+	if cursor.ContestID != ids[24] {
+		t.Fatalf("equal-time later batch cursor %+v", cursor)
+	}
+	step()
+	if cursor != (application.RatingCursor{}) {
+		t.Fatal("end did not reset")
+	}
+	for _, id := range ids[:20] {
+		available[id] = true
+	}
+	step()
+	step()
+	if cursor != (application.RatingCursor{}) || !reflect.DeepEqual(batches, []int{20, 5, 0, 20, 0}) {
+		t.Fatalf("cursor recovery %+v batches%v", cursor, batches)
+	}
+	// Restart/replay with no owning source recovers the same25normal applications.
+	recovery := application.NewRatings(store, newUUID, nil)
+	for _, id := range ids {
+		if _, err := recovery.Apply(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for table, want := range map[string]int{"contest_rating_applications": 26, "contest_rating_history": 50} {
+		var n int
+		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&n); err != nil || n != want {
+			t.Fatalf("duplicate effects %s=%d want%d %v", table, n, want, err)
+		}
+	}
+	var publications int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM outbox_publications WHERE full_type='astracode.contest.finished.v1'`).Scan(&publications); err != nil || publications != 26 {
+		t.Fatalf("completion count%d %v", publications, err)
+	}
+	var users int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM contest_user_ratings WHERE revision=25`).Scan(&users); err != nil || users != 2 {
+		t.Fatalf("history chain lost updates: users%d %v", users, err)
+	}
+	for _, invalid := range []application.RatingCursor{{ContestID: ids[0]}, {FinalizedAt: at}, {FinalizedAt: at, ContestID: "invalid"}} {
+		if _, err := store.DueRatings(ctx, invalid, 20); !errors.Is(err, application.ErrInvalid) {
+			t.Fatalf("malformed keyset accepted %+v %v", invalid, err)
+		}
+	}
+	if _, err := store.DueRatings(ctx, application.RatingCursor{}, 0); !errors.Is(err, application.ErrInvalid) {
+		t.Fatalf("invalid limit accepted %v", err)
+	}
+	empty, err := store.DueRatings(ctx, application.RatingCursor{}, 20)
+	if err != nil || len(empty) != 0 {
+		t.Fatalf("empty/restart query %+v %v", empty, err)
 	}
 }

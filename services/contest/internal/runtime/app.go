@@ -20,6 +20,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"go-judge-system/pkg/auth"
 	"go-judge-system/pkg/config"
+	"go-judge-system/pkg/logger"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/pkg/outbox"
 	outboxpg "go-judge-system/pkg/outbox/postgres"
@@ -100,7 +101,7 @@ func Run(ctx context.Context, c Config, deps Dependencies) error {
 	results := application.NewResults(store, newID, deps.Submissions)
 	var ratings *application.Ratings
 	if deps.RatingEligibility != nil {
-		if _, err := store.DueRatings(startup, 1); err != nil {
+		if _, err := store.DueRatings(startup, application.RatingCursor{}, 1); err != nil {
 			return errors.New("rating schema requires coordinated owning migration before activation")
 		}
 		ratings = application.NewRatings(store, newID, deps.RatingEligibility)
@@ -233,6 +234,9 @@ func Run(ctx context.Context, c Config, deps Dependencies) error {
 func finalizeLoop(ctx context.Context, store *postgres.Store, results *application.Results, ratings *application.Ratings) {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
+	var cursor application.RatingCursor
+	log := logger.NewLogger(config.LoggerConfig{Service: "contest-service", Version: "dev", Level: "info"}, "release")
+	defer func() { _ = log.Sync() }()
 	for {
 		select {
 		case <-ctx.Done():
@@ -250,17 +254,7 @@ func finalizeLoop(ctx context.Context, store *postgres.Store, results *applicati
 				}
 			}
 			if ratings != nil {
-				query, cancel := context.WithTimeout(ctx, 2*time.Second)
-				due, err := store.DueRatings(query, 20)
-				cancel()
-				if err == nil {
-					for _, id := range due {
-						if ctx.Err() != nil {
-							return
-						}
-						_, _ = ratings.Apply(ctx, id)
-					}
-				}
+				ratingTick(ctx, &cursor, store.DueRatings, ratings.Apply, log)
 			}
 		}
 	}

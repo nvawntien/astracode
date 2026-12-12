@@ -55,3 +55,15 @@ Later rejudges or eligibility changes SHALL create durable pending correction wo
 #### Scenario: Post-cutoff change
 - **WHEN** eligibility or judging changes after the frozen cutoff
 - **THEN** retain correction work and preserve immutable normal rating/history and standings.
+
+### Requirement: Fair bounded pending rating traversal
+
+The existing lifecycle processing SHALL traverse pending finalized contests in stable finalized-time and canonical contest-identity order using a bounded keyset cursor. Every attempted contest SHALL advance traversal even when eligibility is unavailable. Reaching the end SHALL reset traversal so unresolved contests are retried in subsequent sweeps. Unavailable contests SHALL remain pending, never silently applied, excluded or permanently failed. Processing SHALL honor cancellation and bounded work without additional durable queue or scheduler infrastructure. Concurrent runtimes and restarts SHALL preserve transactional idempotency.
+
+#### Scenario: An unavailable first batch does not starve later contests
+- **WHEN** at least25contests are pending and the earliest20cannot establish eligibility while the remaining five can
+- **THEN** all five later contests receive an application attempt within a bounded sweep, and the earlier contests are retried and apply after their evidence becomes available.
+
+#### Scenario: Empty results, ties and restart
+- **WHEN** traversal reaches the end, no contests remain, multiple contests share a finalized time or a runtime restarts
+- **THEN** reset safely at the end, order ties by canonical identity without skipping candidates, and preserve one normal application/history/completion per contest.
