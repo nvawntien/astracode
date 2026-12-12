@@ -20,3 +20,9 @@ Concurrent eligibility changes can follow a successful read → owners recheck e
 ## Documentation impact
 
 Publish constructor/port and integration constraints through Issue129 and this change contract; preserve canonical specs and owning source contracts.
+
+## Bound review-admission observation
+
+NON-BREAKING internal owning adapter for the existing Problem outbound/review_authority.go contract (Issue1277650547795): accountstate.ReviewRequest retains RequestID,AuthorID,ReviewID,RevisionID,Purpose=review-admission-v1;ReviewObservation returns that exact Request,Eligible,ObservedAt. user.NewReviewAccountObservation(reader).ObserveAccount uses the same Known/Active/Suspended.Visible rule as165. Existing postgres.NewCurrentAccountStateReader(primary) additionally supplies ObserveCurrentAccountState without modifying the accepted current visibility method. One parameterized left-join SELECT returns database statement_timestamp and NULL-safe account booleans together,including an absent account. No application clock replaces owning observation time;no historical evidence claim. Calls retain earlier/two-second bound and suppress source diagnostics.
+
+Codex1 maps these existing semantics onto its approved Problem-only private native interface;no accepted private wire exists yet and no generation/registration is performed here. Caller IDs are bindings,not credentials. Problem owns original five-second freshness and locked original-evidence recheck;network observation remains outside that transaction. No new expiry/policy shape,parallel identity authority,migration,pool,provider,environment or public endpoint. Current AccountVisibility and historical snapshots remain separate accepted capabilities.
