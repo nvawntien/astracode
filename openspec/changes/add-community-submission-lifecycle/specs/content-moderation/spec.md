@@ -1,5 +1,134 @@
 ## ADDED Requirements
 
+### Requirement: CM-25 Authoritative aggregate review observations
+The system SHALL supply separate exact Problem and Quiz waiting-review counts only when both kinds have complete authoritative lifecycle coverage. It SHALL count only undeleted Pending and claimed-undecided items, exclude Draft, failed Automatic pre-check and decided items, and observe both counts consistently despite concurrent transitions. Admission eligibility SHALL NOT be reapplied as a digest-time author entitlement or activity filter. Each count SHALL be between zero and 9007199254740991 inclusive. Missing coverage or storage failure SHALL fail closed; neither SHALL become a successful zero.
+
+#### Scenario: Both kinds contain mixed review states
+- **WHEN** an authorized observation encounters Pending, claimed-undecided, Draft, failed-precheck, decided, deleted and otherwise ineligible items of both kinds
+- **THEN** each count includes only undeleted Pending and claimed-undecided items of its kind without rechecking the author's current entitlement or activity
+
+#### Scenario: Authoritative queues are empty
+- **WHEN** complete authoritative coverage exists for both kinds and neither has waiting items
+- **THEN** the observation contains exact zero counts
+
+#### Scenario: Quiz coverage or storage is unavailable
+- **WHEN** either kind lacks authoritative coverage or owning storage is unavailable
+- **THEN** the observation fails without returning counts
+
+#### Scenario: Queue transitions race with an observation
+- **WHEN** concurrent transitions change both queues during an observation
+- **THEN** both counts describe the same consistent owning observation
+
+#### Scenario: Exact maximum and overflow
+- **WHEN** a count equals 9007199254740991 or exceeds that bound
+- **THEN** the exact maximum succeeds and overflow fails without rounding or truncation
+
+### Requirement: CM-26 Immutable daily observation recovery
+The system SHALL accept a canonical nonzero request UUID bound immutably to its authenticated caller, counts purpose and valid native due timestamp. A new observation SHALL be for the current recovery day's 09:00 Asia/Ho_Chi_Minh, with due time no later than observation time and observation time strictly before the exclusive 09:15 expiry. Valid replay SHALL recover identical snapshot UUID, counts and timestamp evidence, including after a lost reply or uncertain commit. Concurrent retries SHALL create at most one durable observation. Changed bindings, historical creation, expiry and evidence eviction SHALL never create replacement evidence. Retained request identity SHALL prevent reuse across recovery dates.
+
+#### Scenario: First response is lost and queues change
+- **WHEN** a valid same-request retry follows a lost successful response and later queue transitions
+- **THEN** it recovers the original snapshot identity, exact counts and native timestamp evidence
+
+#### Scenario: Concurrent creation or uncertain commit
+- **WHEN** multiple calls use one request or the first commit outcome is uncertain
+- **THEN** recovery resolves the same durable request before returning any evidence and never constructs a replacement for a committed observation
+
+#### Scenario: Request binding changes
+- **WHEN** an existing request UUID is reused with another caller, purpose, due timestamp or recovery date
+- **THEN** the system rejects it without modifying its original binding or evidence
+
+#### Scenario: Due and expiry boundaries
+- **WHEN** a request arrives before today's 09:00, at today's 09:00, at 09:15, or for an earlier day
+- **THEN** only a request in today's inclusive 09:00 to exclusive 09:15 interval can create an observation
+
+#### Scenario: SQL statement starts outside the window
+- **WHEN** a consistent observation statement begins before the recovery window but samples time inside it, or starts inside it and crosses the exclusive cutoff
+- **THEN** the system refuses that observation rather than relabeling its snapshot with a later timestamp
+
+#### Scenario: Evidence eviction retains request identity
+- **WHEN** evidence has expired or been evicted and the request UUID is retried, including on a later day
+- **THEN** the system refuses recreation and preserves the original identity binding
+
+#### Scenario: Native time precision and malformed input
+- **WHEN** evidence contains submicrosecond native timestamp precision or an input UUID or timestamp is malformed
+- **THEN** persisted and recovered valid evidence retains its exact precision and malformed input is rejected
+
+### Requirement: CM-27 Restricted bounded digest access
+The system SHALL restrict aggregate observations to a certificate-verified Notification workload authorized for this operation. Caller-supplied metadata SHALL NOT establish identity. It SHALL reject missing authentication or unauthorized identities, reject saturated admission, enforce at most two seconds per call, and propagate caller cancellation and earlier deadlines. Returned errors and telemetry SHALL reveal no raw storage errors, content, credentials or personal data.
+
+#### Scenario: Missing or incorrect workload identity
+- **WHEN** the caller has no verified client identity, supplies an arbitrary identity header, or has a verified identity without operation access
+- **THEN** the system rejects the request before accessing observation storage
+
+#### Scenario: Admission is saturated
+- **WHEN** bounded operation capacity is exhausted
+- **THEN** the system rejects the additional call without entering storage
+
+#### Scenario: Cancellation or deadline
+- **WHEN** a caller cancels, its earlier deadline expires, or the two-second call budget expires
+- **THEN** cancellation reaches owning storage and the call cannot return successful late evidence
+
+#### Scenario: Sensitive internal failure
+- **WHEN** storage or authorization fails with private diagnostic data
+- **THEN** returned errors and telemetry contain only approved bounded classifications
+
+### Requirement: CM-28 Incomplete lifecycle coverage remains unavailable
+The system SHALL treat hidden-draft visibility independently from review eligibility and SHALL refuse successful aggregate observations until both Problem and Quiz lifecycle authority is complete. Dormant aggregate components SHALL NOT alter existing authoring, publication, entitlement or track containment behavior, expose a public read path, or imply private runtime activation.
+
+#### Scenario: Existing hidden drafts without review lifecycle
+- **WHEN** the owning service supports hidden drafts but lacks complete Problem or Quiz review authority
+- **THEN** digest counts remain unavailable and hidden drafts are not counted as Pending
+
+#### Scenario: Dormant component is adopted
+- **WHEN** source components are adopted without authorized private activation and lifecycle coverage
+- **THEN** existing public behavior and track containment are preserved and no active digest dependency is claimed
+
+### Requirement: CM-29 Dormant immutable lifecycle foundations
+The system SHALL validate complete immutable Quiz revisions with four distinct nonblank options, exactly one correct option and an explanation. It SHALL bind each admitted review to its exact immutable submitted inputs and enforce the accepted at-most-three cross-kind reservation interval through precheck uncertainty. Dormant policy and storage preparation SHALL NOT establish trusted eligibility, successful precheck or complete queue coverage. Existing DSA-only containment SHALL remain in force.
+
+#### Scenario: Quiz revision is malformed or changed after construction
+- **WHEN** a Quiz payload is blank, duplicated after outer whitespace normalization, invalid UTF-8 or exceeds approved byte limits, or a caller mutates retained input/output collections
+- **THEN** invalid payload is rejected and a valid immutable revision remains unchanged
+
+#### Scenario: Retry and unresolved execution retain reservations
+- **WHEN** an author already has three live Problem/Quiz reservations or repeats a review with changed immutable inputs
+- **THEN** a new reservation or changed binding is refused and uncertainty never silently releases a slot
+
+#### Scenario: Only dormant foundations exist
+- **WHEN** immutable policy/schema source exists without accepted external authority and complete lifecycle mutation coverage
+- **THEN** admission and counts authority remain unavailable and no active migration or public behavior is inferred
+
+### Requirement: CM-30 Atomic moderation publications
+The system SHALL commit each required moderation fact and every publication obligation atomically with its owning authoritative transition. It SHALL retain immutable occurrence, event and publication identities and original payload bytes for primary recovery. All review-cycle types for the same content SHALL preserve their accepted cross-type ordering. Publication metadata SHALL exclude private reason/comment, content, solution and testcase material.
+
+#### Scenario: Passed precheck enters the waiting queue
+- **WHEN** an authoritative passed precheck actually transitions its exact submitted revision to Pending
+- **THEN** completion and Pending are distinct ordered facts committed with that transition in the same owning transaction
+
+#### Scenario: Publication fails or a command is retried
+- **WHEN** validation or enqueue fails, or a caller retries an uncertain committed moderation command
+- **THEN** failure prevents the owning state from committing, while committed recovery retains the original logical outcome, identities and bytes without a second publication obligation
+
+#### Scenario: Decision publication contradicts stored classification
+- **WHEN** an event decision identity, outcome, time or controlled reason category disagrees with the durable decision
+- **THEN** the complete owning decision/publication transaction is rejected
+
+### Requirement: CM-31 Authorized historical moderation detail
+The system SHALL retain immutable author-facing decisions bound to the exact historical review and submitted revision. Every detail read SHALL independently enforce current ownership or current authorized moderation staff permission, current deletion/visibility and TrackAccess. Navigation identifiers SHALL confer no authority. Returned detail SHALL contain only the accepted identifiers, decision/category/time and plain-text reason/comment, SHALL forbid caching, and SHALL exclude content, solutions, testcase material and staff personal data.
+
+#### Scenario: A later review cycle exists
+- **WHEN** an authorized current owner or independently authorized current staff member reads an earlier immutable decision
+- **THEN** access is checked against current canonical access facts while the returned decision remains bound to its original submitted revision
+
+#### Scenario: Access is revoked or authority is unavailable
+- **WHEN** ownership, current moderation permission, visibility, deletion or TrackAccess prevents disclosure, or a required authority is unavailable
+- **THEN** no private reason/comment is disclosed and the accepted safe denied or unavailable response is returned without caching
+
+#### Scenario: Dormant implementation has not been activated
+- **WHEN** producer or historical-detail source is adopted without its remaining schema, authority, review or activation prerequisites
+- **THEN** it establishes neither a public route nor successful lifecycle or Counts availability
+
 ### Requirement: CM-32 Bound Community submission eligibility
 The system SHALL require current verified account and distinct-accepted threshold evidence bound to the exact author and submitted review inputs before Community admission. Missing, expired, future or inconsistent evidence SHALL remain unavailable. Definitive account/threshold or entitlement failure SHALL deny admission. Existing cross-kind reservation limits SHALL apply without releasing uncertain work.
 
