@@ -7,7 +7,7 @@ trap 'pg_ctl -D "$base/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "
 initdb -A trust --no-locale -E UTF8 -D "$base/data" >/dev/null
 pg_ctl -D "$base/data" -o "-k $base -c listen_addresses=''" -w start >/dev/null
 export PGHOST="$base"
-for owner in auth problem submission notification; do
+for owner in auth problem submission notification learning; do
     PGDATABASE="${owner}_db"
     createdb "$PGDATABASE"
     export PGDATABASE

@@ -3,13 +3,14 @@ FROM postgres:15.6-alpine@sha256:8a8d55343d6fc456cb183453e3094ff140b984157b36b48
 RUN apk add --no-cache python3
 COPY --from=goose /usr/local/bin/goose /usr/local/bin/goose
 COPY services/notification/migrations/ /migrations/notification/
+COPY services/learning/migrations/ /migrations/learning/
 COPY services/auth/migrations/ /migrations/auth/
 COPY services/problem/migrations/ /migrations/problem/
 COPY services/submission/migrations/ /migrations/submission/
 COPY --chmod=0755 infra/postgres/managed/astra-migrate /usr/local/bin/astra-migrate
 WORKDIR /migrations
 RUN set -eu; sha256sum */*.sql > sha256sums; \
-    printf '3\n' > release.version; for service in auth problem submission notification; do \
+    printf '4\n' > release.version; for service in auth problem submission notification learning; do \
       count=0; for file in "$service"/*.sql; do \
         count=$((count + 1)); version=$(printf '%05d' "$count"); \
         case "$file" in "$service/$version"_*.sql) ;; *) exit 1 ;; esac; \

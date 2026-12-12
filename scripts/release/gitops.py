@@ -13,7 +13,7 @@ from policy import Refused, SHA, verify_record
 VERSION_PATH = "infra/kubernetes/gitops/staging"
 IMAGE_NAMES = {
     **{n: "offline.invalid/astracode/" + n for n in (
-        "auth-service", "problem-service", "submission-service", "judge-worker", "website", "migrate", "notification-service"
+        "auth-service", "problem-service", "submission-service", "judge-worker", "website", "migrate", "notification-service", "learning-service"
     )},
     "go-judge": "offline.invalid/astracode/sandbox",
     "envoy": "envoyproxy/envoy",

@@ -16,6 +16,7 @@ DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
 ARTIFACT = "application/vnd.astracode.release.v1+json"
 ARTIFACT_V2 = "application/vnd.astracode.release.v2+json"
 ARTIFACT_V3 = "application/vnd.astracode.release.v3+json"
+ARTIFACT_V4 = "application/vnd.astracode.release.v4+json"
 OBSERVABILITY = {"alloy", "victorialogs", "prometheus", "grafana"}
 OBSERVABILITY_FILES = {
     "alloy": {"config.alloy"},
@@ -68,6 +69,9 @@ def release_sets(media_type):
         return WORKLOADS | OBSERVABILITY, APPLICATIONS | {"envoy", "migrate"} | OBSERVABILITY
     if media_type == ARTIFACT_V3:
         return WORKLOADS | OBSERVABILITY | {"notification-service"}, APPLICATIONS | {"envoy", "migrate"} | OBSERVABILITY | {"notification-service"}
+    if media_type == ARTIFACT_V4:
+        return (WORKLOADS | OBSERVABILITY | {"notification-service", "learning-service"},
+                APPLICATIONS | {"envoy", "migrate"} | OBSERVABILITY | {"notification-service", "learning-service"})
     raise Refused("unsupported release media type")
 
 
@@ -123,6 +127,8 @@ def evidence(value, sha, run, attempt):
         value.get("source") != sha
         or value.get("run") != str(run)
         or value.get("attempt") != str(attempt)
+        or ("contract_version" in value and
+            (type(value["contract_version"]) is not int or value["contract_version"] not in {1, 2, 3}))
         or set(value.get("checks", {})) != (CHECKS | {"notification-contracts"} if type(value.get("contract_version")) is int and value["contract_version"] == 3 else CHECKS)
         or set(value["checks"].values()) != {"success"}
     ):
@@ -172,14 +178,17 @@ def rehearsal_preload(payload):
 
 def validate_payload(payload, media_type=ARTIFACT):
     image_names, workload_names = release_sets(media_type)
-    v3 = media_type == ARTIFACT_V3
-    if v3 and (type(payload.get("contract_version")) is not int or payload["contract_version"] != 3
+    v3 = media_type in {ARTIFACT_V3, ARTIFACT_V4}
+    v4 = media_type == ARTIFACT_V4
+    # V4 adds an owning database/image, not a different CI protocol. Reuse the
+    # existing exact-source CI3 full-repository and PostgreSQL verification.
+    if v3 and (type(payload.get("contract_version")) is not int or payload["contract_version"] != (4 if v4 else 3)
                or type(payload.get("ci", {}).get("contract_version")) is not int
                or payload["ci"]["contract_version"] != 3):
-        raise Refused("V3 payload and CI require exact contract_version3")
-    if not v3 and (payload.get("contract_version") == 3 or payload.get("ci", {}).get("contract_version") == 3):
+        raise Refused("native payload requires its exact inventory version and CI3")
+    if not v3 and (payload.get("contract_version") in {3, 4} or payload.get("ci", {}).get("contract_version") in {3, 4}):
         raise Refused("V3 receipt cannot use a legacy descriptor")
-    owner_names = OWNERS | ({"notification"} if v3 else set())
+    owner_names = OWNERS | ({"notification"} if v3 else set()) | ({"learning"} if v4 else set())
     if payload.get("kind") not in {"canonical", "rehearsal"} or not SHA.fullmatch(
         payload.get("source", "")
     ):
@@ -192,7 +201,7 @@ def validate_payload(payload, media_type=ARTIFACT):
         for p in payload["images"].values()
     ):
         raise Refused("incomplete image digest set")
-    if media_type in {ARTIFACT_V2, ARTIFACT_V3}:
+    if media_type in {ARTIFACT_V2, ARTIFACT_V3, ARTIFACT_V4}:
         observability_binding(payload)
     elif "observability" in payload:
         raise Refused("monitoring binding is outside historical v1")
@@ -203,6 +212,8 @@ def validate_payload(payload, media_type=ARTIFACT):
         raise Refused("incomplete schema version set")
     if v3 and payload["versions"]["notification"] not in {2, 3}:
         raise Refused("Notification release requires supported schema2 or schema3")
+    if v4 and payload["versions"]["learning"] != 1:
+        raise Refused("Learning Reading requires official schema1")
     ci = payload["ci"]
     evidence(ci, payload["source"], ci["run"], ci["attempt"])
     if (
@@ -223,10 +234,12 @@ def validate_payload(payload, media_type=ARTIFACT):
         "judge-worker",
         "envoy",
     }
-    if media_type in {ARTIFACT_V2, ARTIFACT_V3}:
+    if media_type in {ARTIFACT_V2, ARTIFACT_V3, ARTIFACT_V4}:
         configured |= OBSERVABILITY
     for slot, config in payload["environments"].items():
-        selected_workloads = workload_names - ({"notification-service"} if v3 and slot == "s3" else set())
+        selected_workloads = workload_names - (
+            ({"notification-service"} | ({"learning-service"} if v4 else set()))
+            if v3 and slot == "s3" else set())
         if (
             set(config["workloads"]) != selected_workloads
             or digest(canonical(config["workloads"])) != config["digest"]
@@ -234,9 +247,9 @@ def validate_payload(payload, media_type=ARTIFACT):
             or set(config["configmaps"]) != configured
         ):
             raise Refused("incomplete environment configuration")
-        if media_type in {ARTIFACT_V2, ARTIFACT_V3} and not DIGEST.fullmatch(config.get("render", "")):
+        if media_type in {ARTIFACT_V2, ARTIFACT_V3, ARTIFACT_V4} and not DIGEST.fullmatch(config.get("render", "")):
             raise Refused("exact v2 platform render digest required")
-        if media_type in {ARTIFACT_V2, ARTIFACT_V3} and any(
+        if media_type in {ARTIFACT_V2, ARTIFACT_V3, ARTIFACT_V4} and any(
             set(config["files"][name]) != names
             or any(not isinstance(value, str) or len(value.encode()) > 1024 * 1024
                    for value in config["files"][name].values())
@@ -442,7 +455,7 @@ REQUIRED = {
 
 def rehearsal_evidence(run, jobs, sha, repository, contract_version=1):
     profile=profiles.version(contract_version)
-    required=REQUIRED | ({"Go checks (services/notification)", "Build image (notification-service)", "Notification foundation contracts"} if profile==3 else set())
+    required=REQUIRED | ({"Go checks (services/notification)", "Build image (notification-service)", "Notification foundation contracts"} if profile>=3 else set())
     if (
         not SHA.fullmatch(sha)
         or run["head_sha"] != sha
@@ -459,7 +472,7 @@ def rehearsal_evidence(run, jobs, sha, repository, contract_version=1):
         if len(matching) != 1 or matching[0]["conclusion"] != "success":
             raise Refused("missing required rehearsal check: " + name)
     return dict(
-        **({"contract_version":3} if profile==3 else {}),
+        **({"contract_version":3} if profile>=3 else {}),
         source=sha,
         run=str(run["id"]),
         attempt=str(run["run_attempt"]),

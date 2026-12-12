@@ -46,7 +46,7 @@ class Session:
     def __init__(self, owner):
         # libpq service definitions are installed by the protected secret loader.
         self.child = subprocess.Popen(
-            ["psql", "-XqAt", "-v", "ON_ERROR_STOP=1", f"service=astra_fence_{owner}"+(" sslmode=verify-full sslrootcert=/etc/astracode/postgres-ca.crt" if owner=="notification" else "")],
+            ["psql", "-XqAt", "-v", "ON_ERROR_STOP=1", f"service=astra_fence_{owner}"+(" sslmode=verify-full sslrootcert=/etc/astracode/postgres-ca.crt" if owner in {"notification", "learning"} else "")],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

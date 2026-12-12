@@ -17,6 +17,7 @@ rules:
   - website
   - envoy
   - notification-service
+  - learning-service
   verbs:
   - get
   - patch

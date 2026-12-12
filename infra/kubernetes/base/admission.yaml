@@ -1152,7 +1152,7 @@ spec:
   - name: unchanged-replicaset-retirement
     expression: >-
       !(request.operation == "UPDATE" && object.kind == "ReplicaSet"
-      && object.metadata.labels["astracode.io/template"] in ["auth-service", "problem-service", "submission-service", "website", "envoy", "judge-worker", "postgres", "redis", "kafka", "minio", "alloy", "victorialogs", "prometheus", "grafana", "notification-service"]
+      && object.metadata.labels["astracode.io/template"] in ["auth-service", "problem-service", "submission-service", "website", "envoy", "judge-worker", "postgres", "redis", "kafka", "minio", "alloy", "victorialogs", "prometheus", "grafana", "notification-service", "learning-service"]
       && object.metadata.labels == oldObject.metadata.labels
       && has(object.metadata.ownerReferences) && has(oldObject.metadata.ownerReferences)
       && object.metadata.ownerReferences == oldObject.metadata.ownerReferences
