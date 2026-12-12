@@ -344,7 +344,7 @@ class EdgeTests(unittest.TestCase):
                 "X-Client-IP": "198.51.100.99", "X-Forwarded-Client-Cert": "forged"}
 
     def test_every_route_and_claim_contract(self):
-        routes = json.loads((ROOT / "routes.json").read_text())
+        routes = [item for item in json.loads((ROOT / "routes.json").read_text()) if not item.get("feature")]
         self.assertEqual(len(routes), 50)
         for mode in ("dev", "prod"):
             for route in routes:
@@ -439,7 +439,7 @@ class EdgeTests(unittest.TestCase):
 
     @unittest.skipUnless(ARGS.legacy, "optional old gateway differential comparison")
     def test_legacy_equivalence(self):
-        for route in json.loads((ROOT / "routes.json").read_text()):
+        for route in (item for item in json.loads((ROOT / "routes.json").read_text()) if not item.get("feature")):
             path = re.sub(r"\{[^}]+\}", "sample", route["path"])
             query = route["query"]
             if query and query != ["*"]:

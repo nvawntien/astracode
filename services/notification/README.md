@@ -109,3 +109,63 @@ its table/helper must remain owner-private, including effective column/group pri
 Migration3 refuses Down and requires a reviewed compatible forward recovery release.
 Local PostgreSQL regressions pass; managed grant/release bindings remain a Codex2
 handoff and are not implied by source promotion. No business capability is enabled.
+
+## Minimum Inbox and Realtime runtime
+
+Integration source adds an explicit `NOTIFICATION_ENABLE_FEATURES=inbox,realtime`
+mode. An unset selector retains disabled Foundation; other values fail startup.
+This mode uses the existing Inbox persistence/use cases and Realtime version hub,
+not a second implementation. It requires the owning Foundation migration promotion
+and actual SQL acceptance before activation. No migration or DDL runs at startup.
+
+Required configuration (names only; never commit values):
+
+- `NOTIFICATION_DATABASE_URL`: owning runtime role/notification_db, existing schema gate.
+- `NOTIFICATION_LISTEN_ADDRESS`: HTTPS listener address, normally `:8084`.
+- `NOTIFICATION_TLS_CERT_FILE`, `NOTIFICATION_TLS_KEY_FILE`: server certificate/private key.
+- `NOTIFICATION_GATEWAY_CA_FILE`: CA PEM used to verify mandatory client certificates.
+- `NOTIFICATION_GATEWAY_URI`: exact verified gateway SPIFFE certificate URI.
+- `NOTIFICATION_ALLOWED_ORIGIN`: exact HTTPS website origin, without trailing slash.
+- `NOTIFICATION_REDIS_URL`: same Redis database as Auth logout-all cutoff storage.
+- `NOTIFICATION_TICKET_KEY_FILE`: dedicated raw signing key, at least32bytes; consistent across restarts/replicas.
+- `NOTIFICATION_TICKET_KEY_ID`: dedicated signing key identifier.
+
+The server registers GET `/api/v1/notifications` (page/limit), GET
+`/api/v1/notifications/unread-count`, PATCH
+`/api/v1/notifications/:notification_id/read` (`{"is_read":true}`), POST
+`/api/v1/notifications/events/ticket`, GET `/events/notifications?ticket=…`,
+and GET `/healthz`. API authentication requires verified gateway TLS and original
+sanitized JWT metadata. Streams authenticate using the existing signed actor/session
+ticket and recheck revocation for output. Health checks use the same TLS listener
+and verify database availability; the existing plaintext healthcheck command applies
+only to disabled Foundation. No request logger is installed. Never log ticket queries.
+
+Codex2 owns gateway activation, certificate mounts and health probe registration.
+The existing Envoy generator now supports an explicit default-off Notification
+profile; see [exact render/mount requirements](../../envoy/README.md#notification-opt-in-profile).
+Four API operations require gateway JWT validation; SSE uses its ticket with
+timeout0/idle75s. The upstream verifies the Notification server DNS SAN and presents
+a dedicated gateway client certificate. No raw caller identity fallback exists.
+Source/profile generation alone does not activate external routes; see Issue94.
+
+Frontend51f4da9e already matches these routes and decimal-string version encoding.
+Enable its existing `NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true` build setting only
+after gateway configuration and live acceptance. Smoke: sign in, list/count,
+mark one visible item read, confirm the count and SSE changed version, then
+reconnect with a fresh ticket and switch accounts; old account state must clear.
+Digest, Moderation producers, Email and Reminders remain unregistered here.
+
+### Enabled-mode exec health probe
+
+The existing `/app/healthcheck` now supports `NOTIFICATION_ENABLE_FEATURES=inbox,realtime`.
+Set `NOTIFICATION_HEALTH_URL` to the HTTPS `/healthz` URL whose hostname matches the
+server certificate, `NOTIFICATION_HEALTH_CA_FILE` to its CA PEM, and
+`NOTIFICATION_HEALTH_CERT_FILE` / `NOTIFICATION_HEALTH_KEY_FILE` to dedicated probe
+client credentials accepted by the runtime's client CA. Trust and hostname checks
+are mandatory; redirects, missing credentials and plain HTTP fail closed. The
+probe retains its owning schema check and existing two-second HTTP/four-second
+operation bounds. Enabled mode rejects `--snapshot`: an active service cannot
+claim disabled/no-effects evidence. With the feature selector unset, the existing
+loopback HTTP probe and disabled snapshot behavior are unchanged. Credential mounts,
+URLs and GitOps probe configuration remain Codex2-owned; no secret reference is
+assumed by this source change.
