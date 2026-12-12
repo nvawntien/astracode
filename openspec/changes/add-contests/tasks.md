@@ -29,3 +29,5 @@
 - [ ] 4.1 Implement M2-02 live leaderboard using existing realtime mechanisms after Contest contracts stabilize; verify reconnect/replay and no freeze, and integrate usable frontend with Codex3.
 - [ ] 4.2 Coordinate the specified Codeforces-style rating algorithm/eligibility contract, then implement M2-03 deterministic computation and contest-level at-most-once rating/history application. Initial rating 1500; preserve separate standings and combined completion facts.
 - [ ] 4.3 Integrate ratings/history into profiles and contest results, and verify replay/concurrent completion and the full rated-contest journey without introducing new infrastructure.
+
+- [x] 3.8 Prepare the coordinated management-only gateway/workspace adoption patch with existing protected routes and unchanged legacy authorization; verify existing Envoy fixture, legacy oracle, generated configurations and Contest workspace tests. Codex1 retains final shared registration; Codex2 retains deployment; actual DemoA remains required by3.6.

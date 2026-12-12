@@ -44,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_request
 
 
-for port in (8081, 8082, 8083, 3000, 9000):
+for port in (8081, 8082, 8083, 8085, 3000, 9000):
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 threading.Event().wait()

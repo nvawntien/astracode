@@ -1,23 +1,25 @@
 # add-contests progress
 
 ## Verified state
-- Accepted source: core1161dc6b17d, rating156f7c2a5ba (R01 CLOSED), statements163eb910f73, explicit disqualification1744908f055, composite180e00af7c8. Genuine Orchestrator focused PASS recorded; no full integrated PASS/merge/deployment inferred.
-- Branch integration/contest-reviewed-runtime combines exact histories; executable statement source auto-merges. Documentation retains statement access and rating policies; this progress file reports current integration rather than overwriting historical commits.
-- Historical evidence: statement PG20suites+12subtests/0skips; composite PG28suites+18subtests/0skips with actual owning DQ/application, golden1596/1402,1application/2histories/1finished publication and restart recovery. Module/race/vet and hosted Contest/OpenSpec passed exact180; unchanged source evidence is preserved.
-- Combined candidate: readonly tagged module/race/vet PASS; strict OpenSpec35/35; actual restricted PG15.6/Goose3.30 29suites+18subtests/0skips PASS, Up/no-op and cleanup verified. Includes statement-after-finalization plus composite golden/replay/correction/fairness. Full make test fails at unchanged ADR0007 pin only. Logs codex5-integrated-{module,sql,openspec,full}.log.
+- Candidate management registration branch is based on integrated180d75de4dc. All accepted core/rating/statement/disqualification/composite source ancestry is unchanged. No rating-domain, native adapter, schema, migration, CI/CD or deployment edit.
+- Task3.8 prepares NON-BREAKING management-only registration for Codex1 adoption: eight EXISTING router paths, contest-service8085 cluster, go.work enrollment, generated Envoy files and existing fixtures. Official Submit/rating/Reminder remain disabled; Notification stays default-off.
+- Actual existing Envoy Docker fixture:15tests discovered,14executed PASS,1optional old-gateway differential SKIP,56.096s. Covers all58routes/JWT/header sanitization/roles/CORS/timeouts/correlation. Independent original50legacy route oracle PASS with exact8additions; original assertions retained.
+- Actual generator dev/prod and --check PASS; patch apply-check/diff-check PASS. GOTOOLCHAIN=go1.25.8 go test -mod=readonly ./services/contest/... through proposed workspace PASS. Strict OpenSpec35/35 PASS.
+- Full make test FAILS at unchanged ADR0007 immutable-source pin only after Go checks (codex5-management-full.log). No full integrated PASS or staging acceptance inferred. Candidate fixture/workspace/generation logs are codex5-management-{envoy,workspace,openspec}.log.
 
 ## Last session
-- Consolidating accepted Contest source on isolated branch; existing PR heads preserved. Statement permission remains registered-from-start inclusive without automatic expiry, independent of finalization/rating; exclusive-end new admission and original-operation recovery unchanged.
-- Retained coherent Submission-owned finalization snapshot, stable cutoff/input/revision, explicit correction work and at-most-once atomic rating/history/finished publication. No engine changes or automatic rerating.
-- Shared docs retain both accepted flows. No Notification checker/ADR/pin, published schema, native/shared contract, gateway, infrastructure or deployment edit.
-- Coordination1297646551925 gives Codex1 central pin/native/schema actions and confirms Codex8 should consume accepted1161dc6b17d rather than older467ceb63 inherited subset.
+- Reproduced actual public S2 /api/v1/contests empty404, Problem catalog200(total1), unauthenticated /me401. Source lacks Contest routes, upstream, workspace and staging image/workload enrollment. Registration gap precedes Contest handler/schema; deployed image/readiness still needs Codex2 readback.
+- Real public inventory contains ONLY DSA Problem1,m013-s2-add-two-integers; reservation availability is unverified. No extra IDs/Contest UUID/testcase content invented. Requested four genuine published schedulable DSA records from Codex8 through existing staff APIs/owning reservations.
+- Issue1297646760924 supplies exact constructors/port, minimum management Dependencies{Problem:verifiedReservations}, owning00001/schema1/grants, migration/runtime Dockerfiles, environment names, image/workload/Service/probe gaps and real DemoA commands.
+- Candidate shared patch prepared in separate worktree under explicit user instruction; no shared active branch files or PR180 head changed. Codex1 owns final registration; Codex2 actual publication/migration/deployment. No redundant consolidation PR.
 
 ## Broken or unverified
-- Common ADR0007 immutable source/pin incompatibility remains Codex1-owned. Full source check fails until one central approved amendment+pin correction; never locally weaken/repin.
-- Official Contest00001→rating candidate promotion, workspace/native authenticated clients/ACL and real owning Problem/Submission/Auth/capability/F22 enrollment remain Codex1/8/9 dependencies. No fixture runtime providers.
-- User accepted136/140/157/167/168 and frontend173/184 source; real Worker/RunCode scheduler and matched priority latency/normal progress evidence remain Codex1/2/8 work.
-- Codex3 owns actual browser integration, Codex2 actual staging power/deployments. No live rated demo/S3/benchmark/cloud/production action claimed.
+- PR180d75de4dc compatibility review and common ADR0007 immutable-source/pin remain pending; accepted e00 source PASS is not a new-head PASS. No independent checker/hash change or merge through failed required checks.
+- DemoA requires actual owning00001/migration grants, immutable Contest image/private Service/gateway and authenticated Problem reservation client, real four-problem inventory and staff/twolearner sessions. Historical rating evidence is NOT a management prerequisite.
+- DemoB requires accepted136/140/157/167/168 native/schema/statement/Submit/Judge activation; complete snapshot transport size/deadline must be verified, never per-frame snapshots. Official submission capability stays false.
+- DemoC requires reviewed/promoted/native Auth179, immutable DQ/F22 deployment coverage and rating candidate schema; no current account/fixture/clock substitution. Normal formula/history/application unchanged.
+- Actual weighted shared Worker/RunCode scheduling/latency/normal progress/borrowing/recovery evidence remains with Codex1/2/8. Topic/outbox split is not execution acceptance.
 
 ## Next action
-- Publish combined candidate and request focused compatibility review; core/rating/composite/fairness blobs and statement blobs match accepted sources. Reviewed heads remain ancestors; latest develop59fb48df merged cleanly.
-- Consume shared pin/schema/native activation in dependency order; execute genuine90-minute4DSA staff+twofreshlearners journey after historical/capability coverage begins.
+- Deliver exact tested adoption commit/patch to Codex1 and source review in PR180; consume central pin correction and official parent integrations through existing workflow.
+- Codex2 deploy accepted management path first; Codex8 return actual schedulable IDs, Codex3 verify real staff creation/scheduling/catalog/two registrations/refresh+authorized restart. Keep DemoA/B/C and priority BLOCKED until actually executed.

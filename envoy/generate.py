@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 JWT = "envoy.filters.http.jwt_authn"
 TYPE = "type.googleapis.com/envoy.extensions.filters.http."
 PORTS = {"auth-service": 8081, "problem-service": 8082, "submission-service": 8083,
-         "website": 3000, "minio": 9000, "notification-service": 8084}
+         "website": 3000, "minio": 9000, "notification-service": 8084, "contest-service": 8085}
 
 
 def metadata_permission(namespace, path, value):
@@ -196,7 +196,7 @@ def build(production=False, notifications=False):
 end
 '''}}},
                {"name": "envoy.filters.http.router", "typed_config": {"@type": TYPE + "router.v3.Router"}}]}
-    names = ["auth-service", "problem-service", "submission-service"]
+    names = ["auth-service", "problem-service", "submission-service", "contest-service"]
     if production:
         names += ["website", "minio"]
     if notifications:

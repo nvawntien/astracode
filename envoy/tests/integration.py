@@ -65,7 +65,7 @@ class EdgeTests(unittest.TestCase):
         cls.runtime_key = cls.directory / "runtime.json"
         docker("network", "create", cls.network)
         docker("run", "-d", "--name", cls.network + "-upstreams", "--network", cls.network,
-               *sum((["--network-alias", name] for name in ("auth-service", "problem-service", "submission-service", "website", "minio")), []),
+               *sum((["--network-alias", name] for name in ("auth-service", "problem-service", "submission-service", "contest-service", "website", "minio")), []),
                "-v", f"{ROOT / 'tests/upstreams.py'}:/upstreams.py:ro", "python:3.12.12-slim", "python", "/upstreams.py")
         cls.containers.append(cls.network + "-upstreams")
         cls.ports = {}
@@ -345,7 +345,7 @@ class EdgeTests(unittest.TestCase):
 
     def test_every_route_and_claim_contract(self):
         routes = [item for item in json.loads((ROOT / "routes.json").read_text()) if not item.get("feature")]
-        self.assertEqual(len(routes), 50)
+        self.assertEqual(len(routes), 58)
         for mode in ("dev", "prod"):
             for route in routes:
                 with self.subTest(mode=mode, route=route["path"], method=route["method"]):
@@ -354,7 +354,7 @@ class EdgeTests(unittest.TestCase):
                     status, _, body = self.request(route["method"], path, headers, mode=mode)
                     self.assertEqual(status, 200)
                     data = json.loads(body)
-                    self.assertEqual(data["service_port"], {"auth-service": 8081, "problem-service": 8082, "submission-service": 8083}[route["service"]])
+                    self.assertEqual(data["service_port"], {"auth-service": 8081, "problem-service": 8082, "submission-service": 8083, "contest-service": 8085}[route["service"]])
                     self.assertEqual((data["method"], data["path"]), (route["method"], path))
                     received = {k.lower(): v for k, v in data["headers"].items()}
                     for key in ("x-forwarded-for", "x-real-ip", "forwarded", "x-forwarded-client-cert"):
@@ -440,6 +440,9 @@ class EdgeTests(unittest.TestCase):
     @unittest.skipUnless(ARGS.legacy, "optional old gateway differential comparison")
     def test_legacy_equivalence(self):
         for route in (item for item in json.loads((ROOT / "routes.json").read_text()) if not item.get("feature")):
+            # Contest routes are additive; the original50 retain exact legacy parity.
+            if route["service"] == "contest-service":
+                continue
             path = re.sub(r"\{[^}]+\}", "sample", route["path"])
             query = route["query"]
             if query and query != ["*"]:

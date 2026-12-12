@@ -307,3 +307,32 @@ rejects inactive/suspended accounts in its owning use case. Require its returned
 canonical user_id to equal verified claims.UserID; unavailable RPC is not eligible.
 This is current access evidence ONLY, never frozen historical rating eligibility.
 No private Auth schema or alternate account store is added by Contest.
+
+
+## Management-only runtime activation — NON-BREAKING
+
+Management activation does not require historical Rating eligibility, Rating tables,
+Submission finalization or Judge priority capability. It requires owning Contest00001,
+verified gateway/session authorization and the existing authenticated Problem reservation
+port for schedule confirmation. Missing reservation authority keeps scheduling unavailable;
+no draft is presented as confirmed. Submission/reminders remain disabled.
+
+The first gateway increment registers ONLY these already implemented handlers:
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | /api/v1/contests | Public, page/page_size query |
+| GET | /api/v1/contests/{contest_id} | Public |
+| GET | /api/v1/contests/{contest_id}/registration | Current authenticated user |
+| POST | /api/v1/contests/{contest_id}/registrations | Current authenticated user, body {} |
+| GET | /api/v1/admin/contests/{contest_id} | Admin |
+| POST | /api/v1/admin/contests | Admin |
+| PATCH | /api/v1/admin/contests/{contest_id} | Admin |
+| POST | /api/v1/admin/contests/{contest_id}/schedule | Admin |
+
+Use contest-service:8085 with existing three-second gateway timeout, JWT verification,
+sanitized identity propagation and owning Admin/registration authorization. No public
+service health or private admission route. This does not enable Notification, official
+Submit or Rating. Codex1 owns final shared registration; Codex2 owns actual workload,
+immutable image, secret/grant and migrate-before-start activation. Regenerate Envoy
+artifacts together and preserve all original legacy-route/auth assertions.

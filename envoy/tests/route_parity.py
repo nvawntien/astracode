@@ -30,7 +30,27 @@ class LegacyRouteParity(unittest.TestCase):
             inventory_routes = [route for route in routes if
                                 'query' in route.get('metadata', {}).get('filter_metadata', {}).get('envoy.filters.http.lua', {})]
             actual = {route['name']: route for route in inventory_routes}
-            self.assertEqual(set(actual), set(original), name)
+            contest = {
+                'GET /api/v1/contests': False,
+                'GET /api/v1/contests/{contest_id}': False,
+                'GET /api/v1/contests/{contest_id}/registration': True,
+                'POST /api/v1/contests/{contest_id}/registrations': True,
+                'GET /api/v1/admin/contests/{contest_id}': True,
+                'POST /api/v1/admin/contests': True,
+                'PATCH /api/v1/admin/contests/{contest_id}': True,
+                'POST /api/v1/admin/contests/{contest_id}/schedule': True,
+            }
+            self.assertEqual(set(actual), set(original) | set(contest), name)
+            for key, protected in contest.items():
+                route = actual[key]
+                self.assertEqual(route['route']['cluster'], 'contest-service')
+                self.assertEqual(route['route']['timeout'], '3s')
+                self.assertEqual(route['match']['headers'][0]['string_match']['exact'], key.split(' ', 1)[0])
+                filters = route.get('typed_per_filter_config', {})
+                self.assertEqual('envoy.filters.http.jwt_authn' in filters, protected)
+                self.assertEqual('envoy.filters.http.rbac' in filters, protected)
+                if protected:
+                    self.assertEqual(filters['envoy.filters.http.jwt_authn']['requirement_name'], 'access_token')
             self.assertEqual(len(actual), len(inventory_routes))
             self.assertEqual(len(routes), len({route['name'] for route in routes}))
             for key, endpoint in original.items():

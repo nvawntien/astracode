@@ -73,6 +73,14 @@ in routes.json. Query allowlists below retain repeated values and original encod
 | PATCH | `/api/v1/notifications/{notification_id}/read` | notification-service | Required | Authenticated owner | * | 3s | Default off; explicit verified-mTLS Notification profile |
 | POST | `/api/v1/notifications/events/ticket` | notification-service | Required | Authenticated owner | * | 3s | Default off; explicit verified-mTLS Notification profile |
 | GET | `/events/notifications` | notification-service | Public | Signed stream ticket and exact Origin | * | 0s | Default off; explicit verified-mTLS Notification profile |
+| GET | `/api/v1/contests` | contest-service | Public | Public | page, page_size | 3s |  |
+| GET | `/api/v1/contests/{contest_id}` | contest-service | Public | Public | None | 3s |  |
+| GET | `/api/v1/contests/{contest_id}/registration` | contest-service | Required | Authenticated owner | None | 3s |  |
+| POST | `/api/v1/contests/{contest_id}/registrations` | contest-service | Required | Authenticated owner | None | 3s |  |
+| GET | `/api/v1/admin/contests/{contest_id}` | contest-service | Required | Admin | None | 3s |  |
+| POST | `/api/v1/admin/contests` | contest-service | Required | Admin | None | 3s |  |
+| PATCH | `/api/v1/admin/contests/{contest_id}` | contest-service | Required | Admin | None | 3s |  |
+| POST | `/api/v1/admin/contests/{contest_id}/schedule` | contest-service | Required | Admin | None | 3s |  |
 
 Additional edge routes: GET `/envoy-health` returns 200; GET
 `/events/submissions/{submission_id}` goes to Submission with timeout 0 and idle
