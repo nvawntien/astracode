@@ -1,25 +1,18 @@
-# progress.md — add-community-submission-lifecycle
+# Community moderation — successful Quiz precheck
 
 ## Verified state
-- PR170 reviewed2f37b1ef MERGED as ddc6130f461567ce0539a4c7efa02bcf9f02b607: original admission observations/locked recheck and bound Quiz structural precheck. Required hosted checks passed; no runtime acceptance inferred.
-- PR178 reviewed58cca0ec0247dc94487a56efd710635feda2eb51 has explicit focused ChatGPT PASS. This normal develop merge combines task10/CM35–36 with task11/CM37–38 without changing reviewed HTTP/provider/router source.
-- Prior final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS:859frontend tests/44files/build, Go/vet/race, Compose,32strict; community-http-final-full.log under /home/vantien/.cache/astracode-codex7.
-- Prior HTTP/review/Community race/vet PASS; handler parser/auth/privacy/cancellation, actual-application protocol doubles, router session revocation/outage and8 OpenAPI witnesses passed. No SQL campaign rerun or genuine demo inferred.
+- Task 8.4, admitted Quiz precheck only. Implementation 9727d587ee271c49b3f1583e54a6105b202bca5e against 84f72ad2.
+- Separate worktree from #181 8614e22e. Normal merges c5dc5827 and 84f72ad2 retain #170 2f37b1ef and develop 74fc5daa including #178 and #191. Prior evidence remains in those parents.
+- ReviewUnitOfWork.CompleteQuizPrecheck takes the same-primary publication writer and QuizPrecheckInput. Retry identical trusted author, actor, frozen binding, command, attempt and precheck IDs. Success returns the precheck ID.
+- The transaction locks the admitted current draft, uses Codex7 QuizStructuralPrecheck on canonical immutable data, saves only its binding evidence, and writes the pass/Pending pair with original submitted origin and database timestamps. The reservation remains held.
+- Existing moderation approval and Quiz evaluation PostgreSQL fixtures now exercise the actual precheck. No new migration, route, registration, event or feature flag.
 
-## Last session
-- Normal develop merge resolves only four own OpenSpec document conflicts, preserving both accepted increments and contributor ancestry. Integration verification and current hosted checks follow this merge.
-- Prepared thin verified Claim/Decide HTTP, no-store routing and composition use existing canonical lookup/UoW/Publications. Existing auth-store50004 and body/application cancellation503 behavior preserved.
-- Codex1 accepted community-eligibility-v1 lifetime5s/RPC2s in1277644714358. Runtime consumes explicitly configured accepted policy; no default or authority availability inferred.
+## Checks
+- Go 1.25.8 baseline make test-quick passed 32 strict items before develop synchronization. Integrated Problem tests, vet and race passed.
+- Non-owner PostgreSQL 15.6 fixture with Goose 3.30 released 1/2 and external lifecycle 4–7 plus quiz-attempts. TestQuizPrecheckPostgres (4), TestQuizApprovalPostgres (7) and TestQuizEvaluationPostgres (9) passed together. Fixture removed.
+- The first combined run correctly rejected an inconsistent live/deleted review left by a negative approval case. The fixture now supersedes that review after verifying denial. Production digest unchanged.
+- Unadmitted, hidden and foreign bindings denied. Concurrent retries produced one evidence record and one ordered pair. A second-write failure retained the original bytes, state and audited counts. Pending increased only the Quiz count by one. Restart replay and cross-review attempt fencing passed.
 
-## Broken or unverified
-- SOURCE READY; not STAGED or DEMO VERIFIED. Actual native registration/schema/grants/shared relay remain Codex1/2/8 dependencies.
-- Actual draft/admission/precheck/atomic approval writers belong Codex8. PR181 Quiz approval and precheck handoffs require their own review/adoption. No guard removed or SQL seed publication substituted.
-- PR144 acceptance covers its Quiz seam, not inherited shared Outbox/lifecycle. Current develop lacks pkg/outbox; central selective adoption/acceptance requested in1277646712173.
-- Original6.3–6.5/8.4/8.5 remain open;34historical frozen blobs retained. UI/UX Pro Max exact skill source remains requested from Codex3 in1287644634527.
-- No new env, migration, proto/event, CI/Platform or production changes.
-
-## Next action
-- Verify unchanged reviewed source, focused/full checks and current hosted CI; integrate through authorized workflow. Consume owning authority/writer/native prerequisites and run real Quiz moderation/answer journeys when available.
-
-## Notes for the reviewer
-- This merge preserves both reviewed application increments. Protocol doubles prove software behavior only; no database, broker, staging or user-journey acceptance claimed.
+## Remaining work
+- Task 8.4 stays open. Admission setup was synthetic. Draft/admission writers and authenticated application invocation remain separate. No coding approval, live deployment or Learning recovery claim.
+- Issue #127 comment 7650198364 supplies the exact integration call. Codex7 retains the application workflow. Preserve the independently reviewed parent boundaries.
