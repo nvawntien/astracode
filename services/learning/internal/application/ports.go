@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 
+	"go-judge-system/pkg/contenttrack"
 	"go-judge-system/services/learning/internal/domain"
 )
 
@@ -24,6 +25,10 @@ type Store interface {
 	Transact(context.Context, func(Tx) error) error
 }
 type Tx interface {
+	// PublishedRoadmaps returns only published definitions in ascending bytewise ID
+	// order, strictly after the cursor, optionally filtered by track (empty = all).
+	// It returns at most limit rows; catalog lookahead can request up to 51.
+	PublishedRoadmaps(after string, track contenttrack.Track, limit int) ([]domain.Roadmap, error)
 	Roadmap(id string) (domain.Roadmap, error)
 	PutRoadmap(domain.Roadmap) error
 	Progress(userID, roadmapID string) (domain.Progress, error)
