@@ -3,10 +3,11 @@ package domain
 import "time"
 
 type Metadata struct {
-	Title     string
-	CreatorID string
-	Draft     Schedule
-	CreatedAt time.Time
+	Title                  string
+	CreatorID              string
+	Draft                  Schedule
+	CreatedAt              time.Time
+	DisqualificationPolicy *DisqualificationDeclaration
 }
 
 type JudgedFact struct {

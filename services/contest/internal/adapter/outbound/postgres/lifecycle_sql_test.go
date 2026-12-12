@@ -195,6 +195,9 @@ func TestLifecyclePostgreSQLManagementRegistrationAndAdmission(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		if metadata.DisqualificationPolicy == nil || metadata.DisqualificationPolicy.Policy != domain.UnsupportedDisqualificationPolicy || !metadata.DisqualificationPolicy.RecordedAt.Equal(metadata.CreatedAt) {
+			t.Fatal("new contest lacks explicit release policy declaration")
+		}
 		if metadata.CreatorID != sqlIDPrefix+"90" || !contest.SchedulerEvidenceComplete || !reflect.DeepEqual(contest.SchedulerIDs, []string{sqlIDPrefix + "90", secondScheduler}) {
 			t.Fatalf("lost author/scheduler provenance %+v %+v", metadata, contest)
 		}

@@ -7,14 +7,15 @@ const InitialRating = 1500
 // Eligibility is a complete owning snapshot, not unchecked public request input.
 // Missing or uncertain participants prevent normal rating application.
 type RatingEligibility struct {
-	ID             string
-	ContestID      string
-	RatingInputID  string
-	Complete       bool
-	SnapshotID     string
-	Cutoff         time.Time
-	Participants   []RatingEligibilityEntry
-	FlagsAvailable bool
+	ID                string
+	ContestID         string
+	RatingInputID     string
+	Complete          bool
+	SnapshotID        string
+	Cutoff            time.Time
+	Participants      []RatingEligibilityEntry
+	FlagsAvailable    bool
+	Disqualifications *RatingDisqualificationEvidence
 }
 
 type RatingEligibilityEntry struct {

@@ -67,3 +67,15 @@ The existing lifecycle processing SHALL traverse pending finalized contests in s
 #### Scenario: Empty results, ties and restart
 - **WHEN** traversal reaches the end, no contests remain, multiple contests share a finalized time or a runtime restarts
 - **THEN** reset safely at the end, order ties by canonical identity without skipping candidates, and preserve one normal application/history/completion per contest.
+
+### Requirement: Explicit unsupported disqualification evidence for new contests
+
+For new contests created under this release policy, Contest MAY freeze an authoritative empty disqualification set only when the owning capability source explicitly establishes that disqualification is not implemented. Immutable eligibility evidence SHALL record this explicit capability state and release policy, bound to exact Contest identity, rating input, Submission snapshot, cutoff and complete canonical candidate set. Retries SHALL preserve identical evidence identity and content. This policy SHALL NOT be backfilled or applied retroactively to historical contests. Missing data SHALL NOT silently mean Disqualified=false. Historical Auth eligibility, creator/scheduler exclusions and applicable F22 rules SHALL remain mandatory. No new disqualification or anti-cheat subsystem SHALL be introduced.
+
+#### Scenario: Intentionally unsupported capability on a new contest
+- **WHEN** a newly created contest carries the explicit release-policy declaration and owning evidence confirms capability unavailability at the requested cutoff
+- **THEN** freeze the explicitly empty set with stable identity and scope; it does not replace historical account or applicable flag evidence.
+
+#### Scenario: Historical contest or failed future lookup
+- **WHEN** the release declaration is missing, capability state is unknown, a lookup fails or a disqualification capability has been introduced without complete owning evidence
+- **THEN** keep rating pending rather than inferring an empty set, including when a release declaration exists.

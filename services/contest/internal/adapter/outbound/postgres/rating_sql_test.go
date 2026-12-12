@@ -30,6 +30,7 @@ func (f eligibilityReply) Snapshot(_ context.Context, r domain.RatingEligibility
 }
 func knownEligibility(r domain.RatingEligibilityRequest) domain.RatingEligibility {
 	result := domain.RatingEligibility{ID: uuid.NewString(), ContestID: r.ContestID, RatingInputID: r.RatingInputID, SnapshotID: r.SnapshotID, Cutoff: r.Cutoff, Complete: true, FlagsAvailable: true, Participants: []domain.RatingEligibilityEntry{}}
+	result.Disqualifications = &domain.RatingDisqualificationEvidence{ID: uuid.NewString(), Scope: r, Complete: true, Capability: domain.DisqualificationAvailable, DisqualifiedUserIDs: []string{}}
 	for _, user := range r.Participants {
 		result.Participants = append(result.Participants, domain.RatingEligibilityEntry{UserID: user, Known: true, Active: true})
 	}
@@ -64,6 +65,10 @@ func seedRatingContest(t *testing.T, ctx context.Context, store *Store, count in
 }
 
 func seedRatingContestAt(t *testing.T, ctx context.Context, store *Store, count int, at *time.Time) (string, []string) {
+	return seedRatingContestPolicy(t, ctx, store, count, at, false)
+}
+
+func seedRatingContestPolicy(t *testing.T, ctx context.Context, store *Store, count int, at *time.Time, releasePolicy bool) (string, []string) {
 	t.Helper()
 	id := uuid.NewString()
 	var previousSubmission int64
@@ -87,7 +92,11 @@ func seedRatingContestAt(t *testing.T, ctx context.Context, store *Store, count 
 		if err := tx.InsertSchedule(schedule); err != nil {
 			return err
 		}
-		if err := base.(application.MetadataTx).SaveMetadata(domain.Metadata{Title: "Historical rating fixture", CreatorID: sqlIDPrefix + "90", Draft: schedule, CreatedAt: now.Add(-4 * time.Hour)}); err != nil {
+		metadata := domain.Metadata{Title: "Historical rating fixture", CreatorID: sqlIDPrefix + "90", Draft: schedule, CreatedAt: now.Add(-4 * time.Hour)}
+		if releasePolicy {
+			metadata.DisqualificationPolicy = &domain.DisqualificationDeclaration{Policy: domain.UnsupportedDisqualificationPolicy, RecordedAt: metadata.CreatedAt}
+		}
+		if err := base.(application.MetadataTx).SaveMetadata(metadata); err != nil {
 			return err
 		}
 		for i, user := range users {
@@ -360,6 +369,11 @@ func TestRatingPostgreSQLEligibilityExclusionsAndZeroSolve(t *testing.T) {
 				v.Participants[i].Disqualified = true
 			case users[5]:
 				v.Participants[i].Flagged = true
+			}
+		}
+		for _, entry := range v.Participants {
+			if entry.Disqualified {
+				v.Disqualifications.DisqualifiedUserIDs = append(v.Disqualifications.DisqualifiedUserIDs, entry.UserID)
 			}
 		}
 		return v

@@ -135,3 +135,11 @@ publication failure rolls back all effects. Application JSON preserves frozen
 standings/snapshot/input, eligibility, creator/scheduler proof, old ratings,
 algorithm and deltas. Codex1 retains migration numbering/expected-version activation;
 Contest00001 and schema1 startup remain unchanged until that coordinated integration.
+
+For newly created contests, metadata JSON records the conditional release
+DisqualificationPolicy at the primary creation time; old create retries do not
+backfill it. An explicit not-implemented capability proof binds an empty set to
+the frozen Contest/input/snapshot/cutoff/full canonical candidates and is persisted
+in immutable rating eligibility. Historical contests or unavailable capability
+lookups cannot default to this policy. The deterministic proof reuses immutable
+owning data; no additional snapshot table or disqualification subsystem is added.

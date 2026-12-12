@@ -110,3 +110,14 @@ empty page resets the sweep for later retry. Each step queries at most20items wi
 a2-second query deadline and a30-second total rating budget. Restarts use the same
 owning idempotency guards. Failure diagnostics contain static retry categories via
 the existing sanitized logger, with no account/snapshot/error payloads.
+
+
+New management-created contests record a conditional unsupported-disqualification
+release declaration in existing metadata JSON. NewDisqualifications(store, capability)
+validates exact finalized input/snapshot/cutoff/candidates and the declaration,
+then returns stable explicit empty-set evidence only when the required owning
+capability source positively reports not-implemented. Missing/history/unknown,
+introduced capability and lookup failure remain unavailable; there is no fallback
+or automatic runtime registration. Complete nonempty eligibility must carry typed
+disqualification proof; historical Auth/F22 and author/scheduler exclusions still
+apply. No disqualification controls, anti-cheat service, new table or runtime DDL.

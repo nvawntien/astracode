@@ -54,6 +54,7 @@ func (r *Ratings) Apply(ctx context.Context, id string) (domain.RatingApplicatio
 	var final domain.ResultState
 	var creator string
 	var schedulers []string
+	var declaration *domain.DisqualificationDeclaration
 	var candidates []string
 	var recovered *domain.RatingApplication
 	err := r.store.Transact(ctx, id, func(base Tx) error {
@@ -76,46 +77,10 @@ func (r *Ratings) Apply(ctx context.Context, id string) (domain.RatingApplicatio
 		if !final.Finalized || final.Revision <= 0 || !domain.IsCanonicalUUID(final.RatingInputID) || !domain.IsCanonicalUUID(final.SnapshotID) || final.SnapshotCutoff.IsZero() {
 			return ErrUnavailable
 		}
-		admissions, err := tx.Admissions()
+		candidates, err = frozenRatingParticipants(tx, final)
 		if err != nil {
 			return err
 		}
-		operations, err := tx.FrozenOperations(final.SnapshotID)
-		if err != nil {
-			return err
-		}
-		if len(admissions) != len(operations) {
-			return ErrUnavailable
-		}
-		manifest := make(map[string]domain.Admission, len(admissions))
-		for _, a := range admissions {
-			manifest[a.Binding.OperationID] = a
-		}
-		users := map[string]bool{}
-		for _, op := range operations {
-			a, exists := manifest[op.Binding.OperationID]
-			if !exists || a.Binding != op.Binding {
-				return ErrConflict
-			}
-			delete(manifest, op.Binding.OperationID)
-			switch op.Status {
-			case "COMMITTED":
-				if op.Submission == nil || !matchesAdmitted(a, *op.Submission) || op.Submission.Verdict == "" {
-					return ErrUnavailable
-				}
-				users[op.Binding.UserID] = true
-			case "ABORTED":
-				if op.Submission != nil || !domain.IsCanonicalUUID(op.FenceID) {
-					return ErrUnavailable
-				}
-			default:
-				return ErrUnavailable
-			}
-		}
-		for user := range users {
-			candidates = append(candidates, user)
-		}
-		slices.Sort(candidates)
 		if len(candidates) > 0 {
 			metadata, err := tx.Metadata()
 			if err != nil {
@@ -127,6 +92,10 @@ func (r *Ratings) Apply(ctx context.Context, id string) (domain.RatingApplicatio
 			}
 			if metadata == nil || !domain.IsCanonicalUUID(metadata.CreatorID) || contest == nil || !contest.SchedulerEvidenceComplete {
 				return ErrUnavailable
+			}
+			if metadata.DisqualificationPolicy != nil && metadata.DisqualificationPolicy.RecordedAt.Equal(metadata.CreatedAt) {
+				copy := *metadata.DisqualificationPolicy
+				declaration = &copy
 			}
 			creator = metadata.CreatorID
 			schedulers = slices.Clone(contest.SchedulerIDs)
@@ -152,7 +121,7 @@ func (r *Ratings) Apply(ctx context.Context, id string) (domain.RatingApplicatio
 			return domain.RatingApplication{}, ErrUnavailable
 		}
 		callCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		eligibility, err = r.eligibility.Snapshot(callCtx, request)
+		eligibility, err = r.eligibility.Snapshot(callCtx, cloneRatingRequest(request))
 		cancel()
 		if err != nil {
 			return domain.RatingApplication{}, ErrUnavailable
@@ -173,6 +142,11 @@ func (r *Ratings) Apply(ctx context.Context, id string) (domain.RatingApplicatio
 			return domain.RatingApplication{}, ErrUnavailable
 		}
 		entries[entry.UserID] = entry
+	}
+	if len(candidates) > 0 {
+		if err := validateDisqualificationEvidence(eligibility, request, declaration); err != nil {
+			return domain.RatingApplication{}, err
+		}
 	}
 	eligible := []string{}
 	for _, user := range candidates {
@@ -310,4 +284,49 @@ func (r *Ratings) RecordEligibilityChange(ctx context.Context, id string, change
 		return coreError(err)
 	}
 	return nil
+}
+
+func frozenRatingParticipants(tx RatingTx, final domain.ResultState) ([]string, error) {
+	var candidates []string
+	admissions, err := tx.Admissions()
+	if err != nil {
+		return nil, err
+	}
+	operations, err := tx.FrozenOperations(final.SnapshotID)
+	if err != nil {
+		return nil, err
+	}
+	if len(admissions) != len(operations) {
+		return nil, ErrUnavailable
+	}
+	manifest := make(map[string]domain.Admission, len(admissions))
+	for _, a := range admissions {
+		manifest[a.Binding.OperationID] = a
+	}
+	users := map[string]bool{}
+	for _, op := range operations {
+		a, exists := manifest[op.Binding.OperationID]
+		if !exists || a.Binding != op.Binding {
+			return nil, ErrConflict
+		}
+		delete(manifest, op.Binding.OperationID)
+		switch op.Status {
+		case "COMMITTED":
+			if op.Submission == nil || !matchesAdmitted(a, *op.Submission) || op.Submission.Verdict == "" {
+				return nil, ErrUnavailable
+			}
+			users[op.Binding.UserID] = true
+		case "ABORTED":
+			if op.Submission != nil || !domain.IsCanonicalUUID(op.FenceID) {
+				return nil, ErrUnavailable
+			}
+		default:
+			return nil, ErrUnavailable
+		}
+	}
+	for user := range users {
+		candidates = append(candidates, user)
+	}
+	slices.Sort(candidates)
+	return candidates, nil
 }

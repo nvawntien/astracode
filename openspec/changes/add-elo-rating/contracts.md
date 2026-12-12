@@ -104,3 +104,60 @@ Static failure categories use the existing sanitized/rate-limited logger, never
 raw account evidence, snapshot bodies or transport errors. This is an internal Go
 query/loop correction; no public DTO, native schema, migration, env or registration
 changes are introduced by R01.
+
+## Conditional release disqualification evidence
+
+Orchestrator decision1297644592914 authorizes only NEW management-created contests
+to carry an explicit release-policy declaration. Existing create retries MUST NOT
+backfill it. Candidate policy ID: `unsupported-disqualification-release-v1`.
+
+NON-BREAKING for deployed public APIs/events; BREAKING semantic requirement for the
+unpromoted private eligibility candidate: a complete nonempty-candidate eligibility
+response must include `Disqualifications` proof, not just false per-user booleans.
+Codex9/Codex1 coordinate this field before native generation/activation. The existing
+RatingEligibilitySource.Snapshot interface is preserved.
+
+Proof `RatingDisqualificationEvidence` contains `ID`, `Scope` (the exact existing
+RatingEligibilityRequest with canonical full participants), `Complete`, `Capability`
+(`not-implemented` or actual `available`), `Policy`, `DeclaredAt` and explicit
+`DisqualifiedUserIDs` array. Nil/missing proof, unknown capability, partial evidence
+or failed lookup keeps application pending. Available-capability evidence must
+explicitly identify its affected subset and match eligibility entry flags.
+
+Contest-owned source candidate:
+`NewDisqualifications(store, capabilitySource).Snapshot(ctx, caller, request)`.
+The explicit capability source must resolve the exact cutoff/request; nil/unknown,
+lookup error and `available` never fall back to the release empty-set policy.
+This source only implements the intentionally unsupported capability proof; an
+introduced capability uses its real owning authority. No fallback is registered
+by runtime, and no provider is activated in CLI. The caller label is an additional
+private method check, not an authentication credential. Codex1 retains native ACL.
+
+The source validates finalized scope/committed candidate set on Contest's owning
+immutable evidence and requires the creation-time declaration before the cutoff.
+It deterministically derives identical proof ID/content from canonical scope and
+immutable declaration; no second snapshot store/table or event pipeline is added.
+Normal application persists the proof with other eligibility evidence and rejects
+unsupported-policy proof for historical contests. Empty candidate pools contain no
+per-user disqualification determination and retain the approved durable no-op rule.
+Historical Auth and applicable F22 evidence are never replaced by this policy.
+
+The concrete caller label is `contest-rating-eligibility`; it is never a public
+header/credential. `DisqualificationCapabilitySource.Capability(ctx,request)` is a
+required explicit owning cutoff/capability decision. Runtime does not register a
+constant/fixture provider automatically. New metadata carries a conditional
+DisqualificationPolicy{Policy,RecordedAt}, written by Management.Create at primary
+CreatedAt; existing create recovery never fills a missing declaration. The native
+owner must replace the unsupported source when an actual capability is introduced.
+
+The exact eligibility response field is
+`RatingEligibility.Disqualifications *RatingDisqualificationEvidence`. A nonempty
+candidate response without complete canonical proof stays unavailable even if its
+per-user false booleans and Known fields are filled. Available-capability subset
+must match each entry's Disqualified value. Unsupported proof must exactly match
+the owning declaration and deterministic scope/body/ID. Repeated empty arrays must
+be mapped explicitly from a positively complete supported policy response, never
+from missing/failed native data. Scope/candidate slices are cloned at private
+adapter boundaries so an adapter cannot rewrite the protected canonical pool.
+The existing capture validation is reused for both rating and evidence; no second
+admission/standings implementation or Submission snapshot store is introduced.
