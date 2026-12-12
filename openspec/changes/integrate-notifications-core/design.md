@@ -561,3 +561,37 @@ not a service relay replacement or migration/registry activation. Producers stil
 supply owning same-primary sql.Tx, catalog/grants and validated immutable mappings;
 ProcessSender packaging/security and real producer/consumer journeys remain explicit
 activation requirements. No new Outbox implementation, event or broker is introduced.
+
+### NON-BREAKING private Community account observation seam (2026-12-12)
+
+Explicit bounded central assignment under I02 adds proto/auth/v1/review_account.proto
+and its generated Go service, a dormant Auth ReviewAccountHandler reusing the
+adopted user.NewReviewAccountObservation, and Problem's outbound.ReviewAccountAuthority
+client adapter. No public User/Membership method, gateway route, event or database
+contract changes. The native request mirrors accountstate.ReviewRequest exactly:
+request_id, author_id, review_id, revision_id (canonical nonzero UUIDs) and purpose
+review-admission-v1. The response binds original_request, eligible and observed_at;
+protobuf Timestamp retains the owning seconds and nanos without clock substitution.
+An authoritative negative requires a successful current owner read; unavailable,
+invalid observation/time, cancellation and transport failures never become a denial.
+Freshness and admission decisions remain in the existing Problem application.
+
+Auth checks completed TLS>=1.2 verified leaf chains and the exact configured Problem
+SPIFFE URI before validating any payload. Missing/unverified TLS is UNAUTHENTICATED;
+a wrong verified workload is PERMISSION_DENIED. Invalid bindings are INVALID_ARGUMENT;
+source/time failures are UNAVAILABLE; cancellation/deadlines preserve context status.
+Each side caps a call at two seconds, preserving any earlier caller deadline and
+rejecting success returned after cancellation. Problem requires secure client roots,
+server name and client credentials, disables retries, performs one bounded RPC and
+rejects nil/malformed timestamps or any changed returned request field. It neither
+caches eligibility nor repairs noncanonical IDs. Errors carry no source cause or PII.
+
+Generated with existing pinned protoc36.1, protoc-gen-go1.36.11 and
+protoc-gen-go-grpc1.6.2. Focused tests reuse EmailRecipient security contexts and its
+mTLS/bufconn test pattern; cover unauthorized-before-payload/source, canonical bindings,
+current eligibility/source failures, exact timestamp precision, deadlines/cancellation,
+and generated RPC over verified TLS. These are source tests, not production acceptance.
+Existing private_server/private_runtime, container registration and dedicated query
+pool provisioning remain unchanged and parent-owned. No listener registers the new
+method, no production activation is authorized, and new source still requires review;
+no inherited or fabricated PASS, I02 completion or deployed readiness is claimed.
