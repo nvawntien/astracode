@@ -22,9 +22,9 @@
 - ARCH08:verifiedstaticmTLS/methodACL,64KiB/2RPC/2s/earliercaller/shutdown bounds unchanged;defaultoff credential-isolation tested;schema2/no DDL/managed activation.
 
 ## Broken or unverified
-- Intermediate18b07254 full make test PASS915frontend/build/Go/race/vet/contracts/Compose/strict40;final process-registry DI delta requires final integrated full verification. Exact-head independent architecture/native review/hostedCI pending. No blanket repo conformance or feature completion from tests;existing204remains owning integration.
+- Final246a54b7 combines current204af468bca,actual developcff795df,C1native and architecture/registry DI corrections;full make test PASS:915frontend/48files,typecheck/productionbuild,Go/unit/vet/race,contracts/lifecycle,Compose,strict40/40. Log auth-native-current204-full.log. Earlier intermediate full successes/failures remain source-bound. Exact-head independent architecture/native review/hostedCI pending. No blanket repo conformance or feature completion from tests;existing204remains owning integration.
 - Actual restricted-role SQL/deployed pool isolation/secure private runtime activation still Codex1/2;Directory00003→History00004 remains separate. Global routers/audit/checks remain3/4/5/8/2-owned.
 - Managed capacity not proved;shared privateRPC2 cap intentionally unchanged (contract reserves coreAuth pool,not separate per-method slots). External Email disabled;AI deferred;no production changes.
 
 ## Next action
-- Finish full final integrated-tree verification,record exact correction SHA/ARCH01–08 evidence in existing204,request focused independent review before merge. Adopt further concrete findings only;no architecture-document rewrite,newPR or speculative interfaces.
+- Record final correction/head and scoped ARCH01–08 evidence in existing204;request genuine exact-head independent architecture/native review before any authorized merge. Final code verification complete;review/hostedCI/runtime prerequisites remain separate. Adopt further concrete findings only;no architecture-document rewrite,newPR or speculative interfaces.
