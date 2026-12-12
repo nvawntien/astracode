@@ -1,6 +1,7 @@
 """Verify the selected S2 gateway profile and its published configuration."""
 
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
@@ -40,19 +41,19 @@ class NotificationGateway(unittest.TestCase):
         return yaml.safe_load(self.object(objects, "ConfigMap", name)["data"]["envoy.yaml"])
 
     def test_selected_profile_is_exact_accepted_generator_output(self):
-        path = ROOT / "infra/kubernetes/overlays/staging/notification-envoy.prod.yaml"
-        selected = generator.build(True, notifications=True, membership=True)
+        path = ROOT / "infra/kubernetes/overlays/staging/learning-envoy.prod.yaml"
+        selected = generator.build(True, notifications=True, membership=True, learning=True)
         self.assertEqual(yaml.safe_load(path.read_text()), selected)
         self.assertEqual(self.envoy(self.native), selected)
         active = {r["name"]: r for r in routes(self.envoy(self.stage)) if "metadata" in r}
-        notification = generator.build(True, notifications=True)
+        notification = generator.build(True, notifications=True, membership=True)
         baseline = {r["name"]: r for r in routes(notification) if "metadata" in r}
-        self.assertEqual(len(baseline), 55)
-        self.assertEqual(set(active) - set(baseline), {
-            "GET /api/v1/me/membership", "POST /api/v1/me/membership/checkout",
-            "GET /api/v1/admin/users/{user_id}/membership", "POST /api/v1/admin/users/{user_id}/membership",
-            "DELETE /api/v1/admin/users/{user_id}/membership",
-        })
+        self.assertEqual(len(baseline), 60)
+        learning = {item["method"] + " " + item["path"]
+                    for item in json.loads((ROOT / "envoy/routes.json").read_text())
+                    if item.get("feature") == "learning"}
+        self.assertEqual(len(learning), 13)
+        self.assertEqual(set(active) - set(baseline), learning)
         for name, route in baseline.items():
             self.assertEqual(active[name], route)
 

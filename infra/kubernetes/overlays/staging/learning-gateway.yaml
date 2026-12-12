@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: envoy
+  namespace: astracode-app
+spec:
+  template:
+    spec:
+      containers:
+      - name: envoy
+        volumeMounts:
+        - name: learning-upstream
+          mountPath: /etc/envoy/secrets/learning-upstream
+          readOnly: true
+        - name: learning-gateway
+          mountPath: /etc/envoy/secrets/learning-gateway
+          readOnly: true
+      volumes:
+      - name: learning-upstream
+        secret:
+          secretName: learning-upstream-ca
+          defaultMode: 288
+      - name: learning-gateway
+        secret:
+          secretName: learning-gateway-tls
+          defaultMode: 288
+---
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: approved-envoy
+  namespace: astracode-app
+template:
+  spec:
+    containers:
+    - name: envoy
+      volumeMounts:
+      - name: learning-upstream
+        mountPath: /etc/envoy/secrets/learning-upstream
+        readOnly: true
+      - name: learning-gateway
+        mountPath: /etc/envoy/secrets/learning-gateway
+        readOnly: true
+    volumes:
+    - name: learning-upstream
+      secret:
+        secretName: learning-upstream-ca
+        defaultMode: 288
+    - name: learning-gateway
+      secret:
+        secretName: learning-gateway-tls
+        defaultMode: 288

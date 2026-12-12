@@ -98,6 +98,7 @@ def render_bound(root, overlay, slot, sha):
         for relative in (
             "envoy/envoy.prod.yaml",
             "infra/kubernetes/overlays/staging/notification-envoy.prod.yaml",
+            "infra/kubernetes/overlays/staging/learning-envoy.prod.yaml",
         ):
             path = destination / relative
             if path.is_file():
