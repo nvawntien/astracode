@@ -93,3 +93,9 @@ Completion evidence for 8.6: PR131 implementation `8eadd4a3`, handoff `65f195b7`
 ## 9. Bound owner eligibility integration
 - [x] 9.1 Add explicit Problem outbound account/solve observation ports and an application-owned canonical lookup/owner/TrackAccess gate using accepted D02 binding semantics. Require a supplied freshness lifetime (no production default); preserve denied versus unavailable, exact response identity, cancellation and post-call expiry. No cross-service database, public auth source or admission writes.
 - [x] 9.2 Verify bound genuine/denied/malformed/stale/unavailable/canceled authority cases, current ownership and containment; run relevant tests/race/vet/full root and strict OpenSpec, publish source handoff through127. Missing owning transports/policy/admission/precheck/approval remain explicit and fail closed.
+
+## 11. Authorized moderation HTTP (Codex1 handoff127/7644945549)
+Task10/CM35–36 are reserved by170; preserve that independent delta when integrating.
+- [x] 11.1 Publish NON-BREAKING exact Claim/Decide HTTP contracts and implement thin handlers over existing Moderation.Claim/Decide: verified staff before body reads, canonical IDs, bounded strict JSON, no browser actor/author/recipient override, no-store, private-text/error secrecy and cancellation/uncertain-commit retry safety.
+- [x] 11.2 Prepare existing Problem Router registration and application-provider factory using canonical lookup/existing UoW/Publications only; default Wire/gateway unchanged until owning schema/ports/relay readiness. Preserve approved guard, rejection/change-request semantics and canonical author notification.
+- [x] 11.3 Verify handler/parser/real-application protocol/router/auth cases, focused race/vet and full checks; publish exact source/contract handoff to Codex1/8 without rerunning unchanged accepted SQL campaigns or claiming a synthetic demo.
