@@ -561,3 +561,20 @@ not a service relay replacement or migration/registry activation. Producers stil
 supply owning same-primary sql.Tx, catalog/grants and validated immutable mappings;
 ProcessSender packaging/security and real producer/consumer journeys remain explicit
 activation requirements. No new Outbox implementation, event or broker is introduced.
+
+## Independent Practice producer composition (NON-BREAKING)
+
+After independently accepted Submission182 source/schema and shared Outbox adoption,
+`NewPracticeCredit` / `App.ConfigurePracticeCredit` bind the existing ordinary
+submission use case, authenticated Problem metadata, cooldown, normal Judge job
+publisher, owning result transaction and `NewPracticeAwareJudgedPublisher`.
+The same owning SQL primary provides `History`, registry submission-judged.v2 and
+shared Store. Keep the existing normal job relay; replace only the existing
+submission handler and result consumer before startup. No second consumer or
+producer framework, public route, environment flag or automatic activation is added.
+Boot registration is mutually exclusive with Contest participation composition.
+Live Contest authority, finalization and priority Kafka lane are not prerequisites.
+The existing operation table remains required as authoritative negative Contest
+binding evidence; absence must fail closed rather than treating it as ordinary work.
+Official schema/startup/ACL and v1-drain/v2-mapping cutover, authenticated Learning
+history transport and actual shared relay remain required before activation.

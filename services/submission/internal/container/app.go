@@ -15,6 +15,7 @@ import (
 	nethttp "net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -25,18 +26,21 @@ import (
 )
 
 type App struct {
-	Metrics        *metrics.Server
-	Config         *config.Config
-	Database       *gorm.DB
-	Router         *http.Router
-	OutboxRelay    *outbox.OutboxRelay
-	ResultConsumer *resultconsumer.JudgeResultConsumer
-	Logger         *zap.Logger
-	KafkaProducer  sarama.SyncProducer
-	KafkaConsumer  sarama.ConsumerGroup
-	ProblemConn    *googlegrpc.ClientConn
-	AuthConn       AuthClientConn
-	JudgeConn      JudgeClientConn
+	bootMu            sync.Mutex
+	started           bool
+	contestConfigured bool
+	Metrics           *metrics.Server
+	Config            *config.Config
+	Database          *gorm.DB
+	Router            *http.Router
+	OutboxRelay       *outbox.OutboxRelay
+	ResultConsumer    *resultconsumer.JudgeResultConsumer
+	Logger            *zap.Logger
+	KafkaProducer     sarama.SyncProducer
+	KafkaConsumer     sarama.ConsumerGroup
+	ProblemConn       *googlegrpc.ClientConn
+	AuthConn          AuthClientConn
+	JudgeConn         JudgeClientConn
 }
 
 func NewApp(
@@ -69,6 +73,16 @@ func NewApp(
 }
 
 func (a *App) Run() error {
+	if a == nil {
+		return fmt.Errorf("submission app is nil")
+	}
+	a.bootMu.Lock()
+	if a.started {
+		a.bootMu.Unlock()
+		return fmt.Errorf("submission app already started")
+	}
+	a.started = true
+	a.bootMu.Unlock()
 	startupCtx, startupCancel := context.WithCancel(context.Background())
 	defer startupCancel()
 	metrics.Start(startupCtx, a.Metrics, a.Logger)
