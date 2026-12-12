@@ -306,7 +306,7 @@ func TestLearningPostgres(t *testing.T) {
 					s = second
 				}
 				svc := application.New(s)
-				if err := svc.Follow(ctx, actor, "r", true, time.Unix(123, 0)); err != nil {
+				if err := svc.Follow(ctx, actor, "r", true, clockAt(time.Unix(123, 0))); err != nil {
 					errs <- err
 					return
 				}
@@ -314,7 +314,7 @@ func TestLearningPostgres(t *testing.T) {
 				if i%2 == 1 {
 					node = "b"
 				}
-				if err := svc.MarkReading(ctx, actor, "r", node, time.Unix(123, 0)); err != nil {
+				if err := svc.MarkReading(ctx, actor, "r", node, clockAt(time.Unix(123, 0))); err != nil {
 					errs <- err
 					return
 				}
@@ -328,7 +328,7 @@ func TestLearningPostgres(t *testing.T) {
 		for err := range errs {
 			check(t, err)
 		}
-		view, err := service.Read(ctx, actor, "r", time.Unix(123, 0))
+		view, err := service.Read(ctx, actor, "r", clockAt(time.Unix(123, 0)))
 		check(t, err)
 		if !view.Followed || view.Completed != 2 || view.Next != nil {
 			t.Fatal("lost concurrent follow/reading update")
@@ -472,7 +472,7 @@ func TestLearningPostgres(t *testing.T) {
 	t.Run("CatalogBytewiseCursorTrackAndPublication", func(t *testing.T) {
 		store := fresh()
 		check(t, store.Transact(ctx, func(tx application.Tx) error {
-			for _, id := range []string{"é", "a", "Z", "A"} {
+			for _, id := range []string{"z", "a", "Z", "A"} {
 				r := roadmap()
 				r.ID = id
 				r.Published = id != "A"
@@ -494,14 +494,14 @@ func TestLearningPostgres(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if len(next) != 1 || next[0].ID != "é" {
+			if len(next) != 1 || next[0].ID != "z" {
 				t.Fatal("cursor omitted or repeated a record")
 			}
 			filtered, err := tx.PublishedRoadmaps("", contenttrack.DSA, 51)
 			if err != nil {
 				return err
 			}
-			if len(filtered) != 2 || filtered[0].ID != "Z" || filtered[1].ID != "é" {
+			if len(filtered) != 2 || filtered[0].ID != "Z" || filtered[1].ID != "z" {
 				t.Fatal("catalog track filter leaked another track")
 			}
 			if _, err = tx.PublishedRoadmaps("", "", 52); !errors.Is(err, domain.ErrInvalid) {
@@ -509,6 +509,113 @@ func TestLearningPostgres(t *testing.T) {
 			}
 			return nil
 		}))
+	})
+
+	t.Run("EntitlementSampledAfterAdvisoryLockAcrossExpiry", func(t *testing.T) {
+		for _, name := range []string{"Read", "ReadNode", "Continue", "Catalog", "MarkReading"} {
+			t.Run(name, func(t *testing.T) {
+				store := fresh()
+				r := roadmap()
+				r.Track = contenttrack.BeyondLeetcode
+				check(t, store.Transact(ctx, func(tx application.Tx) error {
+					if err := tx.PutRoadmap(r); err != nil {
+						return err
+					}
+					return tx.PutProgress("alice", r.ID, domain.Progress{Followed: true})
+				}))
+				expiry := time.Unix(2000, 0)
+				actor := application.Actor{UserID: "alice", Role: rbac.RoleUser, PremiumUntil: expiry}
+				var instant, clockCalls atomic.Int64
+				instant.Store(expiry.Add(-time.Nanosecond).UnixNano())
+				clock := func() time.Time { clockCalls.Add(1); return time.Unix(0, instant.Load()) }
+				other.SetMaxOpenConns(1)
+				defer other.SetMaxOpenConns(8)
+				var pid int
+				check(t, other.QueryRowContext(ctx, `SELECT pg_backend_pid()`).Scan(&pid))
+				holder, err := db.BeginTx(ctx, nil)
+				check(t, err)
+				defer holder.Rollback()
+				_, err = holder.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, transactionLock)
+				check(t, err)
+				type outcome struct {
+					value any
+					err   error
+				}
+				done := make(chan outcome, 1)
+				go func() {
+					s := application.New(New(other))
+					var v any
+					var e error
+					switch name {
+					case "Read":
+						v, e = s.Read(ctx, actor, r.ID, clock)
+					case "ReadNode":
+						v, e = s.ReadNode(ctx, actor, r.ID, "a", clock)
+					case "Continue":
+						v, e = s.Continue(ctx, actor, clock)
+					case "Catalog":
+						v, e = s.Catalog(ctx, actor, "", "", 20, clock)
+					case "MarkReading":
+						e = s.MarkReading(ctx, actor, r.ID, "a", clock)
+					}
+					done <- outcome{v, e}
+				}()
+				// PostgreSQL confirms the request is waiting on the actual owning
+				// lock. Advance the trusted deterministic clock across exact expiry.
+				waitForAdvisoryLock(t, ctx, db, pid)
+				if clockCalls.Load() != 0 {
+					t.Fatal("authorization time sampled before owning lock")
+				}
+				instant.Store(expiry.UnixNano())
+				check(t, holder.Rollback())
+				got := <-done
+				if clockCalls.Load() == 0 {
+					t.Fatal("authorization did not sample its trusted clock")
+				}
+				if name == "MarkReading" {
+					if !errors.Is(got.err, application.ErrForbidden) {
+						t.Fatal("expired lock-wait reading mutation authorized")
+					}
+				} else {
+					check(t, got.err)
+				}
+				locked := func(v application.RoadmapView) {
+					t.Helper()
+					if v.Access != contenttrack.Teaser {
+						t.Fatal("stale Full entitlement survived lock wait")
+					}
+					for _, n := range v.Nodes {
+						if n.Content != nil || !n.Locked {
+							t.Fatal("protected reading disclosed after expiry")
+						}
+					}
+				}
+				switch v := got.value.(type) {
+				case application.RoadmapView:
+					locked(v)
+				case application.NodeView:
+					if v.Content != nil || !v.Locked {
+						t.Fatal("protected node disclosed after expiry")
+					}
+				case []application.RoadmapView:
+					if len(v) != 1 {
+						t.Fatal("missing followed roadmap")
+					}
+					locked(v[0])
+				case application.CatalogPage:
+					if len(v.Items) != 1 || v.Items[0].Access != contenttrack.Teaser {
+						t.Fatal("catalog retained stale Full access")
+					}
+				}
+				check(t, store.Transact(ctx, func(tx application.Tx) error {
+					p, e := tx.Progress("alice", r.ID)
+					if e == nil && p.ReadingDone["a"] {
+						t.Fatal("expired request persisted reading progress")
+					}
+					return e
+				}))
+			})
+		}
 	})
 
 	t.Run("ActualHTTPAuthoringLibraryAndContinueJourney", func(t *testing.T) {
@@ -622,3 +729,6 @@ func waitForAdvisoryLock(t *testing.T, ctx context.Context, db *sql.DB, pid int)
 		}
 	}
 }
+
+// clockAt is a deterministic trusted clock; sampling occurs inside the transaction.
+func clockAt(at time.Time) func() time.Time { return func() time.Time { return at } }

@@ -174,7 +174,10 @@ func wantErr(t *testing.T, got, want error) {
 }
 func get(t *testing.T, s *Service, a Actor, id string, now time.Time) RoadmapView {
 	t.Helper()
-	v, err := s.Read(ctx, a, id, now)
+	v, err := s.Read(ctx, a, id, clockAt(now))
 	must(t, err)
 	return v
 }
+
+// clockAt is a deterministic trusted clock; sampling occurs inside the transaction.
+func clockAt(at time.Time) func() time.Time { return func() time.Time { return at } }

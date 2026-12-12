@@ -167,7 +167,7 @@ func (h handlers) catalog(private bool) gin.HandlerFunc {
 				return
 			}
 		}
-		page, err := h.svc.Catalog(c.Request.Context(), a, contenttrack.Track(c.Query("track")), c.Query("after"), limit, h.now())
+		page, err := h.svc.Catalog(c.Request.Context(), a, contenttrack.Track(c.Query("track")), c.Query("after"), limit, h.now)
 		finish(c, response.CodeRetrieved, catalogWire(page), err)
 	}
 }
@@ -175,17 +175,17 @@ func (h handlers) read(private, node bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		a := actor(c, private)
 		if node {
-			v, err := h.svc.ReadNode(c.Request.Context(), a, c.Param("id"), c.Param("node"), h.now())
+			v, err := h.svc.ReadNode(c.Request.Context(), a, c.Param("id"), c.Param("node"), h.now)
 			finish(c, response.CodeRetrieved, nodeWire(v), err)
 			return
 		}
-		v, err := h.svc.Read(c.Request.Context(), a, c.Param("id"), h.now())
+		v, err := h.svc.Read(c.Request.Context(), a, c.Param("id"), h.now)
 		finish(c, response.CodeRetrieved, roadmapWire(v), err)
 	}
 }
 func (h handlers) continueLearning(c *gin.Context) {
 	a := actor(c, true)
-	views, err := h.svc.Continue(c.Request.Context(), a, h.now())
+	views, err := h.svc.Continue(c.Request.Context(), a, h.now)
 	items := make([]roadmapDTO, len(views))
 	for i, v := range views {
 		items[i] = roadmapWire(v)
@@ -206,7 +206,7 @@ func (h handlers) follow(c *gin.Context) {
 		response.Error(c, response.CodeBadRequest, "followed is required")
 		return
 	}
-	err := h.svc.Follow(c.Request.Context(), a, c.Param("id"), *body.Followed, h.now())
+	err := h.svc.Follow(c.Request.Context(), a, c.Param("id"), *body.Followed, h.now)
 	finish(c, response.CodeUpdated, struct {
 		Followed bool `json:"followed"`
 	}{*body.Followed}, err)
@@ -217,7 +217,7 @@ func (h handlers) markReading(c *gin.Context) {
 	if !decode(c, &body) {
 		return
 	}
-	err := h.svc.MarkReading(c.Request.Context(), a, c.Param("id"), c.Param("node"), h.now())
+	err := h.svc.MarkReading(c.Request.Context(), a, c.Param("id"), c.Param("node"), h.now)
 	finish(c, response.CodeUpdated, struct {
 		ReadingDone bool `json:"reading_done"`
 	}{true}, err)

@@ -68,7 +68,7 @@ func TestCatalogPaginationPublicationAndTrackFilter(t *testing.T) {
 					if steps > len(tc.ids) {
 						t.Fatal("cursor did not advance")
 					}
-					page, err := s.Catalog(ctx, Actor{}, tc.track, after, limit, testNow)
+					page, err := s.Catalog(ctx, Actor{}, tc.track, after, limit, clockAt(testNow))
 					must(t, err)
 					assertCatalogSafe(t, page)
 					if len(page.Items) > limit {
@@ -90,12 +90,12 @@ func TestCatalogPaginationPublicationAndTrackFilter(t *testing.T) {
 		})
 	}
 	// Cursor need not identify an existing row; it is an exclusive ordering boundary.
-	page, err := s.Catalog(ctx, learner, "", "az", 50, testNow)
+	page, err := s.Catalog(ctx, learner, "", "az", 50, clockAt(testNow))
 	must(t, err)
 	if !reflect.DeepEqual(catalogIDs(page), []string{"b", "z"}) || page.NextCursor != "" {
 		t.Fatalf("boundary page: %+v", page)
 	}
-	page, err = s.Catalog(ctx, Actor{}, "", "zz", 1, testNow)
+	page, err = s.Catalog(ctx, Actor{}, "", "zz", 1, clockAt(testNow))
 	must(t, err)
 	if len(page.Items) != 0 || page.NextCursor != "" || page.Items == nil {
 		t.Fatalf("empty page: %+v", page)
@@ -139,24 +139,24 @@ func TestCatalogValidatesBeforeStorageAndBoundsLookahead(t *testing.T) {
 	probe := &catalogProbeStore{base: newStore()}
 	s := New(probe)
 	for _, a := range []Actor{{UserID: "alice"}, {Role: rbac.RoleAdmin}, {UserID: " ", Role: rbac.RoleUser}, {UserID: "alice", Role: "unknown"}, {Role: "unknown"}} {
-		page, err := s.Catalog(ctx, a, "", "", 1, testNow)
+		page, err := s.Catalog(ctx, a, "", "", 1, clockAt(testNow))
 		wantErr(t, err, ErrForbidden)
 		if !reflect.DeepEqual(page, CatalogPage{}) {
 			t.Fatal("invalid actor received data")
 		}
 	}
 	for _, track := range []contenttrack.Track{"DSA", "unknown", "system-design"} {
-		_, err := s.Catalog(ctx, learner, track, "", 1, testNow)
+		_, err := s.Catalog(ctx, learner, track, "", 1, clockAt(testNow))
 		wantErr(t, err, domain.ErrInvalid)
 	}
 	for _, limit := range []int{-1, 0, 51, 1000} {
-		_, err := s.Catalog(ctx, learner, "", "", limit, testNow)
+		_, err := s.Catalog(ctx, learner, "", "", limit, clockAt(testNow))
 		wantErr(t, err, domain.ErrInvalid)
 	}
 	if probe.calls != 0 || probe.transactions != 0 {
 		t.Fatal("invalid request reached catalog storage")
 	}
-	_, err := s.Catalog(ctx, Actor{}, contenttrack.DSA, "after", 50, testNow)
+	_, err := s.Catalog(ctx, Actor{}, contenttrack.DSA, "after", 50, clockAt(testNow))
 	must(t, err)
 	if probe.calls != 1 || probe.limit != 51 || probe.track != contenttrack.DSA || probe.after != "after" {
 		t.Fatalf("port request: %+v", probe)
@@ -183,7 +183,7 @@ func TestCatalogAccessExpiryAndGuestIdentityNeverExposeSections(t *testing.T) {
 			{"admin", Actor{UserID: "admin", Role: rbac.RoleAdmin}, true},
 		} {
 			t.Run(string(track)+"/"+tc.name, func(t *testing.T) {
-				page, err := s.Catalog(ctx, tc.a, "", "", 50, testNow)
+				page, err := s.Catalog(ctx, tc.a, "", "", 50, clockAt(testNow))
 				must(t, err)
 				assertCatalogSafe(t, page)
 				if len(page.Items) != 1 {
@@ -218,24 +218,24 @@ func TestCatalogAccessExpiryAndGuestIdentityNeverExposeSections(t *testing.T) {
 func TestCatalogPersonalProgressIsolationAndDetachedSummaries(t *testing.T) {
 	s, store := setup(t, definition())
 	projection := NewPracticeProjection(store)
-	must(t, s.Follow(ctx, learner, "roadmap", true, testNow))
-	must(t, s.MarkReading(ctx, learner, "roadmap", "a", testNow))
+	must(t, s.Follow(ctx, learner, "roadmap", true, clockAt(testNow)))
+	must(t, s.MarkReading(ctx, learner, "roadmap", "a", clockAt(testNow)))
 	for _, item := range definition().Nodes[0].Practice {
 		must(t, projection.ApplySolved(ctx, learner.UserID, item))
 	}
-	alice, err := s.Catalog(ctx, learner, "", "", 50, testNow)
+	alice, err := s.Catalog(ctx, learner, "", "", 50, clockAt(testNow))
 	must(t, err)
 	if alice.Items[0].Completed != 1 || !alice.Items[0].Followed || alice.Items[0].Next.ID != "b" || alice.Items[0].Nodes[1].SolvedPractice != 1 {
 		t.Fatalf("alice: %+v", alice)
 	}
-	bob, err := s.Catalog(ctx, Actor{UserID: "bob", Role: rbac.RoleUser}, "", "", 50, testNow)
+	bob, err := s.Catalog(ctx, Actor{UserID: "bob", Role: rbac.RoleUser}, "", "", 50, clockAt(testNow))
 	must(t, err)
 	if bob.Items[0].Completed != 0 || bob.Items[0].Followed || bob.Items[0].Next.ID != "a" || bob.Items[0].Nodes[1].SolvedPractice != 0 {
 		t.Fatalf("bob: %+v", bob)
 	}
 	alice.Items[0].Nodes[1].Prerequisites[0] = "changed"
 	alice.Items[0].Next.Prerequisites[0] = "changed next"
-	again, err := s.Catalog(ctx, learner, "", "", 50, testNow)
+	again, err := s.Catalog(ctx, learner, "", "", 50, clockAt(testNow))
 	must(t, err)
 	if again.Items[0].Nodes[1].Prerequisites[0] != "a" || again.Items[0].Next.Prerequisites[0] != "a" || store.state.roadmaps["roadmap"].Nodes[1].Prerequisites[0] != "a" {
 		t.Fatal("catalog aliases stored definition")
@@ -248,7 +248,7 @@ func TestCatalogFailuresReturnNoPartialPage(t *testing.T) {
 			s, store := setup(t, definition())
 			must(t, s.Create(ctx, staff, catalogDefinition("a", contenttrack.DSA, true)))
 			store.state.fail = failure
-			page, err := s.Catalog(ctx, learner, "", "", 1, testNow)
+			page, err := s.Catalog(ctx, learner, "", "", 1, clockAt(testNow))
 			wantErr(t, err, errStorage)
 			if !reflect.DeepEqual(page, CatalogPage{}) {
 				t.Fatal("failed transaction leaked page/cursor")
@@ -261,7 +261,7 @@ func TestCatalogFailuresReturnNoPartialPage(t *testing.T) {
 		r := store.state.roadmaps["roadmap"]
 		r.Nodes[0].Prerequisites = []string{"missing"}
 		store.state.roadmaps[r.ID] = r
-		page, err := s.Catalog(ctx, learner, "", "", 50, testNow)
+		page, err := s.Catalog(ctx, learner, "", "", 50, clockAt(testNow))
 		wantErr(t, err, domain.ErrInvalid)
 		if !reflect.DeepEqual(page, CatalogPage{}) {
 			t.Fatal("corrupt later definition leaked earlier rows")
@@ -272,7 +272,7 @@ func TestCatalogFailuresReturnNoPartialPage(t *testing.T) {
 		r := store.state.roadmaps["roadmap"]
 		r.Track = "unknown"
 		store.state.roadmaps[r.ID] = r
-		page, err := s.Catalog(ctx, staff, "", "", 50, testNow)
+		page, err := s.Catalog(ctx, staff, "", "", 50, clockAt(testNow))
 		wantErr(t, err, ErrNotFound)
 		if !reflect.DeepEqual(page, CatalogPage{}) {
 			t.Fatal("unsupported track leaked metadata")
@@ -307,9 +307,9 @@ func TestReadDefinitionStaffOwnershipPublicationAndCloning(t *testing.T) {
 			}
 		}
 		if !published {
-			_, err := s.Read(ctx, staff, d.ID, testNow)
+			_, err := s.Read(ctx, staff, d.ID, clockAt(testNow))
 			wantErr(t, err, ErrNotFound)
-			page, err := s.Catalog(ctx, staff, "", "", 50, testNow)
+			page, err := s.Catalog(ctx, staff, "", "", 50, clockAt(testNow))
 			must(t, err)
 			if len(page.Items) != 0 {
 				t.Fatal("author read bypass spread to catalog")
@@ -368,7 +368,7 @@ func TestCatalogGuestSkipsPersonalStorageAndClockIsRechecked(t *testing.T) {
 	s, store := setup(t, catalogDefinition("roadmap", contenttrack.BeyondLeetcode, true))
 	for _, failure := range []string{"progress", "solved"} {
 		store.state.fail = failure
-		page, err := s.Catalog(ctx, Actor{PremiumUntil: testNow.Add(time.Hour)}, "", "", 1, testNow)
+		page, err := s.Catalog(ctx, Actor{PremiumUntil: testNow.Add(time.Hour)}, "", "", 1, clockAt(testNow))
 		must(t, err)
 		assertCatalogSafe(t, page)
 		if page.Items[0].Access != contenttrack.Teaser || page.Items[0].Completed != 0 {
@@ -378,9 +378,9 @@ func TestCatalogGuestSkipsPersonalStorageAndClockIsRechecked(t *testing.T) {
 	store.state.fail = ""
 	a := learner
 	a.PremiumUntil = testNow.Add(time.Second)
-	before, err := s.Catalog(ctx, a, "", "", 1, testNow)
+	before, err := s.Catalog(ctx, a, "", "", 1, clockAt(testNow))
 	must(t, err)
-	atExpiry, err := s.Catalog(ctx, a, "", "", 1, a.PremiumUntil)
+	atExpiry, err := s.Catalog(ctx, a, "", "", 1, clockAt(a.PremiumUntil))
 	must(t, err)
 	if before.Items[0].Access != contenttrack.Full || atExpiry.Items[0].Access != contenttrack.Teaser {
 		t.Fatal("catalog cached access across exact expiry")

@@ -29,7 +29,7 @@ type CatalogPage struct {
 // Catalog pages published definitions using the last returned ID as an exclusive
 // cursor. Entitlement affects the summary's access/lock state, not visibility of
 // supported published roadmap structure. The clock and actor are trusted inputs.
-func (s *Service) Catalog(ctx context.Context, a Actor, track contenttrack.Track, after string, limit int, now time.Time) (CatalogPage, error) {
+func (s *Service) Catalog(ctx context.Context, a Actor, track contenttrack.Track, after string, limit int, now func() time.Time) (CatalogPage, error) {
 	if !a.valid() {
 		return CatalogPage{}, ErrForbidden
 	}
@@ -48,7 +48,7 @@ func (s *Service) Catalog(ctx context.Context, a Actor, track contenttrack.Track
 			page.NextCursor = rows[len(rows)-1].ID
 		}
 		for _, r := range rows {
-			access := contenttrack.TrackAccess(r.Track, a.Role, a.PremiumUntil, now)
+			access := contenttrack.TrackAccess(r.Track, a.Role, a.PremiumUntil, now())
 			if !r.Published || access == contenttrack.Denied {
 				return ErrNotFound
 			}
