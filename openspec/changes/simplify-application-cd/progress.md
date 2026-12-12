@@ -1,26 +1,27 @@
 # progress.md — simplify-application-cd
 
 ## Verified state
-- Branch/worktree: feat/staging-notification-gateway / codex2-notification-gateway. Tasks1–5 implemented; production runtime promotion and remaining closeout6/7 not claimed complete.
-- M0-14 Task6.2 actual PASS/8of8; closeout192 reviewed3f30060d/17green merged e3767ad6. Do not reopen monitoring.
-- Sourcecd01531e publication48947257161→staging9839ce5c actually verified: private Notification1/1/schema3/verified PostgreSQL TLS/restricted role/dedicated mTLS health; Redis scoped GET/write-token-scan-admin denial, retained fixture and same PVC9539dfd7 through native Recreate. Four actual monitoring init/approved pins match published migration13540263.
-- Acceptance receiptsha256:f230342e5331734d051048c21e79a2a4322938af9efd8a81cfa31a7793fa442d; native backend imageb18311cd. Gateway/frontend not yet staged.
-- Quick baseline PASS; full make test PASS (Go/race/vet,915frontend tests/48files/build,strict39/39). Four new native gateway/publication regressions,20existing GitOps/V3 checks, accepted route/14expiry lexical cases and real native admission/RBAC PASS.
+- Branch/worktree: build/notification-smtp-helper / codex2-smtp-helper, based onf007d668. Existing tasks1–5 implemented; production/tag runtime acceptance6 and remaining closeout7 not falsely completed.
+- M0-14 Task6.2 actual PASS/8of8; reviewed192 merged e3767ad6. Monitoring remains closed.
+- Previous sourcecd01531e/receiptf230342e/staging9839ce5c actual private Notification1/1/schema3/mTLS/Redis read-only boundary and retained PVC/AOF fixture verified; current e3767ad6 rollout failed closed before migration.
 
 ## Last session
-- Selected the existing accepted generator output only in S2's native ConfigMap; added dedicated read-only upstream CA/client mounts to Envoy and exact approved template; restricted8084egress.
-- Publisher binds both selected and default existing Envoy log identities. Native Envoy wave1 follows backend wave0; core50routes/default/S3 remain unchanged. No schema, owning runtime, auth contract, producer or frontend change.
-- Added focused tests to existing required Deployment script checks. Existing native publication/App boundary, digest/stale/path guards, pruning disabled and production manual remain unchanged.
-- Previously demonstrated native forward rollout and schema-compatible Git-revert/restore remain accepted. No canonical-A/schema downgrade or repeated rollback campaign.
+- Package the existing accepted cmd/smtp-attempt into /out/smtp-attempt with identical static/reproducible Go flags. Existing /out→/app copy and non-root runtime/CA/entrypoint remain unchanged. No event assets, owning code/config/secrets/schema or feature flags edited; external Email remains off.
+- Actual Docker build PASS; local image142c7758, USER65532:65532. The packaged /app/smtp-attempt executes with networknone/read-only/capabilities dropped and rejects empty unfenced stdin (exit1/no output). No SMTP server/recipient contacted. Native image publication/deployment not claimed for this packaging increment.
+- Actual both retained nodes Ready; core scaled0 by migration Job, but old Notification ReplicaSet stayed1. Live unchanged ReplicaSet0 dry-run denied by astracode-workloads-notification-service: containers differ from newly approved image.
+- Existing narrow unchanged-replicaset-retirement condition covered every native workload except Notification. Add only its name; unchanged owner/labels/template/selector/minReadySeconds and non-increasing replicas remain mandatory. New Pods, scale-up and changed bytes still require exact current approved template.
+- Add real native admission regression for Notification image advancement: old unchanged ReplicaSet may retire; old Pod creation, scale-up, changed image and changed owner remain denied. S3 has no Notification binding and stays inactive.
+- Native automatic Sync temporarily paused for operational recovery; Git-revert467bdcea selects previous actually verified cd01531e artifacts with schemas unchanged. No forced deletion, schema downgrade or admission bypass.
+- Gateway193 exact92db3d2d ChatGPT PASS/all17required green, merged bd08a57d. Full915frontend/build/Go/race/vet/strict39 and focused native admission/profile tests PASS. Actual gateway rollout follows corrected retirement; frontend remains off.
 
 ## Broken or unverified
-- Latest sourcee3767ad6 selected74fc5daa; current Argo migration failed quiescence because previous Pods did not terminate within120s. Actual node/Pod diagnosis in progress; no gate bypass or unsafe retry. Previously verified backend is not a claim of current health during that failed rollout.
-- Gateway increment needs exact-head review/required CI/merge/actual upstream and ticket/SSE smoke before frontend opt-in.
-- Intermittent SMTP parent_SIGKILL /proc ESRCH defect remains Codex9-owned in107; succeeding unrelated publication does not resolve it. External Email remains off.
-- Learning/Contest official migrations/native enrollment and actual authorities remain with Codex1/feature owners. Owners have resumed; no ownership transfer.
-- Production destination/tag runtime acceptance remains incomplete; no production release. S3 deferred.
+- Native old-policy regression reproduces the exact live container-template denial. Corrected native admission/RBAC PASS, including old-Pod/scale-up/image/owner denials. 197 exact3e0e1d7c ChatGPT PASS/all required and Foundation CI SUCCESS mergedf007d668; corrected immutable publication48966271677 is pending.
+- Compatible Git-revert467bdcea Sync succeeded; actual website HTTP200 restored. Actual all six app replicas1/1, owning schemas Auth2/Problem2/Submission1/Notification3, retained target/history, zero fences and verified TLS PASS. Automatic Sync remains temporarily paused until corrected desired state is available.
+- An initial local disposable API fixture hit etcd timeout during resumed-agent load; retained as harness failure. A subsequent fixture exposed a missing app label in the new test setup, corrected without changing runtime policy; neither is claimed as the intended regression.
+- Codex9 owns intermittent SMTP parent-SIGKILL/proc disappearance test. Successful unrelated publication is not resolution; external Email off.
+- Production manual/unreleased;S3 deferred. Feature migrations/consumers/producers remain with resumed owning agents.
 
 ## Next action
-- Diagnose current retained native rollout and restore normal reconciliation safely; obtain focused gateway review and deliver through existing publication/Argo path.
-- After actual gateway readiness coordinate Codex3 frontend activation and real journeys; consume Codex1 Learning reading-only independently.
-- Do not touch owning business source/migrations, production release, retained resources or accepted monitoring evidence.
+- Follow corrected f007d668 publication/desired state, fresh schema/fence readback, actual retirement/quiescence/Goose/Ready and automatic Sync restoration. Review helper packaging independently; no source-only runtime acceptance.
+- Finish193 accepted gateway deployment then coordinate Codex3 frontend; consume Codex1 official Learning enrollment independently.
+- Do not touch owning business source/migrations, retained storage, production release or accepted monitoring evidence.
