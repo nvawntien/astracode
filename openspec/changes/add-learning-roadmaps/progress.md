@@ -6,7 +6,7 @@
 - TestCompletionTransitions covers reading last, practice last, mixed kinds, indirect prerequisites, shared facts, publication, history isolation and replay.
 - TestRevisionIdentity covers cosmetic changes, fresh requirements, removed IDs and roadmap-scoped retirement.
 - Disposable PostgreSQL 15.6 smoke applied unnumbered completion-storage.sql over the frozen candidate shape. Verified active and retired key import, one-way retirement, retired key uniqueness, completion replay preserving event ID and duplicate receipt refusal. No official migration or broker traffic.
-- Full repository verification in progress.
+- Full make test passed (Go 1.25.8, NODE_OPTIONS=--no-experimental-webstorage), including 859 frontend tests, production build, contracts, Compose and strict OpenSpec.
 
 ## Last session
 - Prepared pure transition and revision checks and unnumbered storage proposal under task 2.2. No runtime wiring, reads, 00001 or permanent events changed.
