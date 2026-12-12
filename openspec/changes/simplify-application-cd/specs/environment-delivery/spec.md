@@ -37,6 +37,11 @@ GitHub Actions SHALL retain essential CI and immutable image publication. Argo C
 - **WHEN** an authorized team member opens the dashboard
 - **THEN** authenticated secure access provides deployment status, health, events and logs through a simple normal operating path
 
+#### Scenario: Activate an accepted private feature upstream
+- **WHEN** S2's accepted Notification backend is actually Ready with its owning schema, verified TLS and scoped Redis access
+- **THEN** the existing publication and Argo path may select the accepted Inbox/ticket/SSE gateway profile for S2 with dedicated read-only CA/client credentials, exact approved templates and bounded private connectivity
+- **AND** default/S3 profiles and unavailable consumers remain disabled, native Sync starts the backend before its gateway, and frontend opt-in follows actual gateway readiness
+
 ### Requirement: Defer dedicated Azure testing
 S3 dedicated Azure Testing SHALL remain deferred until all features are complete, production is successfully deployed and benchmark/evaluation begins. Existing S3 definitions and evidence SHALL be preserved, and ordinary software testing SHALL continue. S3 acceptance SHALL not block staging or production delivery.
 
