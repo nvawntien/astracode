@@ -583,11 +583,12 @@ no inherited or fabricated PASS, I02 completion or deployed readiness is claimed
 
 ### NON-BREAKING private Review runtime registration (existing #204 follow-up)
 
-The separately reviewed native seam 0d371b80 is unchanged. The existing
+Native seam 0d371b80 is unchanged and still requires focused source review. The existing
 NewPrivateServer accepts zero or one optional typed ReviewAccountHandler after
 its existing arguments; a Review-only caller passes nil Email and Directory.
-Only selected Email/Review services are registered. Directory is rejected rather
-than registered. Static certificate validation, cloned TLS config, shared two-RPC
+Only selected Email/Review services are registered by runtime selection. Existing
+explicit Email+Directory constructor support is preserved; runtime Directory remains
+off. Static certificate validation, cloned TLS config, shared two-RPC
 non-queuing admission, two-second/earlier call budget, one-second handshake bound
 and corrected two-second drain/forced-stop lifecycle remain the existing path.
 No public Auth/User/Membership registration is changed.
