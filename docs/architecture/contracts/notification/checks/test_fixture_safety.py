@@ -388,9 +388,35 @@ class Safety(unittest.TestCase):
         four=log.replace(sample,'latency=11s commit_ack=1ms',4).replace('over_target=0','over_target=4').replace('p95=2s','p95=11s')
         with self.assertRaises(module.FixtureFailure):module.c06_observations(four)
 
+    def test_auth_candidate_requires_separate_authority_before_engine(self):
+        for extra in [{},{'AUTH_DIRECTORY_FIXTURE_ALLOW':'1','AUTH_DIRECTORY_RESOURCE_AUTH_REF':'wrong'}]:
+            calls=[];env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic','SLICE':'auth-directory-candidate',**extra}
+            s=module.Supervisor(env,runner=lambda *a,**k:calls.append(a))
+            with self.assertRaisesRegex(module.FixtureFailure,'Separate exact-source Auth'):s.run()
+            self.assertEqual(calls,[])
 
+    def test_auth_candidate_missing_named_source_never_falls_back(self):
+        calls=[];env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic','AUTH_DIRECTORY_FIXTURE_ALLOW':'1','AUTH_DIRECTORY_RESOURCE_AUTH_REF':'synthetic','SLICE':'auth-directory-candidate'}
+        from unittest import mock
+        with mock.patch.dict(module.PLANS,{'auth-directory-candidate':('./services/auth/internal/adapter/outbound/persistence/postgres',[],{'TestMissingAuthOwnerSQL':'moderator_directory_live_test.go'})}):
+            with self.assertRaisesRegex(module.FixtureFailure,'Missing actual auth-directory-candidate'):module.Supervisor(env,runner=lambda *a,**k:calls.append(a)).run()
+        self.assertEqual(calls,[])
 
+    def test_auth_candidate_isolated_db_groups_and_temporary_migration_only(self):
+        code,s,f=self.execute(plan='auth-directory-candidate');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        tests=[a[a.index('-test.run')+1].strip('^$') for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(tests,module.AUTH_DIRECTORY_TESTS);self.assertTrue(s.receipt['candidate_only'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test']);self.assertEqual(compile[-1],'./services/auth/internal/adapter/outbound/persistence/postgres')
+        self.assertFalse(any('notification_db' in a or 'down' in a or 'pull' in a or 'build' in a for a,_ in f.calls))
+        self.assertEqual((s.state/'auth-candidate-migrations/00002_moderator_snapshots.sql').read_bytes(),(ROOT/module.AUTH_DIRECTORY_CANDIDATE/'00002_moderator_snapshots.candidate.sql').read_bytes())
+        self.assertIn(str(module.AUTH_DIRECTORY_CANDIDATE/'fixture-grants.candidate.sql'),s.receipt['artifact_sha256'])
+        self.assertLessEqual(s.receipt['elapsed_seconds'],300)
 
+    def test_auth_candidate_failure_and_timeout_cleanup_without_retry(self):
+        for options in [{'fail':'test'},{'timeout':'-test.timeout=90s'}]:
+            code,s,f=self.execute(plan='auth-directory-candidate',**options);self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
+            self.assertEqual(sum(a[:4]==['docker','--context','default','create'] for a,_ in f.calls),1)
+            self.assertLessEqual(s.receipt['elapsed_seconds'],300)
 
     def test_image_observation_count_and_graph_reject_before_fixture_or_compile(self):
         actual=json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())
@@ -410,3 +436,17 @@ class Safety(unittest.TestCase):
         self.assertNotEqual(identity['observed_id'],identity['verified_config'])
         create=next(c for c,_ in f.calls if c[:4]==['docker','--context','default','create'])
         self.assertEqual(create[-1],identity['observed_id'])
+
+    def test_joint_inbox_realtime_selects_only_actual_committed_flow(self):
+        code,s,f=self.execute(plan='inbox-realtime')
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        names=[a[a.index('-test.run')+1] for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(names,['^TestInboxRealtimeCommittedFlow$'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test'])
+        self.assertEqual(compile[-1],module.POSTGRES_PACKAGE)
+        self.assertNotIn('-tags=notification_fixture',compile)
+        self.assertFalse(any('down' in a or 'version_rejection' in a for a,_ in f.calls))
+        catalog=next(a for a,_ in f.calls if any('FROM pg_tables' in part for part in a))
+        self.assertIn('count(*)=12',' '.join(catalog))
+        self.assertIn('notification_db',catalog)
+        self.assertIn('image_identity',s.receipt)
