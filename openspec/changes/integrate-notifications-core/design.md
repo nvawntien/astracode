@@ -497,3 +497,28 @@ paths, JWT/ticket authority and timeout requirements are handed to Codex2 in iss
 original JWT iat/exp transport remains unchanged. This increment does not claim gateway registration,
 live SQL/browser acceptance, activation or task completion. Existing frontend51f4da9e calls the exact
 same methods/paths/envelopes and keeps its build-time feature flag default-off.
+
+### Private Auth recipient runtime — I02 source increment
+
+The current owner Task A directive explicitly authorizes private listener/pool/lifecycle
+composition and supersedes the earlier dormant-only implementation boundary above.
+It does not authorize Directory migration promotion or operational activation.
+
+NON-BREAKING opt-in composition of the existing generated recipient contract and
+accepted Auth-owned reader/use case/handler. `AUTH_PRIVATE_ENABLE_FEATURES=email-recipient`
+selects a dedicated verified-mTLS listener and read-only two-connection Auth pool.
+The public Wire graph, User/Membership/JWT logic and public RPC registration stay
+unchanged. Missing configuration, shared/elevated database identity, incorrect owning
+schema, absent column grants or bind failure prevent startup. The existing handler
+checks exact verified Notification SPIFFE identity; the private server caps admission,
+message size, deadlines and shutdown. Auth's lifecycle observes private serving failure
+and stops its public listeners; default-off reads no private credentials.
+
+No migration or event contract is changed. Auth00002 remains Membership; Directory00003
+remains an unpromoted allocation and its production registration stays disabled.
+Notification Inbox/Realtime neither requires that Directory nor an Email client/worker.
+Deployment variables, private port recommendation and role grants are in Auth README;
+Codex2 owns actual Secret names, certificate issuance, service/GitOps/network bindings.
+Loopback TLS and mocked SQL tests establish source behavior only, never managed or
+real business-event/browser acceptance. I02 and the broad integration tasks remain
+unchecked while Directory, independent exact-head review and actual acceptance remain.
