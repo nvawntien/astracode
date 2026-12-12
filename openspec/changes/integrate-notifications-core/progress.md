@@ -25,3 +25,9 @@
 
 ## Notes for reviewer
 - Current user explicitly prioritizes integrated product. No source restart, new framework, test infrastructure, approval gate, S3/cloud/production action or historical blocker assumed current.
+
+## Current-develop Practice compatibility (2026-12-12)
+- Merged accepted develop544521e8 as74e959f0 into this selective Outbox adoption. No Outbox implementation/test bytes changed. LearningTask2.1 remains closed; no initial migration, Reading review or SQL campaign repeated.
+- New shared-boundary verification: GOTOOLCHAIN=go1.25.8 go -C services/learning test -tags learning_outbox ./... PASS; focused -race with the tag for inbound/practice, persistence/postgres and application PASS. Existing SQL tests skip without fixture configuration; no new SQL/live acceptance claimed. This specifically verifies the accepted core against the existing tagged Practice binding.
+- Prior full repository PASS atcc538cba and accepted develop/Learning evidence remain scoped to their source. Hosted CI and focused exact-head adoption review must complete for the successor; no accepted-core implementation audit requested again.
+- Producer182 authoritative53a58cb2 includes88c68525 plus retained-tail correction;195 authoritativebafa2d29. Both still request designated review, so their business source is not silently adopted. Secure synthetic User/Moderator handoff is coordinated directly94/7650511011; no credentials read or published.
