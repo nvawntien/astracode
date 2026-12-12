@@ -117,9 +117,13 @@ func TestAdmissionEvidenceRequiresExplicitPolicyBeforeAuthorityCalls(t *testing.
 	calls := 0
 	accounts := accountObservationFunc(func(_ context.Context, r outbound.ReviewAuthorityRequest) (outbound.ReviewAccountObservation, error) {
 		calls++
-		return outbound.ReviewAccountObservation{}, nil
+		return outbound.ReviewAccountObservation{Request: r, Eligible: true, ObservedAt: unit.now}, nil
 	})
-	u := NewEligibilityAuthorities(lookup, accounts, nil, 5*time.Second, func() time.Time { return unit.now })
+	solves := solveObservationFunc(func(_ context.Context, r outbound.ReviewAuthorityRequest) (outbound.ReviewSolveObservation, error) {
+		calls++
+		return outbound.ReviewSolveObservation{Request: r, DistinctAccepted: 5, ObservedAt: unit.now}, nil
+	})
+	u := NewEligibilityAuthorities(lookup, accounts, solves, 5*time.Second, func() time.Time { return unit.now })
 	for _, policy := range []string{"", "invalid policy", "secret\npolicy"} {
 		got, err := u.ObserveAdmission(context.Background(), actor, uuid.NewString(), lookup.review.Binding.ReviewID, policy)
 		if !errors.Is(err, reviewlifecycle.ErrUnavailable) || got != (AdmissionEvidence{}) || calls != 0 || lookup.calls != 0 {
