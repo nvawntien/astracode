@@ -1,25 +1,24 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- feature/learning-transitions based on 32db1e88 after accepted #175.
-- make test-quick passed. Standalone Learning race suite and vet passed (opt-in process and persistence tests skipped). Strict OpenSpec passed.
-- TestCompletionTransitions covers reading last, practice last, mixed kinds, indirect prerequisites, shared facts, publication, history isolation and replay.
-- TestRevisionIdentity covers cosmetic changes, fresh requirements, removed IDs and roadmap-scoped retirement.
-- Disposable PostgreSQL 15.6 smoke applied unnumbered completion-storage.sql over the frozen candidate shape. Verified active and retired key import, one-way retirement, retired key uniqueness, completion replay preserving event ID and duplicate receipt refusal. No official migration or broker traffic.
-- Full make test passed (Go 1.25.8, NODE_OPTIONS=--no-experimental-webstorage), including 859 frontend tests, production build, contracts, Compose and strict OpenSpec.
+- feature/learning-atomic-credit based on #183 merge 59fb48df. Baseline make test-quick and full NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test passed including 877 frontend tests, build, contracts, Compose and OpenSpec.
+- Standalone Learning vet and strict change validation passed. Full Learning race suite via scripts/test-postgres.py --credit passed without skips in an isolated checkout with unchanged pkg/outbox from edd1cc62. Logs /tmp/c4taglog and /tmp/c4atomicfull.
+- TestCreditCutover exercised real PG15.6 advisory transactions, rollback at solved/completion/Outbox/receipt inserts, stable replay after store recreation, digest conflict hold, gap rejection, concurrent recovery, later wrong outcome, reading-last and practice-last, retirement and non-reuse.
+- Delivery used test Sarama session and owner-shaped fixtures. Existing Redis/mTLS process and R01–R03 tests passed independently.
 
 ## Last session
-- Prepared pure transition and revision checks and unnumbered storage proposal under task 2.2. No runtime wiring, reads, 00001 or permanent events changed.
-- Issue #135 records monotonic achievement and internal UUID decisions. Codex8 supplied Submission delivery and recovery semantics.
+- Recorded owner PASS and merged #183 with no source conflict. #164 also merged.
+- Added optional coordinated credit store, shared Outbox binding, Sarama claim handling and Submission recovery. Existing schema 1 reading deployment remains independent.
+- Historical coverage starts at ledger cutover plus retained marks. Publication never infers pre-cutover completions.
 
 ## Broken or unverified
-- Tasks 2.1–2.3 remain open. S2 catalog GET returned 404. Official enrollment, image, gateway sanitization, TLS and staff frontend integration pending.
-- Earlier removed IDs without retained marks cannot be recovered from 00001. No retroactive publication inferred.
-- Quiz evidence, owner recovery transport, shared Outbox, authenticated Kafka and additive migration agreement pending.
+- 2.1–2.3 remain open. S2 catalog returned 404. Official enrollment and active gateway/Redis/TLS/image bindings remain external.
+- No authenticated owner transport, actual broker, Quiz recovery, production grants, shared relay or deployed journey verified. #182 and shared Outbox source are pending adoption.
+- No runtime registration or migration allocation in this increment. Existing schema 1 and permanent contracts unchanged.
 
 ## Next action
-- Reconcile draft and grants with Codex1. Integrate both write paths under the owning lock after schema and owner contracts are available.
-- Run deployed reading journey independently when S2 bindings and staff UI are live.
+- Reconcile schema, grants and registry with Codex1 and authenticated delivery with Codex2. Bind owner history and resolve unrelated shared-topic disposition before activation.
+- Verify deployed staff/learner reading path with Codex3 as soon as S2 routes exist.
 
 ## Notes for reviewer
-- Requirement changes include reading text except CRLF and outer newlines. Display order, title and supplementary resources are cosmetic.
+- Only the shared Outbox constructor and credit integration test require the learning_outbox tag. Keep schema 1 writers stopped after ledger cutover.

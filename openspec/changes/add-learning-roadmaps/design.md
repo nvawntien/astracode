@@ -86,3 +86,34 @@ Quiz credit through rejudges. Subscription precedes recovery. For Submission use
 owner-serialized positions from zero in pages up to 100 and advance only after
 commit. Replay from zero is safe with receipts. Coverage starts at atomic owner
 publication. Quiz recovery binding and authenticated transport remain pending.
+
+## Atomic credit integration
+
+The schema 1 reading process remains independent. The post-cutover NewCreditStore
+wraps its existing transaction and advisory lock. Use this same store for HTTP
+authoring, reading and practice when the ledger is officially enabled. Stop
+schema 1 writers before cutover. Reverting to a writer unaware of identities
+would violate retirement guarantees. Preserve data and use a forward fix.
+
+The learning_outbox build tag isolates the binding until shared pkg/outbox
+lands on develop. The binding uses the existing Registry and PostgreSQL Enqueue
+on the same sql.Tx. No local relay or alternate event schema. The proposed
+registry learning-completion-v1 uses roadmap-node, node-progress, UUID subject
+and astracode.learning.events. Reserve it with the shared registry owner.
+Run python3 services/learning/scripts/test-postgres.py --credit in a checkout
+containing the shared package and its PostgreSQL test schema from #182.
+The disposable fixture uses broader grants for fault injection than production.
+
+The Sarama handler is unwired. Supply an authenticated owner-only group and
+private Submission history reader. After assignment, partition zero scans
+history from zero before processing its live claim. Rebalance restarts recovery
+from zero. Receipts converge concurrent live claims and recovery. The bounded
+owner page contains at most 100 records. Each effect has a five-second budget.
+A conflicting digest, unsupported message, invalid evidence or uncertain commit
+returns an error without marking the position. Shared-topic disposition for
+unrelated types, group lifecycle and recovery duration versus rebalance timeout
+must be reconciled before activation. No Quiz history coverage is claimed.
+
+For both write paths, compare the current graph before and after the mutation.
+Only newly satisfied keys reach the unique completion insert. Existing ledger
+rows suppress duplicate publication. No historical events are synthesized.

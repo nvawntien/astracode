@@ -55,9 +55,15 @@ func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID st
 			if !n.Eligible {
 				return ErrLocked
 			}
-			p = p.Clone()
-			p.ReadingDone[nodeID] = true
-			return tx.PutProgress(a.UserID, roadmapID, p)
+			next := p.Clone()
+			next.ReadingDone[nodeID] = true
+			if err := tx.PutProgress(a.UserID, roadmapID, next); err != nil {
+				return err
+			}
+			if credit, ok := tx.(CreditTx); ok {
+				return recordDelta(credit, a.UserID, r, p, solved, next, solved)
+			}
+			return nil
 		}
 		return ErrNotFound
 	})
