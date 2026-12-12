@@ -2,11 +2,11 @@
 
 ## Verified state
 - Recovery branch codex7/quiz-recovery-contract based develop4335c060, clean baseline NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test-quick PASS35strict; quiz-recovery-baseline.log under /home/vantien/.cache/astracode-codex7.
-- Final openspec validate add-quizzes --strict and git diff --check PASS.
+- Initial/final openspec validate add-quizzes --strict and own-delta whitespace PASS. Final merged37strict validation follows final source; no application behavior changed.
 - Contract inspected against accepted144feb766eb quiz_evaluation_event.go/receipt transaction and Submission182 original-byte recovery contract. Original Kafka key/subject is AttemptID, not public QuizID.
 - PR133 reviewed9ef69eae is MERGED e5b29b21; its account/session correction is preserved. Historical application/UI test evidence remains in that accepted PR, not superseded by this documentation increment.
 
-- Normal current develop merge preserves the exact original recovery contract bytes and accepted parent143 HTTP requirements/tasks; only own OpenSpec document conflicts resolved.
+- Normal develop merges preserve original recovery contract bytes and accepted parent143/155 requirements/tasks.143 MERGED56ad46b1;155 MERGEDb859c0ce after22green checks/compatible reviewed source. Only own OpenSpec document conflicts resolved.
 - Existing Learning practice decoder matches AttemptID key/subject and public Quiz item; GOWORK=off Go1.25.8 decoder race tests PASS.
 
 ## Last session

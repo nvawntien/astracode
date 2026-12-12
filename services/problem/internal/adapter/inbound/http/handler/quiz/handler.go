@@ -109,8 +109,8 @@ func actorFromClaims(c *gin.Context, required bool) (application.Actor, error) {
 	if _, ok := rbac.ParseRole(string(claims.Role)); !ok {
 		return application.Actor{}, application.ErrUnauthenticated
 	}
-	// Shared verified claims carry no entitlement expiry yet. Never infer it from headers.
-	return application.Actor{UserID: claims.UserID, Role: claims.Role}, nil
+	// Entitlement comes only from typed verified claims, never raw headers.
+	return application.Actor{UserID: claims.UserID, Role: claims.Role, PremiumUntil: claims.PremiumUntil}, nil
 }
 
 func validID(value string) bool {

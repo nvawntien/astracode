@@ -28,7 +28,7 @@ image=astracode-migrations:integration
 run_suite() {
     local suite=$1 owner database password port variable state
     case "$suite" in
-        TestMembershipPostgresFlow)
+        TestMembershipPostgresFlow|TestKPISourcePostgresCounts)
             owner=auth database=auth_membership_test password=membership_fixture
             variable=ASTRACODE_MEMBERSHIP_TEST_PGPORT ;;
         TestProblemMutationPostgresConcurrency|TestTestcaseMutationPostgresConcurrency|TestContentTrackPostgresAccessMatrix)
@@ -142,6 +142,35 @@ SQL
     if grep -q -- '--- SKIP' "$state/test.log" || ! grep -q -- "--- PASS: ${suite} " "$state/test.log"; then
         echo "$suite was skipped or did not pass." >&2
         return 1
+    fi
+    if [[ "$suite" == TestKPISourcePostgresCounts ]]; then
+        # Exercise the real connector's strict auth_db identity on the same
+        # disposable server; keep the original fixture for its downgrade guard.
+        "${docker_cmd[@]}" exec -i "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            -v role="$password" <<'SQL'
+CREATE DATABASE auth_db TEMPLATE auth_membership_test;
+REVOKE ALL ON DATABASE auth_db FROM PUBLIC;
+GRANT CONNECT ON DATABASE auth_db TO :"role";
+ALTER ROLE :"role" IN DATABASE auth_db SET default_transaction_read_only = on;
+SQL
+        (
+            cd services/auth
+            DATABASE_HOST=127.0.0.1 DATABASE_PORT="$port" DATABASE_USER="$password" \
+                DATABASE_PASSWORD="$password" DATABASE_DBNAME=auth_db DATABASE_SSLMODE=disable \
+                go run ./cmd/kpi-auth-report --config-dir ./config --month 2026-12
+        ) >"$state/report.json"
+        python3 - "$state/report.json" <<'PYREPORT'
+import json, sys
+with open(sys.argv[1]) as report_file:
+    report = json.load(report_file)
+assert report["coverage"] == "observed_retained_records"
+assert report["accounts_created"] == 1
+assert report["first_qualifying_mock_checkouts"] == 1
+for key in ("verified_registrations", "d7_retention", "premium_conversion"):
+    assert report[key]["available"] is False
+    assert set(report[key]) == {"available", "reason"} and report[key]["reason"]
+print("KPI read-only CLI smoke passed: December retained counts 1/1; missing metrics unavailable.")
+PYREPORT
     fi
     if [[ "$owner" == auth ]]; then
         if PGPASSWORD="$POSTGRES_PASSWORD" "${docker_cmd[@]}" run --rm --network "container:$fixture" -e PGPASSWORD \
