@@ -26,6 +26,10 @@ Website: **https://staging.astracode.app/** returns200 with normal public TLS va
 
 ## State and access
 
+Grafana uses **https://staging.astracode.app/grafana/** with native authenticated roles and session revocation. Datasources and metrics stay private. Its existing middleware retains eight concurrent upstream requests, 1 MiB request/4 MiB response limits and 2s dial/5s header/idle timeouts. S2's existing Traefik HelmChartConfig advertises eight HTTP/2 streams per connection so a cold browser queues its asset burst instead of receiving 429s. This cap covers the shared S2 HTTPS entrypoint, including the website and Argo; it does not change authentication, TLS or the Grafana middleware limit.
+
+For retained installations, reconcile the existing `kube-system/traefik` HelmChartConfig and `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml` through the authorized operator path: retain existing values and add `--entryPoints.websecure.http2.maxConcurrentStreams=8` to `additionalArguments`. Let K3s's native Helm controller roll Traefik. Verify the actual argument, default-browser dashboard/Explore loading, website and Argo health. Do not apply a VM-replacement plan to update cloud-init. New S2 bootstrap renders the same argument; S3 is unchanged.
+
 Preserve [ADR-0016](adr/0016-authenticated-public-state-endpoint.md): state reachable without IP maintenance, Entra authentication, private containers, existing scoped RBAC, Shared Key and anonymous access disabled, HTTPS, native leases and unchanged lineage. Backup restrictions remain. Keep secrets outside Git/logs, private management, gateway JWT handling, judge isolation, storage checks and workload limits.
 
 ## Owner planning updates
