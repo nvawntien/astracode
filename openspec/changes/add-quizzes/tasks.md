@@ -8,6 +8,7 @@
 - [x] 2.3 Implement same-attempt durable replay contract, binding conflicts and sanitized failure behavior, cancellation guards and distinct public/internal identity association; verify replay/revision/restart-double/rollback tests.
 
 ## 3. Evidence and handoff
+- [x] 3.3 Correct ChatGPT account-scope finding: bind QuizPractice to existing AuthProvider identity/loading scope, cancel stale work and clear attempts/results on account/session transition; verify one focused account-switch regression and existing frontend checks/CI.
 - [x] 3.0 Parent-owned initial Quiz UI only in website/src/features/quizzes/** and website/tests/quiz-practice.test.ts: use actual shared API client and amended GET/POST contract, preserve attempt ID and selection across uncertain retries, show correct_option/explanation only after committed answer; no route/flag/env/mock activation. Verify parent-reported focused frontend tests/typecheck before ticking; agent waits for UI-ready before combined full make test.
 - [x] 3.1 Cover all delta scenarios including expiry, publication loss, malformed IDs/options, secrecy, changed revision, replay/conflict and missing runtime; run Problem module tests/race/vet and shared tests.
 - [x] 3.2 Run full make test and strict OpenSpec, record evidence/limitations in progress.md, commit authored work and leave clean tree; verify status and commit scopes.

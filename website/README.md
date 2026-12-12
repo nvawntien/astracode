@@ -134,7 +134,7 @@ These are backend limitations, not missing UI work. Nothing is mocked.
 | Runtime / memory per submission | `GetSubmissionResponse` does not return `execution_time` / `memory_used` even though `entity.Submission` stores them — those columns are omitted rather than faked. |
 | Per-test-case verdict breakdown | The judge only returns a single status; the verdict panel shows the status, not a passed/total ladder. |
 | Acceptance rate & solver counts on problems | Not in `ProblemResponse`; the table shows time/memory limits instead. |
-| Leaderboard, discussions, notifications, editorials | No services — the routes render an explicit "not available" state. |
+| Leaderboard, discussions, editorials | No services — the routes render an explicit "not available" state. |
 | Rating history graph | Only the current `rating` scalar is exposed. |
 | GitHub / Google sign-in | No OAuth in the auth service; the buttons were dropped. |
 | Bookmarks | No endpoint. |
@@ -146,6 +146,47 @@ rows store `1000` (milliseconds). `formatTimeLimit()` reads values ≥ 50 as mil
 
 Envoy owns CORS, JWT verification and explicit API routing. See
 [`envoy/README.md`](../envoy/README.md) for generation, verification and rollback.
+
+## Notification inbox and realtime
+
+Set `NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true` before `npm run dev` or `npm run build`
+to enable the existing header bell and inbox throughout the website. It defaults to
+off; only the exact value `true` enables it. An explicit `enabled: false` on the
+existing notification runtime prop overrides the build setting. This is a Next.js
+build-time value: changing a running container's environment does not change its
+browser bundle. The image build owner must provide it to the builder stage before
+the Next.js build; the current Dockerfile does not forward this setting.
+
+The bell, unread badge, paginated history and read buttons use one shared controller.
+Read state is monotonic; the API has no mark-unread operation. Realtime uses a fresh
+single-use ticket on reconnect, repairs history from REST and ignores old account
+responses. Valid frames reset the consecutive-failure backoff; repeated failures
+remain bounded. Loading, empty and safe retry/error states retain existing history
+when possible. Historical moderation detail remains unavailable until its owning
+adapter and access checks are integrated.
+
+Codex1 owns final integration in PR #112; Codex2 owns deployment configuration.
+Before enabling, the Notification backend and gateway must support these existing
+contracts, preserving JWT/trusted identity and ticket validation:
+
+- `GET /api/v1/notifications` (bounded page and limit)
+- `GET /api/v1/notifications/unread-count`
+- `PATCH /api/v1/notifications/{notification_id}/read` with `{"is_read":true}`
+- `POST /api/v1/notifications/events/ticket`
+- `GET /events/notifications?ticket=...` with SSE streaming and proxy buffering disabled
+
+Use the existing `NEXT_PUBLIC_API_BASE_URL` for the gateway; production normally
+uses same-origin `/api` and `/events`. This frontend change adds no migrations,
+events, gateway registrations or backend feature flags. Enabling the client does
+not establish backend readiness.
+
+Smoke test against an enabled, integrated backend: sign in, open the bell and check
+the unread count and history; load a second page; mark an unread notice read and
+verify its count changes once. Create an owning notification and confirm the open
+inbox updates. Interrupt the stream, restore it and verify current history with a
+fresh ticket. Sign out and sign into another account while a page/read is pending;
+the previous account's rows and count must disappear. With the flag off there must
+be no Notification REST, ticket or SSE requests. Do not record ticket URLs.
 
 ## Contest journey
 
@@ -190,6 +231,34 @@ state. Switch accounts during a pending registration and verify that old success
 does not appear for the new account. Missing routes should show unavailable with
 retry. Browser/live-backend acceptance remains separate from response-double tests.
 
+### Contest administration
+
+Admins can open **Admin Console → Contests** to create a draft or reopen one by
+its UUID. Creation selects four DSA problems through the existing admin Problem
+search, or accepts exact decimal problem IDs. The chosen local start time converts
+to UTC; the server owns eligibility and schedule confirmation. Creation captures
+one UUID and payload. A failed response keeps that intent for identical retry or
+the **Open draft** recovery link; a new draft is an explicit action.
+
+The private draft page shows all selected IDs, supports title changes against the
+returned revision, and requests schedule confirmation. A pending state or503 error
+does not expose a fake public round. **View public contest** appears only after a
+confirmed state. Private reads/actions are guarded for Admin and discarded after
+account/route retirement. Public decoding still rejects drafts and future IDs.
+
+This consumes the existing PR1167e03f02a admin contract: `POST /api/v1/admin/contests`,
+`GET`/`PATCH /api/v1/admin/contests/{id}` and
+`POST /api/v1/admin/contests/{id}/schedule`. There is no invented admin-list API.
+No new frontend environment setting, migration, feature flag or deployment file;
+Codex5 owns Contest runtime, Codex1 shared/gateway integration and Codex2 deployment.
+
+Administration smoke once routes exist: sign in as Admin, create a draft with four
+DSA problems, reopen it, edit its title, request scheduling, verify pending/503
+does not claim confirmation, then open the confirmed public round. Retry an
+uncertain creation and verify the original UUID/body is reused. Moderator/User
+sessions must show forbidden without issuing admin operations. Live smoke remains
+pending owning backend/gateway readiness; tests use response doubles only.
+
 ## Content tracks
 
 Catalog, contributions and staff listings forward an optional exact track filter;
@@ -204,3 +273,40 @@ must not be reused as learner submission authority. M1-04 must verify all primar
 secondary and derived access paths before replacing the temporary backend/storage
 containment. `tests/content-tracks.test.ts` verifies both visibility states, positive
 DSA controls, filter forwarding and page reset.
+
+### Learning Library
+
+The header **Library** opens `/library`, with track filters and server cursor
+pagination. Open `/library/{id}` to follow a published roadmap, inspect node
+prerequisites/progress and continue the owning recommendation. Node readings at
+`/library/{id}/nodes/{node}` reuse the existing safe Markdown renderer, show
+external HTTP(S) resources, and let signed-in eligible users mark reading done.
+The home **Continue Learning** section lists followed roadmaps. Reading marks
+refetch authoritative state; they never claim that practice was solved or that
+a node is complete. Practice references stay exact strings without invented
+problem slugs or unavailable Quiz routes.
+
+This consumes Codex4 PR151's NON-BREAKING Learning API (initial45873510 plus
+bounded identifier correction in issue1357643866276). Guests use
+`/api/v1/learning/roadmaps`; signed-in views use `/api/v1/me/learning/roadmaps`
+and `/api/v1/me/learning/continue`. Follow uses PUT `{followed:boolean}`;
+reading uses POST `{}`. Authentication reuses the existing credential coordinator,
+including its Auth-bound source, cookie lock and retirement behavior. Locked
+readings omit content, retired account/route replies cannot update the view,
+and current access/prerequisites are always enforced by the owning service.
+
+There is no new environment variable, migration, flag or transport in this
+frontend slice. Existing `NEXT_PUBLIC_API_BASE_URL`/same-origin gateway settings
+apply. Codex1 retains Learning schema allocation/module enrollment and Codex2
+retains the actual runtime, TLS and route registration. Backend/content PR151,
+publication, owning practice facts/IDs and deployed acceptance remain incomplete;
+unavailable endpoints display retry rather than sample roadmaps. Notification
+remains unchanged and disabled until its separate secure runtime is ready.
+
+Smoke after runtime registration and staff publication: Library → DSA roadmap →
+reading; sign in and return, follow, mark reading, reload authoritative progress,
+then open home Continue Learning. Verify prerequisites/premium denial without
+content, account/route changes during pending requests, unavailable/retry and
+empty catalog/follow states. A reading-only node may complete server-side; a
+node with unsolved practice must remain incomplete after the reading mark.
+This scenario is not a claim of live browser/backend acceptance.

@@ -154,3 +154,14 @@ The system SHALL restrict review claims and decisions to independently authentic
 #### Scenario: Required approval cutover is unavailable
 - **WHEN** publication or canonical payload cutover prerequisites are unavailable
 - **THEN** approval remains unavailable without a success response or substitute publication
+
+### Requirement: CM-34 Bound owning eligibility observations
+The application SHALL obtain account and solve observations through separate explicit owning authority ports after canonical ownership and exact frozen revision lookup. It SHALL reject mismatched response bindings, missing or invalid freshness policy, future/expired observations and dependency failures as unavailable. An authoritative account denial or solve count below the existing threshold SHALL remain denial. It SHALL return no admission success and SHALL require the owning admission transaction to recheck evidence under its existing locks.
+
+#### Scenario: Dependency unavailable versus authoritative denial
+- **WHEN** an owner fails to respond or returns a bound negative decision
+- **THEN** the former is unavailable and the latter is denied, without a reservation or fabricated eligibility
+
+#### Scenario: Exact input changes or observation expires
+- **WHEN** an observation names another author/review/revision/purpose or expires during a later owner call
+- **THEN** no eligibility evidence is returned
