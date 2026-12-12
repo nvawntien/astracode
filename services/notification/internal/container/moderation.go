@@ -22,8 +22,20 @@ func (a *App) EnableModeration(ctx, startupContext context.Context, pool *pgxpoo
 		}
 		return domain.ErrUnavailable
 	}
+	startup, stop := context.WithTimeout(startupContext, 5*time.Second)
+	defer stop()
+	if startup.Err() != nil || ctx.Err() != nil {
+		go func() { _ = group.Close() }()
+		return domain.ErrUnavailable
+	}
 	decoder, err := base.NewDecoder(assets)
 	if err != nil {
+		go func() { _ = group.Close() }()
+		return domain.ErrUnavailable
+	}
+	// Decoder preparation consumes the same startup budget. Do not transfer
+	// ownership or launch a worker after either context has expired meanwhile.
+	if startup.Err() != nil || ctx.Err() != nil {
 		go func() { _ = group.Close() }()
 		return domain.ErrUnavailable
 	}
@@ -46,10 +58,20 @@ func (a *App) EnableModeration(ctx, startupContext context.Context, pool *pgxpoo
 			failures <- err
 		}
 	}()
-	startup, stop := context.WithTimeout(startupContext, 5*time.Second)
-	defer stop()
 	select {
 	case <-ready:
+		// Setup and cancellation/termination may become observable together;
+		// select does not give failed startup priority over the ready signal.
+		select {
+		case <-done:
+			cancel()
+			return domain.ErrUnavailable
+		default:
+		}
+		if startup.Err() != nil || run.Err() != nil {
+			cancel()
+			return domain.ErrUnavailable
+		}
 		a.Config.Moderation = true
 		return nil
 	case <-done:

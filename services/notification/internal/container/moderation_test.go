@@ -3,6 +3,7 @@ package container
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"net/http"
 	"os"
 	"sync/atomic"
@@ -142,5 +143,94 @@ func TestModerationInvalidAssetsCannotBlockStartupOnUnusedGroupClose(t *testing.
 	case <-closed:
 	case <-time.After(time.Second):
 		t.Fatal("unused group cleanup leaked")
+	}
+}
+
+type cancelOnOpenFS struct {
+	fs.FS
+	cancel context.CancelFunc
+}
+
+func (f cancelOnOpenFS) Open(name string) (fs.File, error) {
+	f.cancel()
+	return f.FS.Open(name)
+}
+
+func TestModerationExpiredStartupNeverLaunchesWorker(t *testing.T) {
+	for _, stage := range []string{"already canceled", "already expired", "during decoder construction", "lifetime canceled"} {
+		t.Run(stage, func(t *testing.T) {
+			startup, stopStartup := context.WithCancel(context.Background())
+			defer stopStartup()
+			lifetime, stopLifetime := context.WithCancel(context.Background())
+			defer stopLifetime()
+			var assets fs.FS = os.DirFS(testkit.EventAssets())
+			switch stage {
+			case "already canceled":
+				stopStartup()
+			case "already expired":
+				var cancel context.CancelFunc
+				startup, cancel = context.WithDeadline(context.Background(), time.Unix(1, 0))
+				defer cancel()
+			case "during decoder construction":
+				assets = cancelOnOpenFS{FS: assets, cancel: stopStartup}
+			case "lifetime canceled":
+				stopLifetime()
+			}
+			closed := make(chan struct{})
+			group := &lifecycleGroup{errors: make(chan error), closeDone: closed}
+			app := &App{Config: Config{Inbox: true, Realtime: true, ShutdownTimeout: time.Second}, Server: &http.Server{}}
+			err := app.EnableModeration(lifetime, startup, &pgxpool.Pool{}, assets, group)
+			if !errors.Is(err, domain.ErrUnavailable) || app.Config.Moderation || app.workerDone != nil || app.WorkerErrors != nil {
+				_ = app.Close(context.Background())
+				t.Fatalf("expired startup launched or enabled a worker: %v", err)
+			}
+			select {
+			case <-closed:
+			case <-time.After(time.Second):
+				t.Fatal("unused group was not closed")
+			}
+		})
+	}
+}
+
+type cancelBeforeReadyGroup struct {
+	lifecycleGroup
+	cancel context.CancelFunc
+}
+
+func (g *cancelBeforeReadyGroup) Consume(ctx context.Context, _ []string, h sarama.ConsumerGroupHandler) error {
+	g.cancel()
+	if err := h.Setup(nil); err != nil {
+		return err
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestModerationCanceledReadinessCannotEnableWorker(t *testing.T) {
+	for _, phase := range []string{"startup", "worker lifetime"} {
+		t.Run(phase, func(t *testing.T) {
+			startup, stopStartup := context.WithCancel(context.Background())
+			defer stopStartup()
+			lifetime, stopLifetime := context.WithCancel(context.Background())
+			defer stopLifetime()
+			cancel := stopStartup
+			if phase == "worker lifetime" {
+				cancel = stopLifetime
+			}
+			group := &cancelBeforeReadyGroup{lifecycleGroup: lifecycleGroup{errors: make(chan error)}, cancel: cancel}
+			app := &App{Config: Config{Inbox: true, Realtime: true, ShutdownTimeout: time.Second}, Server: &http.Server{}}
+			err := app.EnableModeration(lifetime, startup, &pgxpool.Pool{}, os.DirFS(testkit.EventAssets()), group)
+			if !errors.Is(err, domain.ErrUnavailable) || app.Config.Moderation {
+				_ = app.Close(context.Background())
+				t.Fatalf("canceled readiness accepted: %v", err)
+			}
+			if err := app.Close(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if !group.closed.Load() {
+				t.Fatal("canceled worker was not joined")
+			}
+		})
 	}
 }
