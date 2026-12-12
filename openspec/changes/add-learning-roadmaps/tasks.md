@@ -1,0 +1,16 @@
+## 1. Initial business slice
+- [x] 1.1 Record authorized scope, delta requirements and design; verify strict OpenSpec validation.
+- [x] 1.2 Implement isolated module and flat graph/item/resource validation; verify domain validation tests with GOWORK=off.
+- [x] 1.3 Implement reading plus mixed trusted practice completion and deterministic recommendation; verify domain progress tests.
+- [x] 1.4 Implement transactional staff authoring with role, ownership and classification checks; verify application authoring tests.
+- [x] 1.5 Implement safe roadmap/node projections with publication, TrackAccess, expiry and prerequisite guards; verify application access matrix and leakage tests.
+- [x] 1.6 Implement personal follows, Continue Learning and trusted solved-fact application; verify isolation, finish, rollback and idempotence tests.
+- [x] 1.7 Document module use and remaining runtime gates; record evidence from module test/race/vet, make test, strict OpenSpec and diffcheck in progress.md.
+
+## 2. Remaining runtime integration
+- [ ] 2.1 Add learning_db PostgreSQL Store adapter and transactional concurrency tests, then integrate the owning numbered Goose migration; verify PostgreSQL integration suites. Adapter/candidate SQL are the current slice; keep unchecked until numbered migration integration (Codex1, issue #135 proposal learning00001).
+- [ ] 2.2 Integrate owner-committed practice events, deduplication, backfill and completion outbox after reviewed contracts/runtime prerequisites; verify actual producer/consumer recovery tests (Quiz contract handoff alone is insufficient).
+- [ ] 2.3 Add authenticated runtime/read routes and client UI via Codex3, deployment wiring and canonical architecture documentation in coordinated follow-up; verify end-to-end access and Continue Learning flows.
+
+## 3. Authored reading content
+- [x] 3.4 Add original DSA foundations (four readings) and Beyond LeetCode OS basics (three readings) as unpublished reading-only templates with stable IDs and detached drafts; verify graph correctness, absent practice references and copy isolation with TestTemplatesValidateAsUnpublishedReadingOnly and TestTemplatesReturnDetachedDrafts.

@@ -596,6 +596,25 @@ async function performApiRequest<T>(
 /* ------------------------------------------------------------------ auth */
 
 export const authApi = {
+  mockCheckout: async <T>(
+    requestId: string,
+    signal?: AbortSignal,
+    expectedActorId?: string,
+  ): Promise<T> => {
+    if (signal?.aborted)
+      throw new DOMException('Checkout cancelled before admission', 'AbortError');
+    let result!: T;
+    await changeSession(async () => {
+      // Once admitted, finish the cookie write even if its UI scope retires.
+      // The existing coordinator serializes it with login/logout across tabs.
+      result = await apiRequest<T>('/api/v1/me/membership/checkout', {
+        method: 'POST',
+        body: { request_id: requestId, confirm: true, expected_actor_id: expectedActorId },
+        noRetry: true,
+      });
+    });
+    return result;
+  },
   login: (body: LoginRequest) =>
     changeSession(() =>
       apiRequest<void>('/api/v1/auth/login', { method: 'POST', body, noRetry: true }),
