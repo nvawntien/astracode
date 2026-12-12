@@ -1,20 +1,20 @@
 # progress.md — add-notification-email-delivery
 
 ## Verified state
-- SMTP102 merged c1d7dba4 after supplied exacta2e7c080 ChatGPT PASS/green CI. Supplied focused Auth/Foundation PASS9d5fb87f and SMTP4139c3e1..016e6bc2 retained;no live activation inferred.
-- Reconciled actual accepted central112/private runtime (merge49876ca1) via developa118f50a. Entire Auth source and shared mailtransport match canonical develop;no private listener/pool/Membership/JWT/router edits.
-- Combined make test PASS: Go unit/vet/race,859 website tests/44files,typecheck/build,contracts/lifecycle,Compose,strict32/32. Log email-integrated-private112-full.log. Host Node25 storage flag only,CI Node22 unchanged.
+- Accepted SMTP102 and Email108 are merged (c1d7dba4/6ef99427);Auth185/165/179 and KPI160 also merged. Original exact-source SMTP/schema3 SQL/private Auth evidence remains scoped and preserved. No external activation inferred.
+- Resumed at actual develop74fc5daa. make test-quick PASS before edits;no Harness-specific file/module AGENTS beyond root instructions present.
+- Issue1077647466744 failure preserved: parent_SIGKILL read /proc/PID/status returned ESRCH after helper disappearance. Later successful publication did not repair that defect.
 
 ## Last session
-- Four conflicts resolved: canonical develop generic fixture tests45 methods retain EVERY prior40 method; Email11focused guards retained. Ledger dictionary union preserves all evidence values from BOTH parents unchanged. Canonical Notification module inputs retained through existing go mod tidy;no new dependency/provider/framework.
-- Runtime/schema/promoted native bytes from actual develop retained;Notification Foundation3 and reserved Coordination00004→Delivery00005 unchanged. NewEmailController and accepted smtp-attempt helper stay Notification-owned and unregistered.
-- Focused real synthetic loopback mutual-TLS/private admission/recipient fixtures PASS with -race: eligible/unauthorized/no-client-cert,active/inactive/suspended privacy,current recipient capacity,no queued admission,deadline bounds,separate role/schema/grant checks. Pools/SQL are controlled doubles where stated;not managed reserved-capacity acceptance. Log email-integrated-private-fixtures.log.
-- Existing exact0597691a actual schema3 Email SQL proof remains unchanged: both groups/no skips,private guard/catalog13/runtime checks,accepted/indeterminate/retry recovery,bounded cleanup. No unrelated SQL campaign repeated or old receipt relabeled.
+- D03/D05 narrow regression correction: test-only process-status classifier accepts os.ErrNotExist/ENOENT and ESRCH via errors.Is. Permission/EPERM/EIO/closed-file/unknown text errors are rejected. Existing parent/child ownership,SIGSTOP/SIGKILL,exit status,socket EOF,orphan handling,one-second observation and PID/deadline assertions unchanged.
+- Deterministic wrapped-ESRCH regression FAILED against old classification,log smtp-observation-reproduced.log. Correction then PASS: TestSMTPProcessStatusGone and real TestSMTPAdapter/parent_SIGKILL with -race -count=20;20 real parent-death tests verified,13.840s. Log smtp-observation-focused.log. No retries-until-green,sleeps,test skips or runtime transport change added.
+- Actual make test PASS:Go unit/vet/race,915frontend tests/48files,typecheck/build,contracts/lifecycle,Compose,strict OpenSpec39/39. Log smtp-observation-full.log. Host Node25 webstorage flag only;CI Node22 unchanged. git diff --check PASS.
+- Actual synthetic nonexistent public-profile request returned503/plain text20bytes,not owning JSON404. Initial JSON assertion failure preserved;bounded status-only follow-up recorded in profile-staging-observation.json and94/7650183717. Codex2 reports rollout recovery separately;no profile privacy/runtime PASS claimed.
 
 ## Broken or unverified
-- Final combined exact-head compatibility verdict/required CI pending;prior accepted source reviews remain scoped. No fabricated formal review or SMTP archive/staging receipt.
-- Managed private grants/certificates,Delivery00005 promotion/helper image packaging/dedicated SMTP secrets/authorized external recipient remain operational prerequisites. External email disabled. Inbox/Realtime/Contest independent.
+- This test successor needs focused exact-head review and required hosted CI before authorized merge. No unchanged accepted source review reopened.
+- History enrollment/native binding remain Codex1-owned;dedicated snapshot writer must not reuse Email readonly reserve. Auth schema still2 at inspected source. Runtime adoption request129/7650145975.
+- External Email DISABLED until owning durable persistence,secure native authorization,helper packaging,SMTP configuration and expressly authorized recipient are ready. No managed grants,mailbox receipt or full KPI coverage claim.
 
 ## Next action
-- Update SAME PR108 final compatibility request7644739120 with this actual integrated head and focused delta. Merge only after genuine final exact-head verdict+required green CI+compatibility.
-- Codex1 owns private/native/migration composition;Codex2 helper /app/smtp-attempt and NOTIFICATION_SMTP_* secret/config bindings. Current account visibility/history work is separately owned through Issue129.
+- Publish narrow test correction through existing develop PR/review workflow,return exact reviewed source in107. Codex1 owns migration/native integration;Codex2 operational recovery/deployment;Codex3 coordinates actual profile/browser acceptance. Keep existing task receipts/checkboxes unchanged until their complete acceptance obligations pass.
