@@ -1,30 +1,32 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Content branch/worktree: feature/learning-content, codex4-learning-content; content source 057ed486, accepted develop e49323c2 merged as ae1a519a; issue #135.
-- Prior root baseline: parent GOTOOLCHAIN=go1.25.8 make test PASS on eadc0e69 (698 website tests/28 files/build, existing Go/vet/race/Compose/OpenSpec26); /tmp/codex4-learning-foundation-full.log. This is historical baseline evidence, not a new content-head root run.
-- Content baseline: GOTOOLCHAIN=go1.25.8 GOWORK=off go test -count=1 ./... PASS before content edits; /tmp/codex4-learning-content-baseline.log.
-- After develop merge, services/learning with GOTOOLCHAIN=go1.25.8 GOWORK=off: go test -count=1 ./internal/content PASS; go test -race -count=1 ./... PASS; go vet ./... PASS. Logs /tmp/codex4-learning-content-publish-{tests,race,vet}.log.
-- Strict OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive PASS (29/29); /tmp/codex4-learning-content-publish-openspec.log. git diff --check PASS.
-- Task3.4: TestTemplatesValidateAsUnpublishedReadingOnly verifies ordered graphs, stable tracks/IDs, no practice references and reading-only completion; TestTemplatesReturnDetachedDrafts verifies independent edits. Both PASS.
-- Editorial review: seven original readings contain explanations, worked examples and self-check reasoning; parent source audit of 057ed486 found no issues. This is not an exact-head ChatGPT PASS.
-- Tasks1.1–1.7 remain complete;3.4 complete. Tasks2.1/2.2/2.3 remain unchecked. Numbered migration, events/backfill, runtime/client integration and full feature acceptance remain incomplete.
+- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; PR151 correction delta from reviewed45873510, synchronized with develop79062a97. PR150 exact4e88845b PASS recorded and independently merged a7a3aecb; accepted content bytes unchanged.
+- Recovered baseline make test-quick PASS; /tmp/codex4-learning-review-baseline-recovered.log. The prior daemon-interrupted run was rerun, not treated as success.
+- Final Go1.25.8 make test PASS:748website tests/33files/build, existing Go/vet/race/Compose/OpenSpec29; /tmp/codex4-learning-review-root-final.log. Root runner still does not enroll Learning.
+- Actual standalone PostgreSQL runner/full-module race PASS, zero skips: eight scenario groups including five expiry-lock subcases; /tmp/codex4-learning-review-postgres-final.log. Standalone vet, gofmt and diffcheck PASS.
+- Formal OpenAPI0.7.2 and strict all OpenSpec PASS; /tmp/codex4-learning-review-openapi-final.log and /tmp/codex4-learning-review-openspec-final.log.
+- R01: TestLearningPostgres/EntitlementSampledAfterAdvisoryLockAcrossExpiry PASS for Read/ReadNode/Continue/Catalog/MarkReading; confirms no clock sample before actual advisory lock, teaser-only access and no reading mutation at expiry.
+- R01 red proof: temporary official Go overlay restoring pre-lock sampling fails the real PostgreSQL regression as expected; /tmp/codex4-learning-r01-red-proof.log. Tracked source was never replaced.
+- R02: TestStrictJSONDefinitionsRejectBeforeTransaction, FollowRejectBeforeTransaction, UpdateAllowsOmittedOrMatchingID and ReadingRejectsBeforeTransaction PASS; zero transaction/write attempts and unchanged state for invalid shapes. Original-decoder red proof recorded by worker.
+- R03: TestAuthoringRejectsInvalidIdentifiersBeforeWrites, TestAuthoringAcceptsBoundedURLSafeIdentifiers, TestIdentifierRuleDoesNotRestrictExternalIdentities and TestBoundedIdentifiersRoundTripThroughHTTPPaths PASS.
+- Tasks1.1–1.7,3.1–3.5 and4.1–4.3 complete (15/18); original2.1–2.3 remain unchecked.
 
 ## Last session
-- Added unpublished DSA foundations (arrays/hash maps/two pointers/binary search) and Beyond LeetCode OS basics (processes/threads, virtual memory, synchronization) templates for M2-05/M2-11.
-- Content code is byte-identical to 057ed486 after develop merge. Added content-only proposal/delta requirement/task/progress documentation; no canonical specs edited.
-- Fresh detached application.Definition drafts; no automatic seeds, owners, practice IDs or solved facts. Empty Practice honestly means reading-only completion.
+- Recorded the supplied PR150 PASS and PR151 REQUEST CHANGES separately; no formal GitHub review or new PASS fabricated. PR150 merged without waiting for151.
+- R01 passes a trusted clock function through HTTP/application; TrackAccess samples it only inside the owning transaction after its lock. Existing deterministic tests use fixed clock functions; locking/persistence design unchanged.
+- R02 adds small DTO-specific exact-key/duplicate/null checks before typed decoding, including nested fields/elements, plus explicit update-id presence. Body budget, single value and safe envelope preserved; no new framework/dependency.
+- R03 validates local roadmap/node IDs with1..64ASCII ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ before authoring writes. OpenAPI LocalIdentifier matches; external practice/owner IDs unchanged. Tests cover rejected writes and valid mixed-case/64character path round trips.
+- Independent Codex focused delta audit found no material findings; this is not designated ChatGPT PASS. Accepted catalog/projection/ownership logic, TLS composition, PostgreSQL implementation and migration candidate remain unchanged except trusted clock sampling.
 
 ## Broken or unverified
-- M1-12 pilot problems/quizzes and real practice references remain a separately owned content dependency. This increment does not deliver that practice set, live UI or full pilot acceptance.
-- HTTP/template selection and actual POST authoring are parent-owned follow-up work, absent from this PR; parent reports both templates exercised in a separate actual PG/HTTP journey, not a test of HTTP source in this PR.
-- PostgreSQL fixture tests were not opted into for this content-only verification; previous persistence suite evidence remains in /tmp/codex4-learning-persistence-final.log. No migration/schema change is made here.
+- New correction head still requires focused exact-head ChatGPT review and hosted CI; original45873510 verdict is REQUEST CHANGES.
+- No allocated Learning migration/module enrollment, actual gateway/runtime registration, live metadata/events/backfill/corrections/outbox or deployed acceptance. Candidate remains unnumbered. Client PR154 is Codex3-owned; its source is not taken over.
 
 ## Next action
-- Publish the content PR to develop and request normal focused ChatGPT review of its exact head; no review verdict is inferred or self-issued.
-- Parent stacks HTTP separately while preserving this content commit. Parent's final HTTP root make test is separate evidence and was still running at this checkpoint; no duplicate broad root build performed here.
-- Preserve Codex1/2 shared tooling/migration ownership, Codex7 Quiz, Codex3 client, Codex8 metadata/Outbox; no env, gateway, deployment or producer changes.
+- Publish correction head on151 and request review only of R01–R03 delta; do not repeat150reading review.
+- Coordinate final DTO/identifier contract with Codex3 in135. Codex1 retains allocation/enrollment, Codex2 deployment/gateway, Codex7 Quiz/backfill, Codex8 metadata/history/Outbox. No activation or owner takeover.
 
 ## Notes for reviewer
-- PR delta is only services/learning/internal/content/**, services/learning/CONTENT.md and content scope/progress inside this existing change folder.
-- All templates remain unpublished; staff authorization and existing learner publication/TrackAccess projections must govern future exposure.
+- All actual changes stay within services/learning and its own change folder; regular develop sync imports already-accepted platform work without authoring shared configuration.
+- Fixture containers/anonymous volumes are removed by existing runner. No new environment variables, migration allocation, service, validation/locking framework or infrastructure benchmark.

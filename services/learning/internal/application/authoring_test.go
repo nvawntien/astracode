@@ -34,16 +34,16 @@ func TestStaffAuthoringOwnershipAndPublication(t *testing.T) {
 		t.Fatal("update changed ownership")
 	}
 	for _, a := range []Actor{{}, learner, staff, admin} {
-		v, err := s.Read(ctx, a, d.ID, testNow)
+		v, err := s.Read(ctx, a, d.ID, clockAt(testNow))
 		wantErr(t, err, ErrNotFound)
 		if !reflect.DeepEqual(v, RoadmapView{}) {
 			t.Fatal("unpublished content leaked")
 		}
-		_, err = s.ReadNode(ctx, a, d.ID, "a", testNow)
+		_, err = s.ReadNode(ctx, a, d.ID, "a", clockAt(testNow))
 		wantErr(t, err, ErrNotFound)
 	}
-	wantErr(t, s.Follow(ctx, staff, d.ID, true, testNow), ErrNotFound)
-	wantErr(t, s.MarkReading(ctx, admin, d.ID, "a", testNow), ErrNotFound)
+	wantErr(t, s.Follow(ctx, staff, d.ID, true, clockAt(testNow)), ErrNotFound)
+	wantErr(t, s.MarkReading(ctx, admin, d.ID, "a", clockAt(testNow)), ErrNotFound)
 }
 func TestAuthoringInvalidCandidateIsAtomic(t *testing.T) {
 	s, store := setup(t, definition())

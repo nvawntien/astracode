@@ -36,7 +36,9 @@ type RoadmapView struct {
 	Next             *NodeSummary `json:",omitempty"`
 }
 
-func accessible(tx Tx, a Actor, id string, now time.Time) (domain.Roadmap, contenttrack.Access, error) {
+// Authorization clocks are trusted dependencies, evaluated only in the owning
+// transaction callback after Store has acquired its consistency lock.
+func accessible(tx Tx, a Actor, id string, now func() time.Time) (domain.Roadmap, contenttrack.Access, error) {
 	if !a.valid() {
 		return domain.Roadmap{}, contenttrack.Denied, ErrForbidden
 	}
@@ -44,7 +46,7 @@ func accessible(tx Tx, a Actor, id string, now time.Time) (domain.Roadmap, conte
 	if err != nil {
 		return domain.Roadmap{}, contenttrack.Denied, err
 	}
-	access := contenttrack.TrackAccess(r.Track, a.Role, a.PremiumUntil, now)
+	access := contenttrack.TrackAccess(r.Track, a.Role, a.PremiumUntil, now())
 	if !r.Published || access == contenttrack.Denied {
 		return domain.Roadmap{}, contenttrack.Denied, ErrNotFound
 	}
@@ -83,7 +85,7 @@ func project(r domain.Roadmap, access contenttrack.Access, p domain.Progress, so
 	}
 	return view
 }
-func read(tx Tx, a Actor, id string, now time.Time) (RoadmapView, error) {
+func read(tx Tx, a Actor, id string, now func() time.Time) (RoadmapView, error) {
 	r, access, err := accessible(tx, a, id, now)
 	if err != nil {
 		return RoadmapView{}, err
@@ -94,7 +96,7 @@ func read(tx Tx, a Actor, id string, now time.Time) (RoadmapView, error) {
 	}
 	return project(r, access, p, solved), nil
 }
-func (s *Service) Read(ctx context.Context, a Actor, id string, now time.Time) (RoadmapView, error) {
+func (s *Service) Read(ctx context.Context, a Actor, id string, now func() time.Time) (RoadmapView, error) {
 	var view RoadmapView
 	err := s.store.Transact(ctx, func(tx Tx) error { var err error; view, err = read(tx, a, id, now); return err })
 	if err != nil {
@@ -102,7 +104,7 @@ func (s *Service) Read(ctx context.Context, a Actor, id string, now time.Time) (
 	}
 	return view, nil
 }
-func (s *Service) ReadNode(ctx context.Context, a Actor, roadmapID, nodeID string, now time.Time) (NodeView, error) {
+func (s *Service) ReadNode(ctx context.Context, a Actor, roadmapID, nodeID string, now func() time.Time) (NodeView, error) {
 	view, err := s.Read(ctx, a, roadmapID, now)
 	if err != nil {
 		return NodeView{}, err

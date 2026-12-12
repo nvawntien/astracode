@@ -11,7 +11,7 @@ import (
 	"go-judge-system/services/learning/internal/domain"
 )
 
-func (s *Service) Follow(ctx context.Context, a Actor, id string, follow bool, now time.Time) error {
+func (s *Service) Follow(ctx context.Context, a Actor, id string, follow bool, now func() time.Time) error {
 	if !a.signedIn() {
 		return ErrForbidden
 	}
@@ -31,7 +31,7 @@ func (s *Service) Follow(ctx context.Context, a Actor, id string, follow bool, n
 		return tx.PutProgress(a.UserID, id, p)
 	})
 }
-func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID string, now time.Time) error {
+func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID string, now func() time.Time) error {
 	if !a.signedIn() {
 		return ErrForbidden
 	}
@@ -62,7 +62,7 @@ func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID st
 		return ErrNotFound
 	})
 }
-func (s *Service) Continue(ctx context.Context, a Actor, now time.Time) ([]RoadmapView, error) {
+func (s *Service) Continue(ctx context.Context, a Actor, now func() time.Time) ([]RoadmapView, error) {
 	if !a.signedIn() {
 		return nil, ErrForbidden
 	}
