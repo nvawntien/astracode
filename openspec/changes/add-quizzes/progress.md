@@ -19,7 +19,7 @@
 
 ## Broken or unverified
 - No live Quiz API registration, runtime composition, gateway mapping or production SQL/publication acceptance is established by the page or fetch fixtures.
-- Owning adapter144feb766eb has separate real PG evidence; its candidate schema allocation/promotion and actual approval/publication remain Codex1/Codex8 prerequisites.
+- Owning adapter144feb766eb now normally integrated unchanged: Codex8 actual PG15.6 TestQuizEvaluationPostgres9scenarios PASS (1.07s), 12-concurrent replay/restart, retained feedback, hidden/deleted denial, global collision, exact FK and atomic Outbox rollback; original adapter-contract.md retained. Schema promotion/approval remain Codex1/Codex8 prerequisites.
 - Community D01 account authority/private freshness/D06 precheck requested in127comment7643969227. No fabricated eligibility/precheck/publication; accepted131 implementation remains merged.
 - Premium runtime remains denied under DSA containment, including staff. Full build has pre-existing unrelated lint warnings.
 - PR155 sourceb492f26d published; hosted CI running. Actual designated ChatGPT review requested in155comment7644002008; no verdict, bypass or production action claimed.
