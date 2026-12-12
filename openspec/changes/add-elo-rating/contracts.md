@@ -161,3 +161,32 @@ from missing/failed native data. Scope/candidate slices are cloned at private
 adapter boundaries so an adapter cannot rewrite the protected canonical pool.
 The existing capture validation is reused for both rating and evidence; no second
 admission/standings implementation or Submission snapshot store is introduced.
+
+## Composite eligibility provider (private candidate, NON-BREAKING public)
+
+`NewEligibilityProvider(accounts, disqualifications, capabilities, flags)` implements
+existing RatingEligibilitySource; no new wire/proto or public route is introduced.
+Auth account evidence maps the owning account-only response: ID, exact Request,
+CoverageStartedAt, AccountsComplete and complete AccountProof rows (UserID, Known,
+Present, Active, Suspended, Revision, EffectiveAt). AccountsComplete never means
+full eligibility Complete. Missing historical coverage, unknown users or malformed
+revision/time evidence keep application pending; current account lookup is invalid.
+
+Disqualification capability and F22 evidence require an explicit complete, immutable
+scoped declaration with ID, exact Scope, capability, policy, CoverageStartedAt and
+optional exclusive CoverageEndedAt. These boundaries are authoritative deployment/
+owning evidence, not client timestamps or inference from service absence. The
+cutoff must be covered. Unsupported disqualification additionally requires the
+reviewed Contest creation declaration/proof. Introduced/failed/unknown capability
+never falls back. F22 explicitly not implemented requires an explicit empty subset;
+available capability requires the owning complete flagged subset. No new anti-cheat
+or disqualification authority is created here. Native owners provide authenticated
+adapters and immutable declaration recovery; runtime does not activate fixtures.
+
+Every component must bind the same ContestID, RatingInputID, Submission SnapshotID,
+cutoff and complete canonical participant set. Duplicate/missing/foreign members,
+nil subsets, dependency errors and partial results leave rating pending. A complete
+composite retains all typed source evidence in private immutable application JSON;
+its deterministic identity includes canonical provenance and rows. No private
+account evidence is exposed in public rating DTOs or logs. Existing once-per-contest
+application, formula, history, locking and publication are unchanged.

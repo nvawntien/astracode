@@ -79,3 +79,22 @@ For new contests created under this release policy, Contest MAY freeze an author
 #### Scenario: Historical contest or failed future lookup
 - **WHEN** the release declaration is missing, capability state is unknown, a lookup fails or a disqualification capability has been introduced without complete owning evidence
 - **THEN** keep rating pending rather than inferring an empty set, including when a release declaration exists.
+
+### Requirement: Composite historical eligibility completeness
+The existing eligibility port SHALL compose historical Auth account evidence,
+Contest-owned disqualification evidence and explicit owning F22 evidence. Each
+component SHALL bind the exact finalized request and complete participant set.
+Account-only completeness SHALL NOT be treated as full eligibility completeness.
+Capability declarations SHALL have authoritative cutoff coverage and immutable
+recovery identities. Unknown, failed, uncovered or malformed evidence SHALL keep
+rating pending. The composite SHALL retain source provenance with immutable normal
+application without introducing a new account/disqualification/anti-cheat authority.
+
+#### Scenario: Account evidence alone is insufficient
+- **WHEN** historical accounts are complete but capability or flagged evidence is missing
+- **THEN** normal rating remains pending without guessing eligibility
+
+#### Scenario: Explicit unsupported capability has bounded coverage
+- **WHEN** an owning declaration explicitly marks a capability not implemented
+- **THEN** the empty-set policy applies only within its proven cutoff coverage and matching frozen scope
+- **AND** a failed lookup or introduced capability never falls back to that declaration

@@ -16,6 +16,7 @@ type RatingEligibility struct {
 	Participants      []RatingEligibilityEntry
 	FlagsAvailable    bool
 	Disqualifications *RatingDisqualificationEvidence
+	Provenance        *RatingEligibilityProvenance `json:",omitempty"`
 }
 
 type RatingEligibilityEntry struct {

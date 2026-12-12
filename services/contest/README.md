@@ -121,3 +121,17 @@ introduced capability and lookup failure remain unavailable; there is no fallbac
 or automatic runtime registration. Complete nonempty eligibility must carry typed
 disqualification proof; historical Auth/F22 and author/scheduler exclusions still
 apply. No disqualification controls, anti-cheat service, new table or runtime DDL.
+
+The private composition constructor is
+`application.NewEligibilityProvider(accounts, disqualifications, capabilities, flags)`.
+Pass its result through the existing `runtime.Dependencies.RatingEligibility` only
+with real authenticated owning adapters. Accounts maps Auth historical account-only
+snapshot values; it does not use current visibility. Disqualifications reuses
+`NewDisqualifications(store, verifiedCapabilitySource)` for the explicit release
+policy. The separate scoped capability evidence must prove deployment enrollment
+coverage at the frozen cutoff, and flags must explicitly resolve F22 availability
+and the complete flagged subset. All four sources are required; failures keep
+rating pending. Typed private provenance is persisted in existing application JSON,
+with no additional table or migration. See the rating contract for exact fields.
+Native mapping, immutable capability declarations and schema enrollment remain
+integration-owner work; this constructor does not activate fixture dependencies.
