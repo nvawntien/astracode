@@ -1,16 +1,22 @@
-# Quiz admission persistence — task 8.4
+# progress.md — add-community-submission-lifecycle
 
-## Implementation
-- Source c6c7692d1c330221e8262d617e630a2a3c0640d0. Branch codex8/quiz-admission starts at #194 2bb5f849, integrates #198 74fc1039 by merge ce9165ce and preserves #181 8614e22e. Only Community progress conflicted. Earlier evidence remains in those parents.
-- NewQuizAdmissionLookup resolves a planned review against the actual owned current draft without requiring a preexisting review. The immutable Quiz/content mapping permits command recovery even after approval clears the draft.
-- FindQuizAdmission checks the primary before new observations. AdmitQuiz reloads the draft and full cross-kind reservations under the common author/content locks. Merged #170 Recheck evaluates original observations using database time and community-eligibility-v1 (5s lifetime, 2s observation calls outside the transaction).
-- Review, original account and solve receipts, track evidence, current pointer, slot, command and content-submitted publication share the existing UoW and Outbox. No new schema, shared application files, routes, configuration or deployment changes.
+## Verified state
+- Consumer branch codex7/quiz-submission-integration starts at owning199c1071f75 with original contributor provenance. No owning draft/admission/precheck/approval/recovery source edited.
+- Baseline owning Problem module Go1.25.8 go test ./... PASS; quiz-submission-baseline.log under /home/vantien/.cache/astracode-codex7. Earlier current-develop/integrated162 full PASS915frontend/48files/Go/race/vet/39strict remains separate evidence, not this new delta's full check.
+- Focused TestQuizSubmission* and TestCommunityQuizAdmissionsUsesOwningRecoveryBeforeRPC PASS: original observation/expiry forwarding, uncertain commit then primary replay without owner RPC, denied/incomplete authorities, invalid actor/IDs, changed revision, missing policy, canceled/mismatched recovery and sanitized actual owning recovery failure.
 
-## Verification
-- Real PostgreSQL 15.6 TestQuizAdmissionPostgres passed all seven groups on a disposable non-owner fixture with Goose 3.30 released 1/2 and external lifecycle candidates 4–7 plus quiz-attempts. Fixture removed.
-- Used #198 Save, #170 ObserveAdmission/Recheck, #194 structural precheck, #141 lookup and #181 claim/approval path. Test-only account and solve observations exercised the ports. No live external eligibility claim.
-- Verified stale/foreign preview, hidden replacement, policy and owner mismatches, expiry during author lock wait, publication rollback, four concurrent retries, three-slot limit, changed command conflict and recovery after approval.
-- Problem Go 1.25.8 tests, race and vet passed. Whitespace clean. #194 separately passed full root, 39 strict items and hosted 22 successful checks.
+## Last session
+-13.1 adds QuizSubmission.Submit and a narrow CommunityQuizAdmissions adapter over actual199 FindQuizAdmission/NewQuizAdmissionLookup/AdmitQuiz. No new SQL, status/count logic, transaction, reservation or Outbox producer.
+- Recover before new observations; original six IDs remain retry identity. New requests reuse existing authority orchestration and pass full original evidence to owning locked recheck. Canceled/ambiguous writes expose no success.
+- This confirms admission only; actual194 precheck is separate and automatic caller integration/runtime remain open. No new HTTP route or source acceptance of parent199 inferred.
 
-## Next
-- Issue #127 comment 7650285911 records exact signatures. Codex7 owns application invocation. Real authenticated account and solves adapters, schema promotion and live delivery remain separate. Task 8.4 stays open pending integrated authorities and runtime acceptance.
+## Broken or unverified
+- SOURCE READY consumer pending final race/vet/full/OpenSpec/current CI and designated focused review. Task8.4/8.5 and Quiz7.2 remain OPEN; no STAGED/DEMO VERIFIED claim.
+- Codex9 real bound account observations and Codex1 authenticated account/Submission139 bindings, official schema/grants/registration/relay remain necessary. No test authority used in production composition.
+- Provider162 new sourceb06360ec/head594f15fe is separately handed off1277650371861 and reviewed162source4b24e747 preserved. Recovery195 is now implemented source, awaiting its own review/native cutover; do not repeat historical missing-reader claims.
+
+## Next action
+- Complete focused/full verification, publish a small stacked consumer PR with exact dependencies/source, and connect actual authority/native callables when their owners provide them.
+
+## Notes for the reviewer
+- New source is bounded application orchestration plus owning API adapter; protocol doubles and SQLmock are not actual authority, database or demo acceptance. Parent owning PG evidence retained without duplicate campaign.
