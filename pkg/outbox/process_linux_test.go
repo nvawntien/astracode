@@ -49,7 +49,8 @@ func TestProcessHelper(t *testing.T) {
 	}
 	mode := os.Args[index+1]
 	if mode == "reaper" {
-		if helperReaper(os.Args[index+2]) != nil {
+		if err := helperReaper(os.Args[index+2]); err != nil {
+			fmt.Fprintln(os.Stderr, "isolated reaper:", err)
 			syscall.Exit(2)
 		}
 		syscall.Exit(0)
@@ -201,14 +202,31 @@ func TestProcessDeadlineHungSendCloseAndIPC(t *testing.T) {
 func waitMarker(ctx context.Context, path string) (int, error) {
 	for {
 		b, e := os.ReadFile(path)
-		if e == nil {
+		// WriteFile creates the fixture marker before publishing its PID bytes.
+		// An empty observation is pending, not a malformed/reaped process.
+		if e == nil && len(b) != 0 {
 			return strconv.Atoi(string(b))
+		}
+		if e != nil && !errors.Is(e, os.ErrNotExist) {
+			return 0, e
 		}
 		select {
 		case <-ctx.Done():
 			return 0, ctx.Err()
 		case <-time.After(5 * time.Millisecond):
 		}
+	}
+}
+
+func TestProcessIncompleteMarkerHonorsCancellation(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "pid")
+	if err := os.WriteFile(marker, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := waitMarker(ctx, marker); !errors.Is(err, context.Canceled) {
+		t.Fatalf("incomplete PID marker became a parse result instead of pending observation: %v", err)
 	}
 }
 func TestProcessCapacityCancellationAndShutdown(t *testing.T) {
@@ -304,8 +322,8 @@ func TestProcessParentDeathAndReaping(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, "-test.run=^TestProcessHelper$", "--", "reaper", t.TempDir())
 	cmd.Env = []string{"LANG=C", "LC_ALL=C"}
-	if e := cmd.Run(); e != nil {
-		t.Fatal("parent-death helper/reaper failed", e)
+	if output, e := cmd.CombinedOutput(); e != nil {
+		t.Fatalf("parent-death helper/reaper failed: %v: %s", e, output)
 	}
 	t.Log("parent death: child killed by kernel SIGKILL and reaped by isolated non-root subreaper")
 }
