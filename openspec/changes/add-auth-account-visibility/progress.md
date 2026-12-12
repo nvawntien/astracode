@@ -1,19 +1,22 @@
 # progress.md — add-auth-account-visibility
 
 ## Verified state
-- Isolated codex9/auth-contest-eligibility from developb294a1d8. Baseline make test-quick PASS (31/31 strict).
-- New canonical-ID/current-state domain,CurrentAccountStateReader and user.NewAccountVisibility(reader).Visible(ctx,userID)(bool,error) implemented. Focused unit/race/vet PASS.
-- Full make test PASS: Go unit/vet/race,764 website tests/typecheck/build,contracts/lifecycle,Compose,strict32/32. Log /home/vantien/.cache/astracode-codex9/logs/auth-visibility-full.log. Host Node25 uses documented --no-experimental-webstorage to expose actual jsdom storage,CI Node22 unchanged.
+- Original165 source independently accepted/merged69cbbe56;constructor/private handoff1297646860744 and full/hostedCI evidence preserved. Tasks1.4/1.5 reflect that accepted completion,not new native activation.
+- Continuation implements missing Auth D01 requested1277650547795 against544521e8. Baseline make test-quick PASS39/39. Existing Visible/current reader method and history179 bytes unchanged.
+- New ReviewRequest/ReviewObservation exactly mirror accepted Problem binding;NewReviewAccountObservation uses existing Current.Visible and adds one own-primary statement timestamp/state read on existing CurrentAccountStateReader.2s/earlier deadline,no cache,no roles/private fields;negative and unavailable remain distinct.
 
 ## Last session
-- No cache; earlier caller/two-second bound; canonical nonzero UUID; active+explicitly unsuspended only. Missing/inactive/suspended all false,nil; source failure sanitized unavailable. Bool-only interface excludes role,email and private account evidence.
-- Only NEW files. Existing User,Membeship,JWT,public resolver/router/container/config,migrations,native/event/platform files untouched. Constructor does no SQL or registration.
-- Verified-username statement path with exact returned UserID correlation remains existing; this UUID seam supplies only current profile/history visibility,never historical cutoff eligibility.
+- Focused Auth accountstate/usecase/PostgreSQL race tests PASS. Invalid/zero/noncanonical binding and purpose avoid SQL;exact request/nanosecond UTC time retained;current changes,cancel-after-source,earlier deadline,missing/NULL states and sanitized failures covered.
+- New duplicate-row regression initially failed because GORM struct Scan counted only one scanned row;fixed new reader to scan rows and reject non-single results. Failure preserved auth-observation-row-guard-failure.log;success auth-observation-focused.log.
+- ACTUAL TestReviewAccountObservationPostgres PASS0.023s/no skips on existing disposable Auth fixture/Goose00001/00002. Active Moderator/premium marker remains eligible;suspension,inactivity,NULL flags and missing deny;DB time bounded by primary clocks;cancel/closed-DB failure safe. Existing migration preservation/repeat-up/downgradeguard PASS;fixture removed/label absence verified. Log auth-observation-real-postgres.log,fixtureQwUI5mdq.
+- Only shared tooling change:one coordinated opt-in Auth selector alternative,no default/supervisor/guard changes;coordination1277650720410. No runtime pool/listener/proto/migration/Membership/platform edits.
+- Full make test executed:Go/unit/vet/race/tooling/915frontend tests48files PASS;website BUILD FAILED next/font ETIMEDOUT fetching Instrument Sans and JetBrains Mono. Original auth-observation-full.log preserved;no rerun-until-green/source workaround/full PASS claimed. Direct strict OpenSpec39/39 and git diff --check PASS.
+- Actual staging synthetic User/Moderator login→me→refresh→me PASS;each public profile200 exact owning canonical UUID/approved fields;anonymousme401/nonexistentprofile404. Shared secure procedure94/7650606993;no credential values stored in source/issues. Initial duplicate-cookie+Bearer401 diagnostic preserved;correct single-credential sessions PASS.
 
 ## Broken or unverified
-- No actual private registration or live SQL/native acceptance claimed. Codex1 owns dedicated pool/listener/native mapping.
-- Existing Auth has no activation/suspension history; pre-enrollment cutoff remains unknown. Separate candidate history/schema/writer contract is being coordinated through Issue129.
-- Exact-head hosted CI and independent review await publication. Tasks1.4/1.5 have source/test documentation but require constructor/PR handoff.
+- New provider needs focused review and integration CI through existing204/native owning work;owner prohibits new PRs without explicit exception. No new PR opened. Local full build remains blocked by external font fetch,not claimed green.
+- Codex1 owns Problem-only verified private method/ACL,primary readonly pool outside Email reserve and5s original-evidence policy. Account history Directory00003→History00004 and dedicated snapshot writer remain separate/unactivated.
+- Dedicated inactive/suspended staging profile fixtures unavailable;never mutate shared active tester/moderator or human accounts. External Email disabled;SMTP packaging Codex2-owned. No AI work started.
 
 ## Next action
-- Publish small current-visibility PR and exact-head review request,then share concrete constructor via129. Implement history as separate additive candidate after source contract coordination; no active migration allocation or own F22/disqualification subsystem.
+- Publish concrete tested provider commit for Codex1/Codex7 adoption into existing integration PR,with focused source review and required CI on actual candidate. Native/staging acceptance follows real owner activation;do not claim account-only evidence as full rating eligibility.
