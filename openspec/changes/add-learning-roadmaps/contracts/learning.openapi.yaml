@@ -719,15 +719,21 @@ components:
       description: Gateway-validated JWT cookie, sanitized shared Claims and revocation
         check required. No token parsing occurs in Learning HTTP.
   schemas:
+    LocalIdentifier:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      description: Case-sensitive local roadmap/node identifier; a single URL-safe path segment.
     NodeSummary:
       type: object
       additionalProperties: false
       properties:
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
         title: *id002
         prerequisites: &id005
           type: array
-          items: *id002
+          items: {$ref: '#/components/schemas/LocalIdentifier'}
         reading_done: &id004
           type: boolean
         solved_practice: &id003
@@ -751,7 +757,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
         title: *id002
         prerequisites: *id005
         reading_done: *id004
@@ -813,7 +819,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
         title: *id002
         track: &id007
           type: string
@@ -848,7 +854,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
         title: *id002
         track: *id007
         access: *id008
@@ -901,11 +907,11 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
         title: *id002
         prerequisites:
           type: array
-          items: *id002
+          items: {$ref: '#/components/schemas/LocalIdentifier'}
         reading: *id002
         practice:
           type: array
@@ -923,7 +929,7 @@ components:
       type: object
       additionalProperties: false
       properties: &id009
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
         title: *id002
         track: *id007
         published:
@@ -992,7 +998,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        id: *id002
+        id: {$ref: '#/components/schemas/LocalIdentifier'}
       required:
       - id
     Error:
@@ -1014,13 +1020,13 @@ components:
       name: id
       in: path
       required: true
-      schema: *id002
-      description: Roadmap identifier; not restricted to UUID.
+      schema: {$ref: '#/components/schemas/LocalIdentifier'}
+      description: Bounded URL-safe local roadmap identifier.
     NodeID:
       name: node
       in: path
       required: true
-      schema: *id002
+      schema: {$ref: '#/components/schemas/LocalIdentifier'}
     Track:
       name: track
       in: query

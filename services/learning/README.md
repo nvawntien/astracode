@@ -101,3 +101,11 @@ follow → reading → Continue journey with persisted state. Its injected claim
 fixtures for handler tests, not a production authentication substitute. Separate
 TLS tests validate the actual client-certificate boundary. Catalog bytewise cursors
 and publication/track filtering are exercised on the real database.
+
+Authorization clocks are injected as functions and sampled at each TrackAccess
+check inside the owning transaction, after the consistency lock is acquired.
+Captured request-start timestamps must not be passed as authorization time.
+Roadmap/node identifiers are case-sensitive1..64ASCII characters matching
+`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. Mutation JSON uses exact declared keys, rejects
+duplicates/nulls, and permits omitted update id but requires a supplied id to be
+nonempty and match the path. See the focused regression suites for these rules.
