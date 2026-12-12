@@ -9,9 +9,10 @@
 - Legacy NewQuizEvaluation remains compatible. All legacy writers must stop before activation.
 - Coverage starts at capture cutover. Pre-cutover history is not claimed.
 - Untouched baseline Go1.25.8 make test-quick PASS, quiz-recovery-baseline.log.
-- PostgreSQL15.6 TestQuizRecoveryPostgres PASS, original bytes/key/digest, replay, incorrect answer, visibility changes, missing tail, corrupt digest, rollback, final capture failure and late commit overlap (0.60s).
+- PostgreSQL15.6 TestQuizRecoveryPostgres PASS, original bytes/key/digest, replay, incorrect answer, visibility changes, missing tail, corrupt digest, rollback, final capture failure and late commit overlap (final run 0.62s).
 - Task7.2 remains open for actual native adoption and Quiz-to-Learning runtime overlap.
 - Candidate schema requires Codex1 official version/grants and shared evidence retention.
 - Native authenticated Learning transport belongs to Codex1. No public route or activation.
 - No staging or product demo acceptance claimed.
-- Focused PostgreSQL adapter race and vet PASS. Final full make test is running.
+- Focused final PostgreSQL adapter race/vet PASS. Reader also validates tail when cursor equals counter.
+- Full make test running; website915 tests/48 files PASS so far.

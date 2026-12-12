@@ -60,7 +60,7 @@ func TestQuizRecoveryPostgres(t *testing.T) {
 	if _, e := db.Exec(`UPDATE quiz_practice_cursor SET last_position=2 WHERE singleton`); e != nil {
 		t.Fatal(e)
 	}
-	if page, e := s.ReadQualifiedQuizFacts(ctx, 1, 100); e == nil || page != nil {
+	if page, e := s.ReadQualifiedQuizFacts(ctx, 2, 100); e == nil || page != nil {
 		t.Fatal("missing tail accepted")
 	}
 	if _, e := db.Exec(`UPDATE quiz_practice_cursor SET last_position=1 WHERE singleton`); e != nil {

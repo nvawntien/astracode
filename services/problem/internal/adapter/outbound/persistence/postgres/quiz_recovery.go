@@ -62,6 +62,11 @@ func (s *QuizEvaluation) ReadQualifiedQuizFacts(ctx context.Context, after int64
 	if tx.QueryRowContext(ctx, `SELECT last_position FROM public.quiz_practice_cursor WHERE singleton`).Scan(&last) != nil || last < after {
 		return nil, quiz.ErrUnavailable
 	}
+	queryAfter := after
+	tailOnly := after == last && last > 0
+	if tailOnly {
+		queryAfter--
+	}
 	rows, err := tx.QueryContext(ctx, `SELECT h.position,h.attempt_id::text,h.event_id,h.publication_id,h.digest,
  a.user_id::text,a.quiz_id::text,a.revision_id::text,a.selected_option,a.correct,a.track,a.occurred_at,a.payload,
  p.message_key,p.payload,
@@ -75,7 +80,7 @@ func (s *QuizEvaluation) ReadQualifiedQuizFacts(ctx context.Context, after int64
  LEFT JOIN public.quiz_evaluation_attempts a ON a.attempt_id=h.attempt_id
  LEFT JOIN public.outbox_facts f ON f.id=h.event_id
  LEFT JOIN public.outbox_publications p ON p.id=h.publication_id
- WHERE h.position>$1 ORDER BY h.position LIMIT $2`, after, limit, s.registry.Fingerprint())
+ WHERE h.position>$1 ORDER BY h.position LIMIT $2`, queryAfter, limit, s.registry.Fingerprint())
 	if err != nil {
 		return nil, quiz.ErrUnavailable
 	}
@@ -92,12 +97,12 @@ func (s *QuizEvaluation) ReadQualifiedQuizFacts(ctx context.Context, after int64
 		}
 		r.AttemptID = h.AttemptID
 		digest := sha256.Sum256(h.Value)
-		if !valid || h.Position != after+int64(len(result))+1 || h.Position > last || h.Key != h.AttemptID || !r.Correct || validateQuizReceipt(r) != nil || !bytes.Equal(h.Digest, digest[:]) || !bytes.Equal(receiptPayload, h.Value) || s.validateSavedQuizEvent(r, h.EventID, publication, occurred, h.Value) != nil {
+		if !valid || h.Position != queryAfter+int64(len(result))+1 || h.Position > last || h.Key != h.AttemptID || !r.Correct || validateQuizReceipt(r) != nil || !bytes.Equal(h.Digest, digest[:]) || !bytes.Equal(receiptPayload, h.Value) || s.validateSavedQuizEvent(r, h.EventID, publication, occurred, h.Value) != nil {
 			return nil, quiz.ErrUnavailable
 		}
 		result = append(result, h)
 	}
-	expected := last - after
+	expected := last - queryAfter
 	if expected > int64(limit) {
 		expected = int64(limit)
 	}
@@ -106,6 +111,9 @@ func (s *QuizEvaluation) ReadQualifiedQuizFacts(ctx context.Context, after int64
 	}
 	if tx.Commit() != nil || ctx.Err() != nil {
 		return nil, quiz.ErrUnavailable
+	}
+	if tailOnly {
+		return []QualifiedQuizFact{}, nil
 	}
 	return result, nil
 }
