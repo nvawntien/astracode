@@ -1266,7 +1266,7 @@ data:
                       level: error
                       service: envoy
                       environment: s2
-                      version: sha-e3767ad6fd33e82a84ee3a5ec035f80e06958758
+                      version: sha-cd01531e28da39723d98927aeaf75db7de7dde43
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1291,7 +1291,7 @@ data:
                       level: warn
                       service: envoy
                       environment: s2
-                      version: sha-e3767ad6fd33e82a84ee3a5ec035f80e06958758
+                      version: sha-cd01531e28da39723d98927aeaf75db7de7dde43
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1332,7 +1332,7 @@ data:
                       level: info
                       service: envoy
                       environment: s2
-                      version: sha-e3767ad6fd33e82a84ee3a5ec035f80e06958758
+                      version: sha-cd01531e28da39723d98927aeaf75db7de7dde43
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -5120,7 +5120,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: envoy-config-gdkd4c9285
+  name: envoy-config-7bgffmgf5d
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -6205,9 +6205,9 @@ metadata:
 ---
 apiVersion: v1
 data:
-  bundle: sha256:91e0dc1246b8f5c6df4e310cc51fa5f993c6521088451a18b905a1dfccabae2e
+  bundle: sha256:f230342e5331734d051048c21e79a2a4322938af9efd8a81cfa31a7793fa442d
   release_format: application/vnd.astracode.release.v3+json
-  source: e3767ad6fd33e82a84ee3a5ec035f80e06958758
+  source: cd01531e28da39723d98927aeaf75db7de7dde43
 immutable: true
 kind: ConfigMap
 metadata:
@@ -6216,7 +6216,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: native-release-ck958m8cfh
+  name: native-release-77mhtg54k5
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -7226,7 +7226,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -7333,7 +7333,7 @@ spec:
         envFrom:
         - secretRef:
             name: auth-service-runtime
-        image: ghcr.io/nvawntien/astracode/auth-service@sha256:a8a5f58efbe8555837a7d8abf98f2b6ae54c4739d5f7af85bbb86837c6ea49ee
+        image: ghcr.io/nvawntien/astracode/auth-service@sha256:845483b824ea07c9375d5ad0da21e1f7cc804d22d50ece3521cf2820259af6c2
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -7483,7 +7483,7 @@ spec:
         tolerationSeconds: 300
       volumes:
       - configMap:
-          name: envoy-config-gdkd4c9285
+          name: envoy-config-7bgffmgf5d
         name: config
       - name: jwk
         secret:
@@ -7546,7 +7546,7 @@ spec:
             secretKeyRef:
               key: GF_SECURITY_ADMIN_PASSWORD
               name: grafana-runtime
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:8334a71e7fc40f0823abf03566119206ccb579cb90b784f847c5bdc037af137d
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
         name: grafana
         ports:
         - containerPort: 3000
@@ -7638,7 +7638,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -7674,7 +7674,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:8334a71e7fc40f0823abf03566119206ccb579cb90b784f847c5bdc037af137d
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
         name: grafana-plugin
         resources:
           limits:
@@ -8008,7 +8008,7 @@ spec:
             secretKeyRef:
               key: NOTIFICATION_REDIS_URL
               name: notification-service-runtime
-        image: ghcr.io/nvawntien/astracode/notification-service@sha256:dfca6f040c1e25fe2e11b0493c159bef096969bdc6a4c4611d51c237e2da8a4f
+        image: ghcr.io/nvawntien/astracode/notification-service@sha256:b18311cd9db54c0b2d0c637d81bbb1f0464095440797b6893fdca464cd391713
         livenessProbe:
           exec:
             command:
@@ -8257,7 +8257,7 @@ spec:
         envFrom:
         - secretRef:
             name: problem-service-runtime
-        image: ghcr.io/nvawntien/astracode/problem-service@sha256:82582b40059828806e409b4ab3eac98ef9744592d1edb13760551ecdd77bfd0b
+        image: ghcr.io/nvawntien/astracode/problem-service@sha256:2251b4506be9cadad934ce27fc17f57df2f1ba0085df88bc55c667054bb05393
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8422,7 +8422,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -8623,7 +8623,7 @@ spec:
         envFrom:
         - secretRef:
             name: submission-service-runtime
-        image: ghcr.io/nvawntien/astracode/submission-service@sha256:230bfa60b5f292ad24c72f70667cbb8f293e0159674e9973ad3b1f33612b851e
+        image: ghcr.io/nvawntien/astracode/submission-service@sha256:733ccdb44f399e8b7200589ab7c2d8390d05b2c0efdfe7fbdd49ad8d292333b8
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8788,7 +8788,7 @@ spec:
             secretKeyRef:
               key: filesystem-bytes
               name: telemetry-storage-identity
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: verify-retained-storage
         resources:
           limits:
@@ -8876,7 +8876,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/website@sha256:57d7aa8629d9b79677a51ddd0466da19a878980054f26b314321449e5dd89bb5
+        image: ghcr.io/nvawntien/astracode/website@sha256:844efdc8c60b980e63f78ce8c14e215a1a0b97946788e127840da7ad8f529566
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8972,7 +8972,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:a89413587e1cbbe095f58c62285e63d2bd6cbccaa9768674d636917bb326b8cc
+        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:afd49f46e18c16bdf5dd305c19d6bf2d9aab08f63eb8e9a7d971816d8765ad40
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -10009,15 +10009,15 @@ spec:
           valueFrom:
             configMapKeyRef:
               key: source
-              name: native-release-ck958m8cfh
+              name: native-release-77mhtg54k5
         - name: PYTHONDONTWRITEBYTECODE
           value: "1"
         - name: ASTRA_RELEASE_FORMAT
           valueFrom:
             configMapKeyRef:
               key: release_format
-              name: native-release-ck958m8cfh
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+              name: native-release-77mhtg54k5
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
         name: migrate
         resources:
           limits:
@@ -11841,7 +11841,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -11941,7 +11941,7 @@ template:
       envFrom:
       - secretRef:
           name: auth-service-runtime
-      image: ghcr.io/nvawntien/astracode/auth-service@sha256:a8a5f58efbe8555837a7d8abf98f2b6ae54c4739d5f7af85bbb86837c6ea49ee
+      image: ghcr.io/nvawntien/astracode/auth-service@sha256:845483b824ea07c9375d5ad0da21e1f7cc804d22d50ece3521cf2820259af6c2
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -12084,7 +12084,7 @@ template:
       tolerationSeconds: 300
     volumes:
     - configMap:
-        name: envoy-config-gdkd4c9285
+        name: envoy-config-7bgffmgf5d
       name: config
     - name: jwk
       secret:
@@ -12142,7 +12142,7 @@ template:
           secretKeyRef:
             key: GF_SECURITY_ADMIN_PASSWORD
             name: grafana-runtime
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:8334a71e7fc40f0823abf03566119206ccb579cb90b784f847c5bdc037af137d
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
       name: grafana
       ports:
       - containerPort: 3000
@@ -12234,7 +12234,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -12270,7 +12270,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:8334a71e7fc40f0823abf03566119206ccb579cb90b784f847c5bdc037af137d
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:b234faf099bdc2d03d4f916b3cca5dd938ee0cc3c4e7fcc35c6bd9ce164c3ab9
       name: grafana-plugin
       resources:
         limits:
@@ -12537,15 +12537,15 @@ template:
         valueFrom:
           configMapKeyRef:
             key: source
-            name: native-release-ck958m8cfh
+            name: native-release-77mhtg54k5
       - name: PYTHONDONTWRITEBYTECODE
         value: "1"
       - name: ASTRA_RELEASE_FORMAT
         valueFrom:
           configMapKeyRef:
             key: release_format
-            name: native-release-ck958m8cfh
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+            name: native-release-77mhtg54k5
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: migrate
       resources:
         limits:
@@ -12776,7 +12776,7 @@ template:
           secretKeyRef:
             key: NOTIFICATION_REDIS_URL
             name: notification-service-runtime
-      image: ghcr.io/nvawntien/astracode/notification-service@sha256:dfca6f040c1e25fe2e11b0493c159bef096969bdc6a4c4611d51c237e2da8a4f
+      image: ghcr.io/nvawntien/astracode/notification-service@sha256:b18311cd9db54c0b2d0c637d81bbb1f0464095440797b6893fdca464cd391713
       livenessProbe:
         exec:
           command:
@@ -13011,7 +13011,7 @@ template:
       envFrom:
       - secretRef:
           name: problem-service-runtime
-      image: ghcr.io/nvawntien/astracode/problem-service@sha256:82582b40059828806e409b4ab3eac98ef9744592d1edb13760551ecdd77bfd0b
+      image: ghcr.io/nvawntien/astracode/problem-service@sha256:2251b4506be9cadad934ce27fc17f57df2f1ba0085df88bc55c667054bb05393
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13171,7 +13171,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -13358,7 +13358,7 @@ template:
       envFrom:
       - secretRef:
           name: submission-service-runtime
-      image: ghcr.io/nvawntien/astracode/submission-service@sha256:230bfa60b5f292ad24c72f70667cbb8f293e0159674e9973ad3b1f33612b851e
+      image: ghcr.io/nvawntien/astracode/submission-service@sha256:733ccdb44f399e8b7200589ab7c2d8390d05b2c0efdfe7fbdd49ad8d292333b8
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13518,7 +13518,7 @@ template:
           secretKeyRef:
             key: filesystem-bytes
             name: telemetry-storage-identity
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:ea4cf5669a7e027517fe330fa631010ac6508e14af4f688232cd30d218652248
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:13540263ee424aac836236c7d4e1eb3263dfa4ce6de6e68915d5b33bc4cb4ed1
       name: verify-retained-storage
       resources:
         limits:
@@ -13599,7 +13599,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/website@sha256:57d7aa8629d9b79677a51ddd0466da19a878980054f26b314321449e5dd89bb5
+      image: ghcr.io/nvawntien/astracode/website@sha256:844efdc8c60b980e63f78ce8c14e215a1a0b97946788e127840da7ad8f529566
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13688,7 +13688,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:a89413587e1cbbe095f58c62285e63d2bd6cbccaa9768674d636917bb326b8cc
+      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:afd49f46e18c16bdf5dd305c19d6bf2d9aab08f63eb8e9a7d971816d8765ad40
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
