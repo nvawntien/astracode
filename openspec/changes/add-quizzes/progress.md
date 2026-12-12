@@ -15,4 +15,6 @@
 - Native authenticated Learning transport belongs to Codex1. No public route or activation.
 - No staging or product demo acceptance claimed.
 - Focused final PostgreSQL adapter race/vet PASS. Reader also validates tail when cursor equals counter.
-- Full make test running; website915 tests/48 files PASS so far.
+- Full make test PASS: Go/race/vet, website915 tests/48 files/build, Compose and39 strict OpenSpec items.
+- Final tail-only source delta separately passed adapter race/vet and actual PostgreSQL0.62s.
+- Evidence logs: quiz-recovery-full.log and quiz-recovery-sql/tests.log under home task cache.
