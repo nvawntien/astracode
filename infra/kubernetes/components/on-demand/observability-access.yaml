@@ -15,7 +15,7 @@ spec:
   - websecure
   routes:
   - kind: Rule
-    match: Host(`staging.astracode.app`) && PathPrefix(`/grafana`) && !PathPrefix(`/grafana/api/live`)
+    match: Host(`staging.astracode.app`) && PathPrefix(`/grafana`) && !PathPrefix(`/grafana/metrics`) && !PathPrefix(`/grafana/api/live`)
       && !HeaderRegexp(`Upgrade`, `.+`) && !HeaderRegexp(`Connection`, `(?i)upgrade`)
     middlewares:
     - name: observability-operator-concurrency
