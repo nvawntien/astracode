@@ -12,5 +12,14 @@
 - [ ] 2.2 Integrate owner-committed practice events, deduplication, backfill and completion outbox after reviewed contracts/runtime prerequisites; verify actual producer/consumer recovery tests (Quiz contract handoff alone is insufficient).
 - [ ] 2.3 Add authenticated runtime/read routes and client UI via Codex3, deployment wiring and canonical architecture documentation in coordinated follow-up; verify end-to-end access and Continue Learning flows.
 
-## 3. Authored reading content
+## 3. Authorized HTTP and content increment
+- [x] 3.1 Add bounded paged catalog and staff definition reads, preserving safe projections, publication/ownership and exact-expiry access; verify application and PostgreSQL tests.
+- [x] 3.2 Add NON-BREAKING HTTP contract/handlers for Guest and verified personal reads, follows/reading marks and staff authoring/templates; verify actual handler journeys, spoof rejection and strict JSON/deadlines.
+- [x] 3.3 Add runtime composition with owning schema verification, verified gateway TLS ingress and existing revocation middleware, bounded server/request/startup deadlines; verify construction and rejection tests without activating a listener.
 - [x] 3.4 Add original DSA foundations (four readings) and Beyond LeetCode OS basics (three readings) as unpublished reading-only templates with stable IDs and detached drafts; verify graph correctness, absent practice references and copy isolation with TestTemplatesValidateAsUnpublishedReadingOnly and TestTemplatesReturnDetachedDrafts.
+- [x] 3.5 Preserve the unnumbered candidate and refuse destructive downgrade of retained Learning data; verify official Goose guarded downgrade and empty-schema rollback.
+
+## 4. Focused review corrections
+- [x] 4.1 LEARNING-R01: sample trusted authorization clocks after the owning transaction lock; verify real PostgreSQL expiry-crossing reads and no reading mutation.
+- [x] 4.2 LEARNING-R02: reject ambiguous/case-insensitive/duplicate/null JSON and invalid explicit update IDs; verify no-write HTTP regressions.
+- [x] 4.3 LEARNING-R03: validate bounded routable local identifiers before authoring; reconcile OpenAPI and verify rejected writes plus valid round trips.
