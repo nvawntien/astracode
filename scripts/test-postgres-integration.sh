@@ -37,6 +37,9 @@ run_suite() {
         TestGetCurrentDetailPostgresSnapshots)
             owner=submission database=submission_detail_test password=detail_fixture
             variable=ASTRACODE_DETAIL_TEST_PGPORT ;;
+        TestAuthAccountStateHistoryPostgres)
+            owner=auth database=auth_membership_test password=membership_fixture
+            variable=ASTRACODE_MEMBERSHIP_TEST_PGPORT ;;
         *) echo "Unknown PostgreSQL integration suite." >&2; return 1 ;;
     esac
     state="$work/$suite"
@@ -96,6 +99,27 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"role";
 REVOKE INSERT, UPDATE, DELETE ON public.goose_db_version FROM :"role";
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO :"role";
 SQL
+    if [[ "$suite" == TestAuthAccountStateHistoryPostgres ]]; then
+        # Preserve the existing EMPTY fixture guard before the only synthetic seed.
+        (
+            export "$variable=$port"
+            cd services/auth
+            go test ./internal/adapter/outbound/persistence/postgres \
+                -run '^TestAuthAccountHistoryPrepareFixture$' -count=1 -v
+        ) | tee "$state/history-prepare.log"
+        if grep -q -- '--- SKIP' "$state/history-prepare.log" ||
+           ! grep -q -- '--- PASS: TestAuthAccountHistoryPrepareFixture ' "$state/history-prepare.log"; then
+            echo 'History fixture preparation was skipped or did not pass.' >&2
+            return 1
+        fi
+        # Candidate-only DDL; actual owning Goose versions remain unchanged.
+        # One explicit transaction keeps observed enrollment + trigger capture atomic.
+        awk '/^-- \+goose Down$/{exit} {print}' services/auth/candidate/account-state-history.sql |
+            "${docker_cmd[@]}" exec -i "$fixture" psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d "$database" \
+                >"$state/history-candidate.log" 2>&1
+        "${docker_cmd[@]}" exec -i "$fixture" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$database" \
+            < services/auth/testdata/account_state_history/grants.sql >"$state/history-grants.log" 2>&1
+    fi
     if [[ "$suite" == TestContentTrackPostgresAccessMatrix ]]; then
         redis_fixture=$("${docker_cmd[@]}" run -d --rm --publish 127.0.0.1::6379 \
             --label astracode.disposable.content-tracks=true redis:7.2-alpine)
