@@ -24,6 +24,8 @@ const answeredType = "astracode.quiz.answered.v1"
 var ErrInvalid = errors.New("invalid committed practice event")
 var ErrUnsupported = errors.New("unsupported committed practice event")
 
+// UUID identities are normalized to canonical lowercase; Subject retains the
+// exact transport identity for key binding.
 // Fact reports only what the owner event says. Success is accepted/correct, not
 // practice eligibility. Callers must separately establish trusted delivery and
 // owner eligibility/correction semantics before any durable effect.
@@ -99,7 +101,7 @@ func Decode(topic string, key, value []byte) (Fact, error) {
 	if !exists || len(data) == 0 || data[0] != '{' {
 		return zero, ErrInvalid
 	}
-	f := Fact{Source: source, EventID: eventID, EventType: kind, Subject: subject, Time: at}
+	f := Fact{Source: source, EventID: strings.ToLower(eventID), EventType: kind, Subject: subject, Time: at}
 	switch kind {
 	case judgedType:
 		if topic != "astracode.submission.events" || source != "astracode/submission-service" {
@@ -144,6 +146,7 @@ func judged(raw []byte, f *Fact) error {
 	if err != nil || !validUUID(f.AttemptID) {
 		return ErrInvalid
 	}
+	f.AttemptID = strings.ToLower(f.AttemptID)
 	revision, err := text(d, "attempt_revision")
 	if err != nil {
 		return err
@@ -185,7 +188,7 @@ func judged(raw []byte, f *Fact) error {
 		if err != nil {
 			return err
 		}
-		f.Contest = &ContestContext{ID: id, AdmittedAt: at}
+		f.Contest = &ContestContext{ID: strings.ToLower(id), AdmittedAt: at}
 	}
 	return nil
 }
@@ -199,14 +202,15 @@ func answered(raw []byte, f *Fact) error {
 		return err
 	}
 	id, err := text(d, "quiz_id")
-	if err != nil || !canonicalUUID(id) {
+	if err != nil || !validUUID(id) {
 		return ErrInvalid
 	}
-	f.Item = domain.Item{Kind: domain.Quiz, ID: id}
+	f.Item = domain.Item{Kind: domain.Quiz, ID: strings.ToLower(id)}
 	f.AttemptID, err = text(d, "quiz_attempt_id")
 	if err != nil || !validUUID(f.AttemptID) || f.Subject != f.AttemptID {
 		return ErrInvalid
 	}
+	f.AttemptID = strings.ToLower(f.AttemptID)
 	switch string(d["correct"]) {
 	case "true":
 		f.Success = true
@@ -224,6 +228,7 @@ func common(d map[string]json.RawMessage, f *Fact) error {
 	if err != nil || !validUUID(f.UserID) {
 		return ErrInvalid
 	}
+	f.UserID = strings.ToLower(f.UserID)
 	track, err := text(d, "track")
 	if err != nil {
 		return err

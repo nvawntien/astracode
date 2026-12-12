@@ -13,6 +13,7 @@
 ## Last session
 - Added only concrete Submission/Quiz event decoding and deterministic tests; no new dependency or generic event/validation framework.
 - Fact.Success reports accepted/correct owner outcome only. It is explicitly not Learning eligibility or proof of authenticated producer delivery.
+- Closed source-audit UUID compatibility finding: accept contract-valid UUID casing and normalize event/user/attempt/Quiz identity, preserving exact subject/key transport binding; focused race regression passes.
 - Required envelope/type/source/topic/key identity is checked; numeric Problem identity never passes through float64; unknown optional fields remain opaque.
 - Documented this bounded partial2.2 increment separately from reading executable PR169 and its own source review.
 

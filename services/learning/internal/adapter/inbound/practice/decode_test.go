@@ -264,7 +264,6 @@ func TestDecodeRejectsInvalidIdentitiesAndPayloadEnums(t *testing.T) {
 		reject(t, quiz(correct))
 	}
 	r := quiz("true")
-	reject(t, replace(t, r, quizID, strings.ToUpper(quizID)))
 	reject(t, replace(t, r, `"quiz_attempt_id":"`+attemptID+`"`, `"quiz_attempt_id":"`+eventID+`"`))
 	reject(t, replace(t, r, `"quiz_id":"`+quizID+`"`, `"quiz_id":"not-uuid"`))
 	r = submission("42", "17", "accepted")
@@ -394,5 +393,34 @@ func TestDecodeRoutingAndWhitespace(t *testing.T) {
 	r = replace(t, r, `"time":"`+occurred+`"`, `"time":"2026-12-12T10:30:00.123456789Z"`)
 	if f, err := decode(r); err != nil || f.Time.Nanosecond() != 123456789 {
 		t.Fatalf("fractional time: %+v %v", f, err)
+	}
+}
+
+func TestDecodeCanonicalizesUUIDIdentityWithoutChangingSubjectBinding(t *testing.T) {
+	for _, original := range []record{quiz("true"), submission("42", "17", "accepted")} {
+		lower, err := decode(original)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upper := original
+		for _, id := range []string{eventID, userID, attemptID, quizID} {
+			upper.value = strings.ReplaceAll(upper.value, id, strings.ToUpper(id))
+		}
+		upper.key = strings.ToUpper(upper.key)
+		got, err := decode(upper)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Subject != strings.ToUpper(lower.Subject) {
+			t.Fatal("transport subject changed")
+		}
+		got.Subject = lower.Subject
+		if !reflect.DeepEqual(got, lower) {
+			t.Fatalf("UUID spelling changed identity: %+v != %+v", got, lower)
+		}
+		if upper.key != original.key {
+			upper.key = original.key
+			reject(t, upper)
+		}
 	}
 }
