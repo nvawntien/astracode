@@ -23,13 +23,9 @@
 - Complete current package/integration checks and publish this concrete pinned adoption for focused compatibility review; unblock dependent owners with exact commit. Merge only through genuine scoped PASS/currentCI/compatible develop.
 - Integrate approved ADR pin, official Learning reading enrollment and prepared Contest Management delta independently; bind accepted owning lifecycle/native interfaces after their real dependencies, without importing Rating or permissive authorities.
 
-## Notes for reviewer
-- Current user explicitly prioritizes integrated product. No source restart, new framework, test infrastructure, approval gate, S3/cloud/production action or historical blocker assumed current.
-
 ## Current-develop Practice compatibility (2026-12-12)
 - Merged accepted develop544521e8 as74e959f0 into this selective Outbox adoption. No Outbox implementation/test bytes changed. LearningTask2.1 remains closed; no initial migration, Reading review or SQL campaign repeated.
 - New shared-boundary verification: GOTOOLCHAIN=go1.25.8 go -C services/learning test -tags learning_outbox ./... PASS; focused -race with the tag for inbound/practice, persistence/postgres and application PASS. Existing SQL tests skip without fixture configuration; no new SQL/live acceptance claimed. This specifically verifies the accepted core against the existing tagged Practice binding.
-- Prior full repository PASS atcc538cba and accepted develop/Learning evidence remain scoped to their source. Hosted CI and focused exact-head adoption review must complete for the successor; no accepted-core implementation audit requested again.
 - Producer182 authoritative53a58cb2 includes88c68525 plus retained-tail correction;195 authoritativebafa2d29. Both still request designated review, so their business source is not silently adopted. Secure synthetic User/Moderator handoff is coordinated directly94/7650511011; no credentials read or published.
 
 ## Practice composition successor
@@ -40,3 +36,4 @@
 - Parent182/195 designated source acceptance, official migrations/grants/version/registry cutover and authenticated native bindings remain pending; no production activation or Learning credit claimed.
 - Full source verification atbed669a1 PASS: GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test (220tooling,915frontend/48files+build,Go/vet/race,Compose,strict40). After accepted200/201 merged into successor9e88ab64, only reviewed shared README links and integration evidence needed conflict resolution; all core Go blobs unchanged. Focused container race PASS2.620s; existing contract wrapper and strict integration validation PASS. Direct system-python contract invocation initially failed on missing jsonschema; reused existing dependency-aware wrapper, no new environment/tooling framework.
 - Shared200 MERGED300ee4b7 and approved ADR201 MERGED2255567f; parent182/195 review scopes remain independent. Approved fixture unblocked actual owner8 staging four-problem authoring/Judge proof135/7650697114; this is not Learning credit/Contest acceptance.
+- Hosted CI failed before runtime tests because merged progress notes exceeded the existing40-line bound (177 job150614162855;207 job150613880493). Removed obsolete/redundant status prose only; validator and all implementation/test blobs unchanged. Original failed logs retained. Designated review access timed out: REVIEW BLOCKED, not a source rejection or PASS; existing source review remains outstanding.
