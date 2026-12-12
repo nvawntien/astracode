@@ -1,13 +1,13 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-transaction-projection, codex4-learning-projection; base develop250b4fd2.
+- Branch/worktree: feature/learning-transaction-projection, codex4-learning-projection; synchronized with develop3e783804; accepted decoder171 and shared correction172 preserved.
 - Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS32; /tmp/codex4-learning-projection-baseline.log. Standalone Learning baseline PASS.
 - Focused application race PASS; /tmp/codex4-learning-projection-focused.log.
 - Full actual PostgreSQL15.6 module race PASS, zero skips; /tmp/codex4-learning-projection-pg.log.
 - TestLearningPostgres/SolvedHelperSharesOwningSQLCommitAndRollback verifies rollback of both facts/progress, cross-pool durable visibility, same-ID/different-kind dedup and account isolation.
 - TestSolvedHelperSharesCallerTransactionAndRollback verifies one caller transaction, atomic rollback/commit and duplicate facts. TestSolvedHelperFailureAndInvalidInputCannotCommit covers invalid/no-write and storage/commit failures. TestSolvedWrapperRetainsSingleTransactionAndPrevalidation preserves existing wrapper behavior.
-- Standalone vet, strict own OpenSpec, gofmt and diffcheck PASS. Full root make test is running in /tmp/codex4-learning-projection-full.log.
+- Standalone vet, strict own OpenSpec, gofmt and diffcheck PASS. Full root NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS859frontend/44files/build/Go/contracts/Compose/OpenSpec32; /tmp/codex4-learning-projection-full.log.
 - Original2.1/2.2/2.3 remain unchecked; this is only the requested transaction-scoped extraction.
 
 ## Last session

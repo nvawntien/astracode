@@ -9,7 +9,7 @@
 
 ## 2. Remaining runtime integration
 - [ ] 2.1 Add learning_db PostgreSQL Store adapter and transactional concurrency tests, then integrate the owning numbered Goose migration; verify PostgreSQL integration suites. Adapter/candidate SQL are the current slice; keep unchecked until numbered migration integration (Codex1, issue #135 proposal learning00001).
-- [ ] 2.2 Integrate owner-committed practice events, deduplication, backfill and completion outbox after reviewed contracts/runtime prerequisites; verify actual producer/consumer recovery tests (Quiz contract handoff alone is insufficient). Extract the solved-fact write into a transaction-scoped helper before consumer composition; verify owning commit/rollback without nested transactions. This partial refactor does not close2.2.
+- [ ] 2.2 Integrate owner-committed practice events, deduplication, backfill and completion outbox after reviewed contracts/runtime prerequisites; verify actual producer/consumer recovery tests (Quiz contract handoff alone is insufficient). Extract the solved-fact write into a transaction-scoped helper before consumer composition; verify owning commit/rollback without nested transactions. This partial refactor does not close2.2. Owner envelope/payload decoding remains a partial source increment, without producer authority, eligibility or durable effects.
 - [ ] 2.3 Add authenticated runtime/read routes and client UI via Codex3, deployment wiring and canonical architecture documentation in coordinated follow-up; verify end-to-end access and Continue Learning flows.
 
 ## 3. Authorized HTTP and content increment

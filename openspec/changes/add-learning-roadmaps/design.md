@@ -52,3 +52,7 @@ The full Learning feature is already user-authorized. Remaining runtime tasks ne
 ## Transaction-scoped solved application
 
 ApplySolvedInTx accepts only a caller-owned Tx inside Store.Transact, validates the same trusted fact identity and delegates to MarkSolved without opening another transaction. The existing ApplySolved wrapper retains prevalidation and opens exactly one owning transaction before using that helper. This extraction does not approve event eligibility, create durable receipt/completion identity or publish events. Future consumer integration must reuse the same owning lock/transaction for those approved effects; no transaction-opening wrapper may be nested.
+
+## Committed practice event decoding
+
+The Learning inbound practice adapter decodes the existing permanent Submission judged and Quiz answered envelopes, binding type/source/topic and Kafka key/subject. Numeric identities retain exact positive int64 tokens; Quiz identity is canonical UUID. It reports the owner's accepted/correct outcome separately from Learning eligibility. Decoding neither authenticates broker delivery nor applies a projection, acknowledges delivery, stores deduplication evidence, backfills history or publishes completion. Task2.2 remains open until those actual owning contracts and integrations are accepted. Unknown optional event fields remain opaque, with bounded payload size and no payload-bearing errors.
