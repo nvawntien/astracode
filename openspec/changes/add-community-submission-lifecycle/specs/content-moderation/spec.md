@@ -166,6 +166,24 @@ The application SHALL obtain account and solve observations through separate exp
 - **WHEN** an observation names another author/review/revision/purpose or expires during a later owner call
 - **THEN** no eligibility evidence is returned
 
+### Requirement: CM-35 Retained admission observations and locked recheck
+Admission evidence SHALL retain the complete request binding, original account/solve observations and explicit accepted policy revision/lifetime. The owning admission transaction SHALL validate those original observations against its expected request and current canonical identity, recompute the earliest expiry and enforce the complete three-slot reservation limit after lock acquisition, without external RPC or silently replacing evidence.
+
+#### Scenario: Changed identity or expired lock wait
+- **WHEN** the owning lock is acquired after evidence expires, the expected request differs, or the current frozen identity changed
+- **THEN** no admission is granted using that evidence
+
+### Requirement: CM-36 Frozen Quiz structural precheck
+Quiz structural precheck SHALL use the existing immutable QuizRevision validator and bind its result to the exact review/content/revision/validator and precheck attempt. It SHALL expose no correct option or explanation and SHALL require no Judge execution. This structural result SHALL NOT itself constitute admission or publication.
+
+#### Scenario: Exact valid Quiz payload
+- **WHEN** the exact frozen immutable Quiz payload satisfies existing four-option/correct-answer/explanation validation
+- **THEN** only the bound structural evidence is returned for the owning transaction to persist
+
+#### Scenario: Foreign or invalid payload
+- **WHEN** the Quiz payload is invalid, belongs to another content/revision or uses an unsupported validator
+- **THEN** no successful structural evidence is returned
+
 ### Requirement: CM-37 Authorized moderation command entry points
 Claim and decision HTTP commands SHALL use the existing moderation application, verified staff claims, canonical stable command/review/decision identities and strict bounded input. They SHALL reject browser-supplied actor/author/recipient/frozen fields, return only confirmed reference IDs, preserve no-store before authentication and suppress success after cancellation or uncertain commit. Private decision text SHALL remain outside public responses and error diagnostics.
 

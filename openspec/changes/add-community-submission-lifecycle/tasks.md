@@ -94,6 +94,11 @@ Completion evidence for 8.6: PR131 implementation `8eadd4a3`, handoff `65f195b7`
 - [x] 9.1 Add explicit Problem outbound account/solve observation ports and an application-owned canonical lookup/owner/TrackAccess gate using accepted D02 binding semantics. Require a supplied freshness lifetime (no production default); preserve denied versus unavailable, exact response identity, cancellation and post-call expiry. No cross-service database, public auth source or admission writes.
 - [x] 9.2 Verify bound genuine/denied/malformed/stale/unavailable/canceled authority cases, current ownership and containment; run relevant tests/race/vet/full root and strict OpenSpec, publish source handoff through127. Missing owning transports/policy/admission/precheck/approval remain explicit and fail closed.
 
+## 10. Quiz admission consuming evidence
+- [x] 10.1 Preserve original bound account/solve observations, request identity, explicit lifetime/policy revision and derived eligibility in one application record; reuse existing authority orchestration and add locked-current-identity/freshness/reservation recheck without RPC. Verify tamper/expiry/reclassification/policy/three-slot cases.
+- [x] 10.2 Implement structural precheck evidence for exact immutable QuizRevision/validator/review/attempt binding using existing validation only; no Judge execution, storage write, approval or publication substitute. Verify zero/foreign/stale/wrong-kind payloads and answer-key secrecy.
+- [x] 10.3 Run focused/race/vet/full checks, publish a small consuming-source PR and exact owner handoff; coordinate real owning admission/precheck/publication writers, accepted policy and private authorities. Keep8.4/8.5 open until actual runtime/UI acceptance.
+
 ## 11. Authorized moderation HTTP (Codex1 handoff127/7644945549)
 Task10/CM35–36 are reserved by170; preserve that independent delta when integrating.
 - [x] 11.1 Publish NON-BREAKING exact Claim/Decide HTTP contracts and implement thin handlers over existing Moderation.Claim/Decide: verified staff before body reads, canonical IDs, bounded strict JSON, no browser actor/author/recipient override, no-store, private-text/error secrecy and cancellation/uncertain-commit retry safety.
