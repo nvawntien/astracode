@@ -364,3 +364,42 @@ preview → saves draft → reopens by ID → explicitly publishes → learner o
 Library/follows/reads/marks reading → sees authoritative Continue Learning. Verify
 ownership denial, account retirement, uncertain-save reconciliation, unpublished
 content protection and unsolved practice remaining incomplete.
+
+### Contest ratings
+
+The standings route composes an independent **Rating changes** section without
+replacing the existing standings controller. It consumes Codex5 PR1560e0a0942
+`add-elo-rating/contracts.md`: pending stays independent of final standings; an
+applied empty pool succeeds; nonempty entries join a matching frozen standings
+revision by canonical user UUID, preserving public row order. Old/change/new are
+server values; the browser never calculates ratings or uses eligible rank as a
+public join key. Your own verified Auth identity is labeled without inventing
+other participant names.
+
+Own `/profile` shows authoritative current rating and paginated history; Contest
+participant links open `/contest-ratings/users/{uuid}` with the same visibility
+checks. GET current/history use existing scoped credentials when signed in and
+Guest behavior otherwise. Hidden/unavailable/retired responses remove old data;
+there is no default1500 unless the owning API explicitly returns it. Revisions
+remain exact decimal strings. No additional chart dependency is introduced.
+
+Existing ui-ux-pro-max generation/Next.js/UX guidance informed compact semantic
+tables, captions, signed deltas, theme colors,44px controls, bounded horizontal
+scroll and focus. Page guidance is in design-system/astracode/pages. Local
+Next+Chromium fixture captures at1440/1024/768/390 in light/dark live under
+`/home/vantien/.cache/astracode/codex3-rating-visual/`; they do not establish
+deployed acceptance. The existing standings table gets scoped minimum width
+and header padding to prevent compressed mobile columns, with no controller edit.
+
+No new environment, flag, service, migration or gateway file. Codex1/Codex2 retain
+actual rating schema/native/visibility/routes/runtime activation. Codex9 must
+provide an accepted username→canonical UUID browser contract before wiring
+`/u/{username}` (the current profile DTO omits UUID); own/canonical-ID journeys
+remain usable independently. Codex5/Codex8 retain actual safe Contest statement
+and paired official Submit DTOs; no practice fallback. Notification remains off.
+
+Smoke after activation: final standings with pending rating → explicit refresh →
+applied old/signed delta/new in public order → participant history link → page
+next/previous; verify applied empty pool, hidden profile, unavailable API and
+account/contest retirement. Existing live results PR147 stays independently
+reviewable; no earlier PASS is reused for this increment.
