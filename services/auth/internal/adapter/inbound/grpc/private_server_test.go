@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net"
 	"net/url"
+	"sync"
 	"testing"
 	"time"
 
@@ -223,7 +224,8 @@ func TestPrivateServerConstructorAndPreStartStop(t *testing.T) {
 }
 
 func TestPrivateAdmissionBoundsConcurrencyAndDeadline(t *testing.T) {
-	interceptor := privateAdmission()
+	server := &PrivateServer{}
+	interceptor := server.admit
 	entered := make(chan struct{}, 2)
 	release := make(chan struct{})
 	results := make(chan error, 2)
@@ -273,4 +275,125 @@ func TestPrivateAdmissionBoundsConcurrencyAndDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+type privateAcceptSignal struct {
+	net.Listener
+	accepted chan struct{}
+}
+
+func (l privateAcceptSignal) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if err == nil {
+		return &privateReadSignal{Conn: c, reading: l.accepted}, nil
+	}
+	return c, err
+}
+
+type privateReadSignal struct {
+	net.Conn
+	reading chan struct{}
+	once    sync.Once
+}
+
+func (c *privateReadSignal) Read(b []byte) (int, error) {
+	c.once.Do(func() { close(c.reading) })
+	return c.Conn.Read(b)
+}
+
+func TestPrivateShutdownBoundsPendingTLS(t *testing.T) {
+	transport, _ := privateTestTLS(t)
+	s, err := NewPrivateServer("127.0.0.1:0", transport, privateTestHandler(t), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted := make(chan struct{})
+	s.listener = privateAcceptSignal{s.listener, accepted}
+	served := make(chan error, 1)
+	go func() { served <- s.Start() }()
+	raw, err := net.Dial("tcp", s.listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	<-accepted
+	// Send an incomplete TLS record to exercise an accepted handshake.
+	_, _ = raw.Write([]byte{0x16})
+	stopped := make(chan struct{})
+	go func() { s.Stop(); close(stopped) }()
+	select {
+	case <-stopped:
+	case <-time.After(3 * time.Second):
+		raw.Close()
+		<-stopped
+		t.Error("pending TLS defeated shutdown bound")
+	}
+	if err := <-served; err != nil {
+		t.Fatal(err)
+	}
+}
+
+type privateBlockedReader struct {
+	entered, canceled chan struct{}
+	release           <-chan struct{}
+}
+
+func (r privateBlockedReader) LookupEmailRecipient(ctx context.Context, _ uuid.UUID) (d.Account, error) {
+	close(r.entered)
+	<-ctx.Done()
+	close(r.canceled)
+	<-r.release
+	return d.Account{}, nil
+}
+
+func TestPrivateShutdownBoundsDisconnectedHandler(t *testing.T) {
+	transport, clientTLS := privateTestTLS(t)
+	entered, canceled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	uc, err := recipient.NewGetEmailRecipient(privateBlockedReader{entered, canceled, release})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := handler.NewEmailRecipientHandler(uc, privateTestIdentity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewPrivateServer("127.0.0.1:0", transport, handler, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := make(chan error, 1)
+	go func() { served <- s.Start() }()
+	conn, err := googlegrpc.NewClient(s.listener.Addr().String(), googlegrpc.WithTransportCredentials(credentials.NewTLS(clientTLS(privateTestIdentity))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rpc := make(chan error, 1)
+	go func() {
+		_, err := authv1.NewNotificationRecipientServiceClient(conn).GetEmailRecipient(context.Background(), &authv1.GetEmailRecipientRequest{UserId: "12345678-1234-4234-8234-123456789abc"})
+		rpc <- err
+	}()
+	select {
+	case <-entered:
+	case <-time.After(3 * time.Second):
+		conn.Close()
+		close(release)
+		s.Stop()
+		t.Fatal("RPC did not enter")
+	}
+	conn.Close()
+	<-canceled
+	stopped := make(chan struct{})
+	go func() { s.Stop(); close(stopped) }()
+	select {
+	case <-stopped:
+		close(release)
+	case <-time.After(3 * time.Second):
+		close(release)
+		<-stopped
+		t.Error("disconnected handler defeated shutdown bound")
+	}
+	if err := <-served; err != nil {
+		t.Fatal(err)
+	}
+	<-rpc
 }

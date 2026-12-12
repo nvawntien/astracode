@@ -16,7 +16,7 @@
 - New exact-head ChatGPT review/hosted CI pending. No merge/staging/demo claim.
 - Auth Directory00003 promotion/startup/grants remain separate; Email/Digest/Reminder disabled. Code9 now hands off PR102a2e7c080 /1089d5fb87f, independent review/order remain theirs; prior accepted SQL0597691a retained unchanged.
 - Codex2 allocated generator/routes+builder hunks in94comment7644311386. Implemented default-off Notification mTLS profile with fourJWT/ticketSSE paths and exact SNI/DNS, plus default-false Next.js builder ARG/ENV.2offline profile tests,50legacy parity and14Lua expiry cases PASS; actual pinned Envoy dev/prod validate PASS with removed synthetic credentials, not live forwarding.
-- Final full verification after the newly allocated gateway/builder delta is running; runtime-only frontend env remains insufficient. No GitOps/CI/cloud file independently changed.
+- Full make test atb90ccb0f PASS(196tooling/853frontend/build/strict30 plus Go/race/Compose). Later review found actual pinned-grpc shutdown defects: both raw pending-TLS and disconnected ignoring-context handler regressions reproduced FAIL3s before correction. Removed library graceful/forced mutex dependency: drain owned admissions2s then stop transports; handshake1s. Corrected focused race PASS; final full verification follows this correction. Runtime-only frontend env remains insufficient; no GitOps/CI/cloud file independently changed.
 - Actual Secret names/mounts and gateway/probe activation remain Codex2-owned. Real business-event consumer handoff requested from Codex7/8; SQL seeds/mocks are not final browser acceptance.
 
 ## Next action

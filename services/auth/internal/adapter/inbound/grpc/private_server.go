@@ -26,19 +26,22 @@ const (
 	privateMaxConcurrentRPCs = 2
 	privateRPCTimeout        = 2 * time.Second
 	privateShutdownTimeout   = 2 * time.Second
+	privateHandshakeTimeout  = time.Second
 )
 
 // PrivateServer owns only the Auth notification RPCs and a separate mTLS listener.
 // Construction reserves the address; callers must Stop even if Start is never called.
 type PrivateServer struct {
-	server   *googlegrpc.Server
-	listener net.Listener
-	ready    chan struct{}
-	mu       sync.Mutex
-	started  bool
-	stopped  bool
-	stopOnce sync.Once
-	stopDone chan struct{}
+	server      *googlegrpc.Server
+	listener    net.Listener
+	ready       chan struct{}
+	mu          sync.Mutex
+	started     bool
+	stopped     bool
+	stopOnce    sync.Once
+	stopDone    chan struct{}
+	active      sync.WaitGroup
+	activeCount int
 }
 
 // NewPrivateServer requires static server credentials, verified client roots and
@@ -100,39 +103,48 @@ func NewPrivateServer(address string, transport *tls.Config, email *handler.Emai
 	if err != nil {
 		return nil, fmt.Errorf("bind private Auth listener: %w", err)
 	}
+	private := &PrivateServer{listener: listener, ready: make(chan struct{}), stopDone: make(chan struct{})}
 	server := googlegrpc.NewServer(
 		googlegrpc.Creds(credentials.NewTLS(tlsConfig)),
 		googlegrpc.MaxRecvMsgSize(privateMaxMessageBytes),
 		googlegrpc.MaxSendMsgSize(privateMaxMessageBytes),
-		googlegrpc.UnaryInterceptor(privateAdmission()),
+		googlegrpc.ConnectionTimeout(privateHandshakeTimeout),
+		googlegrpc.UnaryInterceptor(private.admit),
 	)
 	authv1.RegisterNotificationRecipientServiceServer(server, email)
 	if directory != nil {
 		authv1.RegisterModeratorDirectoryServiceServer(server, directory)
 	}
-	return &PrivateServer{server: server, listener: listener, ready: make(chan struct{}), stopDone: make(chan struct{})}, nil
+	private.server = server
+	return private, nil
 }
 
-func privateAdmission() googlegrpc.UnaryServerInterceptor {
-	slots := make(chan struct{}, privateMaxConcurrentRPCs)
-	return func(ctx context.Context, req any, _ *googlegrpc.UnaryServerInfo, next googlegrpc.UnaryHandler) (any, error) {
-		select {
-		case slots <- struct{}{}:
-			defer func() { <-slots }()
-		default:
-			return nil, status.Error(codes.ResourceExhausted, "private RPC capacity exhausted")
-		}
-		ctx, cancel := context.WithTimeout(ctx, privateRPCTimeout)
-		defer cancel()
-		if err := ctx.Err(); err != nil {
-			return nil, status.FromContextError(err).Err()
-		}
-		response, err := next(ctx, req)
-		if ctx.Err() != nil {
-			return nil, status.FromContextError(ctx.Err()).Err()
-		}
-		return response, err
+// Admit and drain under the same lock: once Stop marks the listener stopped,
+// no new Add can race the shutdown Wait. Capacity remains non-queuing.
+func (s *PrivateServer) admit(ctx context.Context, req any, _ *googlegrpc.UnaryServerInfo, next googlegrpc.UnaryHandler) (any, error) {
+	s.mu.Lock()
+	if s.stopped {
+		s.mu.Unlock()
+		return nil, status.Error(codes.Unavailable, "private listener stopping")
 	}
+	if s.activeCount >= privateMaxConcurrentRPCs {
+		s.mu.Unlock()
+		return nil, status.Error(codes.ResourceExhausted, "private RPC capacity exhausted")
+	}
+	s.activeCount++
+	s.active.Add(1)
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); s.activeCount--; s.active.Done(); s.mu.Unlock() }()
+	ctx, cancel := context.WithTimeout(ctx, privateRPCTimeout)
+	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return nil, status.FromContextError(err).Err()
+	}
+	response, err := next(ctx, req)
+	if ctx.Err() != nil {
+		return nil, status.FromContextError(ctx.Err()).Err()
+	}
+	return response, err
 }
 
 // Start serves synchronously. Ready closes once the reserved listener is handed
@@ -162,7 +174,10 @@ func (s *PrivateServer) Start() error {
 	return nil
 }
 
-// Stop is idempotent and bounds draining even when an RPC ignores cancellation.
+// Stop drains admitted application calls before closing transports. Do not call
+// grpc.GracefulStop: pinned grpc1.82 can hold its mutex waiting for a disconnected
+// handler, preventing a concurrent forced Stop. Stop itself does not wait for
+// handlers; pending TLS/HTTP2 handshakes have their own one-second bound.
 func (s *PrivateServer) Stop() {
 	s.stopOnce.Do(func() {
 		defer close(s.stopDone)
@@ -171,14 +186,14 @@ func (s *PrivateServer) Stop() {
 		s.mu.Unlock()
 		_ = s.listener.Close()
 		drained := make(chan struct{})
-		go func() { s.server.GracefulStop(); close(drained) }()
+		go func() { s.active.Wait(); close(drained) }()
 		timer := time.NewTimer(privateShutdownTimeout)
 		defer timer.Stop()
 		select {
 		case <-drained:
 		case <-timer.C:
-			s.server.Stop()
 		}
+		s.server.Stop()
 	})
 	<-s.stopDone
 }

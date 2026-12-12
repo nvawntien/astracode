@@ -537,3 +537,12 @@ identity/iat/exp sanitation and core authorization are reused unchanged. Envoy R
 lists exact mount paths and protocol; Codex2 must select/provision the rendered profile.
 The Next.js builder now declares default-false ARG/ENV before build. Runtime injection
 cannot alter it. Local config/loopback tests do not establish staged forwarding or demo.
+
+The private listener drains its own admitted use cases before closing gRPC transports.
+Pinned grpc1.82 GracefulStop can hold its mutex while waiting for a disconnected
+handler, blocking concurrent Stop; its default pending-handshake timeout is120s.
+Both defects were reproduced by focused bounded regressions, then corrected with
+a one-second handshake bound and two-second owned-admission drain before direct
+transport Stop. No additional supervisor or framework is introduced. Shutdown may
+retire an in-flight response; existing recipient reads/request-identity replay remain
+safe. Production dependencies must honor their existing request deadlines.
