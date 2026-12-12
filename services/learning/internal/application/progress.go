@@ -11,7 +11,7 @@ import (
 	"go-judge-system/services/learning/internal/domain"
 )
 
-func (s *Service) Follow(ctx context.Context, a Actor, id string, follow bool, now time.Time) error {
+func (s *Service) Follow(ctx context.Context, a Actor, id string, follow bool, now func() time.Time) error {
 	if !a.signedIn() {
 		return ErrForbidden
 	}
@@ -31,7 +31,7 @@ func (s *Service) Follow(ctx context.Context, a Actor, id string, follow bool, n
 		return tx.PutProgress(a.UserID, id, p)
 	})
 }
-func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID string, now time.Time) error {
+func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID string, now func() time.Time) error {
 	if !a.signedIn() {
 		return ErrForbidden
 	}
@@ -62,7 +62,7 @@ func (s *Service) MarkReading(ctx context.Context, a Actor, roadmapID, nodeID st
 		return ErrNotFound
 	})
 }
-func (s *Service) Continue(ctx context.Context, a Actor, now time.Time) ([]RoadmapView, error) {
+func (s *Service) Continue(ctx context.Context, a Actor, now func() time.Time) ([]RoadmapView, error) {
 	if !a.signedIn() {
 		return nil, ErrForbidden
 	}
@@ -109,5 +109,16 @@ func (p *PracticeProjection) ApplySolved(ctx context.Context, userID string, ite
 	if strings.TrimSpace(userID) == "" || !item.Valid() {
 		return domain.ErrInvalid
 	}
-	return p.store.Transact(ctx, func(tx Tx) error { return tx.MarkSolved(userID, item) })
+	return p.store.Transact(ctx, func(tx Tx) error { return ApplySolvedInTx(tx, userID, item) })
+}
+
+// ApplySolvedInTx applies an already-qualified trusted owner fact using the
+// caller's owning transaction. It opens no transaction and must not escape the
+// Store.Transact callback. The caller owns eligibility, receipts and completion
+// publication; this helper establishes none of those contracts.
+func ApplySolvedInTx(tx Tx, userID string, item domain.Item) error {
+	if tx == nil || strings.TrimSpace(userID) == "" || !item.Valid() {
+		return domain.ErrInvalid
+	}
+	return tx.MarkSolved(userID, item)
 }

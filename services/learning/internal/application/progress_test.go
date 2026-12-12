@@ -13,7 +13,7 @@ func TestTrustedPracticeReadingAndPerUserIsolation(t *testing.T) {
 	s, store := setup(t, definition())
 	projection := NewPracticeProjection(store)
 	bob := Actor{UserID: "bob", Role: rbac.RoleUser}
-	must(t, s.MarkReading(ctx, learner, "roadmap", "a", testNow))
+	must(t, s.MarkReading(ctx, learner, "roadmap", "a", clockAt(testNow)))
 	problem := domain.Item{Kind: domain.Problem, ID: "PRIVATE_PROBLEM"}
 	quiz := domain.Item{Kind: domain.Quiz, ID: "PRIVATE_QUIZ"}
 	for range 3 {
@@ -33,7 +33,7 @@ func TestTrustedPracticeReadingAndPerUserIsolation(t *testing.T) {
 		t.Fatalf("reuse failed: %+v", a)
 	}
 	for range 3 {
-		must(t, s.MarkReading(ctx, learner, "roadmap", "b", testNow))
+		must(t, s.MarkReading(ctx, learner, "roadmap", "b", clockAt(testNow)))
 	}
 	a = get(t, s, learner, "roadmap", testNow)
 	if a.Completed != 2 || a.Next != nil {
@@ -72,12 +72,12 @@ func TestFollowContinuePersonalDeterministicAndHidden(t *testing.T) {
 		d.Nodes = d.Nodes[:1]
 		must(t, s.Create(ctx, staff, d))
 		for range 2 {
-			must(t, s.Follow(ctx, learner, id, true, testNow))
+			must(t, s.Follow(ctx, learner, id, true, clockAt(testNow)))
 		}
 	}
-	must(t, s.Follow(ctx, bob, "roadmap", true, testNow))
+	must(t, s.Follow(ctx, bob, "roadmap", true, clockAt(testNow)))
 	for range 10 {
-		list, err := s.Continue(ctx, learner, testNow)
+		list, err := s.Continue(ctx, learner, clockAt(testNow))
 		must(t, err)
 		ids := []string{}
 		for _, v := range list {
@@ -87,13 +87,13 @@ func TestFollowContinuePersonalDeterministicAndHidden(t *testing.T) {
 			t.Fatalf("order %v", ids)
 		}
 	}
-	list, err := s.Continue(ctx, bob, testNow)
+	list, err := s.Continue(ctx, bob, clockAt(testNow))
 	must(t, err)
 	if len(list) != 1 || list[0].ID != "roadmap" {
 		t.Fatal("follows leaked across users")
 	}
-	must(t, s.MarkReading(ctx, learner, "a", "a", testNow))
-	list, err = s.Continue(ctx, learner, testNow)
+	must(t, s.MarkReading(ctx, learner, "a", "a", clockAt(testNow)))
+	list, err = s.Continue(ctx, learner, clockAt(testNow))
 	must(t, err)
 	if list[0].Next != nil || list[0].Completed != 1 {
 		t.Fatal("completed continue still recommends")
@@ -102,7 +102,7 @@ func TestFollowContinuePersonalDeterministicAndHidden(t *testing.T) {
 	d.ID = "b"
 	d.Published = false
 	must(t, s.Update(ctx, staff, d))
-	list, err = s.Continue(ctx, learner, testNow)
+	list, err = s.Continue(ctx, learner, clockAt(testNow))
 	must(t, err)
 	if len(list) != 2 {
 		t.Fatal("hidden follow returned")
@@ -113,18 +113,18 @@ func TestFollowContinuePersonalDeterministicAndHidden(t *testing.T) {
 		}
 	}
 	for range 2 {
-		must(t, s.Follow(ctx, learner, "b", false, testNow))
-		must(t, s.Follow(ctx, learner, "z", false, testNow))
+		must(t, s.Follow(ctx, learner, "b", false, clockAt(testNow)))
+		must(t, s.Follow(ctx, learner, "z", false, clockAt(testNow)))
 	}
-	list, err = s.Continue(ctx, learner, testNow)
+	list, err = s.Continue(ctx, learner, clockAt(testNow))
 	must(t, err)
 	if len(list) != 1 || list[0].ID != "a" {
 		t.Fatal("unfollow failed")
 	}
-	wantErr(t, s.Follow(ctx, learner, "missing", true, testNow), ErrNotFound)
+	wantErr(t, s.Follow(ctx, learner, "missing", true, clockAt(testNow)), ErrNotFound)
 	for _, a := range []Actor{{}, {UserID: "x", Role: "unknown"}} {
-		wantErr(t, s.Follow(ctx, a, "a", false, testNow), ErrForbidden)
-		_, err = s.Continue(ctx, a, testNow)
+		wantErr(t, s.Follow(ctx, a, "a", false, clockAt(testNow)), ErrForbidden)
+		_, err = s.Continue(ctx, a, clockAt(testNow))
 		wantErr(t, err, ErrForbidden)
 	}
 }
@@ -133,12 +133,12 @@ func TestProgressFailuresRollbackAndReturnNoPartialRead(t *testing.T) {
 		t.Run(op, func(t *testing.T) {
 			s, store := setup(t, definition())
 			store.state.fail = op
-			wantErr(t, s.MarkReading(ctx, learner, "roadmap", "a", testNow), errStorage)
+			wantErr(t, s.MarkReading(ctx, learner, "roadmap", "a", clockAt(testNow)), errStorage)
 			if len(store.state.progress) != 0 {
 				t.Fatal("failed reading mark persisted")
 			}
 			if op != "solved" {
-				wantErr(t, s.Follow(ctx, learner, "roadmap", true, testNow), errStorage)
+				wantErr(t, s.Follow(ctx, learner, "roadmap", true, clockAt(testNow)), errStorage)
 				if len(store.state.progress) != 0 {
 					t.Fatal("failed follow persisted")
 				}
@@ -148,19 +148,19 @@ func TestProgressFailuresRollbackAndReturnNoPartialRead(t *testing.T) {
 	for _, op := range []string{"begin", "roadmap", "progress", "solved", "commit"} {
 		t.Run("read/"+op, func(t *testing.T) {
 			s, store := setup(t, definition())
-			must(t, s.Follow(ctx, learner, "roadmap", true, testNow))
+			must(t, s.Follow(ctx, learner, "roadmap", true, clockAt(testNow)))
 			store.state.fail = op
-			v, err := s.Read(ctx, learner, "roadmap", testNow)
+			v, err := s.Read(ctx, learner, "roadmap", clockAt(testNow))
 			wantErr(t, err, errStorage)
 			if !reflect.DeepEqual(v, RoadmapView{}) {
 				t.Fatal("failed read exposed partial content")
 			}
-			n, err := s.ReadNode(ctx, learner, "roadmap", "a", testNow)
+			n, err := s.ReadNode(ctx, learner, "roadmap", "a", clockAt(testNow))
 			wantErr(t, err, errStorage)
 			if !reflect.DeepEqual(n, NodeView{}) {
 				t.Fatal("failed node read exposed content")
 			}
-			list, err := s.Continue(ctx, learner, testNow)
+			list, err := s.Continue(ctx, learner, clockAt(testNow))
 			wantErr(t, err, errStorage)
 			if list != nil {
 				t.Fatal("failed continue exposed partial content")
@@ -168,9 +168,9 @@ func TestProgressFailuresRollbackAndReturnNoPartialRead(t *testing.T) {
 		})
 	}
 	s, store := setup(t, definition())
-	must(t, s.Follow(ctx, learner, "roadmap", true, testNow))
+	must(t, s.Follow(ctx, learner, "roadmap", true, clockAt(testNow)))
 	store.state.fail = "followed"
-	list, err := s.Continue(ctx, learner, testNow)
+	list, err := s.Continue(ctx, learner, clockAt(testNow))
 	wantErr(t, err, errStorage)
 	if list != nil {
 		t.Fatal("failed follows exposed data")
@@ -191,7 +191,7 @@ func TestConcurrentIdempotentFactsAndFollows(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := s.Follow(ctx, learner, "roadmap", true, testNow); err != nil {
+			if err := s.Follow(ctx, learner, "roadmap", true, clockAt(testNow)); err != nil {
 				t.Error(err)
 			}
 			if err := projection.ApplySolved(ctx, learner.UserID, domain.Item{Kind: domain.Problem, ID: "PRIVATE_PROBLEM"}); err != nil {
@@ -200,7 +200,7 @@ func TestConcurrentIdempotentFactsAndFollows(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	list, err := s.Continue(ctx, learner, testNow)
+	list, err := s.Continue(ctx, learner, clockAt(testNow))
 	must(t, err)
 	if len(list) != 1 || list[0].Nodes[0].SolvedPractice != 1 {
 		t.Fatal("concurrent duplicate effects")

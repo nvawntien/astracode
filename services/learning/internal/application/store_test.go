@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -73,6 +74,26 @@ func (s *memoryTx) Roadmap(id string) (domain.Roadmap, error) {
 		return r, ErrNotFound
 	}
 	return r.Clone(), nil
+}
+func (s *memoryTx) PublishedRoadmaps(after string, track contenttrack.Track, limit int) ([]domain.Roadmap, error) {
+	if s.fail == "catalog" {
+		return nil, errStorage
+	}
+	ids := []string{}
+	for id, r := range s.roadmaps {
+		if r.Published && id > after && (track == "" || r.Track == track) {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	if len(ids) > limit {
+		ids = ids[:limit]
+	}
+	result := make([]domain.Roadmap, 0, len(ids))
+	for _, id := range ids {
+		result = append(result, s.roadmaps[id].Clone())
+	}
+	return result, nil
 }
 func (s *memoryTx) PutRoadmap(r domain.Roadmap) error {
 	s.roadmaps[r.ID] = r.Clone()
@@ -153,7 +174,10 @@ func wantErr(t *testing.T, got, want error) {
 }
 func get(t *testing.T, s *Service, a Actor, id string, now time.Time) RoadmapView {
 	t.Helper()
-	v, err := s.Read(ctx, a, id, now)
+	v, err := s.Read(ctx, a, id, clockAt(now))
 	must(t, err)
 	return v
 }
+
+// clockAt is a deterministic trusted clock; sampling occurs inside the transaction.
+func clockAt(at time.Time) func() time.Time { return func() time.Time { return at } }
