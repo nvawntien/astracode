@@ -2,6 +2,8 @@
 import base64
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ssl
+import sys
 import threading
 import time
 
@@ -44,7 +46,14 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_request
 
 
-for port in (8081, 8082, 8083, 3000, 9000):
+learning = sys.argv[1:] == ["--learning"]
+for port in ((8085,) if learning else (8081, 8082, 8083, 3000, 9000)):
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    if learning:
+        tls = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH, cafile="/fixture/ca.crt")
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls.verify_mode = ssl.CERT_REQUIRED
+        tls.load_cert_chain("/fixture/tls.crt", "/fixture/tls.key")
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 threading.Event().wait()

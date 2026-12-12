@@ -83,10 +83,10 @@ class EdgeTests(unittest.TestCase):
             cls.start_edge("legacy", legacy / "envoy.yaml", cls.runtime_key)
 
     @classmethod
-    def start_edge(cls, mode, config, key, ready_status=200):
+    def start_edge(cls, mode, config, key, ready_status=200, *, extra_mounts=()):
         name = cls.network + "-" + mode
         mounts = ["-v", f"{config}:/etc/envoy/envoy.yaml:ro", "-v", f"{key}:/etc/envoy/secrets/symmetric.json:ro",
-                  "-v", f"{ROOT / 'edge.lua'}:/etc/envoy/edge.lua:ro"]
+                  "-v", f"{ROOT / 'edge.lua'}:/etc/envoy/edge.lua:ro", *extra_mounts]
         common = ["--user", "101:101", "--cap-drop", "ALL",
                   "--security-opt", "no-new-privileges", "--entrypoint", "envoy"]
         docker("run", "--rm", *common, *mounts, IMAGE, "--mode", "validate", "-c", "/etc/envoy/envoy.yaml")
@@ -419,6 +419,80 @@ class EdgeTests(unittest.TestCase):
         status, body = self.raw_request(credential + duplicate_input, "membership", "/api/v1/problems")
         self.assertEqual(status, 200)
         self.assertNotIn(header, {name.lower() for name in json.loads(body)["headers"]})
+
+    def test_learning_profile_uses_mtls_and_preserves_guest_personal_staff_split(self):
+        host = "learning-service.astracode-app.svc"
+        server = self.directory / "learning-server"
+        gateway = self.directory / "learning-gateway"
+        for directory, usage, san in (
+            (server, "serverAuth", "DNS:" + host),
+            (gateway, "clientAuth", "URI:spiffe://astracode/gateway"),
+        ):
+            directory.mkdir()
+            extensions = directory / "extensions.cnf"
+            extensions.write_text(f"basicConstraints=critical,CA:FALSE\nextendedKeyUsage={usage}\nsubjectAltName={san}\n")
+            subprocess.run(["openssl", "req", "-new", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=learning-fixture",
+                            "-keyout", str(directory / "tls.key"), "-out", str(directory / "tls.csr")],
+                           check=True, capture_output=True)
+            subprocess.run(["openssl", "x509", "-req", "-days", "1", "-CA", str(self.directory / "ca.crt"),
+                            "-CAkey", str(self.directory / "ca.key"), "-CAcreateserial", "-extfile", str(extensions),
+                            "-in", str(directory / "tls.csr"), "-out", str(directory / "tls.crt")],
+                           check=True, capture_output=True)
+        (server / "ca.crt").write_bytes((self.directory / "ca.crt").read_bytes())
+        (gateway / "tls.key").chmod(0o644)  # Only this synthetic key in the private fixture directory.
+        upstream = self.network + "-learning-upstream"
+        # Resolve both opt-in STRICT_DNS clusters so the combined listener can start.
+        docker("run", "-d", "--name", upstream, "--network", self.network, "--network-alias", host,
+               "--network-alias", "notification-service",
+               "-v", f"{ROOT / 'tests/upstreams.py'}:/upstreams.py:ro", "-v", f"{server}:/fixture:ro",
+               "python:3.12.12-slim", "python", "/upstreams.py", "--learning")
+        self.containers.append(upstream)
+        profile = ROOT.parent / "infra/kubernetes/overlays/staging/learning-envoy.prod.yaml"
+        # The Notification socket needs fixture files to load; only Learning reaches an upstream here.
+        self.start_edge("learning", profile, self.runtime_key, extra_mounts=[
+            "-v", f"{server / 'ca.crt'}:/etc/envoy/secrets/learning-upstream/ca.crt:ro",
+            "-v", f"{gateway}:/etc/envoy/secrets/learning-gateway:ro",
+            "-v", f"{server / 'ca.crt'}:/etc/envoy/secrets/notification-upstream/ca.crt:ro",
+            "-v", f"{gateway}:/etc/envoy/secrets/notification-gateway:ro",
+        ])
+
+        contract = ROOT.parent / "openspec/changes/add-learning-roadmaps/contracts/learning.openapi.yaml"
+        actor = "7981f1b4-87d5-4c99-a255-ec4c342c9eb2"
+        issued = int(time.time()) - 5
+        expiry = issued + 600
+        premium = str(expiry + 720 * 60 * 60)
+        identity = {**self.identity(), "X-User-Premium-Until": "100"}
+        for pattern, operations in yaml.safe_load(contract.read_text())["paths"].items():
+            path = re.sub(r"\{[^}]+\}", "sample", pattern)
+            for method, operation in operations.items():
+                with self.subTest(operation=operation["operationId"]):
+                    method = method.upper()
+                    protected = bool(operation["security"])
+                    role = "moderator" if path.startswith("/api/v1/admin/") else "user"
+                    token = self.token({"sub": actor, "role": role, "iat": issued, "exp": expiry, "premium_until": premium})
+                    headers = {**identity, "Cookie": "access_token=" + token}
+                    self.assertEqual(self.request(method, path, headers, mode="prod")[0], 404)
+                    if protected:
+                        self.assertEqual(self.request(method, path, identity, mode="learning")[0], 401)
+                    status, _, body = self.request(method, path, headers, mode="learning")
+                    self.assertEqual(status, 200)
+                    received = json.loads(body)
+                    self.assertEqual((received["method"], received["path"], received["service_port"]), (method, path, 8085))
+                    forwarded = {name.lower(): value for name, value in received["headers"].items()}
+                    actual = [forwarded.get(key) for key in ("x-user-id", "x-role", "x-token-iat",
+                                                              "x-token-exp", "x-user-premium-until")]
+                    self.assertEqual(actual, [actor, role, str(issued), str(expiry), premium] if protected else [None] * 5)
+
+        catalog = "/api/v1/learning/roadmaps"
+        query = "?track=beyond-leetcode&after=os-basics&limit=2"
+        status, _, body = self.request("GET", catalog + query + "&ignored=1", mode="learning")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["path"], catalog + query)
+        status, _, body = self.request("GET", "/readyz", mode="learning")
+        self.assertEqual((status, json.loads(body)["service_port"]), (200, 3000))  # Website catch-all.
+        for method, path in (("POST", catalog), ("GET", "/api/v1/learning/health"),
+                             ("POST", "/api/v1/me/learning/roadmaps/sample/nodes/sample/solved")):
+            self.assertEqual(self.request(method, path, mode="learning")[0], 404)
 
     def test_invalid_tokens_fail_closed(self):
         for label, token in [("malformed", "garbage"), ("signature", self.token(secret=b"wrong-key")),

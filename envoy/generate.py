@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 JWT = "envoy.filters.http.jwt_authn"
 TYPE = "type.googleapis.com/envoy.extensions.filters.http."
 PORTS = {"auth-service": 8081, "problem-service": 8082, "submission-service": 8083,
-         "website": 3000, "minio": 9000, "notification-service": 8084}
+         "website": 3000, "minio": 9000, "notification-service": 8084, "learning-service": 8085}
 
 
 def metadata_permission(namespace, path, value):
@@ -45,19 +45,21 @@ def match(method, path):
 
 
 def cluster(name):
+    host = "learning-service.astracode-app.svc" if name == "learning-service" else name
     result = {"name": name, "type": "STRICT_DNS", "connect_timeout": "2s",
             "lb_policy": "ROUND_ROBIN", "load_assignment": {"cluster_name": name,
             "endpoints": [{"lb_endpoints": [{"endpoint": {"address": {"socket_address": {
-                "address": name, "port_value": PORTS[name]}}}}]}]}}
-    if name == "notification-service":
+                "address": host, "port_value": PORTS[name]}}}}]}]}}
+    if name in ("notification-service", "learning-service"):
+        service = name.removesuffix("-service")
         result["transport_socket"] = {"name": "envoy.transport_sockets.tls", "typed_config": {
             "@type": "type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext",
-            "sni": "notification-service", "common_tls_context": {
+            "sni": host, "common_tls_context": {
                 "tls_params": {"tls_minimum_protocol_version": "TLSv1_2"},
-                "tls_certificates": [{"certificate_chain": {"filename": "/etc/envoy/secrets/notification-gateway/tls.crt"},
-                                      "private_key": {"filename": "/etc/envoy/secrets/notification-gateway/tls.key"}}],
-                "validation_context": {"trusted_ca": {"filename": "/etc/envoy/secrets/notification-upstream/ca.crt"},
-                    "match_typed_subject_alt_names": [{"san_type": "DNS", "matcher": {"exact": "notification-service"}}]}}}}
+                "tls_certificates": [{"certificate_chain": {"filename": f"/etc/envoy/secrets/{service}-gateway/tls.crt"},
+                                      "private_key": {"filename": f"/etc/envoy/secrets/{service}-gateway/tls.key"}}],
+                "validation_context": {"trusted_ca": {"filename": f"/etc/envoy/secrets/{service}-upstream/ca.crt"},
+                    "match_typed_subject_alt_names": [{"san_type": "DNS", "matcher": {"exact": host}}]}}}}
     return result
 
 
@@ -85,12 +87,14 @@ def access_logs():
         for level, filter_ in branches]
 
 
-def build(production=False, notifications=False, *, membership=False):
+def build(production=False, notifications=False, *, membership=False, learning=False):
     features = {None}
     if notifications:
         features.add("notifications")
     if membership:
         features.add("membership")
+    if learning:
+        features.add("learning")
     inventory = [item for item in json.loads((ROOT / "routes.json").read_text())
                  if item.get("feature") in features]
     routes = [{"match": match("GET", "/envoy-health"),
@@ -149,7 +153,7 @@ def build(production=False, notifications=False, *, membership=False):
     untrusted_headers = ("x-user-id", "x-role", "x-username", "x-token-iat", "x-token-exp", "x-client-ip",
                          "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded")
     premium_header = ""
-    if membership:
+    if membership or learning:
         untrusted_headers += ("x-user-premium-until",)
         # Match auth.ParsePremiumUntil. JWT header mapping coerces numeric scalars to strings.
         premium_header = '''  local premium = jwt and jwt.verified and jwt.verified.premium_until
@@ -217,6 +221,8 @@ end
         names += ["website", "minio"]
     if notifications:
         names.append("notification-service")
+    if learning:
+        names.append("learning-service")
     return {"admin": {"address": {"socket_address": {"address": "127.0.0.1", "port_value": 9901}}},
             "static_resources": {"listeners": [{"name": "edge_listener",
                 "address": {"socket_address": {"address": "0.0.0.0", "port_value": 8080}},
@@ -230,17 +236,19 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--notifications", action="store_true", help="Render default-off Notification routes with verified mTLS upstream")
     parser.add_argument("--membership", action="store_true", help="Render default-off Membership routes and verified premium expiry")
+    parser.add_argument("--learning", action="store_true", help="Render default-off Learning routes with verified mTLS upstream")
     parser.add_argument("--output-dir", type=Path, default=ROOT, help="Destination for rendered bootstraps/inventory")
     args = parser.parse_args()
     output_dir = args.output_dir.resolve()
-    if (args.notifications or args.membership) and output_dir == ROOT:
-        parser.error("--notifications and --membership require a separate --output-dir; canonical default profiles remain off")
+    if (args.notifications or args.membership or args.learning) and output_dir == ROOT:
+        parser.error("Opt-in profiles require a separate --output-dir; canonical default profiles remain off")
     if not args.check:
         output_dir.mkdir(parents=True, exist_ok=True)
     for production in (False, True):
         path = output_dir / ("envoy.prod.yaml" if production else "envoy.yaml")
         output = "# Generated by envoy/generate.py; edit routes.json, edge.lua or generate.py.\n" + yaml.safe_dump(
-            copy.deepcopy(build(production, args.notifications, membership=args.membership)), sort_keys=False, width=110)
+            copy.deepcopy(build(production, args.notifications, membership=args.membership, learning=args.learning)),
+            sort_keys=False, width=110)
         if args.check:
             if not path.exists() or path.read_text() != output:
                 raise SystemExit(f"Stale generated configuration: {path}")
@@ -256,6 +264,14 @@ Membership entries are default-off. S2 renders the selected `notification-envoy.
 with `--notifications --membership --output-dir <separate-directory>`. The Membership
 profile strips caller-supplied `X-User-Premium-Until` and forwards only a valid signed
 `premium_until` string on protected routes.
+Learning entries are default-off. Render the proposed S2 `learning-envoy.prod.yaml`
+with `--notifications --membership --learning --output-dir <separate-directory>`.
+Envoy connects to `learning-service.astracode-app.svc:8085` with TLS 1.2 or newer,
+pins that DNS SAN, and presents the dedicated Learning gateway certificate.
+The three public Learning reads use Guest for every request. Personal and staff
+routes require verified claims and pass valid signed premium expiry through the
+same mapping as Membership. Learning verifies the gateway client URI and checks
+session expiry and revocation before private handlers.
 Other routes and their existing authorization are unchanged.
 All protected routes accept exactly one access-token credential (cookie OR Bearer),
 verify HS256 and require nonempty string `sub`/`username`, a known `role` and numeric

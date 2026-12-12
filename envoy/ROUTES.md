@@ -7,6 +7,14 @@ Membership entries are default-off. S2 renders the selected `notification-envoy.
 with `--notifications --membership --output-dir <separate-directory>`. The Membership
 profile strips caller-supplied `X-User-Premium-Until` and forwards only a valid signed
 `premium_until` string on protected routes.
+Learning entries are default-off. Render the proposed S2 `learning-envoy.prod.yaml`
+with `--notifications --membership --learning --output-dir <separate-directory>`.
+Envoy connects to `learning-service.astracode-app.svc:8085` with TLS 1.2 or newer,
+pins that DNS SAN, and presents the dedicated Learning gateway certificate.
+The three public Learning reads use Guest for every request. Personal and staff
+routes require verified claims and pass valid signed premium expiry through the
+same mapping as Membership. Learning verifies the gateway client URI and checks
+session expiry and revocation before private handlers.
 Other routes and their existing authorization are unchanged.
 All protected routes accept exactly one access-token credential (cookie OR Bearer),
 verify HS256 and require nonempty string `sub`/`username`, a known `role` and numeric
@@ -82,6 +90,19 @@ in routes.json. Query allowlists below retain repeated values and original encod
 | GET | `/api/v1/admin/users/{user_id}/membership` | auth-service | Required | Admin | None | 3s | Default off; S2 Membership profile |
 | POST | `/api/v1/admin/users/{user_id}/membership` | auth-service | Required | Admin | None | 3s | Default off; S2 Membership profile |
 | DELETE | `/api/v1/admin/users/{user_id}/membership` | auth-service | Required | Admin | None | 3s | Default off; S2 Membership profile |
+| GET | `/api/v1/learning/roadmaps` | learning-service | Public | Guest projection | track, after, limit | 5s |  |
+| GET | `/api/v1/learning/roadmaps/{id}` | learning-service | Public | Guest projection | None | 5s |  |
+| GET | `/api/v1/learning/roadmaps/{id}/nodes/{node}` | learning-service | Public | Guest projection | None | 5s |  |
+| GET | `/api/v1/me/learning/roadmaps` | learning-service | Required | Authenticated; own learner projection | track, after, limit | 5s |  |
+| GET | `/api/v1/me/learning/roadmaps/{id}` | learning-service | Required | Authenticated; own learner projection | None | 5s |  |
+| GET | `/api/v1/me/learning/roadmaps/{id}/nodes/{node}` | learning-service | Required | Authenticated; own learner projection | None | 5s |  |
+| GET | `/api/v1/me/learning/continue` | learning-service | Required | Authenticated; own Continue Learning | None | 5s |  |
+| PUT | `/api/v1/me/learning/roadmaps/{id}/follow` | learning-service | Required | Authenticated; own follow state | None | 5s |  |
+| POST | `/api/v1/me/learning/roadmaps/{id}/nodes/{node}/reading` | learning-service | Required | Authenticated; own reading progress and current eligibility | None | 5s |  |
+| GET | `/api/v1/admin/learning/templates` | learning-service | Required | Moderator/Admin | None | 5s |  |
+| POST | `/api/v1/admin/learning/roadmaps` | learning-service | Required | Moderator/Admin | None | 5s |  |
+| GET | `/api/v1/admin/learning/roadmaps/{id}` | learning-service | Required | Owning Moderator or Admin | None | 5s |  |
+| PUT | `/api/v1/admin/learning/roadmaps/{id}` | learning-service | Required | Owning Moderator or Admin | None | 5s |  |
 
 Additional edge routes: GET `/envoy-health` returns 200; GET
 `/events/submissions/{submission_id}` goes to Submission with timeout 0 and idle

@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("edge_generate", ROOT / "generate.py")
@@ -84,6 +85,65 @@ class NotificationRoutes(unittest.TestCase):
                 self.assertEqual(route['route'], {'cluster': 'auth-service', 'timeout': '3s'})
                 self.assertEqual(route['typed_per_filter_config'][generator.JWT]['requirement_name'], 'access_token')
         denied = subprocess.run(['python3', str(ROOT / 'generate.py'), '--membership'], capture_output=True)
+        self.assertNotEqual(denied.returncode, 0)
+
+    def test_learning_profile_matches_openapi_and_preserves_notification_tls(self):
+        source = ROOT.parent / 'openspec/changes/add-learning-roadmaps/contracts/learning.openapi.yaml'
+        contract = yaml.safe_load(source.read_text())
+        operations = {f'{method.upper()} {path}': operation
+                      for path, methods in contract['paths'].items()
+                      for method, operation in methods.items()}
+        published = ROOT.parent / 'infra/kubernetes/overlays/staging/notification-envoy.prod.yaml'
+        proposed = published.with_name('learning-envoy.prod.yaml')
+        existing = generator.build(True, notifications=True, membership=True)
+        combined = generator.build(True, notifications=True, membership=True, learning=True)
+        self.assertEqual(yaml.safe_load(published.read_text()), existing)
+        self.assertEqual(yaml.safe_load(proposed.read_text()), combined)
+
+        before = {route['name']: route for route in routes(existing) if 'metadata' in route}
+        after = {route['name']: route for route in routes(combined) if 'metadata' in route}
+        self.assertEqual(len(after), 73)
+        self.assertEqual(len(operations), 13)
+        self.assertEqual(set(after) - set(before), operations.keys())
+        self.assertEqual({name: after[name] for name in before}, before)
+        for name, operation in operations.items():
+            with self.subTest(operation=operation['operationId']):
+                route = after[name]
+                self.assertEqual(route['route'], {'cluster': 'learning-service', 'timeout': '5s'})
+                filters = route['typed_per_filter_config']
+                metadata = route['metadata']['filter_metadata']['envoy.filters.http.lua']
+                self.assertEqual(metadata.get('protected', False), bool(operation['security']))
+                self.assertEqual(generator.JWT in filters, bool(operation['security']))
+                if operation['security']:
+                    self.assertEqual(filters[generator.JWT]['requirement_name'], 'access_token')
+                    self.assertIn('envoy.filters.http.rbac', filters)
+                parameters = contract['components']['parameters']
+                declared = [parameters[ref['$ref'].rsplit('/', 1)[-1]] for ref in operation['parameters']]
+                self.assertEqual(metadata['query'], [param['name'] for param in declared if param['in'] == 'query'])
+
+        clusters = combined['static_resources']['clusters']
+        self.assertEqual(clusters[:-1], existing['static_resources']['clusters'])
+        learning = clusters[-1]
+        host = 'learning-service.astracode-app.svc'
+        self.assertEqual(learning['name'], 'learning-service')
+        endpoint = learning['load_assignment']['endpoints'][0]['lb_endpoints'][0]['endpoint']
+        self.assertEqual(endpoint['address']['socket_address'], {'address': host, 'port_value': 8085})
+        transport = learning['transport_socket']
+        self.assertEqual(transport['name'], 'envoy.transport_sockets.tls')
+        tls = transport['typed_config']
+        self.assertEqual(tls['sni'], host)
+        self.assertEqual(tls['common_tls_context'], {
+            'tls_params': {'tls_minimum_protocol_version': 'TLSv1_2'},
+            'tls_certificates': [{
+                'certificate_chain': {'filename': '/etc/envoy/secrets/learning-gateway/tls.crt'},
+                'private_key': {'filename': '/etc/envoy/secrets/learning-gateway/tls.key'},
+            }],
+            'validation_context': {
+                'trusted_ca': {'filename': '/etc/envoy/secrets/learning-upstream/ca.crt'},
+                'match_typed_subject_alt_names': [{'san_type': 'DNS', 'matcher': {'exact': host}}],
+            },
+        })
+        denied = subprocess.run(['python3', str(ROOT / 'generate.py'), '--learning'], capture_output=True)
         self.assertNotEqual(denied.returncode, 0)
 
 
