@@ -154,3 +154,50 @@ The system SHALL restrict review claims and decisions to independently authentic
 #### Scenario: Required approval cutover is unavailable
 - **WHEN** publication or canonical payload cutover prerequisites are unavailable
 - **THEN** approval remains unavailable without a success response or substitute publication
+
+### Requirement: CM-34 Bound owning eligibility observations
+The application SHALL obtain account and solve observations through separate explicit owning authority ports after canonical ownership and exact frozen revision lookup. It SHALL reject mismatched response bindings, missing or invalid freshness policy, future/expired observations and dependency failures as unavailable. An authoritative account denial or solve count below the existing threshold SHALL remain denial. It SHALL return no admission success and SHALL require the owning admission transaction to recheck evidence under its existing locks.
+
+#### Scenario: Dependency unavailable versus authoritative denial
+- **WHEN** an owner fails to respond or returns a bound negative decision
+- **THEN** the former is unavailable and the latter is denied, without a reservation or fabricated eligibility
+
+#### Scenario: Exact input changes or observation expires
+- **WHEN** an observation names another author/review/revision/purpose or expires during a later owner call
+- **THEN** no eligibility evidence is returned
+
+### Requirement: CM-35 Retained admission observations and locked recheck
+Admission evidence SHALL retain the complete request binding, original account/solve observations and explicit accepted policy revision/lifetime. The owning admission transaction SHALL validate those original observations against its expected request and current canonical identity, recompute the earliest expiry and enforce the complete three-slot reservation limit after lock acquisition, without external RPC or silently replacing evidence.
+
+#### Scenario: Changed identity or expired lock wait
+- **WHEN** the owning lock is acquired after evidence expires, the expected request differs, or the current frozen identity changed
+- **THEN** no admission is granted using that evidence
+
+### Requirement: CM-36 Frozen Quiz structural precheck
+Quiz structural precheck SHALL use the existing immutable QuizRevision validator and bind its result to the exact review/content/revision/validator and precheck attempt. It SHALL expose no correct option or explanation and SHALL require no Judge execution. This structural result SHALL NOT itself constitute admission or publication.
+
+#### Scenario: Exact valid Quiz payload
+- **WHEN** the exact frozen immutable Quiz payload satisfies existing four-option/correct-answer/explanation validation
+- **THEN** only the bound structural evidence is returned for the owning transaction to persist
+
+#### Scenario: Foreign or invalid payload
+- **WHEN** the Quiz payload is invalid, belongs to another content/revision or uses an unsupported validator
+- **THEN** no successful structural evidence is returned
+
+### Requirement: CM-37 Authorized moderation command entry points
+Claim and decision HTTP commands SHALL use the existing moderation application, verified staff claims, canonical stable command/review/decision identities and strict bounded input. They SHALL reject browser-supplied actor/author/recipient/frozen fields, return only confirmed reference IDs, preserve no-store before authentication and suppress success after cancellation or uncertain commit. Private decision text SHALL remain outside public responses and error diagnostics.
+
+#### Scenario: Unauthorized or malformed moderation command
+- **WHEN** a request lacks verified staff authority or provides unknown/duplicate/body identity fields
+- **THEN** it causes no application mutation, and unauthorized requests do not read the body
+
+#### Scenario: Confirmed or uncertain decision
+- **WHEN** the existing application confirms a decision or reports uncertainty/cancellation
+- **THEN** HTTP returns only its confirmed decision reference or503 requiring the same stable command/input for recovery, without private content
+
+### Requirement: CM-38 Prepared existing owning moderation composition
+Moderation routing SHALL reuse the existing Problem Router and session middleware. Composition SHALL use canonical lookup and existing ReviewUnitOfWork/ReviewPublications without another repository, event producer or publication commit. Default production registration SHALL remain inactive until owning schema/ports/relay readiness; the existing unavailable approval guard SHALL remain intact.
+
+#### Scenario: Owning approval cutover unavailable
+- **WHEN** the owning decision operation cannot atomically approve and publish
+- **THEN** the HTTP operation reports unavailable rather than bypassing that guard or synthesizing publication

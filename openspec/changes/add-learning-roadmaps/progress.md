@@ -1,32 +1,25 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; PR151 correction delta from reviewed45873510, synchronized with develop79062a97. PR150 exact4e88845b PASS recorded and independently merged a7a3aecb; accepted content bytes unchanged.
-- Recovered baseline make test-quick PASS; /tmp/codex4-learning-review-baseline-recovered.log. The prior daemon-interrupted run was rerun, not treated as success.
-- Final Go1.25.8 make test PASS:748website tests/33files/build, existing Go/vet/race/Compose/OpenSpec29; /tmp/codex4-learning-review-root-final.log. Root runner still does not enroll Learning.
-- Actual standalone PostgreSQL runner/full-module race PASS, zero skips: eight scenario groups including five expiry-lock subcases; /tmp/codex4-learning-review-postgres-final.log. Standalone vet, gofmt and diffcheck PASS.
-- Formal OpenAPI0.7.2 and strict all OpenSpec PASS; /tmp/codex4-learning-review-openapi-final.log and /tmp/codex4-learning-review-openspec-final.log.
-- R01: TestLearningPostgres/EntitlementSampledAfterAdvisoryLockAcrossExpiry PASS for Read/ReadNode/Continue/Catalog/MarkReading; confirms no clock sample before actual advisory lock, teaser-only access and no reading mutation at expiry.
-- R01 red proof: temporary official Go overlay restoring pre-lock sampling fails the real PostgreSQL regression as expected; /tmp/codex4-learning-r01-red-proof.log. Tracked source was never replaced.
-- R02: TestStrictJSONDefinitionsRejectBeforeTransaction, FollowRejectBeforeTransaction, UpdateAllowsOmittedOrMatchingID and ReadingRejectsBeforeTransaction PASS; zero transaction/write attempts and unchanged state for invalid shapes. Original-decoder red proof recorded by worker.
-- R03: TestAuthoringRejectsInvalidIdentifiersBeforeWrites, TestAuthoringAcceptsBoundedURLSafeIdentifiers, TestIdentifierRuleDoesNotRestrictExternalIdentities and TestBoundedIdentifiersRoundTripThroughHTTPPaths PASS.
-- Tasks1.1–1.7,3.1–3.5 and4.1–4.3 complete (15/18); original2.1–2.3 remain unchecked.
+- #188 synchronized with #189 merge cc07b9a0. make test-quick, standalone Learning tests, vet and strict change validation passed.
+- R04 TestCreditCutover reproduced legacy success before the guard. scripts/test-postgres.py --credit then passed the Learning race suite without skips using unchanged pkg/outbox from edd1cc62 in isolation. Rejected legacy calls left zero effects. Recovery and replay left one solve, receipt, completion, Outbox fact and publication.
+- TestCreditCutover exercised real PG15.6 advisory transactions, rollback at solved/completion/Outbox/receipt inserts, stable replay after store recreation, digest conflict hold, gap rejection, concurrent recovery, later wrong outcome, reading-last and practice-last, retirement and non-reuse.
+- Delivery used test Sarama session and owner-shaped fixtures. Existing Redis/mTLS process and R01–R03 tests passed independently.
 
 ## Last session
-- Recorded the supplied PR150 PASS and PR151 REQUEST CHANGES separately; no formal GitHub review or new PASS fabricated. PR150 merged without waiting for151.
-- R01 passes a trusted clock function through HTTP/application; TrackAccess samples it only inside the owning transaction after its lock. Existing deterministic tests use fixed clock functions; locking/persistence design unchanged.
-- R02 adds small DTO-specific exact-key/duplicate/null checks before typed decoding, including nested fields/elements, plus explicit update-id presence. Body budget, single value and safe envelope preserved; no new framework/dependency.
-- R03 validates local roadmap/node IDs with1..64ASCII ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ before authoring writes. OpenAPI LocalIdentifier matches; external practice/owner IDs unchanged. Tests cover rejected writes and valid mixed-case/64character path round trips.
-- Independent Codex focused delta audit found no material findings; this is not designated ChatGPT PASS. Accepted catalog/projection/ownership logic, TLS composition, PostgreSQL implementation and migration candidate remain unchanged except trusted clock sampling.
+- #189 merged after owner PASS and 22 green checks. Original template handoff #135/7646734879 retained. Reading-only fixture covers progress across restart, authorization and account isolation. S2 and Membership routes returned 404.
+- Recorded owner PASS and merged #183 with no source conflict. #164 also merged.
+- Added optional coordinated credit store, shared Outbox binding, Sarama claim handling and Submission recovery. Existing schema 1 reading deployment remains independent.
+- Historical coverage starts at ledger cutover plus retained marks. Publication never infers pre-cutover completions.
 
 ## Broken or unverified
-- New correction head still requires focused exact-head ChatGPT review and hosted CI; original45873510 verdict is REQUEST CHANGES.
-- No allocated Learning migration/module enrollment, actual gateway/runtime registration, live metadata/events/backfill/corrections/outbox or deployed acceptance. Candidate remains unnumbered. Client PR154 is Codex3-owned; its source is not taken over.
+- 2.1–2.3 remain open. S2 catalog returned 404. Official enrollment and active gateway/Redis/TLS/image bindings remain external.
+- No authenticated owner transport, actual broker, Quiz recovery, production grants, shared relay or deployed journey verified. #182 and shared Outbox source are pending adoption.
+- No runtime registration or migration allocation in this increment. Existing schema 1 and permanent contracts unchanged.
 
 ## Next action
-- Publish correction head on151 and request review only of R01–R03 delta; do not repeat150reading review.
-- Coordinate final DTO/identifier contract with Codex3 in135. Codex1 retains allocation/enrollment, Codex2 deployment/gateway, Codex7 Quiz/backfill, Codex8 metadata/history/Outbox. No activation or owner takeover.
+- Reconcile schema, grants and registry with Codex1 and authenticated delivery with Codex2. Bind owner history and resolve unrelated shared-topic disposition before activation.
+- Verify deployed staff/learner reading path with Codex3 as soon as S2 routes exist.
 
 ## Notes for reviewer
-- All actual changes stay within services/learning and its own change folder; regular develop sync imports already-accepted platform work without authoring shared configuration.
-- Fixture containers/anonymous volumes are removed by existing runner. No new environment variables, migration allocation, service, validation/locking framework or infrastructure benchmark.
+- Only the shared Outbox constructor and credit integration test require the learning_outbox tag. Keep schema 1 writers stopped after ledger cutover.

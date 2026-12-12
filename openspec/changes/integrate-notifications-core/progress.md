@@ -1,26 +1,28 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- 0/7 tasks, I03 unchecked. Full Integration Apply remains unapproved; actual technical proposal Gate1 PASS ata4ad5097 is preserved separately.
-- Existing early-I03 shared Auth authority plus actual A04-AUTH-R01 correction directive applies only to Core/Auth source/tests; no member UI, route or feature activation.
-- Actual scoped authorization record: PR95 comment7538459701; no formal review or full Apply receipt fabricated.
-- Approved I06/I07 accounting and actual staged-before-canonical/before-archive ordering unchanged.
+- Branch codex1/pr112-foundation-sync, /var/tmp/codex1-pr112-foundation-sync-20261211; preserved edba4f59 and prior accepted Foundation/native/runtime source. Merged actual develop388e9c12 asaba1e110 without conflicts, preserving Learning/Notification frontend controls and Codex2 GitOps work.
+- Final source3427265e: GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS — Go unit/vet/race,196contract/tooling,853frontend tests/43files+production build,Compose,strict30/30. Log /tmp/codex1-runtime-shutdown-final.log. No unchanged F02/PostgreSQL campaign repeated.
+- Auth2/Membership and Notification3/F02 unchanged; frozen00001/00002 and Coordination00004→Delivery00005 preserved. Broad I01–I07 remain unchecked while remaining capabilities/managed criteria are incomplete.
 
 ## Last session
-- Actual red regression at1d0d6ab2 reproduces own-refresh cancellation by the documented aborting subscriber.
-- Core correction22155be3 adds typed scope invalidation; business admission/body/replay cancel immediately while admitted refresh retains hard caller/10s bound.
-- Ordinary refresh slot, COOKIE_LOCK, sessionVersion/cookie serialization and AuthProvider lifecycle remain unchanged.
-- Local focused4files/61tests PASS (41 credential tests); typecheck, targeted lint and formatting PASS. No build/SQL/container/managed fixture executed.
-- Exact shared handoff812d4b9d contains only AuthProvider/api/test, including unchanged accepted AuthProvider prerequisite; no Foundation/R10/member source or whole ledger imported.
-- Existing scoped authorization evidence and corrected generic consumer example updated; no implementation task accepted.
+- Private Auth recipient runtime92b5166c composes existing handler/use case/reader on a separate verified-mTLS listener with exact caller SPIFFE, dedicated read-only pool2, schema/grant/role validation and bounded admission/deadlines/lifecycle. Public Auth/Membership/JWT/Wire remain unchanged; default-off reads no private credentials.
+- Fixed actual schema-resolution review finding: private pgx connections pin pg_catalog,public and remove DSN options overrides. Conflicting/excluded-path tests PASS; independent technical finding closure, not designated ChatGPT approval.
+- Code2 explicitly allocated generator/routes+builder source in Issue94comment7644311386. Implementedb90ccb0f default-off mTLS Notification cluster/fourJWT/ticketSSE routes and default-false Next.js builder ARG/ENV. No independently modified GitOps/publication/CI file.
+- Focused2profile tests,50legacy route parity and14exact-expiry Lua cases PASS; actual pinned Envoy dev/prod config validation PASS network-none with synthetic credentials removed, not live forwarding. Canonical50-route bootstraps unchanged.
+- Both pinned-grpc shutdown defects actually reproduced: pending TLS and disconnected ignoring-context handler tests FAIL3s before correction.3427265e bounds handshakes1s, rejects new admissions during stop, drains owned calls2s then directly stops transports; both regressions and focused race PASS. Independent technical closure, not formal review.
+- Focused Auth/private/config/role/registration/deadline/lifecycle and Inbox/Realtime regression/race tests PASS; reduced pkg+Auth image-workspace tests/build PASS. Initial standalone GOWORK=off Auth probe failed on existing standalone manifest; no standalone PASS or unrelated module rewrite claimed.
+- Existing Inbox/Realtime composition reused; fail-closed command startup regressions cover missing/bad TLS/CA/signing/Redis config. No new framework, supervisor or fixture runner.
 
 ## Broken or unverified
-- Focused independent Core correction review and exact-head hosted CI pending; real-browser/live acceptance and asymmetric writer-only coordination limitation remain gated.
-- Actual Foundation/feature/SMTP lifecycles, external owner/security/capacity and normal Gate2/merge/staging/archive/activation requirements remain.
+- Exact integrated-head ChatGPT PASS and applicable new hostedCI pending. Prior edba hosted checks green are not new-head acceptance. No merged/staged/demo claim.
+- Directory remains unregistered until owning Auth00003 promotion/startup/grants; Email/Digest/Reminder workers disabled. Code9 PR102a2e7c080→1089d5fb87f review/order remain separate; accepted SQL0597691a retained unchanged.
+- Code2 must provision actual Secret references/certificates/probe/private Service/profile/publication opt-in; source names/mounts are in the existing consolidated Issue94comment7623657074. Runtime-only frontend env cannot enable the compiled bundle.
+- Codex7/8 must supply the existing real business-event consumer path; Codex3 owns actual staging Inbox/read/count/pagination/SSE/reconnect/account-switch smoke after Code2 activation. Fixtures/config validation are not this product demonstration.
 
 ## Next action
-- Verify current exact-head hosted CI; publish immutable source-only correction and consumer usage on Issue96 for independent review and owner adoption.
-- Member owners preserve their implementations/receipts. No broader Apply, member branch edits or protected lifecycle operations.
+- Publish current head on PR112 and request focused designated ChatGPT review of new source plus outstanding edba probe/adoption review; preserve unchanged accepted verdicts. Merge only after genuine exact-head PASS/current CI/compatible integration under owner authorization.
+- Code2 consumes single deployment handoff; continue independent Directory/SMTP/remaining capability adoption with their active owners. No full Notification completion inferred from minimum runtime source.
 
 ## Notes for reviewer
-- Passing deterministic tests do not constitute independent review, mailbox/server/browser/managed acceptance or I03 completion.
+- No new migration, independent Platform/CI/CD/GitOps edit, Azure operation, S3 activation, infrastructure benchmark or credential disclosure. Source ready for review, merged, staged and demo verified remain separate states.

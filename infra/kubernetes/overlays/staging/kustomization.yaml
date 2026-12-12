@@ -103,3 +103,10 @@ patches:
     \  value:\n    mountPath: /run/astra/pg-tls\n    name: postgres-tls\n    readOnly:\
     \ true\n- op: add\n  path: /template/spec/volumes/-\n  value:\n    name: postgres-tls\n\
     \    secret:\n      defaultMode: 288\n      secretName: postgres-server-tls\n"
+- path: redis-notification.yaml
+configMapGenerator:
+- name: prometheus-config
+  namespace: astracode-app
+  behavior: merge
+  files:
+  - prometheus.yml
