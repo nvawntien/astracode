@@ -1,28 +1,27 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Branch codex1/pr112-foundation-sync, /var/tmp/codex1-pr112-foundation-sync-20261211; preserved edba4f59 and prior accepted Foundation/native/runtime source. Merged actual develop388e9c12 asaba1e110 without conflicts, preserving Learning/Notification frontend controls and Codex2 GitOps work.
-- Final source3427265e: GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS — Go unit/vet/race,196contract/tooling,853frontend tests/43files+production build,Compose,strict30/30. Log /tmp/codex1-runtime-shutdown-final.log. No unchanged F02/PostgreSQL campaign repeated.
-- Auth2/Membership and Notification3/F02 unchanged; frozen00001/00002 and Coordination00004→Delivery00005 preserved. Broad I01–I07 remain unchecked while remaining capabilities/managed criteria are incomplete.
+- Codex1 resumed from accepted source and actual develop74fc5daa87142d640357f724cdff39d22db27371. Root AGENTS/architecture/current handoffs read; no separate Harness Engineering file exists in this tracked repository. Baseline Go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test-quick PASS, strict39/39.
+- New branch codex1/shared-outbox-adoption, /var/tmp/codex1-shared-outbox-adoption-20261212. Current develop had NO pkg/outbox; not treated as already integrated. PR89 fullheadf41a remains separate; only independently accepted pinned core selected.
+- Source3ce3892b413344bd6d76ca0122c281afe1d70165 tree478e59e24495a9045f227c9cb617f534cebc4768 equals reviewed8e13b47d and retained actual SQLf2b46a3a/evidencef0d191ae. All adopted Go implementation/test bytes identical. README links alone rehome historical records to exact source; no new verification framework/checker imported.
 
 ## Last session
-- Private Auth recipient runtime92b5166c composes existing handler/use case/reader on a separate verified-mTLS listener with exact caller SPIFFE, dedicated read-only pool2, schema/grant/role validation and bounded admission/deadlines/lifecycle. Public Auth/Membership/JWT/Wire remain unchanged; default-off reads no private credentials.
-- Fixed actual schema-resolution review finding: private pgx connections pin pg_catalog,public and remove DSN options overrides. Conflicting/excluded-path tests PASS; independent technical finding closure, not designated ChatGPT approval.
-- Code2 explicitly allocated generator/routes+builder source in Issue94comment7644311386. Implementedb90ccb0f default-off mTLS Notification cluster/fourJWT/ticketSSE routes and default-false Next.js builder ARG/ENV. No independently modified GitOps/publication/CI file.
-- Focused2profile tests,50legacy route parity and14exact-expiry Lua cases PASS; actual pinned Envoy dev/prod config validation PASS network-none with synthetic credentials removed, not live forwarding. Canonical50-route bootstraps unchanged.
-- Both pinned-grpc shutdown defects actually reproduced: pending TLS and disconnected ignoring-context handler tests FAIL3s before correction.3427265e bounds handshakes1s, rejects new admissions during stop, drains owned calls2s then directly stops transports; both regressions and focused race PASS. Independent technical closure, not formal review.
-- Focused Auth/private/config/role/registration/deadline/lifecycle and Inbox/Realtime regression/race tests PASS; reduced pkg+Auth image-workspace tests/build PASS. Initial standalone GOWORK=off Auth probe failed on existing standalone manifest; no standalone PASS or unrelated module rewrite claimed.
-- Existing Inbox/Realtime composition reused; fail-closed command startup regressions cover missing/bad TLS/CA/signing/Redis config. No new framework, supervisor or fixture runner.
+- Adopted12 shared-core paths only; service-owned schemas, legacy relay/cutover, application wiring and registry enrollment are not silently activated. Existing runtime transaction/outbox/AttemptID and private sandbox boundaries preserved.
+- Actual GOTOOLCHAIN=go1.25.8 go -C pkg test -race -count=1 ./outbox/... PASS (outbox2.343s/postgres1.020s); PostgreSQL integration tests are not newly claimed. Prior11non-skipped owning PG results retained without repeating accepted campaigns.
+- Corrected a no-mutation extraction invocation from wrong cwd before actual copy; no failed run relabeled as source verification. Root baseline was green before edits.
+- Parallel approved ADR0007 promotion copies exact accepted116/1dc6b17d bytes SHA4bf8a5f102956512b7dc57d3394a073c35d6c80bdab17099b5637c655dbd7181 and changes only its source-baseline entry; source is not merely repinned to silenceCI. Separate branch/PR; contract/lifecycle/docs tests pass.
+- Existing177consumer659b2478 remains OPEN with review pending; prior real SQL3groups44.49s/Kafka24.38s and cleanup preserved. Private backend is now STAGED per Code2readback94/7647772934; external gateway/frontend and genuine producer remain separate, not old readiness blockers.
+- Learning169/175/188/189, Auth165/179/185/108/160 and Quiz170/178/143/155/191 are actually merged. Existing Learning enrollment branch is being reconciled; reading remains independent of Practice. Actual Learning initial numbered-path SQL proof9.239s retained only where bytes still match.
 
 ## Broken or unverified
-- Exact integrated-head ChatGPT PASS and applicable new hostedCI pending. Prior edba hosted checks green are not new-head acceptance. No merged/staged/demo claim.
-- Directory remains unregistered until owning Auth00003 promotion/startup/grants; Email/Digest/Reminder workers disabled. Code9 PR102a2e7c080→1089d5fb87f review/order remain separate; accepted SQL0597691a retained unchanged.
-- Code2 must provision actual Secret references/certificates/probe/private Service/profile/publication opt-in; source names/mounts are in the existing consolidated Issue94comment7623657074. Runtime-only frontend env cannot enable the compiled bundle.
-- Codex7/8 must supply the existing real business-event consumer path; Codex3 owns actual staging Inbox/read/count/pagination/SSE/reconnect/account-switch smoke after Code2 activation. Fixtures/config validation are not this product demonstration.
+- New core-adoption exact-head compatibility review and required currentCI remain; no full PR89 lifecycle/archive/production relay acceptance claimed. I01–I07 stay unchecked until full criteria.
+- Accepted lifecycle/lookup/Quiz dependencies must be selectively reconciled with actual primary/catalog/grants and genuine source acceptance; no broad inherited stack imported under a narrower Quiz PASS.
+- Code2 owns prepared Notification gateway/egress/certificates/flags/immutable publication; Codex3 actual authenticated browser journey. No fake events, seeded Inbox rows or deployment success inferred.
+- Shared native/migration allocation remains124/7644945119. Auth3→4, Problem3–7/8/9, Learning1, Contest1 are source allocations, not inferred installed histories.
 
 ## Next action
-- Publish current head on PR112 and request focused designated ChatGPT review of new source plus outstanding edba probe/adoption review; preserve unchanged accepted verdicts. Merge only after genuine exact-head PASS/current CI/compatible integration under owner authorization.
-- Code2 consumes single deployment handoff; continue independent Directory/SMTP/remaining capability adoption with their active owners. No full Notification completion inferred from minimum runtime source.
+- Complete current package/integration checks and publish this concrete pinned adoption for focused compatibility review; unblock dependent owners with exact commit. Merge only through genuine scoped PASS/currentCI/compatible develop.
+- Integrate approved ADR pin, official Learning reading enrollment and prepared Contest Management delta independently; bind accepted owning lifecycle/native interfaces after their real dependencies, without importing Rating or permissive authorities.
 
 ## Notes for reviewer
-- No new migration, independent Platform/CI/CD/GitOps edit, Azure operation, S3 activation, infrastructure benchmark or credential disclosure. Source ready for review, merged, staged and demo verified remain separate states.
+- Current user explicitly prioritizes integrated product. No source restart, new framework, test infrastructure, approval gate, S3/cloud/production action or historical blocker assumed current.
