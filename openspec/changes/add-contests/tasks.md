@@ -27,3 +27,9 @@
 - [ ] 4.1 Implement M2-02 live leaderboard using existing realtime mechanisms after Contest contracts stabilize; verify reconnect/replay and no freeze, and integrate usable frontend with Codex3.
 - [ ] 4.2 Coordinate the specified Codeforces-style rating algorithm/eligibility contract, then implement M2-03 deterministic computation and contest-level at-most-once rating/history application. Initial rating 1500; preserve separate standings and combined completion facts.
 - [ ] 4.3 Integrate ratings/history into profiles and contest results, and verify replay/concurrent completion and the full rated-contest journey without introducing new infrastructure.
+
+## 5. Submission-owned approved finalization cutoff
+- [x] 5.1 Implement complete admission manifest validation, immutable finalization DTO and private application port under approved Option1 (Issue1297627112329); verify canonical identity, admission mismatch, duplicate/empty sets and cancellation tests.
+- [x] 5.2 Persist one request per Contest and capture all applicable operations/attempts at one owning snapshot; verify pending/retry/replay/conflict, multi-batch consistency and no writer freeze through actual PostgreSQL.
+- [x] 5.3 Prepare additive candidate SQL and NON-BREAKING constructor/DTO mapping for Codex5/Codex1; verify immutable result/manifest binding and no active migration/proto/route changes.
+- [ ] 5.4 Run module tests/race/vet, full root verification, focused review and publish small owning delta PR with actual SQL evidence and exact dependencies; verify clean committed worktree.

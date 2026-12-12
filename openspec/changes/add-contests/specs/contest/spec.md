@@ -100,3 +100,22 @@ Contest SHALL support authorized contest management, confirmed DSA selection and
 #### Scenario: Notification dependency unavailable
 - **WHEN** Contest management and participation dependencies are ready but reminder delivery is not
 - **THEN** independent Contest functionality remains usable and reminder execution remains disabled.
+
+### Requirement: Whole-manifest Submission finalization cutoff
+Standings finalization SHALL use one durable owning observation of the complete closed admitted set with immutable identity and cutoff. The same request SHALL reject changed membership or admission evidence and recover the original completed snapshot. Unknown, unfinished or nonterminal operations SHALL remain pending. Later rejudges SHALL NOT silently rewrite that snapshot or freeze normal judging; Contest SHALL retain resulting differences as explicit correction work.
+
+#### Scenario: More than one retrieval chunk
+- **WHEN** a closed admitted set requires multiple bounded reads
+- **THEN** all rows come from the same owning observation and independent batch evidence cannot authorize finality
+
+#### Scenario: Pending and retry
+- **WHEN** any admitted operation is unknown, unfinished or nonterminal
+- **THEN** no completed snapshot is returned and the same request can retry without changing its manifest
+
+#### Scenario: Completed replay after rejudge
+- **WHEN** the same completed request is repeated after a newer applicable attempt
+- **THEN** the original snapshot identity, cutoff and rows are returned and newer facts remain separate correction work
+
+#### Scenario: Empty closed manifest
+- **WHEN** the complete closed admitted set is empty
+- **THEN** finality still requires one durable owning snapshot for that empty set
