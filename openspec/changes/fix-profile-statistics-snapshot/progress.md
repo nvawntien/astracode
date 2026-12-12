@@ -1,7 +1,7 @@
 # progress.md — fix-profile-statistics-snapshot
 
 ## Verified state
-- Branch codex8/profile-statistics-snapshot; preserved worktree on home filesystem; base develop1b3e6793.
+- Branch codex8/profile-statistics-snapshot; preserved worktree on home filesystem; sourcee9496604; integrated current developfc5aa179 through a5d59c99.
 - Baseline Go1.25.8 make test-quick PASS; final make test PASS723website tests/build and27strict OpenSpec before pause.
 - Tasks1.1/1.2: focused aggregate/options/failure/cancellation/nested-refusal tests/race and repository vet PASS.
 - Task2.1: actual TestProfileStatsPostgresSnapshot all4cases PASS0.05s on PG15.6/Goose3.30.0 owning fixture; fixture2s, removal verified. This historical run was observed before the pause; old/tmp logs are now absent.
@@ -15,6 +15,7 @@
 - Recovery: current origin/developfc5aa179 contains no Submission aggregate changes; preserved all uncommitted source and prior verification.
 
 ## Broken or unverified
+- Independent focused Codexpeer PASS for sourcee9496604; recovered integrated rootfull PASS748website tests/build and30strict OpenSpec. The server interrupted the prior recovery run near completion; that terminated run is not claimed PASS.
 - Designated exact-head ChatGPT verdict and hosted CI remain required for merge. No staging/runtime/production acceptance claimed.
 - No new migrations/env/route/proto/event/service registration; Auth identity/entitlement and other ownership unchanged.
 
