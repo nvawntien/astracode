@@ -292,6 +292,12 @@ def validate_payload(payload, media_type=ARTIFACT):
             != str(version).encode()
         ):
             raise Refused("packaged version differs")
+        if v4 and any(
+            not re.fullmatch(rb"[0-9a-f]{64}", base64.b64decode(
+                files.get(f"{owner}.{i}.catalog", ""), validate=True).strip())
+            for i in range(version + 1)
+        ):
+            raise Refused("invalid packaged catalog fingerprint")
     if set(files) != expected:
         raise Refused("unexpected migration inventory")
     for name, sha in payload["migration_files"].items():

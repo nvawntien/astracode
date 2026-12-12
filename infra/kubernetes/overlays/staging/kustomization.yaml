@@ -4,6 +4,8 @@ resources:
 - ../../base
 - notification.yaml
 - notification-gateway-network.yaml
+- learning.yaml
+- learning-network.yaml
 labels:
 - pairs:
     astracode.io/environment: s2
@@ -50,7 +52,7 @@ patches:
   patch: "- op: replace\n  path: /spec/validations/0/expression\n  value: (object.metadata.namespace\
     \ == \"astracode-app\" && variables.label in [\"auth-service\",\n    \"envoy\"\
     , \"kafka\", \"minio\", \"kafka-init\", \"migrate\", \"postgres\", \"problem-service\"\
-    ,\n    \"redis\", \"submission-service\", \"website\", \"notification-service\"\
+    ,\n    \"redis\", \"submission-service\", \"website\", \"notification-service\", \"learning-service\"\
     , \"alloy\", \"victorialogs\", \"prometheus\", \"grafana\"] || object.metadata.namespace\n\
     \    == \"astracode-judge\" && variables.label in [\"judge-worker\"])\n"
 - target:
