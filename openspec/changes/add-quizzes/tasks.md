@@ -12,3 +12,7 @@
 - [x] 3.0 Parent-owned initial Quiz UI only in website/src/features/quizzes/** and website/tests/quiz-practice.test.ts: use actual shared API client and amended GET/POST contract, preserve attempt ID and selection across uncertain retries, show correct_option/explanation only after committed answer; no route/flag/env/mock activation. Verify parent-reported focused frontend tests/typecheck before ticking; agent waits for UI-ready before combined full make test.
 - [x] 3.1 Cover all delta scenarios including expiry, publication loss, malformed IDs/options, secrecy, changed revision, replay/conflict and missing runtime; run Problem module tests/race/vet and shared tests.
 - [x] 3.2 Run full make test and strict OpenSpec, record evidence/limitations in progress.md, commit authored work and leave clean tree; verify status and commit scopes.
+
+## 7. Producer-owned Quiz history (Issue135)
+- [x] 7.1 Supply concrete NON-BREAKING original-byte/key/SHA256, stable-identity, commit-safe bounded recovery and explicit coverage contract to Codex4/8; preserve existing event and producer ownership. Verify against accepted144 event seam and Submission182 recovery.
+- [ ] 7.2 Consume Codex8 owning capture/reader and Codex1 native/schema adoption; verify Quiz-to-Learning actual commit/recovery overlap and monotonic credit, without synthetic demo substitutes.
