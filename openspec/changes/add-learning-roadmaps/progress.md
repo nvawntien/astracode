@@ -23,3 +23,9 @@
 
 ## Notes for reviewer
 - Only the shared Outbox constructor and credit integration test require the learning_outbox tag. Keep schema 1 writers stopped after ledger cutover.
+
+## Submission owner recovery correction
+- PR182 successor preserves accepted Learning source and merges develop74fc5daa.
+- Reader observes committed counter and original publication/attempt references in one statement, validates contiguous full pages, owner metadata and digest, and rejects missing tail or future cursor.
+- Actual TestPracticeJudgedPostgres PASS0.14s with missing-tail partial/empty cases, concurrency, rollback and rejudge. PG15.6/Goose3.30, restricted fixture removed.
+- Submission full race/vet PASS. Integrated make test-quick PASS40. Full repository successor verification and hosted CI follow.

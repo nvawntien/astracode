@@ -403,4 +403,28 @@ func TestPracticeJudgedPostgres(t *testing.T) {
 			t.Fatal("late commit lost or reordered")
 		}
 	}
+	t.Run("missing tail fails closed", func(t *testing.T) {
+		sentinel := errors.New("rollback counter corruption")
+		err := db.Transaction(func(local *gorm.DB) error {
+			if err := local.Exec("UPDATE submission_practice_cursor SET last_position=last_position+1").Error; err != nil {
+				return err
+			}
+			facts, err := NewPracticeHistory(local).ReadQualifiedPracticeFacts(ctx, 3, 100)
+			if err == nil || len(facts) != 0 {
+				t.Fatal("missing tail appeared caught up")
+			}
+			facts, err = NewPracticeHistory(local).ReadQualifiedPracticeFacts(ctx, 0, 100)
+			if err == nil || len(facts) != 0 {
+				t.Fatal("missing tail returned partial page")
+			}
+			return sentinel
+		})
+		if !errors.Is(err, sentinel) {
+			t.Fatal(err)
+		}
+	})
+	if _, err := history.ReadQualifiedPracticeFacts(ctx, 4, 100); err == nil {
+		t.Fatal("foreign future cursor accepted")
+	}
+
 }
