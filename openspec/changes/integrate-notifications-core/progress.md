@@ -1,28 +1,28 @@
 # progress.md — integrate-notifications-core
 
 ## Verified state
-- Worktree /var/tmp/codex1-pr112-foundation-sync-20261211; branch codex1/pr112-foundation-sync. PR112c4173e95 synchronized with merged Foundation/develop e0cca3ab by merge354f16d9.
-- PR95 exact92d1028e ChatGPT PASS plus17requiredCI/allapplicable checks passed before authorized owner-bypass merge. Source95merge is not managed activation/archive/F-READY.
-- I01–I07 remain0/7; minimum Inbox/Realtime runtime/frontend are byte-identical to priorc4173e95. Foundation schema3/migration00003/private guard remain accepted; no PostgreSQL campaigns repeated.
+- Codex1 resumed branch codex1/pr112-foundation-sync in /var/tmp/codex1-pr112-foundation-sync-20261211. Preserved854bc34e source/accepted verdicts; merged current GitOps/Membership/Learning developfc5aa179 then accepted Learning contenta7a3aecb without conflicts.
+- Baseline GOTOOLCHAIN=go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test-quick PASS. No legacy deployment machinery restored or other owner's implementation changed.
+- I01–I07 remain0/7: incomplete capabilities and managed activation remain explicit. Foundation00003/schema3 accepted; frozen00001/00002 and Coordination00004/Delivery00005 preserved.
 
 ## Last session
-- Resolved10merge conflicts; incoming develop CI workflow preserved byte-for-byte. Foundation ledger9/9 preserved; documentation retains current minimum runtime/Contest/frontend configuration and approved Digest semantics.
-- Existing shared supervisor reconciles Foundation schema3/F02/managed/broker/C06 guards with Auth-directory5groups, joint SQL/TLS selector and immutable image proof. Auth inherited fixture environment scrub preserved by dcb10c5d.
-- Focused45fixture-safety tests PASS; active independent technical synchronization review PASS atdcb10c5d, not ChatGPT/formal merge approval.
-- Auth-email native092663dc selectively adopted asba929c92: exactc436abbb proto promoted and only2Go files generated. Auth owner acceptance1077624503332, independent scoped source/regeneration/compile/vet PASS; only2actual native evidence records appended to merged ledger.
-- Codex9 received native source immediately and owns allocated client/isolated handler plus Email-only supervisor enrollment hunk on its own branch; core112source does not wait for Email acceptance.
-- Integrated Go1.25.8 unit/vet/race,185contract/tooling tests,787frontend tests/typecheck PASS. Full make test stopped only at Next standalone artifact copy due per-user /tmp quota; no source/test failure relabeled PASS.
-- Moved only task-owned worktree/dependencies to persistent /var/tmp; no contributor source/cache cleanup. Build-only retry from persistent storage PASS (23pages). Compose and strict25/25 OpenSpec PASS; whitespace/contract/lifecycle checks PASS.
+- Selectively adopted Codex9 inputs33ced087 and shared Email fixture0597691a as4ef97e46/03370f58, no whole PR108 import.56offline fixture tests PASS; actual owning schema3 SQL PASS0597691a17.81s/cleanup retained from Code9, not repeated.
+- Adopted ONLY4new private Auth-email client/handler files unchanged fromc756deed ase4a76655; existing Auth business eligibility files byte-identical. Workspace tests PASS; standalone module missing grpc checksums corrected by tidy against existing pkg grpc1.82, then standalone test/vet PASS.
+- Implemented actual enabled-mode exec probe ecd2411a: verified HTTPS/mTLS /healthz with dedicated CA/client credentials, no redirects/insecure fallback,2sHTTP/4soperation, early rejection of enabled --snapshot/invalidmode/args. Disabled HTTP/schema/snapshot unchanged.
+- Go1.25.8 probe tests/vet/race PASS with actual ephemeral loopback mTLS/trust/hostname/client-cert/failure/deadline cases. Active independent focused probe source review PASSecd2411a, not ChatGPT/formal approval.
+- Full Go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS atECD source: unit/vet/race,196contract/tooling tests,837frontend tests/build,Compose and strict29/29. Later accepted Learning-only merge: GOWORK=off module tests PASS; Notification/Auth/frontend code unchanged.
+- Initial root-scoped Learning command was inapplicable because Learning is standalone; corrected owning-module command PASS. No failure relabeled acceptance.
+- Codex2 verified S2 initiallydeallocated then restored/Healthy with exact auth2/problem2/submission1/notification3; our public probes changed000→website200/profile401. No Azure operation by Codex1; no Notification activation inference.
 
 ## Broken or unverified
-- Exact-head ChatGPT review of synchronized112/runtime/native scope and hosted requiredCI remain pending; no112merge authorization inferred from95PASS or Codex technical review.
-- Real public gateway/upstream/cert, enabled-mode TLS health probe, frontend build flag/secrets and managed acceptance remain Codex2-owned, documented in existing Issue94comment7623657074.
-- Shared SMTP/Email runtime/private Auth listener and physical delivery, Coordination00004/Digest real counts/directory, Delivery00005/Reminder dependencies remain separate. Unproven capabilities stay disabled.
-- F-READY remains null; postmerge publication is source evidence only, not staging/archive/managed acceptance. No production/release/protection-setting changes by this task.
+- New exact integrated-head ChatGPT review and required hostedCI pending; no new112merge PASS fabricated from prior technical reviews. Keep main/production/history protections.
+- Private Auth production listener/pool/method registration and Email transport/composition remain incomplete; imported adapters/controllers are not enabled workers. Shared SMTP102→Email108 ordering and owning review remain.
+- Gateway/cert/probe secret mounts/URLs, frontend builder flag and managed smoke remain Codex2/3 operational acceptance. Probe source gap is fixed; dedicated provisioning still required.
+- Digest real Counts/directory and Coordination00004, Delivery00005/Reminder dependencies remain separate. F-READY/managed lifecycle not inferred from source/CI or S2 baseline.
 
 ## Next action
-- Finish affected build retry, publish synchronized exact head to existing PR112 and request focused ChatGPT review; merge only after its own PASS and requiredCI.
-- Adopt subsequent narrowly allocated SMTP/Auth/Email increments selectively, preserving Codex4 Membership ownership and Codex7 independent Community/Quiz work.
+- Publish resumed exact head on PR112 with focused ChatGPT review request for health probe/private-adapter/shared-fixture increments; retain original accepted F02/native/runtime verdicts.
+- Finish central private Auth listener registration using the accepted adapters, and selectively consume remaining SMTP/Digest/Reminder source with their active owners.
 
 ## Notes for reviewer
-- Review material merge resolution/shared fixture and accepted Auth native promotion; keep95/F02/unchanged runtime/verdicts closed. Actual minimum SQL/TLS PASS8f1f1d8f remains scoped evidence, not Envoy/browser/managed acceptance.
+- Existing deployment handoff Issue94comment7623657074 updated with4health env names only; no credentials/proposed secret refs committed. All work committed; no S3, infrastructure benchmark, production or Azure mutation.
