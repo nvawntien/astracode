@@ -5,29 +5,27 @@ metadata:
   namespace: astracode-app
 type: Opaque
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
 metadata:
   name: grafana-on-demand
   namespace: astracode-app
-  annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/router.tls: 'true'
 spec:
+  entryPoints:
+  - websecure
+  routes:
+  - kind: Rule
+    match: Host(`staging.astracode.app`) && PathPrefix(`/grafana`) && !PathPrefix(`/grafana/api/live`)
+      && !HeaderRegexp(`Upgrade`, `.+`) && !HeaderRegexp(`Connection`, `(?i)upgrade`)
+    middlewares:
+    - name: observability-operator-concurrency
+    - name: observability-operator-buffer
+    services:
+    - name: grafana
+      port: 3000
+      serversTransport: observability-operator-timeouts
   tls:
-    - hosts: [staging.astracode.app]
-      secretName: tester-tls
-  rules:
-    - host: staging.astracode.app
-      http:
-        paths:
-          - path: /grafana
-            pathType: Prefix
-            backend:
-              service:
-                name: grafana
-                port:
-                  number: 3000
+    secretName: tester-tls
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -38,17 +36,18 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: alloy
-  policyTypes: [Egress]
+  policyTypes:
+  - Egress
   egress:
-    - to:
-        - ipBlock:
-            cidr: 10.43.0.1/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 10.72.0.4/32
-      ports:
-        - protocol: TCP
-          port: 6443
+  - to:
+    - ipBlock:
+        cidr: 10.43.0.1/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 10.72.0.4/32
+    ports:
+    - protocol: TCP
+      port: 6443

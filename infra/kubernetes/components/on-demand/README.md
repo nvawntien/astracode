@@ -68,3 +68,8 @@ API RBAC is reused with only the S2 Service/App API egress destinations.
 Source preparation does not establish Task6.2 acceptance: centrally queried
 App/Judge logs, the real submission/attempt chain, HTTP/RPC metrics, both dashboards
 and Explore in a browser, access revocation, and15measured minutes remain required.
+
+Grafana's native IngressRoute reuses the existing concurrency/buffer Middleware
+and ServersTransport:8requests,1MiB request,4MiB response,2s upstream dial and5s
+response-header/idle timeouts. Live/WebSocket routes remain disabled. This adds
+resource bounds without restoring source-IP, client-certificate or session gates.
