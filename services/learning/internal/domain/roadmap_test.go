@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"go-judge-system/pkg/contenttrack"
+	"strings"
 	"testing"
 )
 
@@ -59,5 +60,44 @@ func TestCloneDetachesDefinition(t *testing.T) {
 	c.Nodes[1].Prerequisites[0] = "other"
 	if r.Nodes[0].Practice[0].ID != "same" || r.Nodes[0].Resources[0].URL != "https://example.org/guide" || r.Nodes[1].Prerequisites[0] != "a" {
 		t.Fatal("clone changed original")
+	}
+}
+
+func TestRoadmapAndNodeIdentifiers(t *testing.T) {
+	invalid := []string{"", "a/b", "..", "a..b", "%2F", "a%20b", " ", " a", "a ", "a b", "a\tb", "a\nb", "a\n", "é", "路", strings.Repeat("a", 65), "-a", "_a"}
+	valid := []string{"a", "Z", "0", "Roadmap_01-Test", strings.Repeat("a", 64)}
+	for _, field := range []string{"roadmap", "node"} {
+		for _, group := range []struct {
+			ids   []string
+			valid bool
+		}{{invalid, false}, {valid, true}} {
+			for _, id := range group.ids {
+				t.Run(field+"/"+id, func(t *testing.T) {
+					r := fixture()
+					if field == "roadmap" {
+						r.ID = id
+					} else {
+						r.Nodes[0].ID = id
+						r.Nodes[1].Prerequisites = []string{id}
+					}
+					err := r.Validate()
+					if group.valid && err != nil {
+						t.Fatal(err)
+					}
+					if !group.valid && !errors.Is(err, ErrInvalid) {
+						t.Fatalf("got %v, want ErrInvalid", err)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestIdentifierRuleDoesNotRestrictExternalIdentities(t *testing.T) {
+	r := fixture()
+	r.OwnerID = "550e8400-e29b-41d4-a716-446655440000"
+	r.Nodes[0].Practice = []Item{{Problem, "external/é.%20 id"}, {Quiz, strings.Repeat("q", 65)}}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
 	}
 }
