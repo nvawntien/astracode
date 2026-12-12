@@ -16,6 +16,14 @@ run "prepare_without_compute_or_schedules" {
   command = plan
 
   assert {
+    condition = yamldecode(yamldecode(one([
+      for f in yamldecode(local.cloud_config.app).write_files : f.content
+      if f.path == "/var/lib/rancher/k3s/server/manifests/traefik-config.yaml"
+    ])).spec.valuesContent).additionalArguments == ["--entryPoints.websecure.http2.maxConcurrentStreams=8"]
+    error_message = "S2 HTTPS must advertise at most eight concurrent HTTP/2 streams without raising Grafana's upstream limit."
+  }
+
+  assert {
     condition = (
       length(azurerm_linux_virtual_machine.node) == 0 &&
       length(azurerm_virtual_machine_data_disk_attachment.app) == 0 &&
@@ -58,7 +66,7 @@ run "prepare_without_compute_or_schedules" {
     condition = length([for rule in azurerm_network_security_group.node["app"].security_rule : rule
       if rule.direction == "Inbound" && rule.access == "Allow" &&
       rule.source_address_prefix == "0.0.0.0/0" && rule.destination_port_range == "443" && rule.protocol == "Tcp"
-    ]) == 1 && alltrue([for rule in azurerm_network_security_group.node["app"].security_rule :
+      ]) == 1 && alltrue([for rule in azurerm_network_security_group.node["app"].security_rule :
       rule.direction != "Inbound" || rule.access != "Allow" ||
       rule.source_address_prefix != "0.0.0.0/0" || rule.destination_port_range == "443"
     ])
@@ -116,6 +124,14 @@ run "s3_stays_in_separate_state" {
       subscription_id = "00000000-0000-0000-0000-000000000003"
       tenant_id       = "00000000-0000-0000-0000-000000000010"
     }
+  }
+
+  assert {
+    condition = !contains(keys(yamldecode(yamldecode(one([
+      for f in yamldecode(local.cloud_config.app).write_files : f.content
+      if f.path == "/var/lib/rancher/k3s/server/manifests/traefik-config.yaml"
+    ])).spec.valuesContent)), "additionalArguments")
+    error_message = "The S2 browser scheduling correction must not change S3 ingress."
   }
 
   assert {

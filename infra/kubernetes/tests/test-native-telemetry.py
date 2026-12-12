@@ -14,9 +14,10 @@ class StorageIdentity(unittest.TestCase):
         init = deployment['spec']['template']['spec']['initContainers'][0]
         with tempfile.TemporaryDirectory() as directory:
             actual = os.statvfs(directory)
-            command = [part.replace('/verified-data', directory) for part in init['command']]
+            command = [part.replace('/verified-data', directory).replace('/platform/telemetry_storage.py', str(Path(__file__).resolve().parents[2] / 'azure/lifecycle/telemetry_storage.py')) for part in init['command']]
             valid = dict(os.environ, EXPECTED_FSID=str(actual.f_fsid), EXPECTED_BYTES=str(actual.f_blocks * actual.f_frsize))
             for changes, success in [({}, True), ({'EXPECTED_FSID': str(actual.f_fsid ^ 1)}, False),
+                                     ({'EXPECTED_FSID': str(actual.f_fsid ^ (1 << 40))}, False),
                                      ({'EXPECTED_BYTES': str(actual.f_blocks * actual.f_frsize + 4096)}, False),
                                      ({'EXPECTED_FSID': ''}, False)]:
                 with self.subTest(changes=changes):

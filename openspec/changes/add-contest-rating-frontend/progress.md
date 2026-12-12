@@ -1,16 +1,14 @@
 # progress.md — add-contest-rating-frontend
 ## Verified state
-- Separate rating worktree adopted accepted develop49876ca1 Notification112/Quiz133 by standard merge; own rating/controller files remained byte-identical. Initial baseline quick32/full777PASS; final Go1.25.8/Node22.24.0 make test PASS872frontend tests/45files/build/Go/vet/race/contracts/Compose/OpenSpec33/33. Log /home/vantien/.cache/astracode/codex3-ratings-integrated-full.log.
--68Contest cases PASS incl13new rating cases: actual route final+pending, applied empty, exact counter/identity/decoding, public order/UUID join vs eligible rank, signed/zero, current/history paging, hidden/unavailable and credential/account/contest retirement. Typecheck/format/lint0errors6existing warnings and whitespace PASS.
+- Owner-supplied ChatGPT PASS for exact3c5be64dffe08adf32a9228543a3408839590492; original exact-head CI/OpenSpec green. Integrated current develop1f4f04f0 (accepted Staff164) using standard merge; sole conflict README preserved both complete sections. All reviewed rating routes/components/tests/page guidance remain byte-identical to3c5be64d.
+- Consolidated Go1.25.8/Node22.24.0 make test PASS890frontend/46files/build plus Go/vet/race/contracts/Compose/OpenSpec34/34. Log /home/vantien/.cache/astracode/codex3-ratings-consolidated-full.log. Prior separate rating full872/45PASS and68Contest incl13rating cases stand. Typecheck/format/lint0errors6existing warnings/whitespace PASS.
 ## Last session
-- Installed ui-ux-pro-max generation/Next.js/UX searches applied to existing identity; only a page override, shared master remains staff164-owned. Compact semantic tables/status text,44px controls and bounded scroll; no chart dependency.
-- Independent rating section, own-profile current/history and canonical-ID route implemented; live147 controller unchanged. Codex9 asked1297644427558 for username→UUID; accepted Auth GetProfileResponse omits it.
-- Final integrated production-mode local Next/Chromium17fixture captures1440/1024/768/390 light/dark:0viewport overflow,0runtime/protocol errors,2px keyboard focus. Artifacts /home/vantien/.cache/astracode/codex3-rating-visual/. Earlier unclassified fixture-tool error was not reproduced with structured diagnostic capture; no deployed acceptance inferred.
-- Text/link/status contrast checks on existing tokens5.28–16.14:1; mobile public standings compression fixed via page-scoped table width/header padding without controller changes. Browser/server stopped after capture.
+- Applied installed UI/UX Pro Max generation/Next.js/UX guidance; existing master/tokens/fonts, compact semantic tables, signed status text,44px controls and bounded scroll. No new chart/library.
+- Independent rating section/current profile/history implemented; live147 controller preserved. Exact decimal revisions/canonical-user joins retain public order; pending independent of finality, applied empty succeeds, unavailable never defaults1500.
+-17actual local production-fixture captures1440/1024/768/390 light/dark:0viewport overflow/runtime/protocol errors and2px keyboard focus. Existing token contrast checks5.28–16.14:1. Artifacts /home/vantien/.cache/astracode/codex3-rating-visual/. No deployed acceptance inferred.
+- Staff164 accepted/merged1f4f04f0. Participation184 exacte8f0db8f also received owner PASS; integrate separately. Public profile Option1 policy approved; Codex9 published185e7446b2b, source review/CI/integration pending before username wiring.
 ## Broken or unverified
-- PR173 publishes source2f712eeb plus compatible49876ca1 integration; exact-head review/hosted CI pending. Actual rating schema/runtime/visibility/routes remain owning dependencies; no1500 fallback or frontend calculation. Notification remains off.
-- Public username canonical-ID browser contract remains Codex9-owned. New public statement/paired Submit contracts167637c70cb/168e4396f6d are now supplied; consume in a separate frontend increment, preserving precision/retry rather than practice fallback.
+- Fresh required CI needed for this source-equivalent merge commit. No material rating change or repeated review of accepted source requested; supplied PASS remains attributed to original exact3c5be64d.
+- Actual Contest/rating/native/schema/visibility runtime remains Codex1/2/5/9-owned. Staging public Contest API currently404; unavailable state is honest. Notification stays default-off.
 ## Next action
-- PR173 opened to develop; record final head/review/handoff, then implement the newly supplied participation contract independently while reviews wait.
-## Notes for reviewer
-- No backend/infra/dependency/env/flag/migration change. Legacy lifecycle test isolates the new child; new actual-route test verifies independent final/pending composition. Local response fixtures are visual/source evidence only.
+- Record supplied PASS/source equivalence in PR173, push integration and merge through existing owner authorization after fresh checks. Continue184/147 consolidation and real demos after owning activation.
