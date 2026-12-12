@@ -49,6 +49,9 @@ The full Learning feature is already user-authorized. Remaining runtime tasks ne
 - Roadmap/node IDs use the bounded single-segment ASCII rule shared by domain validation and OpenAPI LocalIdentifier. External practice/owner identifiers are unaffected. Existing accepted templates remain byte-identical.
 - Real PostgreSQL regression confirms all five affected operations wait on the actual advisory lock, advances a deterministic injected clock to expiry, and proves teaser-only projections/no reading mutation. An official Go overlay reproducing pre-lock sampling makes that regression fail, without changing tracked source. JSON regressions assert zero transaction/write calls and unchanged state; identifier tests reject authoring before writes and exercise valid HTTP route round trips.
 
+## Committed practice event decoding
+
+The Learning inbound practice adapter decodes the existing permanent Submission judged and Quiz answered envelopes, binding type/source/topic and Kafka key/subject. Numeric identities retain exact positive int64 tokens; Quiz identity is canonical UUID. It reports the owner's accepted/correct outcome separately from Learning eligibility. Decoding neither authenticates broker delivery nor applies a projection, acknowledges delivery, stores deduplication evidence, backfills history or publishes completion. Task2.2 remains open until those actual owning contracts and integrations are accepted. Unknown optional event fields remain opaque, with bounded payload size and no payload-bearing errors.
 ## Central numbered migration and module enrollment
 
 Codex1 allocation in Issue124comment7644945119/135comment7644713847 selects

@@ -97,6 +97,7 @@ try:
         assert request(authenticated=False) == 401
         assert request('/unrelated') == 404 and request(host='unrelated.invalid') == 404
         assert request('/grafana/api/live') == 404
+        assert request('/grafana/metrics') == 404
         assert request(method='POST', body=b'x' * (1048576 + 1)) == 413
         assert request('/grafana/large') == 500
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
