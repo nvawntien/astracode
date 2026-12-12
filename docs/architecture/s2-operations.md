@@ -16,7 +16,7 @@ GitHub Actions validates/builds/publishes immutable images; Argo CD reconciles s
 
 Staging now uses Argo automatically from `develop`, with pruning disabled. PR130/149 and publisher registration PR146 are merged. Canonical publication run48829641254 produced source4995517b; updater48835522876 committed its18 pinned image identities in staging-only commitfc5aa179. The first native forward migration completed at auth2/problem2/submission1/notification3. PostgreSQL TLS and migration fences remain enforced. The GitOps App private key exists only in the branch-restricted canonical-publication Environment; the repository copy was deleted and Environment-only authentication48827365246 passed. No per-run reviewer gate applies.
 
-Legacy guest managers remain stopped and boot-skipped with the persistent GitOps marker. Direct staging CD and obsolete reconciliation workflows are disabled; `ARGOCD_ENABLED=true` and `M013_DELIVERY_ENABLED=false` retain the workflow guards. Historical journals and receipts remain untouched. Native background deletion permits completed migration/dependency hooks to be replaced under admission controls; it does not enable pruning. Retain old generated ConfigMaps with `IgnoreExtraneous` for compatible rollback. A second automatically published version and Git-revert rollback remain pending acceptance.
+Legacy guest managers remain stopped and boot-skipped with the persistent GitOps marker. Direct staging CD and obsolete reconciliation workflows are disabled; `ARGOCD_ENABLED=true` and `M013_DELIVERY_ENABLED=false` retain the workflow guards. Historical journals and receipts remain untouched. Native background deletion permits completed migration/dependency hooks to be replaced under admission controls; it does not enable pruning. Retain old generated ConfigMaps with `IgnoreExtraneous` for compatible rollback. Subsequent automatic publications and schema-compatible Git-revert/restore were demonstrated (revert24e77ce6); database histories were retained. Current verified monitoring baselineb8c8d343 includes the portable storage helper. Revert compatible full desired-state snapshots; do not point active monitoring init containers at pre-helper images.
 
 After overnight deallocation, both VMs were started on2026-12-12. Argo recovered Synced/Healthy without a legacy release ceremony. Current budget readback was15.54/80USD with alerts enabled. An inventory read found no S1 VMs; production must use a separately verified destination, never S2. Production is not released.
 
@@ -34,7 +34,26 @@ Preserve [ADR-0016](adr/0016-authenticated-public-state-endpoint.md): state reac
 
 ## Owner planning updates
 
-Suggested owner-maintained plan changes: Platform/CI/CD to Codex2; Notification integration/shared tooling to Codex1; on-demand S2 acceptance; S3 activation/acceptance deferred until features and production finish. Preserve historical outcomes. Argo and website recovery are verified; subsequent automatic deployment, compatible rollback and production destination readiness remain open.
+Suggested owner-maintained plan changes: Platform/CI/CD to Codex2; Notification integration/shared tooling to Codex1; on-demand S2 acceptance; S3 activation/acceptance deferred until features and production finish. Preserve historical outcomes. Argo/website recovery, subsequent automatic deployment and compatible rollback are verified. Task6.2 actual monitoring acceptance passed; production destination/release readiness remains open.
+
+## Monitoring and feature activation
+
+Grafana is available at **https://staging.astracode.app/grafana/**. Use an assigned
+native account through the existing secure credential channel; ordinary querying
+needs no server-administrator privilege. Native user administration revokes
+sessions. Anonymous queries and public metrics are denied; datasources stay private.
+[Task6.2 actual acceptance](../evidence/m0-14-native-gitops-acceptance.md) records
+retained storage, the central submission8 chain, metrics and the overlapping
+15-minute browser/resource interval. Finite observations impose no VM session rule.
+
+[Issue94's activation inventory](https://github.com/nvawntien/astracode/issues/94#issuecomment-7644448093)
+separates accepted/merged source, actual deployment and product-demo verification.
+PR187 is accepted/merged and protected private-backend credentials are prepared;
+its required publication currently needs Codex9's SMTP-test correction. Keep the
+frontend flag and gateway profile unchanged until backend readiness is verified.
+Codex1/8 retain paused consumer/migration/producer ownership. Production remains
+manual and unreleased; S3 remains deferred. Do not restore legacy deployment or
+weaken CI to work around a failed check.
 
 ### Notification gateway activation
 
