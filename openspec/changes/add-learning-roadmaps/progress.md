@@ -1,18 +1,19 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-runtime-integration, codex4-learning-integration; based on merged151 f847f8e1, preserving accepted150/151/154 source.
+- Branch/worktree: feature/learning-runtime-integration, codex4-learning-integration; PR169, synchronized with developa118f50a, preserving accepted150/151/154 source.
 - Baseline make test-quick PASS (30 items); separate Learning baseline PASS. Logs /tmp/codex4-learning-integration-{baseline,module-baseline}.log.
 - Final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS:764 website tests/34files/build, Go/vet/race/contracts/Compose/OpenSpec30; /tmp/codex4-learning-process-root-final.log. Node25 local WebStorage flag only; no CI/frontend change.
-- Full isolated PostgreSQL15.6 + Redis7.2 module race PASS, zero skipped tests; /tmp/codex4-learning-process-final-module.log. Standalone vet and diffcheck PASS.
+- Full isolated PostgreSQL15.6 + Redis7.2 module race PASS, zero skipped tests; /tmp/codex4-learning-process-grants-final.log (post-integration). Standalone vet and diffcheck PASS.
 - TestReadingProcessCandidateFixture PASS: real running mTLS process, staff template/draft/publish, unpublished denial, learner follow/read/Continue, restart persistence, account isolation and actual Redis revocation.
-- TestLearningPostgres retains real R01 expiry-lock regressions and adds RuntimeRoleRejectsSchemaHistoryAndEscalatedGrants (schema CREATE, history INSERT, TRUNCATE, owner membership, pg_execute_server_program).
+- TestLearningPostgres retains real R01 expiry-lock regressions and adds RuntimeRoleRejectsSchemaHistoryAndEscalatedGrants (schema CREATE, history table/column writes, column REFERENCES, TRUNCATE, owner membership, pg_execute_server_program).
 - Accepted R02 strict JSON/no-write and R03 routable-ID regressions pass unchanged. Process configuration, remote verified TLS/fallback rejection, loopback probes and healthcheck tests pass.
 - Docker image build PASS with actual process and healthcheck; /tmp/codex4-learning-image-final.log. Strict own OpenSpec PASS; /tmp/codex4-learning-process-openspec.log.
 - Task5.1 complete; tasks2.1/2.2/2.3 and5.2/5.3 remain unchecked.
 
 ## Last session
 - Recorded supplied exact-head151 PASS and merged f847f8e1 after compatible integration/green CI;150 remains accepted/merged.
+- Closed independent source-audit finding: reject effective column-level Goose history writes and Learning REFERENCES grants, verified with real PG grants/revokes.
 - Added actual executable around existing NewServer, explicit configuration, DML-only role verification, bounded startup/shutdown, loopback health/readiness and non-root pinned service packaging.
 - Extended existing disposable fixture with a separately guarded learning_db and Redis; candidate ledger is explicitly synthetic, not official migration activation.
 - Single deployment/configuration handoff is services/learning/RUNTIME.md; no shared deployment, gateway, CI or migration files edited.

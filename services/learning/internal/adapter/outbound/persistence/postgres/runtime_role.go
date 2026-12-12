@@ -17,6 +17,7 @@ func VerifyRuntimeRole(ctx context.Context, db *sql.DB) error {
  AND NOT EXISTS(SELECT FROM pg_roles p WHERE pg_has_role(current_user,p.oid,'MEMBER') AND (p.rolsuper OR p.rolcreatedb OR p.rolcreaterole OR p.rolreplication OR p.rolbypassrls OR left(p.rolname,3)='pg_'))
  AND has_table_privilege(current_user,'public.goose_db_version','SELECT')
  AND NOT has_table_privilege(current_user,'public.goose_db_version','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+ AND NOT has_any_column_privilege(current_user,'public.goose_db_version','INSERT,UPDATE,REFERENCES')
  FROM pg_roles r CROSS JOIN pg_database d WHERE r.rolname=current_user AND d.datname=current_database()`).Scan(&safe)
 	if err != nil || !safe {
 		return errors.New("Learning requires a non-owning DML-only runtime role and read-only Goose history")
@@ -24,7 +25,8 @@ func VerifyRuntimeRole(ctx context.Context, db *sql.DB) error {
 	for _, table := range []string{"learning_roadmaps", "learning_progress", "learning_solved_items"} {
 		err = db.QueryRowContext(ctx, `SELECT has_table_privilege(current_user,$1,'SELECT') AND has_table_privilege(current_user,$1,'INSERT')
    AND has_table_privilege(current_user,$1,'UPDATE') AND has_table_privilege(current_user,$1,'DELETE')
-   AND NOT has_table_privilege(current_user,$1,'TRUNCATE,REFERENCES,TRIGGER')`, "public."+table).Scan(&safe)
+   AND NOT has_table_privilege(current_user,$1,'TRUNCATE,REFERENCES,TRIGGER')
+   AND NOT has_any_column_privilege(current_user,$1,'REFERENCES')`, "public."+table).Scan(&safe)
 		if err != nil || !safe {
 			return errors.New("Learning runtime table grants unavailable or excessive")
 		}

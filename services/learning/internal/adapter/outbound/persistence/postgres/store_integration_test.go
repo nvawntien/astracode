@@ -628,6 +628,9 @@ func TestLearningPostgres(t *testing.T) {
 		cases := []struct{ name, grant, revoke string }{
 			{"schema-create", "GRANT CREATE ON SCHEMA public TO learning_fixture", "REVOKE CREATE ON SCHEMA public FROM learning_fixture"},
 			{"history-write", "GRANT INSERT ON public.goose_db_version TO learning_fixture", "REVOKE INSERT ON public.goose_db_version FROM learning_fixture"},
+			{"history-column-write", "GRANT UPDATE (is_applied) ON public.goose_db_version TO learning_fixture", "REVOKE UPDATE (is_applied) ON public.goose_db_version FROM learning_fixture"},
+			{"history-column-insert", "GRANT INSERT (version_id) ON public.goose_db_version TO learning_fixture", "REVOKE INSERT (version_id) ON public.goose_db_version FROM learning_fixture"},
+			{"column-reference", "GRANT REFERENCES (id) ON public.learning_roadmaps TO learning_fixture", "REVOKE REFERENCES (id) ON public.learning_roadmaps FROM learning_fixture"},
 			{"truncate", "GRANT TRUNCATE ON public.learning_roadmaps TO learning_fixture", "REVOKE TRUNCATE ON public.learning_roadmaps FROM learning_fixture"},
 			{"owner-membership", "GRANT postgres TO learning_fixture", "REVOKE postgres FROM learning_fixture"},
 			{"server-program-membership", "GRANT pg_execute_server_program TO learning_fixture", "REVOKE pg_execute_server_program FROM learning_fixture"},
