@@ -69,6 +69,22 @@ func TestReviewAccountObservationPostgres(t *testing.T) {
 		}
 	}
 	check(true, id)
+	tx := db.WithContext(ctx).Begin()
+	if tx.Error != nil {
+		t.Fatal("begin isolated transaction")
+	}
+	transactionReader, err := NewCurrentAccountStateReader(tx)
+	if err != nil {
+		_ = tx.Rollback()
+		t.Fatal("construct transaction guard fixture")
+	}
+	state, stamp, observationErr := transactionReader.ObserveCurrentAccountState(ctx, id)
+	if err := tx.Rollback().Error; err != nil {
+		t.Fatal("rollback transaction guard fixture")
+	}
+	if observationErr != accountstate.ErrUnavailable || state != (accountstate.Current{}) || !stamp.IsZero() {
+		t.Fatal("enclosing transaction accepted as fresh primary observation")
+	}
 	for _, change := range []struct {
 		sql  string
 		want bool
