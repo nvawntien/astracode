@@ -117,3 +117,14 @@ for claiming historical recovery or a genuine Quiz-to-Learning demo.
   read/answer/replay deny hidden/deleted content.
 - Recovery/live overlap yields one durable Learning credit; restart resumes
   from contiguous applied cursor; explicit pre-cutover boundary remains honest.
+
+## Owning implementation adoption
+
+Use `postgres.NewQuizEvaluationWithRecovery(primary)` as BOTH existing Reader
+and Attempts ports for `quiz.New`. The same object exposes
+`ReadQualifiedQuizFacts(ctx, after, limit)`. Existing `NewQuizEvaluation` remains
+legacy-compatible and must be stopped before capture activation. Candidate
+`candidate/quiz-practice-recovery.sql` follows Quiz attempts/shared Outbox schema.
+Codex1 allocates the official migration and narrow grants, then registers the
+Learning-only authenticated method. No new relay, registry or environment key.
+Coverage begins with the first qualifying answer through the capturing constructor.
