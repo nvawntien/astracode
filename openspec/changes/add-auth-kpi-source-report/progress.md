@@ -1,21 +1,19 @@
 # progress.md — add-auth-kpi-source-report
 
 ## Verified state
-- Branch codex9/auth-kpi-source-report,isolated worktree from develop79062a97. Current develop f847f8e1 adds Learning source; empty Auth path diff from baseline. No other owner's files edited.
-- Baseline completed make test-quick PASS. Initial run's only failure was the concurrently created empty OpenSpec scaffold; all software checks passed. Artifacts completed before implementation; second baseline all30 PASS.
-- Tasks1.1–1.5 implemented/source-verified; PR160 published and exact source review requested in comment7644331214. Focused domain/usecase/persistence/command tests and -race/go vet PASS. Command --help smoke PASS without connecting to persistence.
-- Full Go1.25.8 make test PASS: Go unit/vet/race,748 website tests/33files,typecheck/build,contracts/lifecycle,Compose,strict OpenSpec30/30. Log /home/vantien/.cache/astracode-codex9/logs/kpi-full.log.
+- PR160 originally source-reviewed PASS at exactefe3988e;implementation8183da10 retained unchanged. New candidate integrates actual developa118f50a/accepted private112;no KPI query/domain/command change.
+- Source baseline quick and previous full PASS preserved. Current integrated make test PASS: Go unit/vet/race,859website tests/44files,typecheck/build,contracts/lifecycle,Compose,strict33/33. Log kpi-integrated-full.log. Host Node25 webstorage flag only;CI Node22 unchanged.
+- ACTUAL PostgreSQL TestKPISourcePostgresCounts PASS/no skips:12subtests in0.04s,real query/asserted counts,owning Goose00001/00002 and exact Auth fixture marker. Existing-account preservation/repeat up/retained-data down guard PASS;fixture stopped/removed and label absence verified.
 
 ## Last session
-- Implemented retained Auth source report with strict UTC month/current cutoff,first qualifying mock checkout across full retained history,aggregate-only output and unavailable values for missing activity-dependent metrics.
-- Existing config/schema connector and two-second/earlier aggregate call. One SELECT snapshot; errors sanitized/no failed report; connection cleanup tested. No migration,public endpoint,event,proto,env,platform or Membership file changes.
-- Product UTC/account-created/exact-day7/first-confirmed-checkout conventions recorded in Issue158; narrow file ownership communicated to Codex4 in Issue1247644275937.
+- Added only owning kpi_live_test.go and ONE Auth suite alternative in existing test-postgres-integration.sh;no new supervisor/framework/default suite/CI/limits change. Scope communicated in Issue1587644972489 under explicit user testing authorization,not inferred peer approval.
+- Real cases: empty source,account creation before/inside/inclusive start/exclusive end,previous-month first checkout/current repurchase,first current checkout/repeated purchase,checkout boundaries,admin grant/revoke,active extension,expired/equal expiry,invalid nonpositive entitlement,cancellation,sanitized closed-DB failure.
+- Query remains byte-identical to original reviewed source;actual test never substitutes mocked counts. Existing observed_retained_records and unavailable verified-registration/D7/MAU-filtered conversion fields preserved.
+- Logs kpi-real-postgres.log and tmp-email/astracode-postgres.BQtDSFxA;no external/live/production DB used. No own active migration/version/config/route/flag/platform/Membership source edit.
 
 ## Broken or unverified
-- New aggregate SQL is covered by SQL-mock adapter tests,NOT actual PostgreSQL semantic acceptance. No live DB/S2/external SMTP operation executed. Retained history is not complete historical cohort/backfill coverage.
-- This is an Auth source increment,not full KPI Dashboard. Verified registrations,D7 retention,MAU-intersected premium conversion remain explicitly unavailable; no missing source converted to zero.
-- Exact-head hosted CI/independent review and source selector enrollment in the existing Auth SQL fixture remain pending. Task completion covers the specified source/test/publication work,not live SQL or full Dashboard acceptance.
+- New test/one-line selector/current-develop compatibility requires focused delta review and exact-head hosted CI. Original source PASS remains scoped;no formal GitHub approval fabricated.
+- Full KPI Dashboard and activity/historical source coverage remain incomplete;no missing source inferred as zero. No managed deployment claimed.
 
 ## Next action
-- PR160 code8183da10 published; pending exact-head hosted CI and focused review. Coordinate only a narrow existing Auth fixture selector with Codex1; do not add another runner or touch Membership implementation.
-- Email#1089d5fb87f and SMTP#102a2e7c080 exact-head hosted checks PASS; independent integration verdicts/private registration/helper/configuration remain separate.
+- Publish this actual SQL/integration successor and request focused test/selector-only review,retaining accepted query review. Merge only under current authorized review/CI/compatibility policy.

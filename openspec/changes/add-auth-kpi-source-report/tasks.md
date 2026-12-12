@@ -5,3 +5,5 @@
 - [x] 1.3 Add application usecase and runnable read-only JSON command using existing config/schema connector. Verify invalid input avoids connection,source errors produce no report,successful command renders aggregate-only output and closes resources.
 - [x] 1.4 Document source lineage,coverage limitations and smoke command. Verify README command help and no new env/migration/route requirements.
 - [x] 1.5 Run focused tests/race/vet,existing quick/full and strict OpenSpec checks; publish small develop PR and request exact-head focused review with actual evidence. Record commands/results in progress.md.
+
+- [x] 1.6 Execute actual owning PostgreSQL query against the authorized existing Auth fixture with only its Auth selector extension. Verify TestKPISourcePostgresCounts:12subtests PASS,real aggregate counts,owning00001/00002 Goose migrations,existing retained-data guard and cleanup.
