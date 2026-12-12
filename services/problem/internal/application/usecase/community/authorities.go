@@ -31,16 +31,18 @@ func NewEligibilityAuthorities(lookup ReviewLookup, accounts outbound.ReviewAcco
 // Observe resolves canonical ownership and exact frozen identity before any
 // authority call. The returned evidence is not an admission or reservation.
 // The admission transaction must recheck it with real locked reservations.
-func (u *EligibilityAuthorities) Observe(ctx context.Context, actor Actor, requestID, reviewID string) (EligibilityEvidence, error) {
-	fail := func(err error) (EligibilityEvidence, error) { return EligibilityEvidence{}, operationError(ctx, err) }
+func (u *EligibilityAuthorities) observe(ctx context.Context, actor Actor, requestID, reviewID string) (authorityObservations, error) {
+	fail := func(err error) (authorityObservations, error) {
+		return authorityObservations{}, operationError(ctx, err)
+	}
 	if err := ctx.Err(); err != nil {
 		return fail(err)
 	}
 	if err := actor.validate(); err != nil {
-		return EligibilityEvidence{}, err
+		return authorityObservations{}, err
 	}
 	if !validID(requestID) || !validID(reviewID) {
-		return EligibilityEvidence{}, reviewlifecycle.ErrInvalid
+		return authorityObservations{}, reviewlifecycle.ErrInvalid
 	}
 	if u == nil || u.lookup == nil || u.accounts == nil || u.solves == nil || u.lifetime <= 0 || u.now == nil {
 		return fail(reviewlifecycle.ErrUnavailable)
@@ -56,13 +58,13 @@ func (u *EligibilityAuthorities) Observe(ctx context.Context, actor Actor, reque
 		return fail(reviewlifecycle.ErrUnavailable)
 	}
 	if r.Deleted {
-		return EligibilityEvidence{}, domain.ErrProblemNotFound
+		return authorityObservations{}, domain.ErrProblemNotFound
 	}
 	if r.AuthorID != actor.ID {
-		return EligibilityEvidence{}, domain.ErrPermissionDenied
+		return authorityObservations{}, domain.ErrPermissionDenied
 	}
 	if contenttrack.TrackAccess(r.Track, actor.Role, actor.PremiumUntil, u.now()) != contenttrack.Full || r.Track != contenttrack.DSA {
-		return EligibilityEvidence{}, domain.ErrPermissionDenied
+		return authorityObservations{}, domain.ErrPermissionDenied
 	}
 	req := outbound.ReviewAuthorityRequest{RequestID: requestID, AuthorID: r.AuthorID, ReviewID: r.Binding.ReviewID, RevisionID: r.Binding.RevisionID, Purpose: outbound.ReviewAdmissionPurpose}
 	// Fixed call budgets bound work, not freshness or authority. A shorter caller
@@ -81,7 +83,7 @@ func (u *EligibilityAuthorities) Observe(ctx context.Context, actor Actor, reque
 		return fail(reviewlifecycle.ErrUnavailable)
 	}
 	if !account.Eligible {
-		return EligibilityEvidence{}, domain.ErrPermissionDenied
+		return authorityObservations{}, domain.ErrPermissionDenied
 	}
 	solveCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	solves, err := u.solves.ObserveSolves(solveCtx, req)
@@ -112,8 +114,14 @@ func (u *EligibilityAuthorities) Observe(ctx context.Context, actor Actor, reque
 	if ctx.Err() != nil {
 		return fail(ctx.Err())
 	}
-	return evidence, nil
+	return authorityObservations{eligibility: evidence, request: req, account: account, solves: solves}, nil
 }
 func (u *EligibilityAuthorities) fresh(observed, now time.Time) bool {
 	return !observed.IsZero() && observed.Year() >= 1 && observed.Year() <= 9999 && !observed.After(now) && now.Before(observed.Add(u.lifetime))
+}
+
+// Observe retains the accepted eligibility-only contract for existing callers.
+func (u *EligibilityAuthorities) Observe(ctx context.Context, actor Actor, requestID, reviewID string) (EligibilityEvidence, error) {
+	result, err := u.observe(ctx, actor, requestID, reviewID)
+	return result.eligibility, err
 }

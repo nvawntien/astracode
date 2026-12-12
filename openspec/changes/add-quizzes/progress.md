@@ -6,6 +6,9 @@
 - Contract inspected against accepted144feb766eb quiz_evaluation_event.go/receipt transaction and Submission182 original-byte recovery contract. Original Kafka key/subject is AttemptID, not public QuizID.
 - PR133 reviewed9ef69eae is MERGED e5b29b21; its account/session correction is preserved. Historical application/UI test evidence remains in that accepted PR, not superseded by this documentation increment.
 
+- Normal current develop merge preserves the exact original recovery contract bytes and accepted parent143 HTTP requirements/tasks; only own OpenSpec document conflicts resolved.
+- Existing Learning practice decoder matches AttemptID key/subject and public Quiz item; GOWORK=off Go1.25.8 decoder race tests PASS.
+
 ## Last session
 - Task7.1 publishes original-byte/key/SHA256/private bounded reader shape, commit-held cursor capture, replay/rollback behavior, monotonic credit and explicit cutover coverage. Existing QuizEvaluation remains the owner; no new event, grader, service or relay.
 - Task7.2 remains open: actual capture/reader/schema/native integration and genuine Quiz-to-Learning verification require owning source and runtime.

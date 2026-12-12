@@ -13,6 +13,10 @@
 - [x] 3.1 Cover all delta scenarios including expiry, publication loss, malformed IDs/options, secrecy, changed revision, replay/conflict and missing runtime; run Problem module tests/race/vet and shared tests.
 - [x] 3.2 Run full make test and strict OpenSpec, record evidence/limitations in progress.md, commit authored work and leave clean tree; verify status and commit scopes.
 
+## 4. Bounded dormant HTTP adapter
+- [x] 4.1 Add unregistered concrete Gin detail/answer handlers in services/problem/internal/adapter/inbound/http/handler/quiz only, wrapping exact application Read/Evaluate methods; verified pkg/auth claims only, zero premium expiry, strict canonical IDs/three-field JSON with 1 KiB limit, fixed registry mappings, no-store and pre-success cancellation guard.
+- [x] 4.2 Verify real-handler httptest coverage of identities/spoofing, strict input rejection before invocation, error privacy, output projection, same-actor binding and cancellation; run focused handler/service tests/race/vet and full make test; record actual evidence and commit source without runtime activation.
+
 ## 7. Producer-owned Quiz history (Issue135)
 - [x] 7.1 Supply concrete NON-BREAKING original-byte/key/SHA256, stable-identity, commit-safe bounded recovery and explicit coverage contract to Codex4/8; preserve existing event and producer ownership. Verify against accepted144 event seam and Submission182 recovery.
 - [ ] 7.2 Consume Codex8 owning capture/reader and Codex1 native/schema adoption; verify Quiz-to-Learning actual commit/recovery overlap and monotonic credit, without synthetic demo substitutes.
