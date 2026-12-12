@@ -4,7 +4,6 @@ import (
 	"context"
 	"go-judge-system/pkg/contenttrack"
 	"strings"
-	"time"
 
 	"go-judge-system/pkg/auth"
 	pkgjudge "go-judge-system/pkg/judge"
@@ -14,6 +13,7 @@ import (
 	"go-judge-system/services/submission/internal/application/dto"
 	inbound "go-judge-system/services/submission/internal/application/port/inbound/user"
 	"go-judge-system/services/submission/internal/application/port/outbound"
+	"go-judge-system/services/submission/internal/application/usecase/submissionwrite"
 	"go-judge-system/services/submission/internal/domain"
 	"go-judge-system/services/submission/internal/domain/entity"
 	"go.uber.org/zap"
@@ -129,37 +129,7 @@ func (uc *createSubmissionUseCase) Execute(
 	)
 
 	err = uc.txManager.ExecuteInTx(ctx, func(txCtx context.Context) error {
-		if err := uc.submissionRepo.Create(txCtx, submission); err != nil {
-			return err
-		}
-		if uc.attemptRepo != nil {
-			if err := uc.attemptRepo.Create(txCtx, entity.NewSubmissionAttempt(
-				submission.ID,
-				submission.CurrentAttemptID,
-				entity.AttemptTriggerSubmission,
-				claims.UserID,
-			)); err != nil {
-				return err
-			}
-		}
-
-		job := pkgjudge.JobMessage{
-			SubmissionID:  submission.ID,
-			CorrelationID: pkgjudge.CorrelationID(ctx, submission.CurrentAttemptID),
-			ProblemID:     submission.ProblemID,
-			ProblemSlug:   problem.Slug,
-			UserID:        submission.UserID,
-			Language:      string(submission.Language),
-			SourceCode:    submission.SourceCode,
-			AttemptID:     submission.CurrentAttemptID,
-			EnqueuedAt:    time.Now().UTC(),
-		}
-
-		if err := uc.judgePublisher.Publish(txCtx, job); err != nil {
-			return err
-		}
-
-		return nil
+		return submissionwrite.Persist(txCtx, uc.submissionRepo, uc.attemptRepo, uc.judgePublisher, submission, problem.Slug)
 	})
 	if err != nil {
 		return dto.CreateSubmissionResponse{}, domain.ErrInternalServer.Wrap(err)
