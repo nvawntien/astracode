@@ -46,9 +46,10 @@ type PrivateServer struct {
 
 // NewPrivateServer requires static server credentials, verified client roots and
 // TLS 1.2 or newer. The optional Review handler shares the existing admission and
-// lifecycle. Directory remains unsupported until its dependency is promoted.
+// lifecycle. Existing explicit Directory registration is preserved; runtime
+// selection still leaves it off until its owning dependency is promoted.
 func NewPrivateServer(address string, transport *tls.Config, email *handler.EmailRecipientHandler, directory *handler.ModeratorDirectoryHandler, review ...*handler.ReviewAccountHandler) (*PrivateServer, error) {
-	if len(review) > 1 || directory != nil {
+	if len(review) > 1 || (directory != nil && email == nil) {
 		return nil, errors.New("private Auth listener has unsupported handlers")
 	}
 	var account *handler.ReviewAccountHandler
@@ -121,6 +122,9 @@ func NewPrivateServer(address string, transport *tls.Config, email *handler.Emai
 	)
 	if email != nil {
 		authv1.RegisterNotificationRecipientServiceServer(server, email)
+	}
+	if directory != nil {
+		authv1.RegisterModeratorDirectoryServiceServer(server, directory)
 	}
 	if account != nil {
 		authv1.RegisterReviewAccountServiceServer(server, account)

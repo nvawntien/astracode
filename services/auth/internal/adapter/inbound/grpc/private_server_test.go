@@ -512,11 +512,21 @@ func TestPrivateReviewConstructorAndStop(t *testing.T) {
 		s.Stop()
 		t.Fatal("multiple Review handlers accepted")
 	}
-	// Directory remains unsupported even when another selected handler is valid.
+	// Preserve the existing requirement for explicit Email+Directory composition;
+	// Review alone must not activate Directory.
 	if s, err := NewPrivateServer("127.0.0.1:0", transport, nil, &handler.ModeratorDirectoryHandler{}, h); err == nil {
 		s.Stop()
 		t.Fatal("Directory registered")
 	}
+	legacy, err := NewPrivateServer("127.0.0.1:0", transport, privateTestHandler(t), &handler.ModeratorDirectoryHandler{})
+	if err != nil {
+		t.Fatal("existing explicit Directory composition changed:", err)
+	}
+	if _, ok := legacy.server.GetServiceInfo()["auth.v1.ModeratorDirectoryService"]; !ok {
+		legacy.Stop()
+		t.Fatal("existing Directory registration missing")
+	}
+	legacy.Stop()
 	bad := transport.Clone()
 	bad.ClientAuth = tls.RequireAnyClientCert
 	if s, err := NewPrivateServer("127.0.0.1:0", bad, nil, nil, h); err == nil {
