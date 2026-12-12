@@ -20,9 +20,10 @@ import time
 import unittest
 import uuid
 import yaml
+from managed_hop import start_managed_hop, TRAEFIK_IMAGE
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE = "envoyproxy/envoy:v1.34.2"
+IMAGE = "envoyproxy/envoy@sha256:daca6a3f353ba289cc786d2162d13d4ec2b16d921c6c3f2fc57ce6f7900ab3d9"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--legacy")
 parser.add_argument("--long-stream", action="store_true", help="hold SSE beyond the old 45-second edge timeout")
@@ -43,6 +44,9 @@ def b64(data):
 class EdgeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        managed = yaml.safe_load_all((ROOT.parent / "infra/kubernetes/base/envoy.yaml").read_text())
+        deployment = next(item for item in managed if item["kind"] == "Deployment")
+        assert deployment["spec"]["template"]["spec"]["containers"][0]["image"] == IMAGE
         cls.secret = secrets.token_bytes(32)
         cls.temp = tempfile.TemporaryDirectory(prefix="astracode-edge-")
         cls.directory = Path(cls.temp.name)
@@ -68,6 +72,7 @@ class EdgeTests(unittest.TestCase):
         for mode in ("dev", "prod"):
             config = ROOT / ("envoy.yaml" if mode == "dev" else "envoy.prod.yaml")
             cls.start_edge(mode, config, cls.runtime_key)
+        start_managed_hop(cls, docker)
         if ARGS.legacy:
             legacy = Path(ARGS.legacy).resolve()
             docker("run", "-d", "--name", cls.network + "-legacy-gateway", "--network", cls.network,
@@ -108,7 +113,7 @@ class EdgeTests(unittest.TestCase):
 
     @classmethod
     def request(cls, method, path, headers=None, body=None, mode="dev"):
-        conn = http.client.HTTPConnection("127.0.0.1", cls.ports[mode], timeout=65 if ARGS.long_stream else 12)
+        conn = (http.client.HTTPSConnection("localhost", cls.ports[mode], context=cls.managed_tls, timeout=12) if mode.startswith("managed-") else http.client.HTTPConnection("127.0.0.1", cls.ports[mode], timeout=65 if ARGS.long_stream else 12))
         try:
             conn.request(method, path, body=body, headers=headers or {})
             res = conn.getresponse()
@@ -118,7 +123,7 @@ class EdgeTests(unittest.TestCase):
 
     @classmethod
     def raw_request(cls, headers, mode="dev", path="/api/v1/me"):
-        conn = http.client.HTTPConnection("127.0.0.1", cls.ports[mode], timeout=12)
+        conn = (http.client.HTTPSConnection("localhost", cls.ports[mode], context=cls.managed_tls, timeout=12) if mode.startswith("managed-") else http.client.HTTPConnection("127.0.0.1", cls.ports[mode], timeout=12))
         try:
             conn.putrequest("GET", path)
             for name, value in headers:
@@ -128,6 +133,75 @@ class EdgeTests(unittest.TestCase):
             return res.status, res.read()
         finally:
             conn.close()
+
+    def test_correlation_direct_and_managed_hop(self):
+        supplied = "15280576-2b3c-4d5e-8f90-123456789abc"
+        seen = set()
+        for mode in ("dev", "prod", "managed-dev", "managed-prod"):
+            for headers in ([], [("X-Request-ID", supplied)], [("X-Request-ID", "bad")],
+                            [("X-Request-ID", "x" * 4096)], [("X-Request-ID", supplied), ("x-request-id", supplied)]):
+                with self.subTest(mode=mode, headers_count=len(headers)):
+                    status, body = self.raw_request(headers + list(self.identity().items()) +
+                        [("Authorization", "Bearer " + self.token())], mode=mode)
+                    self.assertEqual(status, 200)
+                    forwarded = {k.lower(): v for k, v in json.loads(body)["headers"].items()}
+                    final = forwarded["x-request-id"]
+                    self.assertEqual(str(uuid.UUID(final)), final)
+                    self.assertNotEqual(final, supplied)
+                    self.assertNotIn(final, seen)
+                    seen.add(final)
+                    self.assertEqual(forwarded["x-role"], "user")
+                    if mode.startswith("managed-"):
+                        import ipaddress
+                        self.assertEqual(forwarded["x-client-ip"], self.traefik_ip)
+                        self.assertTrue(ipaddress.ip_address(self.traefik_ip).is_private)
+                    self.assertEqual(self.raw_request(headers + list(self.identity().items()), mode=mode)[0], 401)
+            # Refresh has an existing header allowlist; correlation must survive it.
+            status, _, body = self.request("POST", "/api/v1/auth/refresh-token", {"X-Request-ID": supplied}, mode=mode)
+            self.assertEqual(status, 200)
+            self.assertTrue(uuid.UUID({k.lower(): v for k, v in json.loads(body)["headers"].items()}["x-request-id"]))
+        # Envoy flushes access logs asynchronously. Wait for actual rows.
+        rows_by_mode = {}
+        for _ in range(200):
+            for mode in ("dev", "prod"):
+                rows = []
+                for line in docker("logs", self.network + "-" + mode).splitlines():
+                    try:
+                        row = json.loads(line)
+                        if row.get("event") == "http.request.completed": rows.append(row)
+                    except json.JSONDecodeError:
+                        pass
+                rows_by_mode[mode] = rows
+            logged = {row["correlation_id"] for rows in rows_by_mode.values() for row in rows}
+            if seen <= logged: break
+            time.sleep(.1)
+        self.assertTrue(seen <= logged, f"forwarded IDs absent from gateway access rows: {rows_by_mode}")
+        for rows in rows_by_mode.values():
+            self.assertTrue(any(row["http_route"] == "GET /api/v1/me" for row in rows), rows)
+            self.assertTrue(all("path" not in row and "method" not in row for row in rows))
+            for row in rows:
+                for key in ("timestamp", "level", "service", "environment", "version", "event", "message"):
+                    self.assertIsInstance(row[key], str)
+                self.assertIsInstance(row["http_status"], int)
+                self.assertIsInstance(row["response_bytes"], int)
+                self.assertIn(row["level"], ("info", "warn", "error"))
+
+    def test_managed_mtls_and_session_fail_closed(self):
+        import ssl
+        anonymous = ssl.create_default_context(cafile=str(self.directory / "ca.crt"))
+        conn = http.client.HTTPSConnection("localhost", self.ports["managed-prod"], context=anonymous, timeout=5)
+        with self.assertRaises((ssl.SSLError, OSError, http.client.HTTPException)):
+            conn.request("GET", "/envoy-health"); conn.getresponse().read()
+        conn.close()
+        grant = self.directory / "grant.json"
+        original = grant.read_text()
+        try:
+            grant.write_text(json.dumps({"tester": True, "until": "2000-01-01T00:00:00Z"}))
+            time.sleep(2.1)
+            self.assertEqual(self.request("GET", "/envoy-health", mode="managed-prod")[0], 403)
+        finally:
+            grant.write_text(original)
+        self.assertEqual(self.request("GET", "/envoy-health", mode="managed-prod")[0], 200)
 
     def test_token_source_ambiguity_and_claim_schema(self):
         user = self.token({"sub": "user-principal", "username": "user-name", "role": "user", "iat": 100})
@@ -168,6 +242,30 @@ class EdgeTests(unittest.TestCase):
                 with self.subTest(mode=mode, claims=claims):
                     status, _ = self.raw_request([("Cookie", "access_token=" + self.token(claims))] + forged, mode)
                     self.assertIn(status, (401, 403))
+
+    def test_notification_verified_expiry_transport(self):
+        expiry = int(time.time()) + 600
+        valid = self.token({"exp": expiry})
+        for mode in ("dev", "prod"):
+            headers = [("Cookie", "access_token=" + valid), ("X-Token-Exp", "spoofed"), ("x-token-exp", "9999999999")]
+            status, body = self.raw_request(headers, mode)
+            self.assertEqual(status, 200)
+            received = {k.lower(): v for k, v in json.loads(body)["headers"].items()}
+            self.assertEqual(received["x-token-exp"], str(expiry))
+            status, _, body = self.request("GET", "/api/v1/problems", {"X-Token-Exp": "spoofed"}, mode=mode)
+            self.assertEqual(status, 200)
+            self.assertNotIn("x-token-exp", {k.lower(): v for k, v in json.loads(body)["headers"].items()})
+            # Preserve existing core decisions; optional new expiry metadata must never round these tokens.
+            for raw in (str(expiry)+".00000000000000001", str(expiry)+"e0", "9007199254740992", '"'+str(expiry)+'"', str(expiry)+',"exp":'+str(expiry)):
+                payload = {"iss":"auth-service", "sub":"edge-user", "role":"user", "username":"edge-name", "iat":int(time.time())-5, "exp":"RAW_EXPIRY"}
+                encoded = json.dumps(payload).replace('"RAW_EXPIRY"', raw)
+                data = b64(json.dumps({"alg":"HS256","typ":"JWT"}).encode())+"."+b64(encoded.encode())
+                credential = data+"."+b64(hmac.new(self.secret,data.encode(),hashlib.sha256).digest())
+                status, _, body = self.request("GET", "/api/v1/me", {"Cookie":"access_token="+credential,"X-Token-Exp":"spoofed"}, mode=mode)
+                if status == 200:
+                    self.assertNotIn("x-token-exp", {k.lower():v for k,v in json.loads(body)["headers"].items()}, raw)
+                else:
+                    self.assertIn(status, (401,403))
 
     def test_supported_roles_at_gateway(self):
         for mode in ("dev", "prod"):
@@ -241,12 +339,12 @@ class EdgeTests(unittest.TestCase):
         return data + "." + b64(hmac.new(secret or self.secret, data.encode(), digest).digest())
 
     def identity(self):
-        return {"X-User-ID": "victim", "X-Role": "admin", "X-Username": "forged", "X-Token-Iat": "9999999999",
+        return {"X-User-ID": "victim", "X-Role": "admin", "X-Username": "forged", "X-Token-Iat": "9999999999", "X-Token-Exp": "9999999999",
                 "X-Forwarded-For": "198.51.100.99", "X-Real-IP": "198.51.100.99", "Forwarded": "for=198.51.100.99",
                 "X-Client-IP": "198.51.100.99", "X-Forwarded-Client-Cert": "forged"}
 
     def test_every_route_and_claim_contract(self):
-        routes = json.loads((ROOT / "routes.json").read_text())
+        routes = [item for item in json.loads((ROOT / "routes.json").read_text()) if not item.get("feature")]
         self.assertEqual(len(routes), 50)
         for mode in ("dev", "prod"):
             for route in routes:
@@ -341,7 +439,7 @@ class EdgeTests(unittest.TestCase):
 
     @unittest.skipUnless(ARGS.legacy, "optional old gateway differential comparison")
     def test_legacy_equivalence(self):
-        for route in json.loads((ROOT / "routes.json").read_text()):
+        for route in (item for item in json.loads((ROOT / "routes.json").read_text()) if not item.get("feature")):
             path = re.sub(r"\{[^}]+\}", "sample", route["path"])
             query = route["query"]
             if query and query != ["*"]:

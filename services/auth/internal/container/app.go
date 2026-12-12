@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"go-judge-system/pkg/config"
+	pkglogger "go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	authgrpc "go-judge-system/services/auth/internal/adapter/inbound/grpc"
 	"go-judge-system/services/auth/internal/adapter/inbound/http"
 
@@ -18,22 +20,35 @@ import (
 )
 
 type App struct {
-	Config *config.Config
-	Router *http.Router
-	GRPC   *authgrpc.Server
-	Logger *zap.Logger
+	Metrics     *metrics.Server
+	Config      *config.Config
+	Router      *http.Router
+	GRPC        *authgrpc.Server
+	PrivateGRPC *authgrpc.PrivateServer
+	Logger      *zap.Logger
 }
 
-func NewApp(cfg *config.Config, router *http.Router, grpcServer *authgrpc.Server, logger *zap.Logger) *App {
+func NewApp(cfg *config.Config, router *http.Router, grpcServer *authgrpc.Server, logger *zap.Logger, metricsServer *metrics.Server,
+) *App {
 	return &App{
-		Config: cfg,
-		Router: router,
-		GRPC:   grpcServer,
-		Logger: logger,
+		Metrics: metricsServer,
+		Config:  cfg,
+		Router:  router,
+		GRPC:    grpcServer,
+		Logger:  logger,
 	}
 }
 
 func (a *App) Run() error {
+	startupCtx, startupCancel := context.WithCancel(context.Background())
+	defer startupCancel()
+	metrics.Start(startupCtx, a.Metrics, a.Logger)
+	defer a.Metrics.Close()
+	readiness := []<-chan struct{}{a.Router.Ready(), a.GRPC.Ready()}
+	if a.PrivateGRPC != nil {
+		readiness = append(readiness, a.PrivateGRPC.Ready())
+	}
+	pkglogger.ServiceStarted(startupCtx, a.Logger, readiness...)
 	a.Router.SetupRoutes()
 	httpPort := fmt.Sprintf("%d", a.Config.Server.Port)
 	grpcPort := fmt.Sprintf("%d", a.Config.Server.GRPCPort)
@@ -49,11 +64,29 @@ func (a *App) Run() error {
 		grpcErrCh <- a.GRPC.Start()
 	}()
 
+	var privateErrCh chan error
+	if a.PrivateGRPC != nil {
+		privateErrCh = make(chan error, 1)
+		go func() { privateErrCh <- a.PrivateGRPC.Start() }()
+		defer func() {
+			a.PrivateGRPC.Stop()
+			if privateErrCh != nil {
+				<-privateErrCh
+			}
+		}()
+	}
+
 	signalCh := make(chan os.Signal, 1)
 	signal.Notify(signalCh, syscall.SIGINT, syscall.SIGTERM)
 	defer signal.Stop(signalCh)
 
 	select {
+	case err := <-privateErrCh:
+		privateErrCh = nil
+		if err == nil {
+			err = errors.New("private gRPC server stopped")
+		}
+		return errors.Join(fmt.Errorf("private gRPC listener failed: %w", err), a.shutdownHTTP(httpErrCh), a.waitForGRPC(grpcErrCh))
 	case err := <-httpErrCh:
 		a.GRPC.Stop()
 		grpcErr := <-grpcErrCh

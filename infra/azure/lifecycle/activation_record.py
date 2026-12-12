@@ -8,11 +8,13 @@ import re
 import threading
 import uuid
 
+import release_profile as profiles
 from activation_client import timestamp
 from node_state import RecoveryRequired
 
 APP = {"auth-service", "problem-service", "submission-service", "website", "envoy"}
 JUDGE = {"judge-worker", "go-judge"}
+V2 = "application/vnd.astracode.release.v2+json"
 
 
 def transition(state, action, data, now, bundle):
@@ -46,6 +48,7 @@ def transition(state, action, data, now, bundle):
         return {}
     if action == "close":
         state["tester_open"] = False
+        state.pop("operator", None)
         return {}
     if (
         req["session"] != state["generation"]
@@ -97,13 +100,13 @@ def transition(state, action, data, now, bundle):
         )
         allowed = set()
         if op["phase"] == "verified":
-            allowed = APP | JUDGE
+            allowed = profiles.app_workloads(op["expected"],req["environment"]) | JUDGE
         elif op["phase"] == "running":
             until = min(until, timestamp(req["deadline"]))
-            allowed = APP | JUDGE
+            allowed = profiles.app_workloads(op["expected"],req["environment"]) | JUDGE
             if req["action"] == "deploy":
                 allowed = allowed | {"migrate"}
-        return {
+        result = {
             "environment": req["environment"],
             "session": req["session"],
             "operation": req["id"],
@@ -113,6 +116,10 @@ def transition(state, action, data, now, bundle):
             "allowed_workloads": sorted(allowed),
             "migration_uid": op.get("migration_uid"),
         }
+        if profiles.monitoring(op["expected"].get("release_format")):
+            from configuration import MONITORING
+            result["allowed_monitoring"] = list(MONITORING) if op["phase"] in {"running", "verified"} and op.get("monitoring") in {"pending", "ready"} else []
+        return result
     if action == "open" and op["phase"] == "verified":
         state["tester_open"] = True
         return {}
@@ -160,7 +167,7 @@ def transition(state, action, data, now, bundle):
         expected = op["expected"]
         if versions != expected["versions"]:
             raise RecoveryRequired("all-owner versions differ")
-        for role, names in (("app", APP), ("judge", JUDGE)):
+        for role, names in (("app", profiles.app_workloads(expected,req["environment"])), ("judge", JUDGE)):
             view = evidence[role]
             if (
                 view["epoch"] != req[role + "_epoch"]
@@ -182,6 +189,9 @@ def transition(state, action, data, now, bundle):
             for name in ("postgres", "redis", "kafka", "minio")
         }:
             raise RecoveryRequired("backing-store descriptors differ")
+        if profiles.version(expected)==3 and req['environment']=='s2':
+            required={'schema':2,'image':expected['images']['notification-service'],'source':expected['source'],'no_effects':'passed','bounded_shutdown':'passed','recovery':'passed'}
+            if evidence.get('notification_foundation')!=required:raise RecoveryRequired('missing Notification staged acceptance')
         state["verified_releases"][req["release"]] = dict(
             versions=versions,
             evidence=evidence,
@@ -425,6 +435,21 @@ class Journal:
             digest_map[fallback] = fallback_source
             candidate = self.catalog.load(digest, source)
             rollback = self.catalog.load(fallback, fallback_source)
+            candidate_profile=profiles.version(candidate)
+            rollback_profile=profiles.version(rollback)
+            retained_owners=set().union(*(set(row.get("versions",{})) for row in state["verified_releases"].values()))
+            if old:
+                retained_owners.update(old.get("expected",{}).get("versions",{}))
+            if "notification" in retained_owners and set(candidate["versions"]) != set(profiles.owners(3)):
+                raise RecoveryRequired("retained four-owner target cannot admit a legacy release")
+            if candidate_profile == 3 or rollback_profile == 3:
+                if (candidate_profile != 3 or rollback_profile != 3
+                        or candidate["migration_files"] != rollback["migration_files"]
+                        or candidate["migration_package"] != rollback["migration_package"]):
+                    raise RecoveryRequired("V3 requires exact same-map SQL/prefix/catalog fallback")
+                if (action == "deploy" and fallback not in state["verified_releases"]
+                        and fallback not in self.settings.get("reviewed_forward_rollback", [])):
+                    raise RecoveryRequired("V3 fallback has no separately reviewed history")
             if rollback["versions"] != candidate["versions"] or (
                 self.slot == "s3"
                 and rollback["migration_package"] != candidate["migration_package"]
@@ -465,7 +490,7 @@ class Journal:
                     or not new_boot
                     or old["request"]["release"] != digest
                     or (
-                        set(versions) != {"auth", "problem", "submission"}
+                        set(versions) != set(profiles.owners(candidate))
                         or any(
                             type(version) is not int or version < 0
                             for version in versions.values()
@@ -484,6 +509,7 @@ class Journal:
                     prior_job_exit_verified=True,
                 )
             policy.update(
+                contract_version=profiles.version(candidate),
                 release=digest,
                 rollback_versions=rollback["versions"],
                 confirmed_retired_jobs=sorted(retired),
@@ -541,11 +567,14 @@ class Journal:
                     deadline=(now + timedelta(minutes=10)).isoformat(),
                 ),
                 expected=dict(
+                    **({"contract_version":3,"source":candidate['source']} if profiles.version(candidate)==3 else {}),
                     images=candidate["images"],
                     versions=candidate["versions"],
                     workloads=config["workloads"],
                     config=config["digest"],
+                    release_format=candidate.get("release_format", "application/vnd.astracode.release.v1+json"),
                 ),
+                monitoring="pending" if profiles.monitoring(candidate.get("release_format")) else "retired",
                 before={
                     key: state[key]
                     for key in (
@@ -571,6 +600,7 @@ class Journal:
                 run=run,
             )
             state["tester_open"] = False
+            state.pop("operator", None)
             if action == "deploy":
                 state.pop("forward_required", None)
             state["runs"][run] = ticket
@@ -589,6 +619,10 @@ class Journal:
                 and "handoff_until" in op
                 and self._live(state, self.clock())
             ):
+                if profiles.monitoring(op["expected"].get("release_format")) and op.get("monitoring") != "ready":
+                    if op.get("monitoring") == "failed":
+                        raise RecoveryRequired("monitoring rollout failed; core verification is retained")
+                    return {}
                 verified = state["verified_releases"][op["request"]["release"]]
                 return dict(
                     environment=self.slot,
@@ -600,6 +634,7 @@ class Journal:
                     smoke=verified["smoke"],
                     operation=ticket,
                     run=op["run"],
+                    **({"observability": "pods_ready"} if profiles.monitoring(op["expected"].get("release_format")) else {}),
                 )
             if phase in {"recovery-required", "forward-required"} or not self._live(
                 state, self.clock()
@@ -631,11 +666,127 @@ class Journal:
             self.save(state)
             return {"admitted": True}
 
+    def grant_operator(self, run, ticket, release, session, expires, fingerprints):
+        from operator_access import roster
+        with self.lock:
+            state = self.read()
+            now = self.clock()
+            op = state.get("operation") or {}
+            request = op.get("request", {})
+            expiry = timestamp(expires)
+            if (not self._live(state, now) or state["phase"] != "ready"
+                    or op.get("phase") != "verified" or op.get("monitoring") != "ready"
+                    or not profiles.monitoring(op.get("expected", {}).get("release_format"))
+                    or request.get("session") != self.generation
+                    or request.get("id") != ticket or request.get("release") != release
+                    or op.get("run") != run or state.get("in_flight")
+                    or str(uuid.UUID(session)) != session
+                    or not now < expiry <= timestamp(state["expires"])
+                    or not isinstance(fingerprints, list) or not 0 < len(fingerprints) <= 10
+                    or len(set(fingerprints)) != len(fingerprints)
+                    or not set(fingerprints) <= roster()):
+                raise RecoveryRequired("separate current v2 operator-session approval required")
+            grant = dict(session=session, operation=ticket, release=release,
+                         generation=self.generation, epochs=state["epochs"],
+                         expires=expiry.isoformat(), fingerprints=sorted(fingerprints))
+            prior = state.get("operator")
+            if prior and now < timestamp(prior["expires"]) and prior != grant:
+                raise RecoveryRequired("revoke the existing operator session before replacement")
+            state["operator"] = grant
+            self.save(state)
+            return {"granted": True, "session": session, "expires": grant["expires"]}
+
+    def revoke_operator(self, run, session):
+        with self.lock:
+            state = self.read()
+            op = state.get("operation") or {}
+            grant = state.get("operator")
+            if op.get("run") != run or (grant and grant["session"] != session):
+                raise RecoveryRequired("operator revocation binding differs")
+            state.pop("operator", None)
+            self.save(state)
+            return {"revoked": True}
+
+    def operator_snapshot(self, state, now):
+        from operator_access import HOSTS, roster
+        from observer_proxy import TRAEFIK_DIGEST
+        op = state.get("operation") or {}
+        grant = state.get("operator") or {}
+        request = op.get("request", {})
+        try:
+            # Cluster.observation already caps original node age at ten
+            # seconds. Re-reading the journal must never renew that evidence.
+            node_until = min(datetime.fromtimestamp(self.observations[role]["reported_at"], timezone.utc)
+                             + timedelta(seconds=10) for role in ("app", "judge"))
+            if (not now < node_until or any(
+                    self.observations[role]["reported_at"] > now.timestamp()
+                    for role in ("app", "judge"))):
+                raise ValueError("fresh original node observations required")
+            proxy = self.observations["app"]["operator_proxy"]
+            observed = datetime.fromtimestamp(proxy["reported_at"], timezone.utc)
+            if (not self._live(state, now) or state["phase"] != "ready"
+                    or op.get("phase") != "verified" or op.get("monitoring") != "ready"
+                    or not profiles.monitoring(op.get("expected", {}).get("release_format"))
+                    or request.get("session") != self.generation
+                    or grant.get("generation") != self.generation
+                    or grant.get("operation") != request.get("id")
+                    or grant.get("release") != state["last_verified"]
+                    or grant.get("release") != request.get("release")
+                    or grant.get("epochs") != state["epochs"]
+                    or not set(grant["fingerprints"]) <= roster()
+                    or state.get("in_flight") or now >= timestamp(grant["expires"])
+                    or proxy["image"] != TRAEFIK_DIGEST or len(proxy["peers"]) != 1
+                    or not timedelta(0) <= now - observed < timedelta(seconds=5)):
+                raise ValueError("operator session unavailable")
+            until = min(now + timedelta(seconds=2), timestamp(grant["expires"]),
+                        timestamp(state["expires"]), observed + timedelta(seconds=5), node_until)
+            return dict(observability_operator=True, until=until.isoformat(),
+                        fingerprints=grant["fingerprints"], peers=proxy["peers"], host=HOSTS[self.slot])
+        except (OSError, ValueError, KeyError, TypeError, OverflowError):
+            return dict(observability_operator=False, until=None)
+
+    def record_monitoring(self, state, data, now):
+        from configuration import MONITORING
+        op = state.get("operation") or {}
+        if data.get("status") == "retired":
+            if not op or op.get("request", {}).get("id") != data.get("operation"):
+                raise RecoveryRequired("current operation retirement required")
+            op["monitoring"] = "retired"
+            state.pop("operator", None)
+            self.save(state)
+            return {"monitoring": "retired"}
+        if (not self._live(state, now) or op.get("phase") != "verified"
+                or op.get("monitoring") not in {"pending", "ready"}
+                or op.get("request", {}).get("id") != data.get("operation")
+                or not profiles.monitoring(op.get("expected", {}).get("release_format"))
+                or data.get("status") not in {"ready", "failed"}):
+            raise RecoveryRequired("current v2 monitoring observation required")
+        if data["status"] == "ready":
+            view = self.observations["app"].get("telemetry", {})
+            mount = view.get("mount") or {}
+            rows = view.get("containers", [])
+            if (not mount.get("verified_at", 0) <= now.timestamp() < mount.get("expires", 0)
+                    or mount.get("expires", 0) - mount.get("verified_at", 0) > 5
+                    or len(rows) != len(MONITORING)
+                    or {row["workload"] for row in rows} != set(MONITORING)
+                    or any(row["image"] != op["expected"]["images"][row["workload"]]
+                           or row["config"] != op["expected"]["workloads"][row["workload"]] for row in rows)):
+                raise RecoveryRequired("exact running telemetry and fresh mount evidence required")
+        op["monitoring"] = data["status"]
+        if data["status"] != "ready":
+            state.pop("operator", None)
+        self.save(state)
+        return {"monitoring": op["monitoring"]}
+
     def act(self, action, **data):
         with self.lock:
             state = self.read()
             now = self.clock()
             live = self._live(state, now)
+            if action == "operator":
+                return self.operator_snapshot(state, now)
+            if action == "monitoring":
+                return self.record_monitoring(state, data, now)
             if action == "tester":
                 operation = state["operation"] or {}
                 phase = operation.get("phase")

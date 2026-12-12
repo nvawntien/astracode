@@ -1,6 +1,0 @@
-{
-  "original_file": "up.txt",
-  "encoding": "utf-8",
-  "raw_sha256": "4bcc4d6edb12571138abc3131c9f3c4cbead7bdd330b1700153fd3588ee4562a",
-  "text": " Network m113-pg-4f1bd444ad79_default Creating \n Network m113-pg-4f1bd444ad79_default Creating \n Network m113-pg-4f1bd444ad79_default Created \n Network m113-pg-4f1bd444ad79_default Created \n Container m113-pg-4f1bd444ad79-postgres-1 Creating \n Container m113-pg-4f1bd444ad79-postgres-1 Created \n Container m113-pg-4f1bd444ad79-postgres-1 Starting \n Container m113-pg-4f1bd444ad79-postgres-1 Started \n"
-}

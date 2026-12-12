@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	"go-judge-system/pkg/config"
 	pkgjudge "go-judge-system/pkg/judge"
+	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/requestctx"
 	inbound "go-judge-system/services/submission/internal/application/port/inbound/result"
 	"go-judge-system/services/submission/internal/domain"
 
@@ -22,6 +25,8 @@ const (
 )
 
 type JudgeResultConsumer struct {
+	ready        chan struct{}
+	readyOnce    sync.Once
 	group        sarama.ConsumerGroup
 	topic        string
 	useCase      inbound.ApplyJudgeResultUseCase
@@ -43,6 +48,7 @@ func NewJudgeResultConsumer(
 	}
 
 	return &JudgeResultConsumer{
+		ready:        make(chan struct{}),
 		group:        group,
 		topic:        topic,
 		useCase:      useCase,
@@ -54,6 +60,13 @@ func NewJudgeResultConsumer(
 
 func (c *JudgeResultConsumer) Start(ctx context.Context) error {
 	handler := &judgeResultHandler{
+		onReady: func() {
+			c.readyOnce.Do(func() {
+				if c.ready != nil {
+					close(c.ready)
+				}
+			})
+		},
 		useCase:      c.useCase,
 		dltPublisher: c.dltPublisher,
 		maxRetries:   c.maxRetries,
@@ -82,13 +95,19 @@ func (c *JudgeResultConsumer) Close() error {
 }
 
 type judgeResultHandler struct {
+	onReady      func()
 	useCase      inbound.ApplyJudgeResultUseCase
 	dltPublisher *DLTPublisher
 	maxRetries   int
 	logger       *zap.Logger
 }
 
-func (h *judgeResultHandler) Setup(_ sarama.ConsumerGroupSession) error   { return nil }
+func (h *judgeResultHandler) Setup(_ sarama.ConsumerGroupSession) error {
+	if h.onReady != nil {
+		h.onReady()
+	}
+	return nil
+}
 func (h *judgeResultHandler) Cleanup(_ sarama.ConsumerGroupSession) error { return nil }
 
 func (h *judgeResultHandler) ConsumeClaim(session sarama.ConsumerGroupSession, claim sarama.ConsumerGroupClaim) error {
@@ -112,16 +131,22 @@ func (h *judgeResultHandler) handleMessage(session sarama.ConsumerGroupSession, 
 		return
 	}
 
+	ctx := pkgjudge.AttemptContext(session.Context(), payload.CorrelationID, payload.AttemptID)
+	log := logger.FromAttempt(ctx, h.logger, payload.AttemptID).With(zap.String("topic", msg.Topic), zap.Int32("partition", msg.Partition), zap.Int64("offset", msg.Offset))
+	if id, _ := requestctx.Correlation(ctx); id == "" {
+		log.Warn("Durable correlation unavailable", zap.String("error_type", "invalid_metadata"))
+	}
+
 	var lastErr error
 	for attempt := 1; attempt <= h.maxRetries; attempt++ {
-		lastErr = h.useCase.Execute(session.Context(), payload)
+		lastErr = h.useCase.Execute(ctx, payload)
 		if lastErr == nil {
 			session.MarkMessage(msg, "processed")
 			return
 		}
 
 		if isNonRetryableJudgeResultError(lastErr) {
-			h.logger.Warn(
+			log.Warn(
 				"non-retryable judge result message - forwarding to DLT",
 				zap.Int64("submission_id", payload.SubmissionID),
 				zap.String("attempt_id", payload.AttemptID),
@@ -133,15 +158,15 @@ func (h *judgeResultHandler) handleMessage(session sarama.ConsumerGroupSession, 
 		}
 
 		if session.Context().Err() != nil {
-			h.logger.Warn("context cancelled during judge result retry, not committing offset", zap.Int64("submission_id", payload.SubmissionID))
+			log.Warn("context cancelled during judge result retry, not committing offset", zap.Int64("submission_id", payload.SubmissionID))
 			return
 		}
 
-		h.logger.Warn(
+		log.Warn(
 			"judge result processing failed, retrying",
 			zap.Int64("submission_id", payload.SubmissionID),
 			zap.String("attempt_id", payload.AttemptID),
-			zap.Int("attempt", attempt),
+			zap.Int("retry_count", attempt),
 			zap.Int("max_retries", h.maxRetries),
 			zap.Error(lastErr),
 		)
@@ -156,7 +181,7 @@ func (h *judgeResultHandler) handleMessage(session sarama.ConsumerGroupSession, 
 		}
 	}
 
-	h.logger.Error(
+	log.Error(
 		"judge result exceeded max retries - forwarding to DLT",
 		zap.Int64("submission_id", payload.SubmissionID),
 		zap.String("attempt_id", payload.AttemptID),
@@ -183,3 +208,5 @@ func isNonRetryableJudgeResultError(err error) bool {
 		errors.Is(err, domain.ErrInvalidSubmissionStatus) ||
 		errors.Is(err, domain.ErrSubmissionNotFound)
 }
+
+func (c *JudgeResultConsumer) Ready() <-chan struct{} { return c.ready }

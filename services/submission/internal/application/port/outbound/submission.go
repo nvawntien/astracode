@@ -143,3 +143,12 @@ type SubmissionEventHub interface {
 	Subscribe(submissionID int64) (events <-chan entity.SubmissionEvent, unsubscribe func())
 	Publish(event entity.SubmissionEvent)
 }
+
+// OutboxObserver is an owning-database, read-only telemetry port.
+type OutboxObserver interface {
+	Observe(context.Context) (OutboxObservation, error)
+}
+type OutboxObservation struct {
+	Pending, Exhausted int64
+	Oldest             *time.Time
+}

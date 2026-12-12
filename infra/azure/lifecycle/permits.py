@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from node_state import RecoveryRequired, cri
+from configuration import MONITORING
 
 ROLES = {
     "app": {
@@ -19,7 +20,8 @@ ROLES = {
         "problem-service",
         "submission-service",
         "migrate",
-    },
+        "notification-service",
+    } | set(MONITORING),
     "judge": {"judge-worker", "go-judge"},
 }
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
@@ -138,6 +140,13 @@ def install(
     issued = datetime.fromisoformat(binding.pop("issued"))
     expires = datetime.fromisoformat(binding.pop("expires"))
     workload = binding["workload"]
+    if workload in MONITORING:
+        # A stale/missing verifier closes only this telemetry permit. The
+        # supervisor's signed expiry is also bounded by that attestation.
+        from telemetry_storage import current_attestation
+        attestation = current_attestation()
+        if expires.timestamp() > attestation["expires"]:
+            raise RecoveryRequired("telemetry permit outlives its mount attestation")
     if (
         set(binding)
         != {
@@ -168,7 +177,7 @@ def install(
     matches = [
         c
         for c in inspect("ps", "-o", "json")["containers"]
-        if c["metadata"]["name"] == workload
+        if c["metadata"]["name"] in ({"grafana", "grafana-plugin"} if workload == "grafana" else {workload})
         and c["labels"].get("io.kubernetes.pod.namespace") == ns
         and c["labels"].get("io.kubernetes.pod.uid") == binding["pod_uid"]
     ]

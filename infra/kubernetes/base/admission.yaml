@@ -1114,15 +1114,16 @@ spec:
   - name: label
     expression: object.metadata.labels["astracode.io/template"]
   validations:
-  - expression: (object.metadata.namespace == "astracode-app" && variables.label in ["auth-service", "envoy", "kafka", "minio",
-      "kafka-init", "migrate", "postgres", "problem-service", "redis", "submission-service", "website"] || object.metadata.namespace
-      == "astracode-judge" && variables.label in ["judge-worker"])
+  - expression: (object.metadata.namespace == "astracode-app" && variables.label in ["auth-service", "envoy", "kafka",
+      "minio", "kafka-init", "migrate", "postgres", "problem-service", "redis", "submission-service", "website",
+      "alloy", "victorialogs", "prometheus", "grafana"] || object.metadata.namespace == "astracode-judge" && variables.label
+      in ["judge-worker"])
   - expression: object.kind == "Pod" || object.spec.template.metadata.labels["astracode.io/template"] == variables.label
   - expression: object.kind != "Deployment" || object.metadata.name == variables.label
   - expression: object.kind == "Deployment" || object.metadata.labels["app.kubernetes.io/name"] == variables.label
-  - expression: object.kind != "Job" || (variables.label in ["kafka-init","migrate"] && object.metadata.name == variables.label
-      && object.spec.parallelism == 1 && object.spec.completions == 1 && object.spec.backoffLimit == 0 && object.spec.activeDeadlineSeconds
-      <= 600)
+  - expression: object.kind != "Job" || (variables.label in ["kafka-init","migrate"] && object.metadata.name ==
+      variables.label && object.spec.parallelism == 1 && object.spec.completions == 1 && object.spec.backoffLimit
+      == 0 && object.spec.activeDeadlineSeconds <= 600)
   - expression: object.kind != "Deployment" || !(variables.label in ["kafka-init","migrate"])
   - expression: object.kind != "Job" || request.userInfo.username != "astra-poller" || variables.label == "migrate"
 ---
@@ -1144,6 +1145,25 @@ spec:
   paramKind:
     apiVersion: v1
     kind: PodTemplate
+  matchConditions:
+  # The Deployment controller must retire its unchanged, previously admitted
+  # ReplicaSet after the approved immutable configuration moves forward.
+  # This never authorizes a new Pod, scale-up or any changed workload bytes.
+  - name: unchanged-replicaset-retirement
+    expression: >-
+      !(request.operation == "UPDATE" && object.kind == "ReplicaSet"
+      && object.metadata.labels["astracode.io/template"] in ["auth-service", "problem-service", "submission-service", "website", "envoy", "judge-worker", "postgres", "redis", "kafka", "minio", "alloy", "victorialogs", "prometheus", "grafana", "notification-service"]
+      && object.metadata.labels == oldObject.metadata.labels
+      && has(object.metadata.ownerReferences) && has(oldObject.metadata.ownerReferences)
+      && object.metadata.ownerReferences == oldObject.metadata.ownerReferences
+      && oldObject.metadata.ownerReferences.exists(r, r.kind == "Deployment"
+        && r.name == object.metadata.labels["astracode.io/template"] && has(r.controller) && r.controller)
+      && has(object.spec.replicas) && has(oldObject.spec.replicas)
+      && object.spec.replicas >= 0 && object.spec.replicas <= oldObject.spec.replicas
+      && object.spec.template == oldObject.spec.template
+      && object.spec.selector == oldObject.spec.selector
+      && has(object.spec.minReadySeconds) == has(oldObject.spec.minReadySeconds)
+      && (!has(object.spec.minReadySeconds) || object.spec.minReadySeconds == oldObject.spec.minReadySeconds))
   matchConstraints:
     resourceRules:
     - apiGroups:
@@ -1192,11 +1212,12 @@ spec:
   - name: meta
     expression: 'object.kind == "Pod" ? object.metadata : object.spec.template.metadata'
   validations:
+  - expression: '!(variables.label in ["alloy", "victorialogs", "prometheus", "grafana"]) || object.kind == "Pod" || object.spec.replicas in [0, 1]'
   - expression: params.template.metadata.labels["astracode.io/template"] == variables.label
-  - expression: params.metadata.annotations["astracode.io/activation"] in ["backing", "authorized"] || (object.kind == "Deployment"
-      && object.spec.replicas == 0) || (object.kind == "Job" && has(object.spec.suspend) && object.spec.suspend)
+  - expression: params.metadata.annotations["astracode.io/activation"] in ["backing", "authorized"] || (object.kind
+      in ["Deployment", "ReplicaSet"] && object.spec.replicas == 0) || (object.kind == "Job" && has(object.spec.suspend) && object.spec.suspend)
   - expression: variables.p.containers == variables.approved.containers
-  - expression: variables.p.volumes == variables.approved.volumes
+  - expression: has(variables.p.volumes) == has(variables.approved.volumes) && (!has(variables.p.volumes) || variables.p.volumes == variables.approved.volumes)
   - expression: variables.p.serviceAccountName == variables.approved.serviceAccountName
   - expression: has(variables.p.automountServiceAccountToken) && !variables.p.automountServiceAccountToken
   - expression: '!has(variables.p.nodeName) || (request.operation == "UPDATE" && object.kind == "Pod" && variables.p.nodeName
@@ -1208,7 +1229,8 @@ spec:
   - expression: variables.p.tolerations.all(t, t in variables.approved.tolerations || (t.key == "node.kubernetes.io/memory-pressure"
       && t.operator == "Exists" && t.effect == "NoSchedule" && !has(t.tolerationSeconds) && !has(t.value)))
   - expression: object.kind == "Pod" || object.spec.template.metadata.labels["app.kubernetes.io/name"] == variables.label
-  - expression: '!has(variables.p.initContainers)'
+  - expression: 'variables.label == "grafana" ? has(variables.p.initContainers) && variables.p.initContainers ==
+      variables.approved.initContainers : !has(variables.p.initContainers)'
   - expression: '!has(variables.p.ephemeralContainers)'
   - expression: '!has(variables.p.hostAliases)'
   - expression: '!has(variables.p.runtimeClassName)'
@@ -1220,18 +1242,19 @@ spec:
       || variables.p.securityContext == variables.approved.securityContext)
   - expression: has(variables.p.imagePullSecrets) == has(variables.approved.imagePullSecrets) && (!has(variables.p.imagePullSecrets)
       || variables.p.imagePullSecrets == variables.approved.imagePullSecrets)
-  - expression: has(variables.p.dnsPolicy) == has(variables.approved.dnsPolicy) && (!has(variables.p.dnsPolicy) || variables.p.dnsPolicy
-      == variables.approved.dnsPolicy)
+  - expression: has(variables.p.dnsPolicy) == has(variables.approved.dnsPolicy) && (!has(variables.p.dnsPolicy)
+      || variables.p.dnsPolicy == variables.approved.dnsPolicy)
   - expression: has(variables.p.schedulerName) == has(variables.approved.schedulerName) && (!has(variables.p.schedulerName)
       || variables.p.schedulerName == variables.approved.schedulerName)
   - expression: has(variables.p.enableServiceLinks) == has(variables.approved.enableServiceLinks) && (!has(variables.p.enableServiceLinks)
       || variables.p.enableServiceLinks == variables.approved.enableServiceLinks)
-  - expression: has(variables.p.hostUsers) == has(variables.approved.hostUsers) && (!has(variables.p.hostUsers) || variables.p.hostUsers
-      == variables.approved.hostUsers)
+  - expression: has(variables.p.hostUsers) == has(variables.approved.hostUsers) && (!has(variables.p.hostUsers)
+      || variables.p.hostUsers == variables.approved.hostUsers)
   - expression: variables.p.restartPolicy == variables.approved.restartPolicy
   - expression: '!has(variables.p.priorityClassName) && !has(variables.p.schedulingGates)'
   - expression: '!has(variables.p.os) || variables.p.os.name == "linux"'
-  - expression: object.kind != "Deployment" || (object.spec.strategy.type == "Recreate" && object.spec.replicas <= 1)
+  - expression: object.kind != "Deployment" || (object.spec.strategy.type == "Recreate" && object.spec.replicas
+      <= 1)
   - expression: '!has(variables.meta.annotations) || variables.meta.annotations.size() == 0'
   - expression: variables.meta.labels.all(k, k in ["app.kubernetes.io/name","astracode.io/template","astracode.io/environment","pod-template-hash","batch.kubernetes.io/controller-uid","batch.kubernetes.io/job-name","controller-uid","job-name"])
 ---
@@ -1421,13 +1444,20 @@ metadata:
   name: release-rollout
   namespace: astracode-app
 rules:
-- apiGroups: [""]
-  resources: [configmaps]
-  resourceNames: [node-observation]
-  verbs: [get]
-- apiGroups: [""]
-  resources: [configmaps]
-  verbs: [create]
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  resourceNames:
+  - node-observation
+  verbs:
+  - get
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  verbs:
+  - create
 - apiGroups:
   - apps
   resources:
@@ -1442,6 +1472,10 @@ rules:
   - problem-service
   - submission-service
   - website
+  - alloy
+  - victorialogs
+  - prometheus
+  - grafana
 - apiGroups:
   - batch
   resources:
@@ -1499,13 +1533,20 @@ metadata:
   name: release-rollout
   namespace: astracode-judge
 rules:
-- apiGroups: [""]
-  resources: [configmaps]
-  resourceNames: [node-observation]
-  verbs: [get]
-- apiGroups: [""]
-  resources: [configmaps]
-  verbs: [create]
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  resourceNames:
+  - node-observation
+  verbs:
+  - get
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  verbs:
+  - create
 - apiGroups:
   - apps
   resources:
@@ -1788,17 +1829,29 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     resourceRules:
-    - apiGroups: [""]
-      apiVersions: [v1]
-      operations: [CREATE]
-      resources: [configmaps]
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      resources:
+      - configmaps
   matchConditions:
   - name: release-poller
     expression: request.userInfo.username == "astra-poller"
   validations:
-  - expression: 'object.metadata.namespace == "astracode-app" ? object.metadata.name.matches("^(auth-service|problem-service|submission-service|envoy)-config-[a-z0-9]{10}$") : object.metadata.namespace == "astracode-judge" && object.metadata.name.matches("^judge-worker-config-[a-z0-9]{10}$")'
-  - expression: has(object.immutable) && object.immutable && !has(object.binaryData) && !has(object.metadata.ownerReferences) && !has(object.metadata.finalizers)
-  - expression: 'object.metadata.name.startsWith("envoy-config-") ? object.data.size() == 2 && "envoy.yaml" in object.data && "edge.lua" in object.data : object.data.size() == 1 && "config.yaml" in object.data'
+  - expression: 'object.metadata.namespace == "astracode-app" ? object.metadata.name.matches("^(auth-service|problem-service|submission-service|envoy|alloy|victorialogs|prometheus|grafana)-config-[a-z0-9]{10}$")
+      : object.metadata.namespace == "astracode-judge" && object.metadata.name.matches("^judge-worker-config-[a-z0-9]{10}$")'
+  - expression: has(object.immutable) && object.immutable && !has(object.binaryData) && !has(object.metadata.ownerReferences)
+      && !has(object.metadata.finalizers)
+  - expression: 'object.metadata.name.startsWith("envoy-config-") ? object.data.size() == 2 && "envoy.yaml" in object.data
+      && "edge.lua" in object.data : object.metadata.name.startsWith("alloy-config-") ? object.data.size() == 1
+      && "config.alloy" in object.data : object.metadata.name.startsWith("prometheus-config-") ? object.data.size()
+      == 1 && "prometheus.yml" in object.data : object.metadata.name.startsWith("grafana-config-") ? object.data.size()
+      == 5 && ["grafana.ini","datasources.yaml","dashboards.yaml","system-overview.json","judging-overview.json"].all(k,k
+      in object.data) : object.metadata.name.startsWith("victorialogs-config-") ? object.data.size() == 5 && ["VL_storageDataPath","VL_retentionPeriod","VL_retention_maxDiskSpaceUsageBytes","VL_storage_minFreeDiskSpaceBytes","VL_memory_allowedBytes"].all(k,k
+      in object.data) : object.data.size() == 1 && "config.yaml" in object.data'
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -1806,4 +1859,5 @@ metadata:
   name: astra-release-configmaps
 spec:
   policyName: astra-release-configmaps
-  validationActions: [Deny]
+  validationActions:
+  - Deny

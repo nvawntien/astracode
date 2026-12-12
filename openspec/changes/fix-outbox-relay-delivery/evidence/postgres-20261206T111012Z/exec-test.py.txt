@@ -1,9 +1,0 @@
-import json,os,pathlib
-p=pathlib.Path
-cg=[x.split(':',2)[2] for x in p('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::')][0]
-base=p('/sys/fs/cgroup')/cg.lstrip('/')
-v={k:(base/k).read_text().strip() for k in ['cpu.max','memory.max','memory.swap.max']}
-quota,period=v['cpu.max'].split();assert quota!='max' and int(quota)<=int(period)
-assert v['memory.max']=='268435456' and v['memory.swap.max']=='0'
-p(os.environ['M113_LIMITS_FILE']).write_text(json.dumps(v,indent=2))
-os.execv(os.environ['M113_BINARY'],[os.environ['M113_BINARY'],'-test.v','-test.count=1','-test.timeout=120s','-test.run=^TestPostgres'])

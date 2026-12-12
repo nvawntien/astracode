@@ -111,6 +111,8 @@ requires a pass without any skipped suite for
 
 GitHub Actions workflows in `.github/workflows/`:
 
+Current final-sprint direction is [ADR-0017](../architecture/adr/0017-s2-on-demand-and-application-gitops.md): S2 operates on demand without session/time gates; S3 Azure Testing is deferred. Argo CD application cutover is in progress. `ARGOCD_ENABLED=true` disables the legacy staging workflow's guest path after cutover; ordinary CI/tests remain required. See [actual S2 status](../architecture/s2-operations.md).
+
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `ci.yml` | pull requests, pushes to `main`, called by release automation | Go test/vet/race, PostgreSQL integration suites (`postgres-integration` job), judge benchmark and collector checks, website typecheck/lint/tooling format/unit tests/gateway client contract/build, Envoy checks, development and production Compose validation, deployment-script checks, image builds |
@@ -154,3 +156,21 @@ The [M0-13 evidence map](../evidence/m0-13-phase-a.md) links verification comman
 
 See [DATA.md](DATA.md) for database ownership. Validate gateway
 configuration with `python3 envoy/tests/integration.py`.
+
+## Observability verification (M0-14)
+
+Use the existing module-scoped Go checks and full `make test` for affected source
+and the consolidated handoff. Shared fixture tests are offline unless their
+individual command explicitly requests a separately authorized native fixture:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools/observability:infra/azure/lifecycle \
+  python3 -B -m unittest discover -s tools/observability -p 'test_*.py'
+```
+
+Do not rerun resource campaigns for evidence-only changes. Preserve exact source,
+artifact/configuration identities, original failures and command exits; use the
+[scenario matrix](../evidence/m0-14-scenario-matrix.md) to distinguish unit/actual
+local/native/S2 scope. Native full-stack resource acceptance requires a genuine
+owner-confirmed exclusive window, current host checks and the existing measurement
+lock; the Phase C functional exception does not waive that requirement.

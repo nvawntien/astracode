@@ -47,8 +47,9 @@ permanent links and the suite do not depend on an active OpenSpec change folder.
 - **Correlation** uses exactly one canonical lowercase UUID in managed-ingress `X-Request-ID` and gRPC
   `x-request-id`; missing/malformed/duplicate transport metadata creates a safe operation ID. It is diagnostic,
   not authorization or proof of originating HTTP identity. Events carry known request correlation as
-  `correlationid`; scheduled events without a request omit it. M0-14's committed legacy `correlation_id` and
-  `legacy_attempt` fallback proposal remains pending, as documented with its source commit in ADR-0005 §5.
+  `correlationid`; scheduled events without a request omit it. M0-14 implements optional legacy `correlation_id` and
+  deterministic `legacy_attempt` fallback in its change; the full canonical S2 acceptance remains Task 6.2.
+  See the [baseline guide](../reliability-observability.md) for exact implemented/evidence boundaries.
   AttemptID fallback never proves HTTP origin and must not populate domain-event request correlation.
 - **Identities:** request correlation links operations; event identity identifies a fact; durable outbox publication
   identity tracks one representation/destination with independent status; Judge AttemptID fences official results.
@@ -124,3 +125,9 @@ Validate both draft and implemented OpenAPI plus synthetic schema fixtures with
 `openapi-spec-validator==0.7.2` (and its dependencies). These are document checks;
 `make test-db`/`make test` verify runtime paths. No entitlement or teaser projection
 is defined by this contract. See the [M1-04 handoff](../../../openspec/changes/add-content-tracks/design.md#handoff-to-m1-04).
+## Notification implementation drafts
+
+M1-10's [permanent contract packet](notification/README.md) contains proposed REST/private-native contracts,
+shared actor/snapshot semantics and planning checks. The [program ledger](../notification/program.md) assigns
+exclusive child ownership and keeps F-READY/owner approvals unpublished until actual evidence. These drafts do
+not change the accepted [domain event contracts](events/README.md) or authorize runtime implementation.

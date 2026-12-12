@@ -1,6 +1,0 @@
-Running as unit: m113-pg-4f1bd444ad79-build.service
-          Finished with result: success
-Main processes terminated with: code=exited, status=0/SUCCESS
-               Service runtime: 2.379s
-             CPU time consumed: 1.571s
-                   Memory peak: 256M (swap: 0B)

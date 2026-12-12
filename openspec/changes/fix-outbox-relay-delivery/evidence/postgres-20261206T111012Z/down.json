@@ -1,6 +1,0 @@
-{
-  "original_file": "down.txt",
-  "encoding": "utf-8",
-  "raw_sha256": "4f8e4a06785392bb55e1eabdaa293304bf5d582e4b682003ab6dd1486245cd26",
-  "text": " Container m113-pg-4f1bd444ad79-postgres-1 Stopping \n Container m113-pg-4f1bd444ad79-postgres-1 Stopped \n Container m113-pg-4f1bd444ad79-postgres-1 Removing \n Container m113-pg-4f1bd444ad79-postgres-1 Removed \n Network m113-pg-4f1bd444ad79_default Removing \n Network m113-pg-4f1bd444ad79_default Removed \n"
-}

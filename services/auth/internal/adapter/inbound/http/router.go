@@ -2,9 +2,13 @@ package http
 
 import (
 	"context"
+	"go-judge-system/pkg/metrics"
+	"net"
 	"net/http"
+	"sync"
 
 	"go-judge-system/services/auth/internal/adapter/inbound/http/handler"
+	membershiphandler "go-judge-system/services/auth/internal/adapter/inbound/http/handler/membership"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -14,21 +18,37 @@ import (
 )
 
 type Router struct {
+	metrics    *metrics.Registry
+	ready      chan struct{}
+	readyOnce  sync.Once
 	engine     *gin.Engine
 	auth       *handler.AuthHandler
 	user       *handler.UserHandler
 	admin      *handler.AdminHandler
+	membership *membershiphandler.Handler
 	middleware gin.HandlerFunc
 	server     *http.Server
 }
 
+func NewRouterWithMembership(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger, registry *metrics.Registry, membership *membershiphandler.Handler) *Router {
+	router := NewRouterWithMetrics(authHandler, userHandler, adminHandler, authMiddleware, logger, registry)
+	router.membership = membership
+	return router
+}
+
 func NewRouter(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger) *Router {
+	return NewRouterWithMetrics(authHandler, userHandler, adminHandler, authMiddleware, logger, nil)
+}
+
+func NewRouterWithMetrics(authHandler *handler.AuthHandler, userHandler *handler.UserHandler, adminHandler *handler.AdminHandler, authMiddleware gin.HandlerFunc, logger *zap.Logger, registry *metrics.Registry) *Router {
 	r := gin.New()
 	r.Use(pkgmiddleware.NewRequestMetadataMiddleware())
+	r.Use(pkgmiddleware.UnifiedLogger(logger, registry))
 	r.Use(pkgmiddleware.Recovery(logger))
-	r.Use(pkgmiddleware.UnifiedLogger(logger))
 
 	return &Router{
+		metrics:    registry,
+		ready:      make(chan struct{}),
 		engine:     r,
 		auth:       authHandler,
 		user:       userHandler,
@@ -73,6 +93,10 @@ func (r *Router) SetupRoutes() {
 		me.GET("", r.user.GetMe.Handle)
 		me.PATCH("/profile", r.user.UpdateProfile.Handle)
 		me.POST("/avatar", r.user.UploadAvatar.Handle)
+		if r.membership != nil {
+			me.GET("/membership", r.membership.Self)
+			me.POST("/membership/checkout", r.membership.Checkout)
+		}
 	}
 
 	user := r.engine.Group("/api/v1/users")
@@ -88,6 +112,16 @@ func (r *Router) SetupRoutes() {
 		admin.GET("/users/:user_id", isAdmin, r.admin.Users.Get)
 		admin.PATCH("/users/:user_id/suspension", isAdmin, r.admin.Users.SetSuspension)
 		admin.PUT("/users/:user_id/role", isAdmin, r.admin.AssignRole.Handle)
+		if r.membership != nil {
+			admin.GET("/users/:user_id/membership", isAdmin, r.membership.Admin)
+			admin.POST("/users/:user_id/membership", isAdmin, r.membership.Grant)
+			admin.DELETE("/users/:user_id/membership", isAdmin, r.membership.Revoke)
+		}
+	}
+	if r.metrics != nil {
+		for _, route := range r.engine.Routes() {
+			r.metrics.RegisterRoute(route.Method, route.Path)
+		}
 	}
 }
 
@@ -97,7 +131,16 @@ func (r *Router) Start(address string) error {
 		Handler: r.engine,
 	}
 
-	return r.server.ListenAndServe()
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return err
+	}
+	r.readyOnce.Do(func() {
+		if r.ready != nil {
+			close(r.ready)
+		}
+	})
+	return r.server.Serve(listener)
 }
 
 func (r *Router) Shutdown(ctx context.Context) error {
@@ -107,3 +150,5 @@ func (r *Router) Shutdown(ctx context.Context) error {
 
 	return r.server.Shutdown(ctx)
 }
+
+func (r *Router) Ready() <-chan struct{} { return r.ready }

@@ -7,7 +7,9 @@ from pathlib import Path
 import re
 import subprocess
 
+import release_profile as profiles
 from redis_acl import render
+NOTIFICATION_KEYS={"NOTIFICATION_DATABASE_URL"}
 
 KEYS = {
     "auth-service-runtime": {
@@ -41,21 +43,52 @@ KEYS = {
     "minio-runtime": {"MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD"},
     "postgres-runtime": {"POSTGRES_PASSWORD"},
 }
+OBSERVABILITY_KEYS = {
+    "grafana-runtime": {"GF_SECURITY_ADMIN_USER", "GF_SECURITY_ADMIN_PASSWORD"},
+    "observability-operator-ca": {"ca.crt"},
+    "observability-operator-tls": {"tls.crt", "tls.key"},
+}
 
 
-def generate(values):
+def generate_observability(values):
+    if set(values) != set(OBSERVABILITY_KEYS):
+        raise ValueError("exact observability secret inventory required")
+    for name, keys in OBSERVABILITY_KEYS.items():
+        if set(values[name]) != keys or any(not isinstance(v, str) or not v or "\0" in v for v in values[name].values()):
+            raise ValueError("unexpected observability secret fields")
+    if len(values["grafana-runtime"]["GF_SECURITY_ADMIN_PASSWORD"]) < 24:
+        raise ValueError("managed Grafana bootstrap credential required")
+    for name, key in (("observability-operator-ca", "ca.crt"), ("observability-operator-tls", "tls.crt")):
+        if not values[name][key].startswith("-----BEGIN CERTIFICATE-----"):
+            raise ValueError("managed operator TLS certificate required")
+    if "PRIVATE KEY-----" not in values["observability-operator-tls"]["tls.key"]:
+        raise ValueError("managed operator server key required")
+    return values
+
+
+def generate(values,contract_version=1):
+    selected=dict(KEYS)
+    if profiles.version(contract_version)==3:selected["notification-service-runtime"]=NOTIFICATION_KEYS
     def require_distinct(items):
         if any(len(s) < 16 for s in items) or len(set(items)) != len(items):
             raise ValueError("expected distinct managed credentials")
 
     result = {}
-    for name, keys in KEYS.items():
+    for name, keys in selected.items():
         item = values[name]
         if set(item) != keys or any(
             not isinstance(v, str) or not v or "\0" in v for v in item.values()
         ):
             raise ValueError("unexpected fields in " + name)
         result[name] = dict(item)
+    if contract_version==3:
+        # Full DSN stays in the private loader; never log it. Go also verifies TLS/config/role after connect.
+        dsn=result["notification-service-runtime"]["NOTIFICATION_DATABASE_URL"]
+        tokens=dsn.split();pairs=[part.split('=',1) for part in tokens]
+        if any(len(pair)!=2 for pair in pairs) or len({pair[0] for pair in pairs})!=len(pairs):raise ValueError("duplicate/invalid Notification DSN field")
+        values=dict(pairs);expected={"host":"postgres.astracode-app.svc","port":"5432","dbname":"notification_db","user":"notification_service","sslmode":"verify-full","sslrootcert":"/run/astra/pg-ca/ca.crt"}
+        if set(values)!=set(expected)|{"password"} or any(values.get(k)!=v for k,v in expected.items()) or not re.fullmatch('[a-f0-9]{64}',values.get('password','')):raise ValueError("Notification requires fixed owning target and verified managed TLS")
+        if values['password'] in [result[o+'-service-runtime']['DATABASE_PASSWORD'] for o in ('auth','problem','submission')]:raise ValueError("Notification database credential must be distinct")
     owners = ("auth", "problem", "submission")
     require_distinct(
         [result[o + "-service-runtime"]["DATABASE_PASSWORD"] for o in owners]
@@ -94,10 +127,10 @@ def generate(values):
     return result
 
 
-def read_vault(host, name, access):
+def read_vault(host, name, access, allowed=None):
     if (
         not re.fullmatch(r"[a-z][a-z0-9-]{1,22}[a-z0-9]\.vault\.azure\.net", host)
-        or name not in KEYS
+        or name not in (KEYS if allowed is None else allowed)
     ):
         raise ValueError("unexpected vault or object")
     conn = http.client.HTTPSConnection(host, timeout=5)
@@ -119,9 +152,21 @@ def read_vault(host, name, access):
 
 
 def deliver_runtime(settings, access):
-    data = generate(
-        {name: read_vault(settings["vault_host"], name, access) for name in KEYS}
-    )
+    profile=profiles.version(settings)
+    names=set(KEYS)|({"notification-service-runtime"} if profile==3 else set())
+    data=generate({name:read_vault(settings["vault_host"],name,access,names) for name in names},profile)
+    deliver_data(data)
+
+
+def deliver_observability(settings, access):
+    # Separate explicit operation. Missing telemetry credentials never prevent
+    # the existing core secret delivery/startup path.
+    values = {name: read_vault(settings["vault_host"], name, access, OBSERVABILITY_KEYS)
+              for name in OBSERVABILITY_KEYS}
+    deliver_data(generate_observability(values))
+
+
+def deliver_data(data):
     for name, fields in data.items():
         argv = [
             "/usr/local/bin/k3s",
@@ -161,8 +206,12 @@ def deliver_runtime(settings, access):
 
 
 if __name__ == "__main__":
+    import argparse
     from host_services import identity_token
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--observability", action="store_true")
+    args = parser.parse_args()
     settings = json.loads(Path("/etc/astracode/secret-loader.json").read_text())
     access = identity_token(settings["loader_client_id"], "https://vault.azure.net")
-    deliver_runtime(settings, access)
+    (deliver_observability if args.observability else deliver_runtime)(settings, access)

@@ -11,6 +11,7 @@ import (
 	"go-judge-system/pkg/cache"
 	"go-judge-system/pkg/config"
 	"go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/pkg/minio"
 	"go-judge-system/services/auth/internal/adapter/inbound/grpc"
@@ -19,6 +20,7 @@ import (
 	"go-judge-system/services/auth/internal/adapter/inbound/http/handler"
 	admin2 "go-judge-system/services/auth/internal/adapter/inbound/http/handler/admin"
 	auth2 "go-judge-system/services/auth/internal/adapter/inbound/http/handler/auth"
+	membership2 "go-judge-system/services/auth/internal/adapter/inbound/http/handler/membership"
 	user2 "go-judge-system/services/auth/internal/adapter/inbound/http/handler/user"
 	"go-judge-system/services/auth/internal/adapter/outbound/cache/redis"
 	"go-judge-system/services/auth/internal/adapter/outbound/crypto"
@@ -29,6 +31,7 @@ import (
 	minio2 "go-judge-system/services/auth/internal/adapter/outbound/storage/minio"
 	"go-judge-system/services/auth/internal/application/usecase/admin"
 	"go-judge-system/services/auth/internal/application/usecase/auth"
+	"go-judge-system/services/auth/internal/application/usecase/membership"
 	"go-judge-system/services/auth/internal/application/usecase/user"
 	"go-judge-system/services/auth/internal/container"
 )
@@ -57,11 +60,11 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	}
 	tokenRepository := redis.NewTokenRepository(client)
 	passwordEncoder := security.NewBcryptHasher()
-	authAbuseLimiter := redis.NewAuthAbuseLimiter(client)
 	abuseAdmission := redis.NewAbuseAdmission(client)
 	authAbuseConfig := cfg.AuthAbuse
 	registerUseCase := auth.NewRegisterUseCaseWithAbuse(userRepository, mailProvider, tokenGenerator, tokenRepository, passwordEncoder, abuseAdmission, authAbuseConfig)
 	registerHandler := auth2.NewRegisterHandler(registerUseCase)
+	authAbuseLimiter := redis.NewAuthAbuseLimiter(client)
 	verifyEmailUseCase := auth.NewVerifyEmailUseCaseWithAbuse(tokenGenerator, tokenRepository, userRepository, authAbuseLimiter, authAbuseConfig)
 	verifyEmailHandler := auth2.NewVerifyEmailHandler(verifyEmailUseCase)
 	resendVerificationUseCase := auth.NewResendVerificationUseCaseWithAbuse(userRepository, mailProvider, tokenGenerator, tokenRepository, abuseAdmission, authAbuseConfig)
@@ -110,12 +113,17 @@ func InitializeApp(cfg *config.Config) (*container.App, error) {
 	adminUsersHandler := admin2.NewAdminUsersHandler(adminUsersUseCase)
 	adminHandler := handler.NewAdminHandler(assignRoleHandler, adminUsersHandler)
 	handlerFunc := middleware.NewAuthMiddleware(logoutAllIATStore)
-	router := http.NewRouter(authHandler, userHandler, adminHandler, handlerFunc, zapLogger)
+	registry := metrics.Provide(loggerConfig)
+	membershipRepository := postgres.NewMembershipRepository(db)
+	membershipUseCase := membership.NewService(membershipRepository, jwtProvider, logoutAllIATStore)
+	membershipHandler := membership2.NewHandler(membershipUseCase)
+	router := http.NewRouterWithMembership(authHandler, userHandler, adminHandler, handlerFunc, zapLogger, registry, membershipHandler)
 	resolvePublicUserUseCase := user.NewResolvePublicUserUseCase(userRepository)
 	resolvePublicUserHandler := handler2.NewResolvePublicUserHandler(resolvePublicUserUseCase)
 	publicUserServer := grpc.NewPublicUserServer(resolvePublicUserHandler)
-	server := grpc.NewServer(serverConfig, publicUserServer)
-	app := container.NewApp(cfg, router, server, zapLogger)
+	server := grpc.NewServerWithMetrics(serverConfig, publicUserServer, zapLogger, registry)
+	metricsServer := metrics.NewServer(cfg, registry)
+	app := container.NewApp(cfg, router, server, zapLogger, metricsServer)
 	return app, nil
 }
 

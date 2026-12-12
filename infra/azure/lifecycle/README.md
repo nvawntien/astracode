@@ -1,5 +1,7 @@
 # App activation, rollback and shutdown
 
+> [ADR-0017](../../../docs/architecture/adr/0017-s2-on-demand-and-application-gitops.md) supersedes every S2 session-window, expiry, off-time and scheduled-cleanup prerequisite below. Those rules must not block ordinary S2 Portal start/deallocate or application CD. Data, migration and sandbox safeguards remain. The old host delivery path is being replaced by Argo CD; do not run competing controllers. S3 is Deferred until features and production finish. [Current operations](../../../docs/architecture/s2-operations.md).
+
 On boot, the platform leaves application, judging, migration and tester access closed. App verifies the retained disk before starting k3s. The rollout runs as `astra-poller` with named workload roles. The `astra-activation` service uses its permit key, restricted kubeconfig and database fence login. It reads the canonical S4 receipt with the scoped App identity. The separate secret loader retrieves its exact Key Vault secrets. Ordinary Pods cannot use host IMDS. No Judge workload or host has an Azure identity. Host Unix sockets check the peer UID.
 
 Load reviewed packages and configuration during infrastructure bootstrap. Use protected operator access for platform installation and owner window commands. App root and the protected delivery workflow's App-only Action Run Command authority are part of the trust boundary. Deploy code uses an explicit Action Run Command invocation of the installed `host_services.py delivery submit`, with only the frozen input. Tester admission requires the same approved run's explicit handoff after observed rollout and smoke. Missing or expired handoff closes access and expires workload permits. The workflow holds no Kubernetes or SSH credential. [Release approval and dispatch](../../../scripts/release/README.md) · [Azure scope](../README.md#provisioning-privileges)
@@ -62,3 +64,29 @@ The consolidated November 30 recovery authorization permits an attended S3 opera
 1. Install two distinct source-verified rehearsal receipts. In the protected workflow, deploy A with a compatible artifact, deploy B with A as verified fallback, and roll back to A with B as compatible fallback. Compare actual OCI digests, exact configuration, all three histories, readiness and smoke. Record rollback time and verify failure closes access.
 2. Under separate S3 authorization interrupt one rollout or migration. Verify scheduled or emergency deallocation and retained inventory. Restart manually under a fresh owner-approved window, verify the two new node boot identities and same App mount, and confirm stale Jobs, app processes, outbox, result consumption and judging remain fenced before separate recovery approval.
 3. Verify live mount failure/reattachment, private endpoints and mandated isolation under ADR-0012, including CPU, memory, process, wall/output limits and denial of networking, metadata and credentials to submitted code. Exercise attempted authority outside the App deployment profile. Confirm both VM states after expiry or an early stop. Use the standalone deallocate-only operator path for a missed or partial stop. Preserve the disk and state as authorized and review any S3 resource deletion separately.
+
+## Telemetry and operator maintenance (M0-14)
+
+After compatible protected-main tooling is reviewed, the operator separately
+authorizes quiet-host installation of the exact hash/source-bound reader package
+on both App and Judge. Use the installed `reader_install.py install --package
+... --sha256 ... --source ... --role app|judge` and `verify --role app|judge`
+contracts; require identical approved package/source, correct role and both
+capabilities before V2 activation. Preserve pending markers after interruption;
+only the same reviewed package may resume. Do not replace readers by copying
+individual Python files or downgrade to V1-only readers while V2 is selectable.
+
+Verify parent LUN/UUID/free reserve before the separately approved telemetry
+allocation or retained mount. `telemetry_storage.py` owns initialization, mount
+and verify; fixed image/record/mount identities and no-fallback paths are mandatory.
+Never reformat retained state. Core startup/drain does not depend on telemetry.
+
+Use the protected delivery `grant-operator`/`revoke-operator` actions only with
+current exact release/operation/window and protected CA/roster/source prerequisites.
+Tester admission cannot substitute for operator authority or Grafana sign-in.
+For separately approved retirement, the installed `telemetry_retire.py --operation
+<current-operation>` durably closes authority first, quiesces only monitoring,
+then verifies and normally detaches retained storage. Failure stays closed with
+its marker/evidence; no forced unmount or journal rewrite. See
+[baseline operations](../../../docs/architecture/reliability-observability.md)
+and [S2 acceptance sequence](../../../docs/evidence/m0-14-s2-acceptance-plan.md).
