@@ -1,31 +1,25 @@
 # progress.md — add-quizzes
 
 ## Verified state
-- Branch/worktree: codex7/quiz-runtime-integration, durable quiz-page-review worktree. Normal current develop merge resolves only this progress file; reviewed05971bfd source remains unchanged.
-- Base: current develop a7a3aecb; normal merge76bd3236 preserves HTTP14301457ee7 and Quiz1339ef69eae/provenance without conflicts. No owning144 source imported.
-- Baseline GOTOOLCHAIN=go1.25.8 make test-quick PASS; durable runtime-baseline.log in /home/vantien/.cache/astracode-codex7.
-- Final GOTOOLCHAIN=go1.25.8 make test PASS (exit0): all Go module tests/vet/race,757 frontend tests/35files, production build with /quizzes/[id], Compose, strict OpenSpec30/30. Durable quiz-page-full.log in the same cache directory.
-- Focused npm test -- tests/quiz-page.test.ts tests/quiz-practice.test.ts PASS9; typecheck, format:check:tooling, scoped ESLint PASS.
-- Focused Problem handler/evaluator go test -race and go vet PASS; strict add-quizzes validation/diff check PASS.
-- Task5.1: page tests use real shared API client/explicit fetch fixtures for safe detail→revision-bound answer→committed feedback, Guest disabled answer/sign-in return, unavailable API with no fabricated content.
-- Task5.2: TestVerifiedClaimsAndGuestProjection covers typed PremiumUntil propagation on GET/POST with spoofed header; TestRealServiceActorBindingAndContainment still denies premium tracks for entitled users/admins.
-- Prior tasks1–4/source/reviews remain preserved. Exact app/API/account-switch test bytes match143; only page/sign-in link/verified claims source changes in this increment.
+- PR133 account/session correction MERGED e5b29b21; PR143 reviewed01457ee7 MERGED56ad46b1. Reviewed evaluator/client/HTTP provenance retained.
+- PR155 has explicit focused integration PASS at05971bfd08664cd3c8f972d6fcbbf5a059ffb79a. Normal current develop integration resolves only this progress file; all reviewed page/sign-in/verified entitlement source/test blobs remain unchanged.
+- Current full NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS: Go tests/vet/race, frontend tests/build, Compose and35strict. Evidence /home/vantien/.cache/astracode-codex7/quiz-page-current-full.log. Earlier757test/30strict full also passed; current result supersedes it.
+- Focused Quiz HTTP/application race and vet PASS. Prior9 page/practice tests, typecheck/format/scoped lint PASS; current full run includes account-switch and page regressions.
+- Parent143 current full PASS912frontend/47files/35strict; exact combined178+143 HTTP/Community/Quiz/container race/vet PASS. Newly merged Auth165/185 user/current-account/profile race/vet PASS.
 
 ## Last session
-- Recovered clean work and published sources after /tmp worktree cleanup; durable home worktree replaces expired /tmp paths.
-- Added AppShell Quiz page and existing /login?next= flow. Used now-available verified Claims.PremiumUntil; no raw-header authority or containment relaxation.
-- Focused Codex peer delta review: no findings; this is not designated ChatGPT acceptance or formal GitHub approval.
-- PR133 correction reviewed9ef69eae is MERGED e5b29b21. PR155 reviewed05971bfd has explicit focused integration PASS; parent143 reviewed01457ee7 now has explicit focused PASS and separate compatible integration underway.
+- Normal merge incorporates actual143/178 and Auth165/185 without source conflicts or changing reviewed155 implementation. Both accepted parent review dispositions remain independent.
+- Page uses AppShell and existing sign-in return; typed Claims.PremiumUntil propagates through existing Quiz actor, never raw browser header authority. DSA containment remains enforced for staff and entitled users.
+- Community170 admission observations/locked recheck and structural Quiz validator MERGED ddc6130f;178 moderation commands MERGED bda2743b. Eligibility policy community-eligibility-v1 accepted5s/RPC2s.
 
 ## Broken or unverified
-- No live Quiz API registration, runtime composition, gateway mapping or production SQL/publication acceptance is established by the page or fetch fixtures.
-- Owning adapter144feb766eb has separate real PG evidence; its candidate schema allocation/promotion and actual approval/publication remain Codex1/Codex8 prerequisites.
-- Admission evidence/precheck170 is MERGED ddc6130f; community-eligibility-v1 lifetime5s/RPC2s accepted1277644714358. Actual bound observations and owning draft/admission/approval/native activation remain prerequisites.
-- Premium runtime remains denied under DSA containment, including staff. Full build has pre-existing unrelated lint warnings.
-- Current-head hosted CI and integrated verification follow normal merge. No runtime/deployment acceptance follows source PASS.144 acceptance covers its Quiz seam only, not inherited lifecycle/shared Outbox; central adoption remains1277646712173.
+- SOURCE READY page only until current hosted checks/compatibility integration. No active Quiz API/schema/relay or genuine publication/answer demo inferred from fetch fixtures.
+-144 inspected Quiz evaluation seam PASS does not approve inherited shared Outbox/lifecycle. Current develop lacks pkg/outbox; central adoption request1277646712173 remains concrete prerequisite to144/162 native composition.
+- Codex8 owns real draft/admission/precheck/approval writers and persistence. Codex1 owns official schema/grants/provider/pinned Wire/gateway, Codex2 deployment. Actual bound observations remain required, no permissive replacement.
+- Original runtime acceptance stays open. No STAGED/DEMO VERIFIED claim; existing unrelated lint warnings unchanged.
 
 ## Next action
-- Task5.3: full verification recorded above; source/evidence published in155 and designated review requested. Next: address actual review/CI findings and owning authoring/admission integration as authority/schema dependencies arrive; do not duplicate Outbox or edit others' shared runtime files without coordination.
+- Confirm current required CI and unchanged reviewed source, merge through authorized workflow; consume actual owning publication/native readiness and execute real moderator-to-learner Quiz journey. Recovery1919921b2b9 contract handed1357646891844; implementation remains owning dependency.
 
 ## Notes for the reviewer
-- Issues128/127/124 retain coordination; stable Codex4 Learning API unchanged. No new env/service/flag/migration/event/gateway/CI/Platform changes.
+- No new env/service/flag/migration/event, CI/Platform or production change. Source PASS is not runtime acceptance. All contributor ancestry retained by normal merges.
