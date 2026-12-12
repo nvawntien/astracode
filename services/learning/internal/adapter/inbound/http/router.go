@@ -2,53 +2,65 @@
 package http
 
 import (
-	"time"
-
 	"github.com/gin-gonic/gin"
+	"go-judge-system/pkg/metrics"
 	pkgmiddleware "go-judge-system/pkg/middleware"
-	"go-judge-system/services/learning/internal/adapter/inbound/http/handler"
-	"go-judge-system/services/learning/internal/application"
+	adminhandler "go-judge-system/services/learning/internal/adapter/inbound/http/handler/admin"
+	"go-judge-system/services/learning/internal/adapter/inbound/http/handler/common"
+	userhandler "go-judge-system/services/learning/internal/adapter/inbound/http/handler/user"
+	"go-judge-system/services/learning/internal/application/port/inbound"
 	"go.uber.org/zap"
+	"time"
 )
 
 // NewRouter requires verified gateway authentication middleware for private routes.
 // Public handlers always use Guest, regardless of preexisting claims or headers.
-func NewRouter(svc *application.Service, private gin.HandlerFunc) *gin.Engine {
+func NewRouter(svc inbound.LearningUseCase, private gin.HandlerFunc) *gin.Engine {
 	return NewRouterWithLogger(svc, private, zap.NewNop())
 }
-
-// NewRouterWithLogger installs the shared metadata, completion logger and recovery stack.
-func NewRouterWithLogger(svc *application.Service, private gin.HandlerFunc, log *zap.Logger) *gin.Engine {
-	return newRouterWithLogger(svc, private, time.Now, log)
+func NewRouterWithLogger(svc inbound.LearningUseCase, private gin.HandlerFunc, log *zap.Logger) *gin.Engine {
+	return NewRouterWithMetrics(svc, private, log, nil)
 }
-func newRouter(svc *application.Service, private gin.HandlerFunc, now func() time.Time) *gin.Engine {
+func NewRouterWithMetrics(svc inbound.LearningUseCase, private gin.HandlerFunc, log *zap.Logger, registry *metrics.Registry) *gin.Engine {
+	return NewRouterWithHandlers(userhandler.NewHandler(svc, time.Now), adminhandler.NewHandler(svc, time.Now), private, log, registry)
+}
+func newRouter(svc inbound.LearningUseCase, private gin.HandlerFunc, now func() time.Time) *gin.Engine {
 	return newRouterWithLogger(svc, private, now, zap.NewNop())
 }
-func newRouterWithLogger(svc *application.Service, private gin.HandlerFunc, now func() time.Time, log *zap.Logger) *gin.Engine {
-	if svc == nil || private == nil || log == nil {
-		panic("learning HTTP requires service, verified private middleware and logger")
+func newRouterWithLogger(svc inbound.LearningUseCase, private gin.HandlerFunc, now func() time.Time, log *zap.Logger) *gin.Engine {
+	return NewRouterWithHandlers(userhandler.NewHandler(svc, now), adminhandler.NewHandler(svc, now), private, log, nil)
+}
+
+// NewRouterWithHandlers accepts explicitly composed handler groups for Wire.
+func NewRouterWithHandlers(user *userhandler.Handler, admin *adminhandler.Handler, private gin.HandlerFunc, log *zap.Logger, registry *metrics.Registry) *gin.Engine {
+	if user == nil || admin == nil || private == nil || log == nil {
+		panic("learning HTTP requires handlers, verified private middleware and logger")
 	}
-	h := handler.New(svc, now)
 	r := gin.New()
 	r.Use(pkgmiddleware.NewRequestMetadataMiddleware())
-	r.Use(pkgmiddleware.UnifiedLogger(log))
+	r.Use(pkgmiddleware.UnifiedLogger(log, registry))
 	r.Use(pkgmiddleware.Recovery(log))
 	r.Use(requestBudget())
 	public := r.Group("/api/v1/learning/roadmaps")
-	public.GET("", h.Catalog(false))
-	public.GET("/:id", h.Read(false, false))
-	public.GET("/:id/nodes/:node", h.Read(false, true))
-	me := r.Group("/api/v1/me/learning", private, handler.RequireClaims(false))
-	me.GET("/roadmaps", h.Catalog(true))
-	me.GET("/roadmaps/:id", h.Read(true, false))
-	me.GET("/roadmaps/:id/nodes/:node", h.Read(true, true))
-	me.GET("/continue", h.ContinueLearning)
-	me.PUT("/roadmaps/:id/follow", h.Follow)
-	me.POST("/roadmaps/:id/nodes/:node/reading", h.MarkReading)
-	admin := r.Group("/api/v1/admin/learning", private, handler.RequireClaims(true))
-	admin.GET("/templates", h.Templates)
-	admin.POST("/roadmaps", h.Save(false))
-	admin.GET("/roadmaps/:id", h.Definition)
-	admin.PUT("/roadmaps/:id", h.Save(true))
+	public.GET("", user.PublicCatalog)
+	public.GET("/:id", user.PublicRoadmap)
+	public.GET("/:id/nodes/:node", user.PublicNode)
+	me := r.Group("/api/v1/me/learning", private, common.RequireClaims(false))
+	me.GET("/roadmaps", user.PersonalCatalog)
+	me.GET("/roadmaps/:id", user.PersonalRoadmap)
+	me.GET("/roadmaps/:id/nodes/:node", user.PersonalNode)
+	me.GET("/continue", user.ContinueLearning)
+	me.PUT("/roadmaps/:id/follow", user.Follow)
+	me.POST("/roadmaps/:id/nodes/:node/reading", user.MarkReading)
+	staff := r.Group("/api/v1/admin/learning", private, common.RequireClaims(true))
+	staff.GET("/templates", admin.Templates)
+	staff.POST("/roadmaps", admin.Create)
+	staff.GET("/roadmaps/:id", admin.Definition)
+	staff.PUT("/roadmaps/:id", admin.Update)
+	if registry != nil {
+		for _, route := range r.Routes() {
+			registry.RegisterRoute(route.Method, route.Path)
+		}
+	}
 	return r
 }

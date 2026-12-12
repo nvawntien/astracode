@@ -6,6 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/gin-gonic/gin"
 	"go-judge-system/pkg/config"
 	pkglogger "go-judge-system/pkg/logger"
 	"go-judge-system/services/learning/internal/container"
@@ -13,6 +14,7 @@ import (
 )
 
 func main() {
+	gin.SetMode(gin.ReleaseMode)
 	log := pkglogger.NewLogger(config.LoggerConfig{
 		Service: "learning-service", Environment: os.Getenv("LOGGER_ENVIRONMENT"), Level: os.Getenv("LOGGER_LEVEL"),
 	}, "release")

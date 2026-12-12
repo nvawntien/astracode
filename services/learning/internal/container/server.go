@@ -16,12 +16,10 @@ import (
 	"go-judge-system/pkg/auth"
 	"go-judge-system/pkg/config"
 	pkglogger "go-judge-system/pkg/logger"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/middleware"
 	"go-judge-system/pkg/response"
 	"go-judge-system/pkg/schema"
-	learninghttp "go-judge-system/services/learning/internal/adapter/inbound/http"
-	"go-judge-system/services/learning/internal/adapter/outbound/persistence/postgres"
-	"go-judge-system/services/learning/internal/application"
 	"go.uber.org/zap"
 )
 
@@ -30,6 +28,7 @@ import (
 type Config struct {
 	// Logger is process-configured. Nil uses shared release logging for embedded callers.
 	Logger                *zap.Logger
+	Metrics               *metrics.Registry
 	Addr                  string
 	ExpectedSchemaVersion int
 	GatewayURI            string
@@ -73,7 +72,11 @@ func NewServer(ctx context.Context, cfg Config, db *sql.DB, revocations auth.Log
 	if log == nil {
 		log = pkglogger.NewLogger(config.LoggerConfig{Service: "learning-service"}, "release")
 	}
-	handler := learninghttp.NewRouterWithLogger(application.New(postgres.New(db)), privateMiddleware(cfg.GatewayURI, revocations, time.Now), log)
+	registry := cfg.Metrics
+	if registry == nil {
+		registry = metrics.New("learning-service")
+	}
+	handler := initializeHTTP(db, privateMiddleware(cfg.GatewayURI, revocations, time.Now), log, registry)
 	return &http.Server{Addr: cfg.Addr, Handler: handler, TLSConfig: tlsConfig, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10}, nil
 }
 

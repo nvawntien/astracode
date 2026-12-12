@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/response"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
@@ -119,5 +120,50 @@ func TestRouterThirteenContractRoutes(t *testing.T) {
 	sort.Strings(want)
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("route contract mismatch:\n got %v\nwant %v", got, want)
+	}
+}
+
+// Distinct IDs and unknown paths must not create unbounded metric route labels.
+func TestRouterMetricsUsesRegisteredRouteLabels(t *testing.T) {
+	svc, _ := fixture()
+	registry := metrics.New("learning-service")
+	r := NewRouterWithMetrics(svc, verified(user("learner")), zap.NewNop(), registry)
+	for _, path := range []string{
+		"/api/v1/learning/roadmaps/missing-one?token=PRIVATE_QUERY",
+		"/api/v1/learning/roadmaps/missing-two",
+		"/api/v1/learning/roadmaps/missing-three",
+		"/unknown-one", "/unknown-two",
+	} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != 404 {
+			t.Fatalf("status = %d, want 404", w.Code)
+		}
+	}
+	families, err := registry.Registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]float64{}
+	for _, family := range families {
+		if family.GetName() != "astra_http_requests_total" {
+			continue
+		}
+		for _, metric := range family.Metric {
+			var route string
+			for _, label := range metric.Label {
+				if label.GetName() == "route" {
+					route = label.GetValue()
+				}
+				if strings.Contains(label.GetValue(), "missing-") || strings.Contains(label.GetValue(), "unknown-") || strings.Contains(label.GetValue(), "PRIVATE_QUERY") {
+					t.Fatalf("raw request data in metric label: %v", label)
+				}
+			}
+			counts[route] += metric.Counter.GetValue()
+		}
+	}
+	want := map[string]float64{"/api/v1/learning/roadmaps/:id": 3, "unmatched": 2}
+	if !reflect.DeepEqual(counts, want) {
+		t.Fatalf("route labels/counts = %v, want %v", counts, want)
 	}
 }
