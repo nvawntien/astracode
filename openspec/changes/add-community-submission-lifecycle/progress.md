@@ -1,18 +1,16 @@
-# Community moderation — successful Quiz precheck
+# Quiz admission persistence — task 8.4
 
-## Verified state
-- Task 8.4, admitted Quiz precheck only. Implementation 9727d587ee271c49b3f1583e54a6105b202bca5e against 84f72ad2.
-- Separate worktree from #181 8614e22e. Normal merges c5dc5827 and 84f72ad2 retain #170 2f37b1ef and develop 74fc5daa including #178 and #191. Prior evidence remains in those parents.
-- ReviewUnitOfWork.CompleteQuizPrecheck takes the same-primary publication writer and QuizPrecheckInput. Retry identical trusted author, actor, frozen binding, command, attempt and precheck IDs. Success returns the precheck ID.
-- The transaction locks the admitted current draft, uses Codex7 QuizStructuralPrecheck on canonical immutable data, saves only its binding evidence, and writes the pass/Pending pair with original submitted origin and database timestamps. The reservation remains held.
-- Existing moderation approval and Quiz evaluation PostgreSQL fixtures now exercise the actual precheck. No new migration, route, registration, event or feature flag.
+## Implementation
+- Source c6c7692d1c330221e8262d617e630a2a3c0640d0. Branch codex8/quiz-admission starts at #194 2bb5f849, integrates #198 74fc1039 by merge ce9165ce and preserves #181 8614e22e. Only Community progress conflicted. Earlier evidence remains in those parents.
+- NewQuizAdmissionLookup resolves a planned review against the actual owned current draft without requiring a preexisting review. The immutable Quiz/content mapping permits command recovery even after approval clears the draft.
+- FindQuizAdmission checks the primary before new observations. AdmitQuiz reloads the draft and full cross-kind reservations under the common author/content locks. Merged #170 Recheck evaluates original observations using database time and community-eligibility-v1 (5s lifetime, 2s observation calls outside the transaction).
+- Review, original account and solve receipts, track evidence, current pointer, slot, command and content-submitted publication share the existing UoW and Outbox. No new schema, shared application files, routes, configuration or deployment changes.
 
-## Checks
-- Go 1.25.8 baseline make test-quick passed 32 strict items before develop synchronization. Integrated Problem tests, vet and race passed.
-- Non-owner PostgreSQL 15.6 fixture with Goose 3.30 released 1/2 and external lifecycle 4–7 plus quiz-attempts. TestQuizPrecheckPostgres (4), TestQuizApprovalPostgres (7) and TestQuizEvaluationPostgres (9) passed together. Fixture removed.
-- The first combined run correctly rejected an inconsistent live/deleted review left by a negative approval case. The fixture now supersedes that review after verifying denial. Production digest unchanged.
-- Unadmitted, hidden and foreign bindings denied. Concurrent retries produced one evidence record and one ordered pair. A second-write failure retained the original bytes, state and audited counts. Pending increased only the Quiz count by one. Restart replay and cross-review attempt fencing passed.
+## Verification
+- Real PostgreSQL 15.6 TestQuizAdmissionPostgres passed all seven groups on a disposable non-owner fixture with Goose 3.30 released 1/2 and external lifecycle candidates 4–7 plus quiz-attempts. Fixture removed.
+- Used #198 Save, #170 ObserveAdmission/Recheck, #194 structural precheck, #141 lookup and #181 claim/approval path. Test-only account and solve observations exercised the ports. No live external eligibility claim.
+- Verified stale/foreign preview, hidden replacement, policy and owner mismatches, expiry during author lock wait, publication rollback, four concurrent retries, three-slot limit, changed command conflict and recovery after approval.
+- Problem Go 1.25.8 tests, race and vet passed. Whitespace clean. #194 separately passed full root, 39 strict items and hosted 22 successful checks.
 
-## Remaining work
-- Task 8.4 stays open. Admission setup was synthetic. Draft/admission writers and authenticated application invocation remain separate. No coding approval, live deployment or Learning recovery claim.
-- Issue #127 comment 7650198364 supplies the exact integration call. Codex7 retains the application workflow. Preserve the independently reviewed parent boundaries.
+## Next
+- Issue #127 comment 7650285911 records exact signatures. Codex7 owns application invocation. Real authenticated account and solves adapters, schema promotion and live delivery remain separate. Task 8.4 stays open pending integrated authorities and runtime acceptance.
