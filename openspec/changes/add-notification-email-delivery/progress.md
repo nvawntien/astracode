@@ -14,12 +14,12 @@
 - Allocated shared fixture successor0597691a returned in Issue1077625968102:56 offline tests and BOTH real schema3 Email SQL groups PASS/no skips in17.81s; private guard/catalog/runtime checks and cleanup verified. Canonical successor adopted here, preserving all51 applicable safety tests from both merged branches; unmerged Directory/joint source tests remain with central owner. No new supervisor or promoted migration edit.
 
 ## Broken or unverified
-- Whole PR108 remains HOLD for PR95→PR102→PR108 reconciliation and focused integrated-candidate ChatGPT review/green CI. Do not interpret prior focused SMTP PASS as approval of this new Auth delta.
+- PR102 merged c1d7dba4 after supplied exact a2e7c080 ChatGPT PASS/green CI. Owner supplied focused Auth/retained Foundation PASS for9d5fb87f. Remaining one ledger-only reconciliation preserves all five disjoint Auth/SMTP evidence values from both parents; final metadata-head review/green CI pending. Do not interpret prior focused SMTP PASS as approval of this new Auth delta.
 - Schema3 Foundation/runtime and latest developfc5aa179 are reconciled without overwriting Membership/GitOps. Preserve00003→Coordination00004→Delivery00005; no candidate migration promoted. Private registration/helper packaging/external recipient remain pending.
 - Central private registration, actual certificates/bounded pool/isolation/quota, helper image packaging and authorized external SMTP recipient/configuration remain unprovided. External delivery stays disabled.
 
 ## Next action
-- Publish this current-develop candidate, run exact-head CI and request focused ChatGPT integration review. Whole-PR HOLD remains; PR102 still needs its exact integration PASS before owner-authorized merge.
+- Publish post-SMTP ledger-only reconciliation and request final exact-head compatibility verdict. Actual prospective merged tree equals the full-tested compatibility tree before own progress update. Full PASS:764 website tests,Go/race/vet,typecheck/build,contracts/lifecycle,strict31/31; log email-post-smtp-compat.log. Preserve all accepted SMTP/Auth/SQL source evidence; no unrelated campaign replay.
 - Coordinate central constructors/registration with Codex1 and helper/NOTIFICATION_SMTP_* secret references with Codex2 via Issue107. Membership remains Codex4-owned.
 
 ## Notes for reviewer

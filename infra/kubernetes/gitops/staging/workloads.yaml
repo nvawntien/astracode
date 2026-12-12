@@ -939,6 +939,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -1037,6 +1038,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -1264,7 +1266,7 @@ data:
                       level: error
                       service: envoy
                       environment: s2
-                      version: sha-4995517b99fb5fba881585f968f1f77124c0ce05
+                      version: sha-b294a1d88c01d30771e66c86ac55509e892d2e35
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1289,7 +1291,7 @@ data:
                       level: warn
                       service: envoy
                       environment: s2
-                      version: sha-4995517b99fb5fba881585f968f1f77124c0ce05
+                      version: sha-b294a1d88c01d30771e66c86ac55509e892d2e35
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -1330,7 +1332,7 @@ data:
                       level: info
                       service: envoy
                       environment: s2
-                      version: sha-4995517b99fb5fba881585f968f1f77124c0ce05
+                      version: sha-b294a1d88c01d30771e66c86ac55509e892d2e35
                       event: http.request.completed
                       message: HTTP request completed
                       http_route: '%ROUTE_NAME%'
@@ -5114,10 +5116,11 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: envoy-config-bd97kk298g
+  name: envoy-config-697h7c6m6f
   namespace: astracode-app
 ---
 apiVersion: v1
@@ -6145,6 +6148,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6192,6 +6196,7 @@ data:
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6200,23 +6205,25 @@ metadata:
 ---
 apiVersion: v1
 data:
-  bundle: sha256:5815f9e51f08843c3114ea6d429dabc1a3dc47cabea05fea6d9bf96301464e58
+  bundle: sha256:07f74849d8923e9dd9ac990e71ca4971b43bc60e6d2352cca346c3acc8511629
   release_format: application/vnd.astracode.release.v3+json
-  source: 4995517b99fb5fba881585f968f1f77124c0ce05
+  source: b294a1d88c01d30771e66c86ac55509e892d2e35
 immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
-  name: native-release-87b7tggdm4
+  name: native-release-mfcdhct7df
   namespace: astracode-app
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6227,6 +6234,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6287,6 +6295,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6354,6 +6363,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6439,6 +6449,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6456,6 +6467,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6505,6 +6517,7 @@ immutable: true
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6515,6 +6528,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -6525,6 +6539,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     astracode.io/environment: s2
@@ -7262,7 +7277,7 @@ spec:
         envFrom:
         - secretRef:
             name: auth-service-runtime
-        image: ghcr.io/nvawntien/astracode/auth-service@sha256:6ee7a95abe67e43ef12dab84baff6dff3f66cfec18f509630e27e88497bdaa7a
+        image: ghcr.io/nvawntien/astracode/auth-service@sha256:ec823c8edf3c3757064cdc636af8574e7f35111ab39114d3b78bf7453a0f960a
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -7412,7 +7427,7 @@ spec:
         tolerationSeconds: 300
       volumes:
       - configMap:
-          name: envoy-config-bd97kk298g
+          name: envoy-config-697h7c6m6f
         name: config
       - name: jwk
         secret:
@@ -7476,7 +7491,7 @@ spec:
             secretKeyRef:
               key: GF_SECURITY_ADMIN_PASSWORD
               name: grafana-runtime
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:ebde7971c478a75afefa13f6e2a045e21f26f79d7231c3ceffa5e7f6beca8184
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:de2116d8eca78fc8714008cc5a6f9c351dcae87fbbd84d6122982acf8519a850
         name: grafana
         ports:
         - containerPort: 3000
@@ -7572,7 +7587,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/grafana@sha256:ebde7971c478a75afefa13f6e2a045e21f26f79d7231c3ceffa5e7f6beca8184
+        image: ghcr.io/nvawntien/astracode/grafana@sha256:de2116d8eca78fc8714008cc5a6f9c351dcae87fbbd84d6122982acf8519a850
         name: grafana-plugin
         resources:
           limits:
@@ -7890,7 +7905,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/notification-service@sha256:413c99fe5735d82ee0aa1472c4ec77ec0ee6ab1eb03c14706dd919a91b626d8f
+        image: ghcr.io/nvawntien/astracode/notification-service@sha256:fa7ac747d530f8f1b123bcbf1093cf8dbff2a41a8c4365800a5c5f635e444e49
         livenessProbe:
           exec:
             command:
@@ -8121,7 +8136,7 @@ spec:
         envFrom:
         - secretRef:
             name: problem-service-runtime
-        image: ghcr.io/nvawntien/astracode/problem-service@sha256:b39ab32123769a27950fbb1fbd44b319b51a65043f5ffc3c05468084606faa7a
+        image: ghcr.io/nvawntien/astracode/problem-service@sha256:302c556c4b3100676a3f11688e8b3a8d5d44f52f9eb0da9d131cb6de788e56c5
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8459,7 +8474,7 @@ spec:
         envFrom:
         - secretRef:
             name: submission-service-runtime
-        image: ghcr.io/nvawntien/astracode/submission-service@sha256:729c19cc16378251130d562437faba7a9e8716e73e34c06a7c0868193ec054aa
+        image: ghcr.io/nvawntien/astracode/submission-service@sha256:4e9cb5c8db4e54d35d912514d724f34062f3c682b58644c9524f69c8623c5301
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8687,7 +8702,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/website@sha256:78105f16c601c540da1c3ac8cbc1723865367213f151e3b04a70a3cdb6040ef4
+        image: ghcr.io/nvawntien/astracode/website@sha256:64c0769aea13d33838a5e952066b10ca68a61ed4ad5b79747d5979c7eccbeff3
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -8783,7 +8798,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
-        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:fafebe20218e52930932af55a81411d11b80c136ba90ccc8ad0c4727a81fae08
+        image: ghcr.io/nvawntien/astracode/judge-worker@sha256:11bcf4278a0a702a31687f49d86b1256f12b4d5c86d1f115121fee50ddd2e496
         livenessProbe:
           failureThreshold: 3
           periodSeconds: 20
@@ -9819,15 +9834,15 @@ spec:
           valueFrom:
             configMapKeyRef:
               key: source
-              name: native-release-87b7tggdm4
+              name: native-release-mfcdhct7df
         - name: PYTHONDONTWRITEBYTECODE
           value: "1"
         - name: ASTRA_RELEASE_FORMAT
           valueFrom:
             configMapKeyRef:
               key: release_format
-              name: native-release-87b7tggdm4
-        image: ghcr.io/nvawntien/astracode/migrate@sha256:656d66baaa3d002dce02ee233068510519c7c6b19f461ad18a739a4cd28ce159
+              name: native-release-mfcdhct7df
+        image: ghcr.io/nvawntien/astracode/migrate@sha256:252f2ae3741143339960a86bbd926d965061ae440fa952d55fb3aa9be4b99387
         name: migrate
         resources:
           limits:
@@ -11638,7 +11653,7 @@ template:
       envFrom:
       - secretRef:
           name: auth-service-runtime
-      image: ghcr.io/nvawntien/astracode/auth-service@sha256:6ee7a95abe67e43ef12dab84baff6dff3f66cfec18f509630e27e88497bdaa7a
+      image: ghcr.io/nvawntien/astracode/auth-service@sha256:ec823c8edf3c3757064cdc636af8574e7f35111ab39114d3b78bf7453a0f960a
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -11781,7 +11796,7 @@ template:
       tolerationSeconds: 300
     volumes:
     - configMap:
-        name: envoy-config-bd97kk298g
+        name: envoy-config-697h7c6m6f
       name: config
     - name: jwk
       secret:
@@ -11840,7 +11855,7 @@ template:
           secretKeyRef:
             key: GF_SECURITY_ADMIN_PASSWORD
             name: grafana-runtime
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:ebde7971c478a75afefa13f6e2a045e21f26f79d7231c3ceffa5e7f6beca8184
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:de2116d8eca78fc8714008cc5a6f9c351dcae87fbbd84d6122982acf8519a850
       name: grafana
       ports:
       - containerPort: 3000
@@ -11936,7 +11951,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/grafana@sha256:ebde7971c478a75afefa13f6e2a045e21f26f79d7231c3ceffa5e7f6beca8184
+      image: ghcr.io/nvawntien/astracode/grafana@sha256:de2116d8eca78fc8714008cc5a6f9c351dcae87fbbd84d6122982acf8519a850
       name: grafana-plugin
       resources:
         limits:
@@ -12217,15 +12232,15 @@ template:
         valueFrom:
           configMapKeyRef:
             key: source
-            name: native-release-87b7tggdm4
+            name: native-release-mfcdhct7df
       - name: PYTHONDONTWRITEBYTECODE
         value: "1"
       - name: ASTRA_RELEASE_FORMAT
         valueFrom:
           configMapKeyRef:
             key: release_format
-            name: native-release-87b7tggdm4
-      image: ghcr.io/nvawntien/astracode/migrate@sha256:656d66baaa3d002dce02ee233068510519c7c6b19f461ad18a739a4cd28ce159
+            name: native-release-mfcdhct7df
+      image: ghcr.io/nvawntien/astracode/migrate@sha256:252f2ae3741143339960a86bbd926d965061ae440fa952d55fb3aa9be4b99387
       name: migrate
       resources:
         limits:
@@ -12428,7 +12443,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/notification-service@sha256:413c99fe5735d82ee0aa1472c4ec77ec0ee6ab1eb03c14706dd919a91b626d8f
+      image: ghcr.io/nvawntien/astracode/notification-service@sha256:fa7ac747d530f8f1b123bcbf1093cf8dbff2a41a8c4365800a5c5f635e444e49
       livenessProbe:
         exec:
           command:
@@ -12645,7 +12660,7 @@ template:
       envFrom:
       - secretRef:
           name: problem-service-runtime
-      image: ghcr.io/nvawntien/astracode/problem-service@sha256:b39ab32123769a27950fbb1fbd44b319b51a65043f5ffc3c05468084606faa7a
+      image: ghcr.io/nvawntien/astracode/problem-service@sha256:302c556c4b3100676a3f11688e8b3a8d5d44f52f9eb0da9d131cb6de788e56c5
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -12964,7 +12979,7 @@ template:
       envFrom:
       - secretRef:
           name: submission-service-runtime
-      image: ghcr.io/nvawntien/astracode/submission-service@sha256:729c19cc16378251130d562437faba7a9e8716e73e34c06a7c0868193ec054aa
+      image: ghcr.io/nvawntien/astracode/submission-service@sha256:4e9cb5c8db4e54d35d912514d724f34062f3c682b58644c9524f69c8623c5301
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13180,7 +13195,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/website@sha256:78105f16c601c540da1c3ac8cbc1723865367213f151e3b04a70a3cdb6040ef4
+      image: ghcr.io/nvawntien/astracode/website@sha256:64c0769aea13d33838a5e952066b10ca68a61ed4ad5b79747d5979c7eccbeff3
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
@@ -13269,7 +13284,7 @@ template:
         valueFrom:
           fieldRef:
             fieldPath: metadata.uid
-      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:fafebe20218e52930932af55a81411d11b80c136ba90ccc8ad0c4727a81fae08
+      image: ghcr.io/nvawntien/astracode/judge-worker@sha256:11bcf4278a0a702a31687f49d86b1256f12b4d5c86d1f115121fee50ddd2e496
       livenessProbe:
         failureThreshold: 3
         periodSeconds: 20
