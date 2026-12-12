@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"go-judge-system/pkg/response"
 )
 
 func TestContestRequestBoundPreservesEarlierCallerDeadline(t *testing.T) {
@@ -54,5 +55,11 @@ func TestContestRequestBoundAddsTenSecondDeadlineWhenAbsent(t *testing.T) {
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/deadline", nil))
 	if recorder.Code != http.StatusNoContent {
 		t.Fatalf("status=%d", recorder.Code)
+	}
+}
+
+func TestLegacyInternalErrorResponseMappingRemainsBadRequest(t *testing.T) {
+	if got := response.GetHTTPStatus(response.CodeInternalError); got != http.StatusBadRequest {
+		t.Fatalf("legacy CodeInternalError HTTP status=%d, want %d", got, http.StatusBadRequest)
 	}
 }
