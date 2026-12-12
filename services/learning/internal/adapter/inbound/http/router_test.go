@@ -366,7 +366,7 @@ func TestStaffTemplatesOnly(t *testing.T) {
 		status(t, w, want)
 		if want == 200 {
 			items := data(t, w)["items"].([]any)
-			if len(items) != 2 {
+			if len(items) != 3 {
 				t.Fatal(items)
 			}
 			for _, item := range items {

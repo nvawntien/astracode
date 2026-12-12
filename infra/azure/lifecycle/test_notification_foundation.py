@@ -48,8 +48,15 @@ class NotificationFoundation(unittest.TestCase):
   renders={s:list(yaml.safe_load_all(subprocess.check_output(['kustomize','build','infra/kubernetes/overlays/'+s],cwd=ROOT))) for s in ['staging','testing']}
   self.assertFalse(any(o['metadata']['name']=='notification-service' for o in renders['testing']))
   objects=renders['staging'];deployment=next(o for o in objects if o['kind']=='Deployment' and o['metadata']['name']=='notification-service');spec=deployment['spec'];pod=spec['template']['spec'];container=pod['containers'][0]
-  self.assertEqual(spec['replicas'],0);self.assertEqual(container['command'],['/platform/launch-guard']);self.assertEqual(container['resources']['limits'],{'cpu':'1','memory':'512Mi'});self.assertTrue(container['securityContext']['readOnlyRootFilesystem']);self.assertFalse(pod['automountServiceAccountToken'])
-  self.assertFalse(any(o['kind'] in ['Service','Ingress','IngressRoute'] and o['metadata']['name']=='notification-service' for o in objects))
+  self.assertEqual(spec['replicas'],1);self.assertEqual(container['command'],['/app/notification']);self.assertEqual(container['resources']['limits'],{'cpu':'1','memory':'512Mi'});self.assertTrue(container['securityContext']['readOnlyRootFilesystem']);self.assertFalse(pod['automountServiceAccountToken'])
+  env={v['name']:v for v in container['env']}
+  self.assertEqual(env['NOTIFICATION_ENABLE_FEATURES']['value'],'inbox,realtime')
+  self.assertEqual(env['NOTIFICATION_HEALTH_URL']['value'],'https://localhost:8084/healthz')
+  self.assertEqual(env['NOTIFICATION_REDIS_URL']['valueFrom']['secretKeyRef'],{'name':'notification-service-runtime','key':'NOTIFICATION_REDIS_URL'})
+  self.assertFalse(any('hostPath' in v for v in pod['volumes']))
+  service=next(o for o in objects if o['kind']=='Service' and o['metadata']['name']=='notification-service')
+  self.assertEqual(service['spec']['type'],'ClusterIP');self.assertEqual(service['spec']['ports'],[{'name':'https','port':8084,'targetPort':'https'}])
+  self.assertFalse(any(o['kind'] in ['Ingress','IngressRoute'] and o['metadata']['name']=='notification-service' for o in objects))
   template=next(o for o in objects if o['kind']=='PodTemplate' and o['metadata']['name']=='approved-notification-service');self.assertEqual(template['template']['spec'],pod)
   for kind in ['Job','PodTemplate']:
    migration=next(o for o in objects if o['kind']==kind and o['metadata']['name']==('migrate' if kind=='Job' else 'approved-migrate'))

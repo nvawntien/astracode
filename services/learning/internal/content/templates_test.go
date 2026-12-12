@@ -10,7 +10,7 @@ import (
 
 func TestTemplatesValidateAsUnpublishedReadingOnly(t *testing.T) {
 	templates := Templates()
-	if len(templates) != 2 {
+	if len(templates) != 3 {
 		t.Fatalf("got %d templates", len(templates))
 	}
 	expected := []struct {
@@ -20,6 +20,7 @@ func TestTemplatesValidateAsUnpublishedReadingOnly(t *testing.T) {
 	}{
 		{"dsa-foundations", contenttrack.DSA, []string{"arrays", "hashmaps", "two-pointers", "binary-search"}},
 		{"os-basics", contenttrack.BeyondLeetcode, []string{"processes-and-threads", "virtual-memory", "synchronization"}},
+		{"data-structures", contenttrack.DSA, []string{"arrays-strings", "linked-lists", "stack-queue", "trees"}},
 	}
 	for i, d := range templates {
 		t.Run(d.ID, func(t *testing.T) {

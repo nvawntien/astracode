@@ -183,3 +183,21 @@ Quiz structural precheck SHALL use the existing immutable QuizRevision validator
 #### Scenario: Foreign or invalid payload
 - **WHEN** the Quiz payload is invalid, belongs to another content/revision or uses an unsupported validator
 - **THEN** no successful structural evidence is returned
+
+### Requirement: CM-37 Authorized moderation command entry points
+Claim and decision HTTP commands SHALL use the existing moderation application, verified staff claims, canonical stable command/review/decision identities and strict bounded input. They SHALL reject browser-supplied actor/author/recipient/frozen fields, return only confirmed reference IDs, preserve no-store before authentication and suppress success after cancellation or uncertain commit. Private decision text SHALL remain outside public responses and error diagnostics.
+
+#### Scenario: Unauthorized or malformed moderation command
+- **WHEN** a request lacks verified staff authority or provides unknown/duplicate/body identity fields
+- **THEN** it causes no application mutation, and unauthorized requests do not read the body
+
+#### Scenario: Confirmed or uncertain decision
+- **WHEN** the existing application confirms a decision or reports uncertainty/cancellation
+- **THEN** HTTP returns only its confirmed decision reference or503 requiring the same stable command/input for recovery, without private content
+
+### Requirement: CM-38 Prepared existing owning moderation composition
+Moderation routing SHALL reuse the existing Problem Router and session middleware. Composition SHALL use canonical lookup and existing ReviewUnitOfWork/ReviewPublications without another repository, event producer or publication commit. Default production registration SHALL remain inactive until owning schema/ports/relay readiness; the existing unavailable approval guard SHALL remain intact.
+
+#### Scenario: Owning approval cutover unavailable
+- **WHEN** the owning decision operation cannot atomically approve and publish
+- **THEN** the HTTP operation reports unavailable rather than bypassing that guard or synthesizing publication
