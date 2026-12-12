@@ -76,9 +76,11 @@ window, startup grant or VM shutdown requirement.
 ## Remaining work outside Task6.2
 
 PR187 is accepted/merged with protected private-backend credentials prepared,
-but its publication48946190079 failed the required owning SMTP parent-SIGKILL
+its first publication48946190079 failed the required owning SMTP parent-SIGKILL
 test; [Issue107](https://github.com/nvawntien/astracode/issues/107#issuecomment-7647466744)
-requests Codex9's correction. No failed-CI bypass or deployed Notification claim.
+requests Codex9's correction. A legitimately superseding sourcecd01531e passed
+all publication48947257161 checks and updated staging9839ce5c. Private backend
+rollout verification is separate; no failed-CI bypass or Notification demo claim.
 Codex1/8 retain paused consumer/migration/producer ownership. Gateway/frontend
 activation follows actual backend readiness. Production remains manual and
 unreleased; S3 remains deferred. Further infrastructure expansion is unnecessary.

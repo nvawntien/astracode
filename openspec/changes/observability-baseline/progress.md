@@ -25,3 +25,5 @@
 
 ## Notes for the reviewer
 - Runtime acceptance binds actual deployed receipt/resources/browser/query interval; it is not inferred from CI or source. Exact-head CI/technical reviews for implementation remain accepted. Current unrelated SMTP failure is explicitly retained.
+
+Latest integration checkpoint: legitimately superseding cd01531e passed all publication48947257161 checks and selected staging9839ce5c. Actual private backend rollout verification is underway; intermittent SMTP test diagnosis remains with Codex9. No rerun of the failed publication or CI bypass.
