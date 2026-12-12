@@ -26,3 +26,10 @@
 
 ## Notes for reviewer
 - No new migration, independent Platform/CI/CD/GitOps edit, Azure operation, S3 activation, infrastructure benchmark or credential disclosure. Source ready for review, merged, staged and demo verified remain separate states.
+
+## Practice composition successor
+- Isolated Codex1 successor of authoritative182/53a58cb2, merged accepted develop544521e8 through917b7bec, preserving closed LearningTask2.1 and original owner recovery notes. Baseline make test-quick PASS40/40 strict; no old source acceptance reopened.
+- Added only services/submission/internal/container/practice.go and practice_test.go: existing owning Practice/normal Judge/result/Outbox composition without live Contest authorities or lane. No business writer, event, SQL schema, public endpoint or startup flag changed. Existing normal relay remains installed; existing result consumer/handler replacement is boot-only and mutually exclusive with Contest.
+- Focused TestPracticeCredit/TestContestBoot PASS; full container race PASS2.661s; container vet PASS. Tests use denying metadata and existing SQL-driver doubles, prove no boot storage/broker I/O, preserve components on rejected configuration, reject Contest requests before Practice dependencies, and fail closed on unavailable owning metadata. They do not establish real Practice effects or staged acceptance. Initial test-only error-symbol typo corrected before passing compilation; original compile log retained.
+- Secure fixture blocker resolved by actual owner9 Auth API proof94/7650606993; Code1 distributed existing secure procedure, never read or exposed credential values. No additional fixture mechanism.
+- Parent182/195 designated source acceptance, official migrations/grants/version/registry cutover and authenticated native bindings remain pending; no production activation or Learning credit claimed.
