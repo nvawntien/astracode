@@ -310,3 +310,47 @@ content, account/route changes during pending requests, unavailable/retry and
 empty catalog/follow states. A reading-only node may complete server-side; a
 node with unsolved practice must remain incomplete after the reading mark.
 This scenario is not a claim of live browser/backend acceptance.
+
+### Contest participation workspace
+
+`/contests/{contest_uuid}/problems/{exact_decimal_problem_id}` opens from the
+existing Contest detail problem list. A verified current account and registered,
+started, selected Contest context precede the owning safe statement GET. Retained
+post-end statements remain readable; new attempts require the authoritative
+running/submission capability. There is no practice statement or RunCode fallback.
+
+The existing CodeEditor, language/settings toolbar, preferences, RichText and
+actor-scoped draft hook are reused. Contest draft scopes include Contest UUID and
+exact Problem ID, keeping numeric practice keys unchanged. Credential retirement
+hides private content and requires fresh owning access before redisplay. Account,
+role and route changes retire old responses and reset the operation binding.
+
+Official Submit uses `/api/v1/submissions` with paired Contest/operation UUIDs.
+Problem/Submission IDs retain exact int64 decimal identities; opt-in wire codecs
+in the existing API transport preserve numeric JSON fields without changing other
+clients. No priority or actor assertion is sent. An uncertain operation freezes its
+source/language/UUID and offers only explicit original retry, including after end;
+mutations never automatically replay. A paired POST receipt binds the verdict GET,
+which correlates actor/problem/source and displays server-owned status/AttemptID,
+runtime/memory and counts. Pending verdicts refresh serially while visible, stop
+on terminal/error/retirement, and have manual refresh. No frontend judging or
+standings calculation, private testcase data or unsafe generic numeric-ID route.
+The frozen operation is held only in the mounted account/route session; this slice
+does not claim cross-reload operation lookup or recovery.
+
+Contracts: Codex8 PR167637c70cb and PR168e4396f6d,
+`openspec/changes/add-contests/contracts/participation.md`; Codex5 lifecycle and
+statement authorization. Codex1/Codex2/owners retain private registration, owning
+schema, gateway route, consumer/producer and Judge activation. In particular register
+GET `/api/v1/contests/{id}/problems/{problem_id}/statement` to Problem with verified
+JWT headers; preserve the existing Submit/detail route and sanitization. No new
+frontend environment variables, flags, dependency, migration or service; existing
+`NEXT_PUBLIC_API_BASE_URL` or same-origin gateway applies. Notification stays off.
+
+Smoke after real activation: register → wait for authoritative start → select
+problem → read statement → choose language/code → Submit → server verdict →
+standings → final/rating views once separately integrated. Exercise unavailable and
+unauthorized statements, account/route changes, uncertain Submit → identical retry
+(including post-end), read-only post-end access and no new submission after end.
+Local browser response fixtures prove source/render behavior only, not deployed
+backend acceptance, priority scheduling or runtime integration.
