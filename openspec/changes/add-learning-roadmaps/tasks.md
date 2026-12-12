@@ -20,6 +20,6 @@
 - [x] 3.5 Preserve the unnumbered candidate and refuse destructive downgrade of retained Learning data; verify official Goose guarded downgrade and empty-schema rollback.
 
 ## 4. Focused review corrections
-- [ ] 4.1 LEARNING-R01: sample trusted authorization clocks after the owning transaction lock; verify real PostgreSQL expiry-crossing reads and no reading mutation.
-- [ ] 4.2 LEARNING-R02: reject ambiguous/case-insensitive/duplicate/null JSON and invalid explicit update IDs; verify no-write HTTP regressions.
-- [ ] 4.3 LEARNING-R03: validate bounded routable local identifiers before authoring; reconcile OpenAPI and verify rejected writes plus valid round trips.
+- [x] 4.1 LEARNING-R01: sample trusted authorization clocks after the owning transaction lock; verify real PostgreSQL expiry-crossing reads and no reading mutation.
+- [x] 4.2 LEARNING-R02: reject ambiguous/case-insensitive/duplicate/null JSON and invalid explicit update IDs; verify no-write HTTP regressions.
+- [x] 4.3 LEARNING-R03: validate bounded routable local identifiers before authoring; reconcile OpenAPI and verify rejected writes plus valid round trips.

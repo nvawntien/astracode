@@ -1,30 +1,32 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; follows merged125/134/137/148 on develop4995517b (accepted platform-only helper sync after e49323c2); content source057ed486/PR150 retained. Issue135.
-- Baseline standalone module PASS; integrated make test PASS:748website tests/33files/build, existing Go/vet/race/Compose and29strict OpenSpec items; /tmp/codex4-learning-runtime-full.log. Root CI still does not enroll Learning.
-- Actual module PostgreSQL runner PASS with race detector/zero skips: seven scenarios, including bytewise cursor/track/publication and persisted HTTP authoring→publish→follow→reading→Continue/premium expiry. /tmp/codex4-learning-runtime-postgres-final.log.
-- Final container race tests PASS: actual mTLS handshake, spoof/revocation/expiry rejection, positive bounded construction and wrong schema/configuration rejection; startup driver probes are unit-only. /tmp/codex4-learning-runtime-container-final.log.
-- Vet, gofmt and diffcheck PASS. Formal OpenAPI0.7.2 validates all13operations; own-change strict validation PASS. Seven original readings pass validation/detached-draft tests.
-- Official Goose3.30 candidate PASS: repeat up, three retained-data Down refusals with unchanged rows/ledger, then empty Down/reapply; /tmp/codex4-learning-runtime-goose.log. Synthetic fixture version is not allocation.
-- Tasks1.1–1.7 complete;3.1 catalog application/real PG tests;3.2 nine HTTP tests plus real PG journey;3.3 TLS/construction tests;3.4 content validation/copy tests;3.5 three real guarded Down cases.12/15 complete; original2.1–2.3 remain unchecked.
+- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; PR151 correction delta from reviewed45873510, synchronized with develop79062a97. PR150 exact4e88845b PASS recorded and independently merged a7a3aecb; accepted content bytes unchanged.
+- Recovered baseline make test-quick PASS; /tmp/codex4-learning-review-baseline-recovered.log. The prior daemon-interrupted run was rerun, not treated as success.
+- Final Go1.25.8 make test PASS:748website tests/33files/build, existing Go/vet/race/Compose/OpenSpec29; /tmp/codex4-learning-review-root-final.log. Root runner still does not enroll Learning.
+- Actual standalone PostgreSQL runner/full-module race PASS, zero skips: eight scenario groups including five expiry-lock subcases; /tmp/codex4-learning-review-postgres-final.log. Standalone vet, gofmt and diffcheck PASS.
+- Formal OpenAPI0.7.2 and strict all OpenSpec PASS; /tmp/codex4-learning-review-openapi-final.log and /tmp/codex4-learning-review-openspec-final.log.
+- R01: TestLearningPostgres/EntitlementSampledAfterAdvisoryLockAcrossExpiry PASS for Read/ReadNode/Continue/Catalog/MarkReading; confirms no clock sample before actual advisory lock, teaser-only access and no reading mutation at expiry.
+- R01 red proof: temporary official Go overlay restoring pre-lock sampling fails the real PostgreSQL regression as expected; /tmp/codex4-learning-r01-red-proof.log. Tracked source was never replaced.
+- R02: TestStrictJSONDefinitionsRejectBeforeTransaction, FollowRejectBeforeTransaction, UpdateAllowsOmittedOrMatchingID and ReadingRejectsBeforeTransaction PASS; zero transaction/write attempts and unchanged state for invalid shapes. Original-decoder red proof recorded by worker.
+- R03: TestAuthoringRejectsInvalidIdentifiersBeforeWrites, TestAuthoringAcceptsBoundedURLSafeIdentifiers, TestIdentifierRuleDoesNotRestrictExternalIdentities and TestBoundedIdentifiersRoundTripThroughHTTPPaths PASS.
+- Tasks1.1–1.7,3.1–3.5 and4.1–4.3 complete (15/18); original2.1–2.3 remain unchecked.
 
 ## Last session
-- Progressive merges completed:125→614feae4;134→e49323c2;137→fb06d625;148→22b6231c. Supplied ChatGPT verdicts recorded exactly on their PRs; original reviewed Membership source unchanged through integration.
-- Added safe paged catalog/staff definition reads, actual PostgreSQL paging,13 HTTP operations with explicit Guest/personal/staff boundaries, strict JSON/DTOs and bounded context.
-- Added NewServer composing real persistence/application/router only after learning_db/version/columns verification; requires verified gateway client TLS URI and existing session revocation. It never listens, migrates or seeds.
-- Seven original unpublished DSA/OS basics readings remain independent authoring drafts. No invented practice references, solved inputs or public template bodies.
-- Candidate remains unnumbered; Down now refuses retained data. Shared workspace, CI, gateway, Auth/email, producer and deployment files untouched.
-- Independent Codex source audit reports no concrete findings for content, catalog, HTTP and runtime boundaries. This is not designated ChatGPT PASS for this new increment.
+- Recorded the supplied PR150 PASS and PR151 REQUEST CHANGES separately; no formal GitHub review or new PASS fabricated. PR150 merged without waiting for151.
+- R01 passes a trusted clock function through HTTP/application; TrackAccess samples it only inside the owning transaction after its lock. Existing deterministic tests use fixed clock functions; locking/persistence design unchanged.
+- R02 adds small DTO-specific exact-key/duplicate/null checks before typed decoding, including nested fields/elements, plus explicit update-id presence. Body budget, single value and safe envelope preserved; no new framework/dependency.
+- R03 validates local roadmap/node IDs with1..64ASCII ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ before authoring writes. OpenAPI LocalIdentifier matches; external practice/owner IDs unchanged. Tests cover rejected writes and valid mixed-case/64character path round trips.
+- Independent Codex focused delta audit found no material findings; this is not designated ChatGPT PASS. Accepted catalog/projection/ownership logic, TLS composition, PostgreSQL implementation and migration candidate remain unchanged except trusted clock sampling.
 
 ## Broken or unverified
-- No allocated Learning migration/expected version, deployed gateway certificates/routes, registered process, live metadata/event/backfill/correction/dedup/outbox or client UI. Full F15/pilot acceptance remains incomplete.
-- Actual allocated-schema service startup remains pending Codex1/platform integration. Unit startup probes are not production database evidence; real HTTP PG tests inject claims only as fixtures, with TLS security tested separately.
+- New correction head still requires focused exact-head ChatGPT review and hosted CI; original45873510 verdict is REQUEST CHANGES.
+- No allocated Learning migration/module enrollment, actual gateway/runtime registration, live metadata/events/backfill/corrections/outbox or deployed acceptance. Candidate remains unnumbered. Client PR154 is Codex3-owned; its source is not taken over.
 
 ## Next action
-- Publish HTTP/runtime source PR stacked after content PR150; obtain focused exact-head ChatGPT review and required CI before merge.
-- Codex3 implements client from formal contract; Codex1 retains migration number/module enrollment, Codex2 routes/certificates/Auth schema2, Codex7 Quiz facts/backfill, Codex8 metadata/history/Outbox. Dependencies recorded directly in135/124; no paused-owner takeover.
+- Publish correction head on151 and request review only of R01–R03 delta; do not repeat150reading review.
+- Coordinate final DTO/identifier contract with Codex3 in135. Codex1 retains allocation/enrollment, Codex2 deployment/gateway, Codex7 Quiz/backfill, Codex8 metadata/history/Outbox. No activation or owner takeover.
 
 ## Notes for reviewer
-- Only Learning module and its own change folder differ from develop; no new runtime env vars/flags or production action.
-- Runtime configuration requirements are address, allocated schema version, own pool, existing revocation store, server certificate/key, client CA and pinned gateway URI. All are constructor inputs; no production defaults or activation implied.
+- All actual changes stay within services/learning and its own change folder; regular develop sync imports already-accepted platform work without authoring shared configuration.
+- Fixture containers/anonymous volumes are removed by existing runner. No new environment variables, migration allocation, service, validation/locking framework or infrastructure benchmark.
