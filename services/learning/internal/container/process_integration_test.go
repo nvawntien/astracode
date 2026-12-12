@@ -140,6 +140,7 @@ func TestReadingProcessCandidateFixture(t *testing.T) {
 	defer client.Transport.(*http.Transport).CloseIdleConnections()
 	author := "00000000-0000-4000-8000-000000000010"
 	learner := "00000000-0000-4000-8000-000000000020"
+	premiumUntil := ""
 	actor, roleName := author, "moderator"
 	call := func(method, path string, body any, want int) json.RawMessage {
 		t.Helper()
@@ -158,6 +159,9 @@ func TestReadingProcessCandidateFixture(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-User-ID", actor)
 		req.Header.Set("X-Role", roleName)
+		if premiumUntil != "" {
+			req.Header.Set("X-User-Premium-Until", premiumUntil)
+		}
 		req.Header.Set("X-Token-Iat", strconv.FormatInt(time.Now().Unix()-1, 10))
 		req.Header.Set("X-Token-Exp", strconv.FormatInt(time.Now().Add(time.Minute).Unix(), 10))
 		res, e := client.Do(req)
@@ -176,36 +180,91 @@ func TestReadingProcessCandidateFixture(t *testing.T) {
 		return envelope.Data
 	}
 	var templates struct{ Items []map[string]any }
-	if e = json.Unmarshal(call("GET", "/api/v1/admin/learning/templates", nil, 200), &templates); e != nil || len(templates.Items) != 2 {
+	if e = json.Unmarshal(call("GET", "/api/v1/admin/learning/templates", nil, 200), &templates); e != nil || len(templates.Items) != 3 {
 		t.Fatal("real templates unavailable")
 	}
-	draft := templates.Items[0]
-	call("POST", "/api/v1/admin/learning/roadmaps", draft, 201)
-	call("GET", "/api/v1/learning/roadmaps/dsa-foundations", nil, 404)
-	draft["published"] = true
-	call("PUT", "/api/v1/admin/learning/roadmaps/dsa-foundations", draft, 200)
+	const admin = "/api/v1/admin/learning/roadmaps"
+	const public = "/api/v1/learning/roadmaps"
+	const personal = "/api/v1/me/learning/roadmaps"
+	const id = "/data-structures"
+	draft := templates.Items[2]
+	call("POST", admin, draft, 201)
+	draft["title"] = "Data structures lab"
+	call("PUT", admin+id, draft, 200)
+	actor = "00000000-0000-4000-8000-000000000030"
+	call("PUT", admin+id, draft, 403)
 	actor, roleName = learner, "user"
-	call("PUT", "/api/v1/me/learning/roadmaps/dsa-foundations/follow", map[string]bool{"followed": true}, 200)
-	call("POST", "/api/v1/me/learning/roadmaps/dsa-foundations/nodes/arrays/reading", map[string]any{}, 200)
-	var continued struct{ Items []struct{ Completed int } }
-	if e = json.Unmarshal(call("GET", "/api/v1/me/learning/continue", nil, 200), &continued); e != nil || len(continued.Items) != 1 || continued.Items[0].Completed != 1 {
-		t.Fatal("real process progress/Continue absent")
+	call("GET", public+id, nil, 404)
+	call("GET", personal+id, nil, 404)
+	actor, roleName = author, "moderator"
+	draft["published"] = true
+	call("PUT", admin+id, draft, 200)
+	premium := templates.Items[1]
+	call("POST", admin, premium, 201)
+	premium["published"] = true
+	call("PUT", admin+"/os-basics", premium, 200)
+	actor, roleName = learner, "user"
+	if !bytes.Contains(call("GET", public, nil, 200), []byte("Data structures lab")) {
+		t.Fatal("published edit absent from catalog")
 	}
+	const osNode = "/os-basics/nodes/processes-and-threads"
+	checkAccess := func(path string, full bool) {
+		t.Helper()
+		body := call("GET", path, nil, 200)
+		if bytes.Contains(body, []byte(`"reading":`)) != full {
+			t.Fatal("unexpected reading access", path)
+		}
+	}
+	checkAccess(personal+osNode, false)
+	call("POST", personal+osNode+"/reading", map[string]any{}, 403)
+	premiumUntil = strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)
+	checkAccess(public+osNode, false)
+	checkAccess(personal+osNode, true)
+	premiumUntil = strconv.FormatInt(time.Now().Unix(), 10)
+	checkAccess(personal+osNode, false)
+	call("POST", personal+osNode+"/reading", map[string]any{}, 403)
+	premiumUntil = ""
+	call("PUT", personal+id+"/follow", map[string]bool{"followed": true}, 200)
+	mark := func(node string, status int) {
+		t.Helper()
+		call("POST", personal+id+"/nodes/"+node+"/reading", map[string]any{}, status)
+	}
+	next := func(count int, want string) {
+		t.Helper()
+		var result struct {
+			Items []struct {
+				Completed int
+				Next      struct{ ID string }
+			}
+		}
+		if err := json.Unmarshal(call("GET", "/api/v1/me/learning/continue", nil, 200), &result); err != nil || len(result.Items) != 1 || result.Items[0].Completed != count || result.Items[0].Next.ID != want {
+			t.Fatalf("expected %d completed and next %s, got %+v", count, want, result)
+		}
+	}
+	checkAccess(personal+id+"/nodes/arrays-strings", true)
+	mark("arrays-strings", 200)
+	next(1, "linked-lists")
 	stop()
 	stop = nil
 	stop = launch()
-	var persisted struct {
+	next(1, "linked-lists")
+	actor = "00000000-0000-4000-8000-000000000030"
+	var other struct {
 		Completed int
 		Followed  bool
 	}
-	if e = json.Unmarshal(call("GET", "/api/v1/me/learning/roadmaps/dsa-foundations", nil, 200), &persisted); e != nil || persisted.Completed != 1 || !persisted.Followed {
-		t.Fatal("restart lost authoritative progress")
-	}
-	actor = "00000000-0000-4000-8000-000000000030"
-	if e = json.Unmarshal(call("GET", "/api/v1/me/learning/roadmaps/dsa-foundations", nil, 200), &persisted); e != nil || persisted.Completed != 0 || persisted.Followed {
+	if err := json.Unmarshal(call("GET", personal+id, nil, 200), &other); err != nil || other.Completed != 0 || other.Followed {
 		t.Fatal("account progress leaked")
 	}
-	call("GET", "/api/v1/learning/roadmaps/os-basics", nil, 404)
+	actor = learner
+	mark("linked-lists", 200)
+	next(2, "stack-queue")
+	mark("trees", 409)
+	mark("stack-queue", 200)
+	next(3, "trees")
+	mark("trees", 200)
+	next(4, "")
+	call("GET", public+"/dsa-foundations", nil, 404)
 	noCertificate := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}}}
 	defer noCertificate.Transport.(*http.Transport).CloseIdleConnections()
 	if response, e := noCertificate.Get("https://" + cfg.Server.Addr + "/api/v1/me/learning/continue"); e == nil {

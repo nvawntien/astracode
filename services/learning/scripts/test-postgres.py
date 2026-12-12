@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Disposable candidate-schema tests; no shared or production database is used."""
+import sys
 import hashlib
 import os
 import pathlib
@@ -54,6 +55,23 @@ try:
     binding = subprocess.check_output(['docker', 'port', name, '5432/tcp'], text=True).strip()
     env = os.environ.copy()
     env.update(GOTOOLCHAIN='go1.25.8', GOWORK='off', ASTRACODE_LEARNING_TEST_PGPORT=binding.rsplit(':', 1)[1], ASTRACODE_LEARNING_PROCESS_PGPORT=binding.rsplit(':',1)[1], ASTRACODE_LEARNING_PROCESS_REDIS_PORT=cache_binding.rsplit(':',1)[1])
-    run(['go', 'test', '-race', '-count=1', '-v', './...'], cwd=root / 'services/learning', env=env)
+    flags = []
+    if sys.argv[1:] == ['--credit']:
+        run(['docker', 'exec', name, 'createdb', '-U', 'postgres', 'learning_credit_test'])
+        schema = candidate.decode().split('-- +goose Down')[0]
+        schema += (root / 'openspec/changes/add-learning-roadmaps/contracts/completion-storage.sql').read_text()
+        schema += (root / 'pkg/outbox/postgres/testdata/schema.sql').read_text()
+        schema += """
+        CREATE ROLE credit_fixture LOGIN;
+        COMMENT ON DATABASE learning_credit_test IS 'disposable credit integration';
+        GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA public TO credit_fixture;
+        REVOKE UPDATE ON learning_node_completions,learning_node_identities,learning_practice_event_receipts FROM credit_fixture;
+        REVOKE INSERT ON learning_node_identities FROM credit_fixture;
+        GRANT INSERT(roadmap_id,node_id),UPDATE(retired) ON learning_node_identities TO credit_fixture;
+        """
+        run(['docker','exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','learning_credit_test'], input=schema)
+        env['LEARNING_CREDIT_FIXTURE_PORT'] = env['ASTRACODE_LEARNING_TEST_PGPORT']
+        flags = ['-tags', 'learning_outbox']
+    run(['go', 'test', '-race', '-count=1', '-v', *flags, './...'], cwd=root / 'services/learning', env=env)
 finally:
     subprocess.run(['docker', 'rm', '-fv', name, cache_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

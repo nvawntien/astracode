@@ -63,3 +63,57 @@ ApplySolvedInTx accepts only a caller-owned Tx inside Store.Transact, validates 
 ## Committed practice event decoding
 
 The Learning inbound practice adapter decodes the existing permanent Submission judged and Quiz answered envelopes, binding type/source/topic and Kafka key/subject. Numeric identities retain exact positive int64 tokens; Quiz identity is canonical UUID. It reports the owner's accepted/correct outcome separately from Learning eligibility. Decoding neither authenticates broker delivery nor applies a projection, acknowledges delivery, stores deduplication evidence, backfills history or publishes completion. Task2.2 remains open until those actual owning contracts and integrations are accepted. Unknown optional event fields remain opaque, with bounded payload size and no payload-bearing errors.
+
+## Completion storage proposal (task 2.2)
+
+Review contracts/completion-storage.sql with Codex1 before allocation. Preserve 00001.
+Backfill active keys from stored Go node JSON and retire missing keys evidenced by
+retained reading marks. Earlier removals without retained evidence are unknowable.
+On authoring validate changed requirements and retired keys under the existing lock,
+insert fresh keys and retire removals atomically. Titles, links, order and newline
+normalization are cosmetic. Other reading text or practice/prerequisite set changes
+require a new key. No read path mutates history.
+
+Evaluate every affected published roadmap after reading or ApplySolvedInTx using
+current marks and facts. Recorded history only suppresses duplicates. Resolve each
+returned key to its active UUID. Insert completion ON CONFLICT (user_id,
+internal_node_uuid) DO NOTHING RETURNING event_id, completed_at. Only returned
+rows enqueue node-completed.v1 with that ID and UUID subject via shared Outbox.
+Keep receipt, evidence, solved fact, completions and enqueue in one Store.Transact.
+Hold conflicting digests without acknowledging. Bind validated source and key to
+the original payload SHA256. Preserve eligible non-Contest Accepted and correct
+Quiz credit through rejudges. Subscription precedes recovery. For Submission use
+owner-serialized positions from zero in pages up to 100 and advance only after
+commit. Replay from zero is safe with receipts. Coverage starts at atomic owner
+publication. Quiz recovery binding and authenticated transport remain pending.
+
+## Atomic credit integration
+
+The schema 1 reading process remains independent. The post-cutover NewCreditStore
+wraps its existing transaction and advisory lock. Use this same store for HTTP
+authoring, reading and practice when the ledger is officially enabled. Stop
+schema 1 writers before cutover. Reverting to a writer unaware of identities
+would violate retirement guarantees. Preserve data and use a forward fix.
+
+The learning_outbox build tag isolates the binding until shared pkg/outbox
+lands on develop. The binding uses the existing Registry and PostgreSQL Enqueue
+on the same sql.Tx. No local relay or alternate event schema. The proposed
+registry learning-completion-v1 uses roadmap-node, node-progress, UUID subject
+and astracode.learning.events. Reserve it with the shared registry owner.
+Run python3 services/learning/scripts/test-postgres.py --credit in a checkout
+containing the shared package and its PostgreSQL test schema from #182.
+The disposable fixture uses broader grants for fault injection than production.
+
+The Sarama handler is unwired. Supply an authenticated owner-only group and
+private Submission history reader. After assignment, partition zero scans
+history from zero before processing its live claim. Rebalance restarts recovery
+from zero. Receipts converge concurrent live claims and recovery. The bounded
+owner page contains at most 100 records. Each effect has a five-second budget.
+A conflicting digest, unsupported message, invalid evidence or uncertain commit
+returns an error without marking the position. Shared-topic disposition for
+unrelated types, group lifecycle and recovery duration versus rebalance timeout
+must be reconciled before activation. No Quiz history coverage is claimed.
+
+For both write paths, compare the current graph before and after the mutation.
+Only newly satisfied keys reach the unique completion insert. Existing ledger
+rows suppress duplicate publication. No historical events are synthesized.
