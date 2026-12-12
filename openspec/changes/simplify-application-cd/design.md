@@ -18,6 +18,16 @@ Owner follow-up authorizes only S2 App TCP443 from0.0.0.0/0, existing staging ho
 
 NON-BREAKING: application API/event/gateway contracts unchanged. Deployment operation changes only. Update deployment architecture, Azure/release runbooks, agent instructions and directly affected CI documentation. Provide suggested owner planning changes without editing owner-maintained plans. Preserve historical acceptance results.
 
+NON-BREAKING S2 activation: after actual private Notification schema3/mTLS/Redis
+readiness, select the accepted generator's five existing Inbox/ticket/SSE routes
+in the staging overlay only. Keep the canonical default profile and S3 off.
+Mount only the dedicated upstream CA and gateway client Secret read-only, preserve
+exact approved PodTemplates and permit only Envoy-to-Notification TCP8084.
+The publisher binds the selected profile's existing log identity like the default
+profile; its immutable receipt remains the GitOps configuration authority. Native
+Sync starts Notification before Envoy. Frontend opt-in is a later increment after
+actual gateway readiness; no new API, producer, consumer, migration or auth contract.
+
 ## Risks
 
 Existing manifests are inactive templates with guarded host launch and cannot simply be auto-synced. Complete and verify a safe cutover before enabling auto-sync. No live production release. Real smoke, subsequent update and rollback remain unchecked until executed.
