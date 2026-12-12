@@ -82,3 +82,9 @@ real PG/Redis. Its explicitly synthetic candidate ledger is not official
 allocation or production activation. Source tests do not establish browser/S2
 acceptance. Deployed Demo A and full mixed-practice Demo B must be recorded
 separately with owners' actual schema/routes/events/history/outbox and real IDs.
+
+HTTP diagnostics use the shared request metadata, completion logger and recovery.
+The executable configures shared release logging with the existing optional
+LOGGER_ENVIRONMENT and LOGGER_LEVEL conventions. No new required runtime input
+is added. Embedded callers may inject container.Config.Logger. Bodies, query
+values and private content are excluded by the shared logging policy.

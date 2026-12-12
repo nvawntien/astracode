@@ -18,6 +18,8 @@ import (
 	"go-judge-system/services/learning/internal/domain"
 )
 
+const bodyLimit = 1 << 20
+
 var clock = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 
 type progressKey struct{ user, id string }
@@ -247,7 +249,15 @@ func TestPublicationAndAdminOwnership(t *testing.T) {
 		} else if !strings.Contains(w.Body.String(), "PRIVATE_READING") {
 			t.Fatal("author definition absent")
 		}
-		bytes, _ := json.Marshal(definitionWire(application.Definition{ID: "draft", Title: "Updated", Track: contenttrack.DSA, Nodes: store.roads["draft"].Nodes}))
+		var envelope struct {
+			Data map[string]any `json:"data"`
+		}
+		own := send(route(s, staff("owner")), "GET", "/api/v1/admin/learning/roadmaps/draft", "")
+		if err := json.Unmarshal(own.Body.Bytes(), &envelope); err != nil {
+			t.Fatal(err)
+		}
+		envelope.Data["title"] = "Updated"
+		bytes, _ := json.Marshal(envelope.Data)
 		status(t, send(r, "PUT", "/api/v1/admin/learning/roadmaps/draft", string(bytes)), want)
 		if store.roads["draft"].OwnerID != "owner" {
 			t.Fatal("owner changed")
