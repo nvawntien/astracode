@@ -307,3 +307,29 @@ rejects inactive/suspended accounts in its owning use case. Require its returned
 canonical user_id to equal verified claims.UserID; unavailable RPC is not eligible.
 This is current access evidence ONLY, never frozen historical rating eligibility.
 No private Auth schema or alternate account store is added by Contest.
+
+## Existing HTTP adapter correction — NON-BREAKING normal operations; BREAKING panic correction
+
+Named user/admin handlers own typed request/response DTOs and wire mapping. Router
+composition reuses shared metadata, completion logging/metrics and panic recovery.
+Normal operations retain public routes, field types, business codes, HTTP statuses,
+transactions, migration bytes and authorization prerequisites. Existing ten-second
+request bounds,32KiB/single-value/unknown-field JSON limits and legacy null empty
+registration request behavior remain. Actual-peer gateway trust, revocation,
+canonical actor identity and EXACT Admin role requirements remain.
+
+The owner explicitly authorizes the narrow **BREAKING** panic-only correction:
+custom recovery used legacy business code50001, which the shared status mapper
+intentionally maps to HTTP400. Shared Recovery instead emits HTTP500/code50000
+with sanitized `internal server error`, marks panic metadata and is observed once
+by completion logging/metrics. The global legacy50001→400 mapping is UNCHANGED.
+Do not treat this as changing ordinary validation, authorization or dependency
+statuses. Management is not yet publicly activated; the corrected contract must
+ship before its gateway activation. Both status behaviors are regression tested.
+
+Duration/schedule construction, problem visibility and business registration
+availability are owned by domain/application. HTTP retains transport parsing,
+formatting and authentication-readiness masking only. The owning OpenAPI artifact
+is docs/architecture/contracts/openapi/contest.json; its paths are checked against
+the actual Gin router. Participation/Rating/Reminder activation and native/shared
+ownership remain separate. Accepted statement authority is retained unchanged.

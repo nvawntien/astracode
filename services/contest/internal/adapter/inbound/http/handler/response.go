@@ -40,10 +40,8 @@ type capabilities struct {
 
 func ContestView(v application.ContestView, admin, protected bool) ContestResponse {
 	ids := []string{}
-	if admin || v.Confirmed && !v.Now.Before(v.Schedule.StartsAt) {
-		for _, id := range v.Schedule.ProblemIDs {
-			ids = append(ids, strconv.FormatInt(id, 10))
-		}
+	for _, id := range v.VisibleProblemIDs(admin) {
+		ids = append(ids, strconv.FormatInt(id, 10))
 	}
 	return ContestResponse{
 		ID:               v.ID,
@@ -54,7 +52,7 @@ func ContestView(v application.ContestView, admin, protected bool) ContestRespon
 		State:            v.State(),
 		ProblemIDs:       ids,
 		Capabilities: capabilities{
-			Registration: protected && v.Confirmed && !v.Results.Finalized && v.Now.Before(v.Schedule.EndsAt),
+			Registration: protected && v.RegistrationOpen(),
 		},
 	}
 }
