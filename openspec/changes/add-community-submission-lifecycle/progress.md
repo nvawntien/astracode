@@ -13,10 +13,10 @@
 - TestQuizDraftPostgres PASS against disposable PG15.6, non-owner problem_fixture, existing released schema and externally installed lifecycle4–7/Quiz candidate. No runtime DDL.
 - Actual create/update, concurrent identical retry, foreign identity, stale revision, changed payload, skipped revision, hidden/deleted denial, immutable collision rollback and cancellation checked.
 - Synthetic admission used only to verify real live-review edit rejection. No authoritative eligibility or product demo inferred.
-- Full repository verification result follows below before publication.
+- NODE_OPTIONS=--no-experimental-webstorage Go1.25.8 make test PASS:915 frontend tests/48 files, build, Go/race/vet, Compose and39 strict OpenSpec items. Existing frontend lint warnings remain. Logs: home-cache quiz-draft-full.log and quiz-draft-sql/tests.log.
 
 ## Dependencies
 - Reuses lifecycle4/5 and Quiz candidate is_hidden. Codex1 owns official promotion, startup checks and runtime grants. No new migration/config/proto/event/route.
 - Runtime needs SELECT/INSERT on anchors/revisions/author locks and UPDATE on draft pointers, with existing immutable guards. No DDL/TRUNCATE or trigger bypass.
 - Issue128 draft boundary7650210099 and separate admission adoption7650229804. Task8.4 remains open for full owning workflow/runtime.
-- SOURCE READY pending final verification/review. Not MERGED, STAGED or DEMO VERIFIED.
+- PR198 owned source74fc1039e84de23143e5d4cee4a26ab4647d37aa. SOURCE READY, designated review and hosted CI pending. Not MERGED, STAGED or DEMO VERIFIED.
