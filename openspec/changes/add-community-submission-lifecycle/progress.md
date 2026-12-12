@@ -1,25 +1,24 @@
 # progress.md — add-community-submission-lifecycle
 
 ## Verified state
-- PR170 reviewed2f37b1ef MERGED as ddc6130f461567ce0539a4c7efa02bcf9f02b607: original admission observations/locked recheck and bound Quiz structural precheck. Required hosted checks passed; no runtime acceptance inferred.
-- PR178 reviewed58cca0ec0247dc94487a56efd710635feda2eb51 has explicit focused ChatGPT PASS. This normal develop merge combines task10/CM35–36 with task11/CM37–38 without changing reviewed HTTP/provider/router source.
-- Prior final NODE_OPTIONS=--no-experimental-webstorage GOTOOLCHAIN=go1.25.8 make test PASS:859frontend tests/44files/build, Go/vet/race, Compose,32strict; community-http-final-full.log under /home/vantien/.cache/astracode-codex7.
-- Prior HTTP/review/Community race/vet PASS; handler parser/auth/privacy/cancellation, actual-application protocol doubles, router session revocation/outage and8 OpenAPI witnesses passed. No SQL campaign rerun or genuine demo inferred.
+- Architecture audit actual developcff795df792ef5da509bf35c2fad01ccd2144cb0 normally merged as1cd48db4; existing204/162 preserved. Root AGENTS/ARCHITECTURE/ADR0005/0007/0011 and Auth/Problem/Submission/Judge references inspected; no module AGENTS found.
+- Untouched baseline make test-quick PASS40strict; quiz-architecture-baseline.log under /home/vantien/.cache/astracode-codex7.
+- Final Go1.25.8 NODE_OPTIONS=--no-experimental-webstorage make test PASS915frontend/48files/build, Go/race/vet/Compose/40strict; quiz-architecture-contract-final-full.log (final formal-contract tree). Relevant Community/HTTP/container/postgres race/vet and all-strict40/whitespace PASS.
+- Existing author/revision denial cases now run at the application boundary; new wrong-kind/review, lookup error/cancellation, no-writer-call and canonical command recovery tests PASS. Original owning precheck/UoW/admission/approval SQL, public transport behavior and no-store/auth unchanged; formal OpenAPI now covers the existing wire operations.
 
-## Last session
-- Normal develop merge resolves only four own OpenSpec document conflicts, preserving both accepted increments and contributor ancestry. Integration verification and current hosted checks follow this merge.
-- Prepared thin verified Claim/Decide HTTP, no-store routing and composition use existing canonical lookup/UoW/Publications. Existing auth-store50004 and body/application cancellation503 behavior preserved.
-- Codex1 accepted community-eligibility-v1 lifetime5s/RPC2s in1277644714358. Runtime consumes explicitly configured accepted policy; no default or authority availability inferred.
+## Concrete finding and correction
+- P2 ARCH-03: persistence bridge previously performed current-review lookup plus author/public Quiz/kind/revision authorization. Production denied bad requests, but application mocks could bypass its policy.
+- QuizAuthoring now receives existing ReviewLookup, resolves canonical metadata and makes those decisions before invoking precheck. The adapter only maps canonical application input to existing CompleteQuizPrecheck. Provider supplies the same owning primary lookup. No new abstraction, SQL or transaction.
+- P2 ARCH-06: two existing authoring routes had only Markdown contracts. Added their owning OpenAPI paths/components, authenticated alternatives, reference-only responses and runtime constraints. Existing15 operations/schemas/security are structurally unchanged; pinned openapi-spec-validator0.7.2 and existing checker PASS17 implemented/15 historical operations plus79 synthetic assertions.
+- Owning locked state/binding/replay/precheck/Pending/publication enforcement remains intact. Architecture docs/ADRs were not changed by this correction to waive the defect; inherited Contest architecture text belongs to baseline.
 
-## Broken or unverified
-- SOURCE READY; not STAGED or DEMO VERIFIED. Actual native registration/schema/grants/shared relay remain Codex1/2/8 dependencies.
-- Actual draft/admission/precheck/atomic approval writers belong Codex8. PR181 Quiz approval and precheck handoffs require their own review/adoption. No guard removed or SQL seed publication substituted.
-- PR144 acceptance covers its Quiz seam, not inherited shared Outbox/lifecycle. Current develop lacks pkg/outbox; central selective adoption/acceptance requested in1277646712173.
-- Original6.3–6.5/8.4/8.5 remain open;34historical frozen blobs retained. UI/UX Pro Max exact skill source remains requested from Codex3 in1287644634527.
-- No new env, migration, proto/event, CI/Platform or production changes.
+## ARCH scope evidence
+-01/03: application policy and inward port dependency;02: named handlers/registration-only Gin router unchanged;04: existing response/metadata/logging/recovery preserved;05: lookup injected by existing primary provider;06: formal owning OpenAPI gap corrected; public behavior/events unchanged;07: Problem in go.work/root verify/CI;08: owning locks/Outbox/auth/migration guards unchanged. This is own-scope evidence, not repository-wide or designated acceptance.
+
+## Remaining status
+- Correction SOURCE READY pending exact-head independent architecture review/current CI; no new MERGED/STAGED/DEMO VERIFIED claim. Existing8.4/8.5/Quiz7.2 stay OPEN.
+- New feature extension paused for the affected path until architecture correction acceptance. Codex1 D01 native handoffadd6f20a received; Codex9 owns its reported private Auth ARCH04 observability correction before native acceptance; official schema/private native/router/relay adoption remains Codex1/8-owned, not silently imported into this narrow correction.
+- Verified normal sessions and five genuine Accepted Moderator Problems remain ready. Original SMTP failure log and subsequent diagnostic verification preserved; external Email disabled; AI deferred; frontend unchanged.
 
 ## Next action
-- Verify unchanged reviewed source, focused/full checks and current hosted CI; integrate through authorized workflow. Consume owning authority/writer/native prerequisites and run real Quiz moderation/answer journeys when available.
-
-## Notes for the reviewer
-- This merge preserves both reviewed application increments. Protocol doubles prove software behavior only; no database, broker, staging or user-journey acceptance claimed.
+- Publish narrow correction in existing204 with exact-head ARCH-01–08 review evidence; after acceptance resume owner-coordinated native integration and the real supported-API/browser journey. No new PR.
