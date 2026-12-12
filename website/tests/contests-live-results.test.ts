@@ -10,6 +10,9 @@ import { deferred, renderReact } from './helpers/react-dom';
 const auth = vi.hoisted(() => ({ user: null as Me | null, loading: false }));
 const navigation = vi.hoisted(() => ({ id: '11111111-1111-4111-8111-111111111111' }));
 vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
+// Polling lifecycle coverage owns the standings controller. The real combined
+// route/rating integration remains covered in contest-ratings.test.ts.
+vi.mock('@/features/contests/ratings/RatingViews', () => ({ ContestRatingResults: () => null }));
 vi.mock('@/components/Header', () => ({ Header: () => null }));
 vi.mock('next/navigation', () => ({ useParams: () => navigation }));
 vi.mock('next/link', () => ({
