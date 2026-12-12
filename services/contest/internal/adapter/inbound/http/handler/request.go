@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -14,22 +13,19 @@ import (
 
 const maxBodyBytes = 32 << 10
 
-// DecodeObject reads a single bounded JSON object and rejects unknown fields.
-func DecodeObject(c *gin.Context, dst any) error {
+// DecodeRequest reads one bounded JSON value into dst and rejects unknown fields.
+func DecodeRequest(c *gin.Context, dst any) error {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
 	decoder := json.NewDecoder(c.Request.Body)
-
-	var object json.RawMessage
-	if err := decoder.Decode(&object); err != nil {
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
 		return err
 	}
-	if object[0] != '{' || decoder.Decode(new(json.RawMessage)) != io.EOF {
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
 		return application.ErrInvalid
 	}
-
-	fields := json.NewDecoder(bytes.NewReader(object))
-	fields.DisallowUnknownFields()
-	return fields.Decode(dst)
+	return nil
 }
 
 type PageQuery struct {

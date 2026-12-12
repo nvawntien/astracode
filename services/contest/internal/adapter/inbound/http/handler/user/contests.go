@@ -79,7 +79,7 @@ func (h *Handler) GetRegistration(c *gin.Context) {
 
 func (h *Handler) Register(c *gin.Context) {
 	var req registerRequest
-	if err := handler.DecodeObject(c, &req); err != nil {
+	if err := handler.DecodeRequest(c, &req); err != nil {
 		handler.WriteError(c, application.ErrInvalid)
 		return
 	}

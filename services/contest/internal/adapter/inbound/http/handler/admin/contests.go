@@ -48,7 +48,7 @@ func (h *Handler) GetContest(c *gin.Context) {
 
 func (h *Handler) CreateContest(c *gin.Context) {
 	var req createContestRequest
-	if err := handler.DecodeObject(c, &req); err != nil {
+	if err := handler.DecodeRequest(c, &req); err != nil {
 		handler.WriteError(c, application.ErrInvalid)
 		return
 	}
@@ -76,7 +76,7 @@ func (h *Handler) CreateContest(c *gin.Context) {
 
 func (h *Handler) EditContest(c *gin.Context) {
 	var req editContestRequest
-	if err := handler.DecodeObject(c, &req); err != nil {
+	if err := handler.DecodeRequest(c, &req); err != nil {
 		handler.WriteError(c, application.ErrInvalid)
 		return
 	}
@@ -105,7 +105,7 @@ func (h *Handler) EditContest(c *gin.Context) {
 
 func (h *Handler) ScheduleContest(c *gin.Context) {
 	var req scheduleContestRequest
-	if err := handler.DecodeObject(c, &req); err != nil {
+	if err := handler.DecodeRequest(c, &req); err != nil {
 		handler.WriteError(c, application.ErrInvalid)
 		return
 	}
