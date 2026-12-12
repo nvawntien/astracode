@@ -4,7 +4,7 @@
 - Accepted source: core1161dc6b17d, rating156f7c2a5ba (R01 CLOSED), statements163eb910f73, explicit disqualification1744908f055, composite180e00af7c8. Genuine Orchestrator focused PASS recorded; no full integrated PASS/merge/deployment inferred.
 - Branch integration/contest-reviewed-runtime combines exact histories; executable statement source auto-merges. Documentation retains statement access and rating policies; this progress file reports current integration rather than overwriting historical commits.
 - Historical evidence: statement PG20suites+12subtests/0skips; composite PG28suites+18subtests/0skips with actual owning DQ/application, golden1596/1402,1application/2histories/1finished publication and restart recovery. Module/race/vet and hosted Contest/OpenSpec passed exact180; unchanged source evidence is preserved.
-- Integrated verification is pending and will be recorded before publication. Real native/Judge/browser acceptance remains open.
+- Combined candidate: readonly tagged module/race/vet PASS; strict OpenSpec35/35; actual restricted PG15.6/Goose3.30 29suites+18subtests/0skips PASS, Up/no-op and cleanup verified. Includes statement-after-finalization plus composite golden/replay/correction/fairness. Full make test fails at unchanged ADR0007 pin only. Logs codex5-integrated-{module,sql,openspec,full}.log.
 
 ## Last session
 - Consolidating accepted Contest source on isolated branch; existing PR heads preserved. Statement permission remains registered-from-start inclusive without automatic expiry, independent of finalization/rating; exclusive-end new admission and original-operation recovery unchanged.
@@ -19,5 +19,5 @@
 - Codex3 owns actual browser integration, Codex2 actual staging power/deployments. No live rated demo/S3/benchmark/cloud/production action claimed.
 
 ## Next action
-- Merge current develop into isolated candidate, resolve only owned integration conflicts, run module/race/vet/actualPG/OpenSpec/full checks and request exact integrated-head review.
+- Publish combined candidate and request focused compatibility review; core/rating/composite/fairness blobs and statement blobs match accepted sources. Reviewed heads remain ancestors; latest develop59fb48df merged cleanly.
 - Consume shared pin/schema/native activation in dependency order; execute genuine90-minute4DSA staff+twofreshlearners journey after historical/capability coverage begins.
