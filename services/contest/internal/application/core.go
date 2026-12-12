@@ -5,7 +5,6 @@ import (
 	"errors"
 	"math"
 	"slices"
-	"time"
 
 	"go-judge-system/services/contest/internal/domain"
 )
