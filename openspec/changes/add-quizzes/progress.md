@@ -22,10 +22,10 @@
 - Owning adapter144feb766eb has separate real PG evidence; its candidate schema allocation/promotion and actual approval/publication remain Codex1/Codex8 prerequisites.
 - Community D01 account authority/private freshness/D06 precheck requested in127comment7643969227. No fabricated eligibility/precheck/publication; accepted131 implementation remains merged.
 - Premium runtime remains denied under DSA containment, including staff. Full build has pre-existing unrelated lint warnings.
-- New PR hosted CI and designated exact-head ChatGPT review remain required before merge; no bypass or production action performed.
+- PR155 sourceb492f26d published; hosted CI running. Actual designated ChatGPT review requested in155comment7644002008; no verdict, bypass or production action claimed.
 
 ## Next action
-- Finish task5.3 by publishing source/evidence and focused exact-head review request. Continue owning authoring/admission integration with actual authority/schema dependencies; do not duplicate Outbox or edit others' shared runtime files without coordination.
+- Task5.3: full verification recorded above; source/evidence published in155 and designated review requested. Next: address actual review/CI findings and owning authoring/admission integration as authority/schema dependencies arrive; do not duplicate Outbox or edit others' shared runtime files without coordination.
 
 ## Notes for the reviewer
 - Issues128/127/124 retain coordination; stable Codex4 Learning API unchanged. No new env/service/flag/migration/event/gateway/CI/Platform changes.

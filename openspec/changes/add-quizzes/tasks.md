@@ -20,4 +20,4 @@
 ## 5. Practice page integration
 - [x] 5.1 Mount the existing QuizPractice at /quizzes/[id] using AppShell and existing AuthProvider; add a sign-in return link and show honest API-unavailable states without mock content. Verify the real page through the shared API client with safe detail, committed feedback, guest and unavailable cases.
 - [x] 5.2 Consume now-available typed verified Claims.PremiumUntil in the Quiz handler; test read/answer propagation and preserve raw-header rejection and DSA containment for premium users/staff.
-- [ ] 5.3 Run focused frontend/handler checks and full make test on current develop integration; record evidence and request focused exact-commit ChatGPT review. API registration and owning schema promotion remain Codex1-coordinated prerequisites.
+- [x] 5.3 Run focused frontend/handler checks and full make test on current develop integration; record evidence and request focused exact-commit ChatGPT review. API registration and owning schema promotion remain Codex1-coordinated prerequisites.
