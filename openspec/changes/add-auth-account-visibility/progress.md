@@ -1,23 +1,29 @@
 # progress.md — add-auth-account-visibility
 
 ## Verified state
-- Original165 source independently accepted/merged69cbbe56;constructor/private handoff1297646860744 and full/hostedCI evidence preserved. Tasks1.4/1.5 reflect that accepted completion,not new native activation.
-- Continuation implements missing Auth D01 requested1277650547795 against544521e8. Baseline make test-quick PASS39/39. Existing Visible/current reader method and history179 bytes unchanged.
-- New ReviewRequest/ReviewObservation exactly mirror accepted Problem binding;NewReviewAccountObservation uses existing Current.Visible and adds one own-primary statement timestamp/state read on existing CurrentAccountStateReader.2s/earlier deadline,no cache,no roles/private fields;negative and unavailable remain distinct.
+- Architecture audit baseline actual developcff795df;candidate starts existing204d9b1402a and merges current develop. Root/module instructions,ARCHITECTURE,ADR0007/0011,own OpenSpec/contracts and Auth/Problem/Submission/Judge reference adapters inspected. No module-specific AGENTS found.
+- Prior165/current/providerf3c13290 and SMTPd42 accepted business source/evidence preserved. Existing204efff full915frontend/build/Go/race/vet/strict39 PASS underCI Node22 remains source-bound;d9b1402a hosted23SUCCESS preserved,not architectural acceptance.
+- Adopted Codex1 native0d371b80/314f714b/add6f20a into isolated existing204candidate,without newPR. Only design append conflict unioned;current shared integration progress/history restored fromd9b1402a per Codex1 ownership instruction. Native request/response/generated blobs match owning source before correction.
 
-## Last session
-- Focused Auth accountstate/usecase/PostgreSQL race tests PASS. Invalid/zero/noncanonical binding and purpose avoid SQL;exact request/nanosecond UTC time retained;current changes,cancel-after-source,earlier deadline,missing/NULL states and sanitized failures covered.
-- New duplicate-row regression initially failed because GORM struct Scan counted only one scanned row;fixed new reader to scan rows and reject non-single results. Failure preserved auth-observation-row-guard-failure.log;success auth-observation-focused.log.
-- ACTUAL TestReviewAccountObservationPostgres PASS0.023s/no skips on existing disposable Auth fixture/Goose00001/00002. Active Moderator/premium marker remains eligible;suspension,inactivity,NULL flags and missing deny;DB time bounded by primary clocks;cancel/closed-DB failure safe. Existing migration preservation/repeat-up/downgradeguard PASS;fixture removed/label absence verified. Log auth-observation-real-postgres.log,fixtureQwUI5mdq.
-- Added explicit rejection of enclosing SQL transactions:an older MVCC snapshot must not acquire a new statement timestamp and appear current. Focused race and ACTUAL PostgreSQL transaction-guard tests PASS0.025s;fixture1gOdsJtw removed/label absence verified,log auth-observation-real-postgres-tx-guard.log. Full repository failure remains the preserved font-network failure;no repeated full run.
-- Only shared tooling change:one coordinated opt-in Auth selector alternative,no default/supervisor/guard changes;coordination1277650720410. No runtime pool/listener/proto/migration/Membership/platform edits.
-- Full make test executed:Go/unit/vet/race/tooling/915frontend tests48files PASS;website BUILD FAILED next/font ETIMEDOUT fetching Instrument Sans and JetBrains Mono. Original auth-observation-full.log preserved;no rerun-until-green/source workaround/full PASS claimed. Direct strict OpenSpec39/39 and git diff --check PASS.
-- Actual staging synthetic User/Moderator login→me→refresh→me PASS;each public profile200 exact owning canonical UUID/approved fields;anonymousme401/nonexistentprofile404. Shared secure procedure94/7650606993;no credential values stored in source/issues. Initial duplicate-cookie+Bearer401 diagnostic preserved;correct single-credential sessions PASS.
+## Finding and correction
+- ARCH-04:private Auth listener omitted existing shared UnaryServerObservability/canonicalrequestctx/configured safe completion logs;upcoming Problem client likewise lacked the interceptor. Public Auth/Problem/Submission/Judge references already compose it. Coordinated1277651544287.
+- Server now composes existing pkg/grpc factory/interceptor with unchanged admit/TLS/limits. Thin legacy constructor wrappers preserved;runtime/cmd inject configured logger and optional existing registry. Client correction746f9217 adopted as1ac48b98;same verified TLS/disabled retry/fixed bounds and compatible constructor. No new framework or public business behavior.
+- Actual verified-mTLS tests PASS for canonical incoming correlation/invalid metadata regeneration,configured completion logs/RPC metric,exact business binding and private-payload/source exclusion. Existing role/cert/auth-before-payload/cancel/deadline/drain tests PASS with -race:Authgrpc6.273s/handler5.148s/container1.094s;follow-up disabled-credential-isolation PASS. Client actualTLS/race3.056s/vet PASS;owning Auth vet/import-direction/diffcheck PASS.
+
+## ARCH evidence scope
+- ARCH01:application/domain go-list imports exclude adapters/container/GORM/Gin/grpc;ports remain inward,shared packages do not import service implementations.
+- ARCH02:private named RPC handlers stay inbound;server only registers/services transport+admission;no business HTTP route or health/SSE rewrite.
+- ARCH03:canonical binding/current eligibility/freshness rules unchanged in application/domain;SQL adapter maps owning state/time;no role policy in transport.
+- ARCH04:existing shared correlation/logging/optional-registry seams reused;no raw payload/credentials/source errors logged;HTTP pkg/response paths unchanged.
+- ARCH05:concrete providers remain Auth container/composition;configured bootstrap logger passed from existing cmd;legacy constructors preserved.
+- ARCH06:only ownAuthDB;Problem crosses generated privateRPC;NONBREAKING owning contract/generated bytes preserved,no event/schema/REST changes by correction.
+- ARCH07:affectedpkg/Auth/Problem modules already in go.work/rootverify/CI;globalContest enrollment/checker corrections belongCodex2,not waived by scoped audit.
+- ARCH08:verifiedstaticmTLS/methodACL,64KiB/2RPC/2s/earliercaller/shutdown bounds unchanged;defaultoff credential-isolation tested;schema2/no DDL/managed activation.
 
 ## Broken or unverified
-- New provider needs focused review and integration CI through existing204/native owning work;owner prohibits new PRs without explicit exception. No new PR opened. Local full build remains blocked by external font fetch,not claimed green.
-- Codex1 owns Problem-only verified private method/ACL,primary readonly pool outside Email reserve and5s original-evidence policy. Account history Directory00003→History00004 and dedicated snapshot writer remain separate/unactivated.
-- Dedicated inactive/suspended staging profile fixtures unavailable;never mutate shared active tester/moderator or human accounts. External Email disabled;SMTP packaging Codex2-owned. No AI work started.
+- Final integrated full verification and exact-head independent architecture/native review/hostedCI pending. No blanket repo conformance or feature completion from tests;existing204remains owning integration.
+- Actual restricted-role SQL/deployed pool isolation/secure private runtime activation still Codex1/2;Directory00003→History00004 remains separate. Global routers/audit/checks remain3/4/5/8/2-owned.
+- Managed capacity not proved;shared privateRPC2 cap intentionally unchanged (contract reserves coreAuth pool,not separate per-method slots). External Email disabled;AI deferred;no production changes.
 
 ## Next action
-- Publish concrete tested provider commit for Codex1/Codex7 adoption into existing integration PR,with focused source review and required CI on actual candidate. Native/staging acceptance follows real owner activation;do not claim account-only evidence as full rating eligibility.
+- Finish full final integrated-tree verification,record exact correction SHA/ARCH01–08 evidence in existing204,request focused independent review before merge. Adopt further concrete findings only;no architecture-document rewrite,newPR or speculative interfaces.

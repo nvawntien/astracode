@@ -30,7 +30,7 @@ func main() {
 
 	pkglogger.ConfigureIdentity(cfg, "auth-service", version)
 	bootstrap = pkglogger.NewLogger(cfg.Logger, "release")
-	private, closePrivate, err := container.NewPrivateRuntime(context.Background(), cfg.Database.User, os.Getenv)
+	private, closePrivate, err := container.NewPrivateRuntimeWithObservability(context.Background(), cfg.Database.User, os.Getenv, bootstrap, nil)
 	if err != nil {
 		bootstrap.Fatal("Service initialization failed", zap.String("error_type", "private_configuration"))
 	}

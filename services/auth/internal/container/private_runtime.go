@@ -14,12 +14,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
+	"go-judge-system/pkg/metrics"
 	"go-judge-system/pkg/schema"
 	authgrpc "go-judge-system/services/auth/internal/adapter/inbound/grpc"
 	"go-judge-system/services/auth/internal/adapter/inbound/grpc/handler"
 	persistence "go-judge-system/services/auth/internal/adapter/outbound/persistence/postgres"
 	"go-judge-system/services/auth/internal/application/usecase/recipient"
 	"go-judge-system/services/auth/internal/application/usecase/user"
+	"go.uber.org/zap"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -102,6 +104,13 @@ func validPrivateIdentity(identity string) bool {
 // NewPrivateRuntime owns separate two-connection pools for each selected feature,
 // never the public Auth pool. No DDL or public registration is performed.
 func NewPrivateRuntime(ctx context.Context, publicDatabaseUser string, getenv func(string) string) (*authgrpc.PrivateServer, func(), error) {
+	return NewPrivateRuntimeWithObservability(ctx, publicDatabaseUser, getenv, nil, nil)
+}
+
+// NewPrivateRuntimeWithObservability injects the configured process logger and
+// optional existing registry; disabled mode still reads no private credentials.
+func NewPrivateRuntimeWithObservability(ctx context.Context, publicDatabaseUser string, getenv func(string) string, log *zap.Logger, registry *metrics.Registry) (*authgrpc.PrivateServer, func(), error) {
+
 	c, err := loadPrivateConfig(getenv)
 	if err != nil {
 		return nil, nil, err
@@ -184,7 +193,7 @@ func NewPrivateRuntime(ctx context.Context, publicDatabaseUser string, getenv fu
 	if startup.Err() != nil {
 		return fail()
 	}
-	server, err := authgrpc.NewPrivateServer(c.address, c.transport, email, nil, review)
+	server, err := authgrpc.NewPrivateServerWithObservability(c.address, c.transport, email, nil, log, registry, review)
 	if err != nil {
 		return fail()
 	}

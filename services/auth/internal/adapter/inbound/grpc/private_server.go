@@ -13,8 +13,11 @@ import (
 	"sync"
 	"time"
 
+	sharedgrpc "go-judge-system/pkg/grpc"
+	"go-judge-system/pkg/metrics"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
 	"go-judge-system/services/auth/internal/adapter/inbound/grpc/handler"
+	"go.uber.org/zap"
 	googlegrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -49,6 +52,16 @@ type PrivateServer struct {
 // lifecycle. Existing explicit Directory registration is preserved; runtime
 // selection still leaves it off until its owning dependency is promoted.
 func NewPrivateServer(address string, transport *tls.Config, email *handler.EmailRecipientHandler, directory *handler.ModeratorDirectoryHandler, review ...*handler.ReviewAccountHandler) (*PrivateServer, error) {
+	return NewPrivateServerWithObservability(address, transport, email, directory, nil, nil, review...)
+}
+
+// NewPrivateServerWithObservability keeps the existing private transport and
+// admission policy while composing shared correlation and safe completion logs.
+func NewPrivateServerWithObservability(address string, transport *tls.Config, email *handler.EmailRecipientHandler, directory *handler.ModeratorDirectoryHandler, log *zap.Logger, registry *metrics.Registry, review ...*handler.ReviewAccountHandler) (*PrivateServer, error) {
+	if log == nil {
+		log = zap.NewNop()
+	}
+
 	if len(review) > 1 || (directory != nil && email == nil) {
 		return nil, errors.New("private Auth listener has unsupported handlers")
 	}
@@ -113,12 +126,12 @@ func NewPrivateServer(address string, transport *tls.Config, email *handler.Emai
 		return nil, fmt.Errorf("bind private Auth listener: %w", err)
 	}
 	private := &PrivateServer{listener: listener, ready: make(chan struct{}), stopDone: make(chan struct{})}
-	server := googlegrpc.NewServer(
-		googlegrpc.Creds(credentials.NewTLS(tlsConfig)),
-		googlegrpc.MaxRecvMsgSize(privateMaxMessageBytes),
-		googlegrpc.MaxSendMsgSize(privateMaxMessageBytes),
-		googlegrpc.ConnectionTimeout(privateHandshakeTimeout),
-		googlegrpc.UnaryInterceptor(private.admit),
+	server := sharedgrpc.NewServer(
+		sharedgrpc.WithServerTransportCredentials(credentials.NewTLS(tlsConfig)),
+		sharedgrpc.WithServerOption(googlegrpc.MaxRecvMsgSize(privateMaxMessageBytes)),
+		sharedgrpc.WithServerOption(googlegrpc.MaxSendMsgSize(privateMaxMessageBytes)),
+		sharedgrpc.WithServerOption(googlegrpc.ConnectionTimeout(privateHandshakeTimeout)),
+		sharedgrpc.WithUnaryServerInterceptor(sharedgrpc.UnaryServerObservability(log, "auth-service", registry), private.admit),
 	)
 	if email != nil {
 		authv1.RegisterNotificationRecipientServiceServer(server, email)

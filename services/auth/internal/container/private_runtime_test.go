@@ -320,3 +320,16 @@ func TestPrivateReviewDatabaseStartupChecks(t *testing.T) {
 		})
 	}
 }
+
+func TestPrivateRuntimeObservabilityPreservesDisabledIsolation(t *testing.T) {
+	server, close, err := NewPrivateRuntimeWithObservability(t.Context(), "", func(key string) string {
+		if key != "AUTH_PRIVATE_ENABLE_FEATURES" {
+			t.Fatal("disabled runtime read a private credential")
+		}
+		return ""
+	}, nil, nil)
+	if err != nil || server != nil || close == nil {
+		t.Fatal("observer injection activated disabled runtime")
+	}
+	close()
+}
