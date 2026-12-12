@@ -44,3 +44,11 @@ S3 dedicated Azure Testing SHALL remain deferred until all features are complete
 - **WHEN** the team implements or deploys features before production completion
 - **THEN** S3 is neither started nor provisioned and no S3 load, stress or benchmark campaign runs
 - **AND** existing unit and integration tests continue normally
+
+### Requirement: Native S2 monitoring operation
+S2 monitoring SHALL reuse its existing images, resource/retention limits, static retained PVCs and verified telemetry filesystem. Native init SHALL verify the bound filesystem identity before monitoring starts; missing or different storage SHALL fail closed. The Grafana HTTPS subpath SHALL require native authenticated login and role controls, with anonymous access/signup disabled, private data sources and session revocation. Historical source-IP/session-grant prerequisites SHALL not gate ordinary S2 monitoring. Existing offline M0-14 evidence SHALL remain accepted; runtime acceptance SHALL require real observations.
+
+#### Scenario: Activate and observe retained monitoring
+- **WHEN** the reviewed native monitoring snapshot is published and its private storage/login bindings are prepared
+- **THEN** Argo reconciles the four original components with exact approved Pod/init specifications and verified retained storage
+- **AND** Task6.2 remains open until real central App/Judge logs, a submission/attempt chain, HTTP/RPC metrics, both dashboards/Explore in an authenticated browser, access revocation and at least15measured minutes are verified
