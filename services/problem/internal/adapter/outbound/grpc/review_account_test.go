@@ -2,19 +2,30 @@ package grpc
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"errors"
 	"github.com/google/uuid"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
+	"go-judge-system/pkg/requestctx"
 	"go-judge-system/services/problem/internal/application/port/outbound"
 	"go-judge-system/services/problem/internal/domain/reviewlifecycle"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	googlegrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"math/big"
+	"net"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -139,5 +150,102 @@ func TestAuthReviewAccountCancellationAndBudget(t *testing.T) {
 	r, e := a.ObserveAccount(ctx, authorityReq())
 	if !errors.Is(e, context.Canceled) || r != (outbound.ReviewAccountObservation{}) {
 		t.Fatal("canceled success accepted")
+	}
+}
+
+type observedReviewAccountServer struct {
+	authv1.UnimplementedReviewAccountServiceServer
+	requestID atomic.Value
+}
+
+func (s *observedReviewAccountServer) ObserveAccount(ctx context.Context, req *authv1.ReviewAccountRequest) (*authv1.ReviewAccountResponse, error) {
+	md, _ := metadata.FromIncomingContext(ctx)
+	ids := md.Get("x-request-id")
+	if len(ids) == 1 {
+		s.requestID.Store(ids[0])
+	}
+	return nil, status.Error(codes.Internal, "private downstream diagnostic")
+}
+
+func reviewAccountTLSFixture(t *testing.T) (*x509.CertPool, tls.Certificate, tls.Certificate) {
+	t.Helper()
+	now := time.Now()
+	caPublic, caKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal("generate TLS fixture authority")
+	}
+	caTemplate := &x509.Certificate{SerialNumber: big.NewInt(51), Subject: pkix.Name{CommonName: "review account fixture CA"}, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature}
+	caDER, err := x509.CreateCertificate(rand.Reader, caTemplate, caTemplate, caPublic, caKey)
+	if err != nil {
+		t.Fatal("create TLS fixture authority")
+	}
+	ca, err := x509.ParseCertificate(caDER)
+	if err != nil {
+		t.Fatal("parse TLS fixture authority")
+	}
+	issue := func(serial int64, client bool) tls.Certificate {
+		public, key, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal("generate TLS fixture key")
+		}
+		usage := x509.ExtKeyUsageServerAuth
+		template := &x509.Certificate{SerialNumber: big.NewInt(serial), Subject: pkix.Name{CommonName: "review account fixture"}, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour), KeyUsage: x509.KeyUsageDigitalSignature}
+		if client {
+			usage = x509.ExtKeyUsageClientAuth
+		} else {
+			template.DNSNames = []string{"auth.review.test"}
+		}
+		template.ExtKeyUsage = []x509.ExtKeyUsage{usage}
+		der, err := x509.CreateCertificate(rand.Reader, template, ca, public, caKey)
+		if err != nil {
+			t.Fatal("create TLS fixture certificate")
+		}
+		return tls.Certificate{Certificate: [][]byte{der, caDER}, PrivateKey: key}
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(ca)
+	return roots, issue(52, false), issue(53, true)
+}
+
+func TestAuthReviewAccountTLSObservabilityPropagatesAndSanitizes(t *testing.T) {
+	roots, serverCert, clientCert := reviewAccountTLSFixture(t)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal("listen for TLS fixture")
+	}
+	server := googlegrpc.NewServer(googlegrpc.Creds(credentials.NewTLS(&tls.Config{
+		MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{serverCert},
+		ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: roots,
+	})))
+	service := &observedReviewAccountServer{}
+	authv1.RegisterReviewAccountServiceServer(server, service)
+	serveDone := make(chan struct{})
+	go func() { defer close(serveDone); _ = server.Serve(listener) }()
+	t.Cleanup(func() { server.Stop(); _ = listener.Close(); <-serveDone })
+	logs, observedLogs := observer.New(zap.InfoLevel)
+	client, err := NewAuthReviewAccountWithObservability(listener.Addr().String(), &tls.Config{
+		MinVersion: tls.VersionTLS12, RootCAs: roots, ServerName: "auth.review.test",
+		Certificates: []tls.Certificate{clientCert},
+	}, zap.New(logs), nil)
+	if err != nil {
+		t.Fatal("create validated observable Auth client")
+	}
+	t.Cleanup(func() { _ = client.Close() })
+	requestID := uuid.NewString()
+	ctx := requestctx.WithCorrelation(context.Background(), requestID, "internal_generated")
+	if _, err := client.ObserveAccount(ctx, authorityReq()); err != reviewlifecycle.ErrUnavailable {
+		t.Fatalf("private RPC failure was not sanitized: %v", err)
+	}
+	if got, ok := service.requestID.Load().(string); !ok || got != requestID {
+		t.Fatalf("outgoing correlation metadata = %q, want supplied request ID", got)
+	}
+	entries := observedLogs.All()
+	if len(entries) != 1 {
+		t.Fatalf("observability entries = %d, want one", len(entries))
+	}
+	for _, field := range entries[0].Context {
+		if strings.Contains(field.String, "private downstream diagnostic") {
+			t.Fatal("private RPC error leaked into observability")
+		}
 	}
 }

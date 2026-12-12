@@ -9,9 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	pkggrpc "go-judge-system/pkg/grpc"
+	"go-judge-system/pkg/metrics"
 	authv1 "go-judge-system/pkg/pb/auth/v1"
 	"go-judge-system/services/problem/internal/application/port/outbound"
 	domain "go-judge-system/services/problem/internal/domain/reviewlifecycle"
+	"go.uber.org/zap"
 	googlegrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 )
@@ -25,8 +27,17 @@ type AuthReviewAccount struct {
 }
 
 func NewAuthReviewAccount(target string, cfg *tls.Config) (*AuthReviewAccount, error) {
+	return NewAuthReviewAccountWithObservability(target, cfg, zap.NewNop(), nil)
+}
+
+// NewAuthReviewAccountWithObservability installs the shared gRPC correlation,
+// logging and metrics interceptor while retaining the validated TLS boundary.
+func NewAuthReviewAccountWithObservability(target string, cfg *tls.Config, log *zap.Logger, registry *metrics.Registry) (*AuthReviewAccount, error) {
 	if cfg == nil || cfg.InsecureSkipVerify || cfg.RootCAs == nil || strings.TrimSpace(cfg.ServerName) == "" || (len(cfg.Certificates) == 0 && cfg.GetClientCertificate == nil) {
 		return nil, domain.ErrUnavailable
+	}
+	if log == nil {
+		log = zap.NewNop()
 	}
 	secure := cfg.Clone()
 	secure.RootCAs = cfg.RootCAs.Clone()
@@ -36,7 +47,11 @@ func NewAuthReviewAccount(target string, cfg *tls.Config) (*AuthReviewAccount, e
 	if secure.MaxVersion != 0 && secure.MaxVersion < secure.MinVersion {
 		return nil, domain.ErrUnavailable
 	}
-	conn, err := pkggrpc.NewClientConn(target, pkggrpc.WithTransportCredentials(credentials.NewTLS(secure)), pkggrpc.WithDialOption(googlegrpc.WithDisableRetry()))
+	conn, err := pkggrpc.NewClientConn(target,
+		pkggrpc.WithTransportCredentials(credentials.NewTLS(secure)),
+		pkggrpc.WithDialOption(googlegrpc.WithDisableRetry()),
+		pkggrpc.WithUnaryClientInterceptor(pkggrpc.UnaryClientObservability(log, "auth-service", registry)),
+	)
 	if err != nil {
 		return nil, domain.ErrUnavailable
 	}
