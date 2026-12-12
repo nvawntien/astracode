@@ -140,12 +140,13 @@ ticket and recheck revocation for output. Health checks use the same TLS listene
 and verify database availability; the existing plaintext healthcheck command applies
 only to disabled Foundation. No request logger is installed. Never log ticket queries.
 
-Codex2 owns secure gateway upstream, certificate and health probe registration.
-The current Envoy inventory/generator has no Notification upstream; this runtime
-source alone does not activate external routes. Four API operations require gateway
-JWT validation; the SSE operation uses its ticket and a stream timeout permitting
-five minutes. All upstream traffic requires verified gateway client TLS. Do not
-forward raw caller identity headers. See existing issue94 deployment handoff.
+Codex2 owns gateway activation, certificate mounts and health probe registration.
+The existing Envoy generator now supports an explicit default-off Notification
+profile; see [exact render/mount requirements](../../envoy/README.md#notification-opt-in-profile).
+Four API operations require gateway JWT validation; SSE uses its ticket with
+timeout0/idle75s. The upstream verifies the Notification server DNS SAN and presents
+a dedicated gateway client certificate. No raw caller identity fallback exists.
+Source/profile generation alone does not activate external routes; see Issue94.
 
 Frontend51f4da9e already matches these routes and decimal-string version encoding.
 Enable its existing `NEXT_PUBLIC_NOTIFICATIONS_ENABLED=true` build setting only

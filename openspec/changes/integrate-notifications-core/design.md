@@ -522,3 +522,18 @@ Codex2 owns actual Secret names, certificate issuance, service/GitOps/network bi
 Loopback TLS and mocked SQL tests establish source behavior only, never managed or
 real business-event/browser acceptance. I02 and the broad integration tasks remain
 unchecked while Directory, independent exact-head review and actual acceptance remain.
+
+### Coordinated gateway and builder activation — I03 source increment
+
+Codex2 explicitly allocated the generator/routes and website builder ARG/ENV hunks
+to Codex1 in Issue94comment7644311386; publication, Secrets, GitOps and cloud remain
+Codex2-owned. NON-BREAKING route inventory adds the five existing RESTr1 operations
+behind a default-off `notifications` selection. Canonical bootstraps retain their
+50-route parity; explicit `--notifications --output-dir <separate-directory>` renders
+the existing generator with a verified-mTLS Notification cluster, exact DNS SAN/SNI,
+dedicated client credentials, four JWT routes and ticket-only SSE(timeout0/idle75s).
+All query bytes reach strict handlers; no private Auth RPC is public. Existing Lua
+identity/iat/exp sanitation and core authorization are reused unchanged. Envoy README
+lists exact mount paths and protocol; Codex2 must select/provision the rendered profile.
+The Next.js builder now declares default-false ARG/ENV before build. Runtime injection
+cannot alter it. Local config/loopback tests do not establish staged forwarding or demo.
