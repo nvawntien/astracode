@@ -53,6 +53,14 @@ def exercise(render):
     for d in docs:
         if d["kind"] in {"Deployment", "Job"}:
             check(d)
+    for monitoring in (d for d in docs if d["kind"] == "Deployment" and
+                       any(c["name"] == "verify-retained-storage" for c in d["spec"]["template"]["spec"].get("initContainers", []))):
+        changed = copy.deepcopy(monitoring)
+        changed["spec"]["template"]["spec"]["initContainers"][0]["command"] = ["/bin/true"]
+        check(changed, denied=True)
+        changed = copy.deepcopy(monitoring)
+        changed["spec"]["template"]["spec"]["initContainers"].pop(0)
+        check(changed, denied=True)
     inactive = copy.deepcopy(worker)
     inactive["kind"] = "ReplicaSet"
     inactive["metadata"]["name"] = "inactive-fixture"
