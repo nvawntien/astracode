@@ -547,6 +547,21 @@ transport Stop. No additional supervisor or framework is introduced. Shutdown ma
 retire an in-flight response; existing recipient reads/request-identity replay remain
 safe. Production dependencies must honor their existing request deadlines.
 
+### Reviewed shared Outbox core adoption — I01 dependency
+
+The final product-sprint directive authorizes central adoption of the independently
+reviewed M1-13 shared core. Current develop74fc5daa has no pkg/outbox. Adopt only the
+12 pinned paths from3ce3892b413344bd6d76ca0122c281afe1d70165, whose tree
+478e59e24495a9045f227c9cb617f534cebc4768 equals reviewed8e13b47d and retained actual
+SQL/evidencef2b46a3a/f0d191ae. All Go implementation/test bytes remain identical;
+README historical links point to that exact owner commit instead of importing
+unaccepted later checkpoint tooling. PR89's f41a checker/proposal/legacy rollout is
+not implicitly adopted or accepted. This is NON-BREAKING shared package enrollment,
+not a service relay replacement or migration/registry activation. Producers still
+supply owning same-primary sql.Tx, catalog/grants and validated immutable mappings;
+ProcessSender packaging/security and real producer/consumer journeys remain explicit
+activation requirements. No new Outbox implementation, event or broker is introduced.
+
 ## Independent Practice producer composition (NON-BREAKING)
 
 After independently accepted Submission182 source/schema and shared Outbox adoption,
