@@ -232,6 +232,29 @@ it('holds pending saves and never claims saved before authoritative refetch', as
   expect(view.container.textContent).toContain('Saved and verified');
   expect(fetchMock.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
 });
+it('keeps the editor usable when authoritative refetch removes the selected node', async () => {
+  stored = {
+    ...structuredClone(fixture),
+    nodes: [
+      ...structuredClone(fixture.nodes),
+      { ...structuredClone(fixture.nodes[0]), id: 'second', title: 'Second' },
+    ],
+  };
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((p, o) => {
+    if (o?.method === 'PUT') {
+      stored = structuredClone(fixture);
+      return Promise.resolve(response({ id: fixture.id }));
+    }
+    return original(p, o);
+  });
+  view = await renderReact(createElement(StaffLearning, { mode: 'edit', id: fixture.id }));
+  await click('2. Second');
+  await click('Save draft');
+  expect(view.container.textContent).toContain('Saved and verified');
+  expect(view.container.querySelector('textarea')?.value).toBe(fixture.nodes[0].reading);
+});
+
 it('freezes uncertain creation and reconciles through GET without automatic mutation replay', async () => {
   const original = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation((p, o) => {

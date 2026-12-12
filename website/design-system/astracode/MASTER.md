@@ -21,7 +21,7 @@ Keep all theme values in existing globals.css. No additional font imports, gener
 ## Shared audit and decisions
 
 - AppShell/AdminShell already provide width, sticky navigation and responsive chrome. Preserve them; no floating-navbar replacement or website rewrite.
-- Reuse ac-button/ac-input/ac-panel, AdminPageHeader/Loading/Forbidden, ErrorState/EmptyState/Skeleton and RichText. New CSS Modules compose these, not a second library.
+- Reuse ac-button/ac-input/ac-panel, AdminPageHeader/Loading/Forbidden, ErrorState/EmptyState/Skeleton and RichText. Existing AdminDialog supplies dialog/aria-modal semantics and keyboard focus trapping if a journey needs it; do not build a second dialog layer or add a publication approval gate. New CSS Modules compose these, not a second library.
 - Existing global2px focus-visible outlines, offset, theme and reduced-motion rules remain. Native controls and order buttons support keyboard operation; no positive tabindex or drag-only editor.
 - New touch controls use44px targets and mobile fields16px text. Labels stay visible, error text is linked to its group, and save/error status is announced.
 - Use min-width:0 plus bounded overflow for tables/code/preview; never viewport-wide horizontal scrolling.

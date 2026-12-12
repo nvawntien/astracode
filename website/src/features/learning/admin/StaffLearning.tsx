@@ -200,6 +200,12 @@ function StaffSession({
       const d = await staffLearningApi.get(body.id, r.options);
       if (r.isCurrent()) {
         setDraft(d);
+        setSelected(
+          Math.max(
+            0,
+            d.nodes.findIndex((n) => n.id === body.nodes[selected]?.id),
+          ),
+        );
         setExisting({ id: d.id, track: d.track });
         setSaved(true);
       }
