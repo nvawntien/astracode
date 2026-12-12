@@ -35,3 +35,18 @@ Preserve [ADR-0016](adr/0016-authenticated-public-state-endpoint.md): state reac
 ## Owner planning updates
 
 Suggested owner-maintained plan changes: Platform/CI/CD to Codex2; Notification integration/shared tooling to Codex1; on-demand S2 acceptance; S3 activation/acceptance deferred until features and production finish. Preserve historical outcomes. Argo and website recovery are verified; subsequent automatic deployment, compatible rollback and production destination readiness remain open.
+
+### Notification gateway activation
+
+After private backend readiness, the S2 overlay selects the existing generator's
+Notification mTLS profile in `infra/kubernetes/overlays/staging/notification-envoy.prod.yaml`.
+Regenerate that file from `python3 envoy/generate.py --notifications --output-dir <temporary-directory>`
+when its accepted generator changes; copy only the generated production bootstrap.
+The focused gateway regression checks exact generator equivalence, selected
+published log identity, private credential mounts, approved templates and S3 isolation.
+The default bootstrap remains off. Argo starts the backend at wave0 and Envoy at
+wave1; the immutable receipt supplies the actual selected ConfigMap. Dedicated
+upstream CA and gateway client Secrets are read-only and independent of the
+loopback probe, ticket key and server key. Frontend build opt-in follows an actual
+authenticated gateway/ticket/SSE smoke; Email and unavailable event consumers stay
+disabled. No owning schema or business-event acceptance is inferred.
