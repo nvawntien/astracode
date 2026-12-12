@@ -1,0 +1,104 @@
+{
+  "planning_only": true,
+  "generation_owner": "Foundation tooling / central approved generation owner",
+  "default_policy": "unreviewed sets not generated or imported; affected adapter blocked, unaffected slice probes compile",
+  "sets": [
+    {
+      "id": "notification-core",
+      "required_by": [
+        "F03",
+        "F04",
+        "F06",
+        "A01",
+        "C01"
+      ],
+      "artifacts": [
+        "@notification-rest"
+      ],
+      "review": "Foundation-only Gate 1 approved at a354bac; unchanged self-owned REST r1 only; concrete Go implementation still awaits Gate 2",
+      "scope": "self-owned Actor/REST/DTO/testkit; no external native client import",
+      "state": "approved",
+      "review_evidence": "foundation-core-native-review",
+      "generation_evidence": null,
+      "approved_hashes": {
+        "@notification-rest": "84ee04e2ae59453a812d07790d13dc55fb8aa18552fc03c37c6899c5cc1f8340"
+      }
+    },
+    {
+      "id": "auth-email",
+      "required_by": [
+        "D01"
+      ],
+      "artifacts": [
+        "proto/auth/v1/notification_recipient.proto"
+      ],
+      "review": "Auth native/security review pending",
+      "scope": "eligible email only, independent of directory ADR",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
+    },
+    {
+      "id": "digest-directory",
+      "required_by": [
+        "B04"
+      ],
+      "artifacts": [
+        "@repo:proto/auth/v1/moderator_directory.proto"
+      ],
+      "review": "Exact r2 technical PASS and actual owning/security approvals recorded; runtime readiness separate",
+      "scope": "directory only",
+      "state": "approved",
+      "review_evidence": "digest-directory-r2-owner-review",
+      "generation_evidence": "digest-directory-r2-generation",
+      "approved_hashes": {
+        "@repo:proto/auth/v1/moderator_directory.proto": "6e7ba2f37e40c150c4ebed91557930c37084c30c87737e7b8b59f7d141274257"
+      },
+      "revision": "digest-directory-r2",
+      "compatibility": "NON-BREAKING native addition; approved bytes preserved, source promoted without wire edits"
+    },
+    {
+      "id": "digest-counts",
+      "required_by": [
+        "B04"
+      ],
+      "artifacts": [
+        "@repo:proto/problem/v1/review_digest.proto"
+      ],
+      "review": "Exact r2 technical PASS and actual owning/security approvals recorded; runtime readiness separate",
+      "scope": "count snapshot only",
+      "state": "approved",
+      "review_evidence": "digest-counts-r2-owner-review",
+      "generation_evidence": "digest-counts-r2-generation",
+      "approved_hashes": {
+        "@repo:proto/problem/v1/review_digest.proto": "f8d4cc0a3f57b592eac6b7859bbfa93117c5c8861dfa45dae628dd6d0f7a3d8e"
+      },
+      "revision": "digest-counts-r2",
+      "compatibility": "NON-BREAKING native addition; approved bytes preserved, source promoted without wire edits"
+    },
+    {
+      "id": "contest-reminder",
+      "required_by": [
+        "E01"
+      ],
+      "artifacts": [
+        "proto/contest/v1/reminder_authorization.proto"
+      ],
+      "review": "M2-01/Notification native review pending",
+      "scope": "Accepted ADR-0014 client protocol refinement only",
+      "state": "draft",
+      "review_evidence": null,
+      "generation_evidence": null,
+      "approved_hashes": {}
+    }
+  ],
+  "toolchain_plan": {
+    "go": "1.25.8",
+    "protoc_candidate": "36.1 (local descriptor syntax verified; runtime generation not executed)",
+    "protoc_gen_go": "1.36.11 (committed generated-header/runtime version)",
+    "protoc_gen_go_grpc": "1.6.2 (committed generated-header version)",
+    "wire": "0.7.0 (committed Auth module dependency)",
+    "gate": "F05 owner reviews/pins compiler source/checksum and plugins, verifies generated compile+diff before F-READY; do not regenerate unrelated existing pb headers"
+  }
+}

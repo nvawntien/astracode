@@ -1,5 +1,7 @@
 # docs/architecture — index
 
+Current Platform direction: [S2 on demand and application GitOps (ADR-0017)](adr/0017-s2-on-demand-and-application-gitops.md), [S2 operations](s2-operations.md), and [authenticated state access (ADR-0016)](adr/0016-authenticated-public-state-endpoint.md). Historical S2 time restrictions are superseded; S3 is deferred.
+
 > System-level documents: **how AstraCode is built and run**. Product intent lives in `docs/product/`
 > (PRD, FRD, NFR); behaviour lives in `openspec/specs/`; measured results live in `docs/evidence/`.
 > Each document below owns one concern, references NFR IDs instead of restating targets, and is updated through
@@ -49,3 +51,10 @@ ADRs follow the review and acceptance process defined in
 
 - A **target** is in `nfr.md`; **how** we meet it is here; **proof** is in `docs/evidence/`.
 - A **behaviour** is in a spec; a **decision** is in an ADR; a **structure** is here.
+## Notification implementation planning
+
+The proposed [M1-10 program ledger](notification/program.md) indexes the eight single-owner child plans,
+Foundation readiness and separate lifecycle/activation gates. Contributors A/B/C start with the permanent
+[onboarding guide](notification/onboarding.md) and [draft contracts](contracts/notification/README.md).
+F-READY is not yet published; no runtime Apply is authorized. [ADR-0015](adr/0015-notification-moderator-directory.md)
+is Proposed for the restricted moderator directory and does not amend Accepted ADR-0007.

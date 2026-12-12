@@ -134,7 +134,7 @@ These are backend limitations, not missing UI work. Nothing is mocked.
 | Runtime / memory per submission | `GetSubmissionResponse` does not return `execution_time` / `memory_used` even though `entity.Submission` stores them — those columns are omitted rather than faked. |
 | Per-test-case verdict breakdown | The judge only returns a single status; the verdict panel shows the status, not a passed/total ladder. |
 | Acceptance rate & solver counts on problems | Not in `ProblemResponse`; the table shows time/memory limits instead. |
-| Leaderboard, contests, discussions, notifications, editorials | No services — the routes render an explicit "not available" state. |
+| Leaderboard, discussions, notifications, editorials | No services — the routes render an explicit "not available" state. |
 | Rating history graph | Only the current `rating` scalar is exposed. |
 | GitHub / Google sign-in | No OAuth in the auth service; the buttons were dropped. |
 | Bookmarks | No endpoint. |
@@ -146,6 +146,77 @@ rows store `1000` (milliseconds). `formatTimeLimit()` reads values ≥ 50 as mil
 
 Envoy owns CORS, JWT verification and explicit API routing. See
 [`envoy/README.md`](../envoy/README.md) for generation, verification and rollback.
+
+## Contest journey
+
+The existing **Contests** navigation opens the paginated catalog. Each round links
+to `/contests/{id}` for schedule and registration, and
+`/contests/{id}/standings` for refreshable pending/final results. Dates include the
+viewer's timezone. Anonymous users receive a sign-in link that returns to the round.
+Registration is shown only after its own authenticated read or successful write;
+account/role/route changes cancel and discard obsolete requests. Public metadata
+does not carry personalized registration state.
+
+The client follows Codex5's PR116 `7e03f02a` Public wire appendix in
+`openspec/changes/add-contests/contracts/contest-lifecycle.md` (on the backend branch).
+It reuses `apiRequest`, cookies, no-store and existing errors. Catalog pagination is
+`page`/`page_size`; problem IDs and revisions stay exact decimal strings. Production
+calls the owning backend; unavailable routes show an honest retry state, never demo
+rounds or fabricated rankings.
+
+Backend/gateway dependencies coordinated in GitHub issue129:
+
+- Public `GET /api/v1/contests`, `GET /api/v1/contests/{id}` and
+  `GET /api/v1/contests/{id}/standings`.
+- Authenticated own-user `GET /api/v1/contests/{id}/registration` and
+  `POST /api/v1/contests/{id}/registrations` with exactly `{}`.
+
+Codex5 owns Contest persistence/runtime, Codex1 owns shared gateway/integration
+coordination, and Codex2 owns deployment. No new frontend environment setting,
+migration, service registration or feature flag is required. Existing
+`NEXT_PUBLIC_API_BASE_URL` points to the gateway; production uses the existing
+same-origin convention. No gateway, CI/CD or infrastructure files change here.
+
+Contest-aware submissions, reminders, global leaderboard and ratings remain
+separate owner dependencies. The UI never submits a Contest attempt as practice,
+reveals future problem IDs, or invents a finalized result. Problem statements and
+testcases remain behind the Problem service's access rules. This is not a claim
+that the backend is already deployed.
+
+Smoke once the owning routes are registered: open Contests from the header, move
+between pages, open a round, sign in and return, register once, reopen the round
+and confirm registration, then open/refresh standings and observe pending/final
+state. Switch accounts during a pending registration and verify that old success
+does not appear for the new account. Missing routes should show unavailable with
+retry. Browser/live-backend acceptance remains separate from response-double tests.
+
+### Contest administration
+
+Admins can open **Admin Console → Contests** to create a draft or reopen one by
+its UUID. Creation selects four DSA problems through the existing admin Problem
+search, or accepts exact decimal problem IDs. The chosen local start time converts
+to UTC; the server owns eligibility and schedule confirmation. Creation captures
+one UUID and payload. A failed response keeps that intent for identical retry or
+the **Open draft** recovery link; a new draft is an explicit action.
+
+The private draft page shows all selected IDs, supports title changes against the
+returned revision, and requests schedule confirmation. A pending state or503 error
+does not expose a fake public round. **View public contest** appears only after a
+confirmed state. Private reads/actions are guarded for Admin and discarded after
+account/route retirement. Public decoding still rejects drafts and future IDs.
+
+This consumes the existing PR1167e03f02a admin contract: `POST /api/v1/admin/contests`,
+`GET`/`PATCH /api/v1/admin/contests/{id}` and
+`POST /api/v1/admin/contests/{id}/schedule`. There is no invented admin-list API.
+No new frontend environment setting, migration, feature flag or deployment file;
+Codex5 owns Contest runtime, Codex1 shared/gateway integration and Codex2 deployment.
+
+Administration smoke once routes exist: sign in as Admin, create a draft with four
+DSA problems, reopen it, edit its title, request scheduling, verify pending/503
+does not claim confirmation, then open the confirmed public round. Retry an
+uncertain creation and verify the original UUID/body is reused. Moderator/User
+sessions must show forbidden without issuing admin operations. Live smoke remains
+pending owning backend/gateway readiness; tests use response doubles only.
 
 ## Content tracks
 
