@@ -409,7 +409,11 @@ func TestPracticeJudgedPostgres(t *testing.T) {
 			if err := local.Exec("UPDATE submission_practice_cursor SET last_position=last_position+1").Error; err != nil {
 				return err
 			}
-			facts, err := NewPracticeHistory(local).ReadQualifiedPracticeFacts(ctx, 3, 100)
+			facts, err := NewPracticeHistory(local).ReadQualifiedPracticeFacts(ctx, 4, 100)
+			if err == nil || len(facts) != 0 {
+				t.Fatal("missing anchor at caught-up cursor")
+			}
+			facts, err = NewPracticeHistory(local).ReadQualifiedPracticeFacts(ctx, 3, 100)
 			if err == nil || len(facts) != 0 {
 				t.Fatal("missing tail appeared caught up")
 			}
@@ -426,5 +430,22 @@ func TestPracticeJudgedPostgres(t *testing.T) {
 	if _, err := history.ReadQualifiedPracticeFacts(ctx, 4, 100); err == nil {
 		t.Fatal("foreign future cursor accepted")
 	}
+
+	t.Run("foreign shared fact rejected at tail", func(t *testing.T) {
+		sentinel := errors.New("rollback foreign fact")
+		err := db.Transaction(func(local *gorm.DB) error {
+			if err := local.Exec("UPDATE outbox_facts SET producer='foreign' WHERE event_id=(SELECT event_id FROM submission_practice_facts WHERE position=3)").Error; err != nil {
+				return err
+			}
+			rows, err := NewPracticeHistory(local).ReadQualifiedPracticeFacts(ctx, 3, 100)
+			if err == nil || len(rows) != 0 {
+				t.Fatal("foreign fact accepted")
+			}
+			return sentinel
+		})
+		if !errors.Is(err, sentinel) {
+			t.Fatal(err)
+		}
+	})
 
 }

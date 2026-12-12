@@ -29,3 +29,4 @@
 - Reader observes committed counter and original publication/attempt references in one statement, validates contiguous full pages, owner metadata and digest, and rejects missing tail or future cursor.
 - Actual TestPracticeJudgedPostgres PASS0.14s with missing-tail partial/empty cases, concurrency, rollback and rejudge. PG15.6/Goose3.30, restricted fixture removed.
 - Submission full race/vet PASS. Integrated make test-quick PASS40. Full repository successor verification and hosted CI follow.
+- Follow-up checks the retained final anchor even at an already caught-up cursor and rejects foreign shared-fact metadata. Actual PG0.10s and focused race/vet pass. Full successor verification previously passed915 frontend/40strict.
