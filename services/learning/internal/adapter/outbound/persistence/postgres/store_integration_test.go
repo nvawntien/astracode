@@ -618,6 +618,33 @@ func TestLearningPostgres(t *testing.T) {
 		}
 	})
 
+	t.Run("RuntimeRoleRejectsSchemaHistoryAndEscalatedGrants", func(t *testing.T) {
+		check(t, VerifyRuntimeRole(ctx, db))
+		owner, e := sql.Open("pgx", fmt.Sprintf("host=127.0.0.1 port=%d user=postgres dbname=learning_persistence_test sslmode=disable connect_timeout=5", n))
+		check(t, e)
+		defer owner.Close()
+		// This is the already-guarded disposable fixture administrator, never a
+		// runtime credential or arbitrary configured database.
+		cases := []struct{ name, grant, revoke string }{
+			{"schema-create", "GRANT CREATE ON SCHEMA public TO learning_fixture", "REVOKE CREATE ON SCHEMA public FROM learning_fixture"},
+			{"history-write", "GRANT INSERT ON public.goose_db_version TO learning_fixture", "REVOKE INSERT ON public.goose_db_version FROM learning_fixture"},
+			{"truncate", "GRANT TRUNCATE ON public.learning_roadmaps TO learning_fixture", "REVOKE TRUNCATE ON public.learning_roadmaps FROM learning_fixture"},
+			{"owner-membership", "GRANT postgres TO learning_fixture", "REVOKE postgres FROM learning_fixture"},
+			{"server-program-membership", "GRANT pg_execute_server_program TO learning_fixture", "REVOKE pg_execute_server_program FROM learning_fixture"},
+		}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				_, e := owner.ExecContext(ctx, c.grant)
+				check(t, e)
+				defer func() { _, e := owner.ExecContext(ctx, c.revoke); check(t, e) }()
+				if VerifyRuntimeRole(ctx, db) == nil {
+					t.Fatal("unsafe runtime role accepted")
+				}
+			})
+			check(t, VerifyRuntimeRole(ctx, db))
+		}
+	})
+
 	t.Run("ActualHTTPAuthoringLibraryAndContinueJourney", func(t *testing.T) {
 		service := application.New(fresh())
 		actor := auth.Claims{UserID: "00000000-0000-4000-8000-000000000010", Role: rbac.RoleModerator}
