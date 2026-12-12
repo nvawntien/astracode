@@ -1,5 +1,7 @@
 # Observability baseline operations
 
+> Final-sprint S2 operations follow [ADR-0017](adr/0017-s2-on-demand-and-application-gitops.md). Historical operator windows, source-IP/session grants and forced shutdown below are superseded for ordinary S2 use. Native monitoring activation is under review: authenticated Grafana at `/grafana/`, existing TLS and native roles/session revocation, retained filesystem identity checks and no public monitoring ports. Task6.2 stays open until actual logs, submission correlation, metrics, browser use and15measured minutes pass. Accepted offline evidence and historical failures remain unchanged.
+
 This guide covers the M0-14 baseline implemented in this change: safe structured
 logs, diagnostic correlation, bounded private metrics, one Alloy/VictoriaLogs/
 Prometheus/Grafana instance and exactly two dashboards. It does not claim full

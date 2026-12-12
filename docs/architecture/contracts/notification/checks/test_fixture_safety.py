@@ -21,7 +21,7 @@ class Clock:
     def __init__(self):self.value=0
     def __call__(self):return self.value
 class Fake:
-    def __init__(self,clock):self.clock=clock;self.calls=[];self.supervisor=None;self.exists=False;self.fail=None;self.started=False;self.foreign=False;self.timeout=None;self.create_uncertain_absent=False;self.create_args=[];self.test_envs=[]
+    def __init__(self,clock):self.clock=clock;self.calls=[];self.supervisor=None;self.exists=False;self.fail=None;self.started=False;self.foreign=False;self.timeout=None;self.create_uncertain_absent=False;self.create_args=[];self.test_envs=[];self.image_observation=None
     def __call__(self,args,*,timeout,env,cwd,input=None):
         self.calls.append((args,timeout));self.clock.value+=0.1
         if len(args)>2 and args[1]=='-c' and 'C06 test process still exists' in args[2] and self.fail=='c06_cleanup':raise module.FixtureFailure('synthetic live C06 process')
@@ -43,7 +43,11 @@ class Fake:
         if command=='container':return json.dumps({'ID':'b'*64}) if self.exists else ''
         if command=='inspect':
             return json.dumps([{'Config':{'Labels':{'astracode.notification.owner':'foreign' if self.foreign else self.supervisor.token,'astracode.notification.fixture':'a'*40}},'HostConfig':{'NanoCpus':1000000000,'Memory':536870912,'MemorySwap':536870912,'Tmpfs':dict([self.create_args[self.create_args.index('--tmpfs')+1].split(':',1)]),'Binds':None,'PidsLimit':128,'ShmSize':67108864},'Mounts':[{'Type':'tmpfs'}]}])
-        if command=='image':return json.dumps([{'Id':module.C06_POSTGRES_IMAGE_ID if self.supervisor.performance and self.fail!='c06_image' else 'sha256:'+'c'*64}])
+        if command=='image':
+            if module.KAFKA_IMAGE in args:return json.dumps([{'Id':'sha256:'+'c'*64}])
+            if self.image_observation is not None:return json.dumps(self.image_observation)
+            if self.supervisor.performance and self.fail=='c06_image':return json.dumps([{'Id':'sha256:'+'c'*64}])
+            return json.dumps([json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())])
         if command=='port':return '127.0.0.1:'+('54322' if self.fail=='port' else '54321')
         if command=='rm':
             if self.fail=='cleanup':raise module.FixtureFailure('synthetic removal failure')
@@ -65,9 +69,10 @@ class Fake:
             return (synthetic_c06_log() if name=='TestRealtimePerformanceAcceptance' else '')+'--- PASS: '+name+' (0.01s)\n'
         return ''
 class Safety(unittest.TestCase):
-    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,plan="foundation",root=ROOT):
-        temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain
+    def execute(self,fail=None,timeout=None,foreign=False,uncertain=False,plan="foundation",root=ROOT,image=None):
+        temp=tempfile.TemporaryDirectory(prefix='m110-supervisor-unit-');self.addCleanup(temp.cleanup);p=Path(temp.name);clock=Clock();fake=Fake(clock);fake.fail=fail;fake.timeout=timeout;fake.foreign=foreign;fake.create_uncertain_absent=uncertain;fake.image_observation=image
         env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic-test-only','SLICE':plan}
+        if plan=='auth-directory-candidate':env.update(AUTH_DIRECTORY_FIXTURE_ALLOW='1',AUTH_DIRECTORY_RESOURCE_AUTH_REF='synthetic-test-only')
         if plan=='realtime-performance':env.update(NOTIFICATION_C06_MEASUREMENT_ALLOW='1',NOTIFICATION_C06_MEASUREMENT_AUTH_REF='synthetic-test-only')
         supervisor=module.Supervisor(env,runner=fake,clock=clock,state=p/'evidence',lock_path=p/'lock',root=root);fake.supervisor=supervisor
         with mock.patch.object(module,'local_broker_port',return_value='54321'):code=supervisor.run()
@@ -141,7 +146,7 @@ class Safety(unittest.TestCase):
         if plan=='realtime':
             (root/package/'replica_live_fixture_test.go').write_text('package fixture\nfunc runC04OwningReplicaFixture(t *testing.T) {}\n')
             (root/package/'replica_live_transport_test.go').write_text('package fixture\n')
-        for path in ['scripts/notification/postgres_fixture.py','scripts/test-notification-kafka.sh','scripts/notification/fixture-roles.sql',*[str(p.relative_to(ROOT)) for p in (ROOT/'services/notification/migrations').glob('*.sql')]]:
+        for path in ['scripts/notification/image_identity.py',*[str(p.relative_to(ROOT)) for p in (ROOT/'scripts/notification/testdata/postgres-15.6').glob('*.json')],'scripts/notification/postgres_fixture.py','scripts/test-notification-kafka.sh','scripts/notification/fixture-roles.sql',*[str(p.relative_to(ROOT)) for p in (ROOT/'services/notification/migrations').glob('*.sql')]]:
             target=root/path;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/path,target)
         return root
 
@@ -173,7 +178,7 @@ class Safety(unittest.TestCase):
         self.assertEqual(s.env['SLICE'],'realtime')
 
     def test_missing_feature_source_rejected_before_engine_or_lock(self):
-        for plan in ['inbox','realtime','realtime-revision','moderation','moderation-kafka','realtime-performance']:
+        for plan in ['inbox','inbox-realtime','realtime','realtime-revision','moderation','moderation-kafka','realtime-performance']:
             root=self.feature_root(plan);package,_,groups=module.PLANS[plan];(root/package/next(iter(groups.values()))).unlink()
             calls=[];s=module.Supervisor({'SLICE':plan,'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic'},root=root,runner=lambda *a,**k:calls.append(a))
             with self.assertRaisesRegex(module.FixtureFailure,'Missing actual'):s.run()
@@ -382,3 +387,66 @@ class Safety(unittest.TestCase):
         self.assertEqual(module.c06_observations(three)['p95_ns'],2000000000)
         four=log.replace(sample,'latency=11s commit_ack=1ms',4).replace('over_target=0','over_target=4').replace('p95=2s','p95=11s')
         with self.assertRaises(module.FixtureFailure):module.c06_observations(four)
+
+    def test_auth_candidate_requires_separate_authority_before_engine(self):
+        for extra in [{},{'AUTH_DIRECTORY_FIXTURE_ALLOW':'1','AUTH_DIRECTORY_RESOURCE_AUTH_REF':'wrong'}]:
+            calls=[];env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic','SLICE':'auth-directory-candidate',**extra}
+            s=module.Supervisor(env,runner=lambda *a,**k:calls.append(a))
+            with self.assertRaisesRegex(module.FixtureFailure,'Separate exact-source Auth'):s.run()
+            self.assertEqual(calls,[])
+
+    def test_auth_candidate_missing_named_source_never_falls_back(self):
+        calls=[];env={'NOTIFICATION_FIXTURE_ALLOW':'1','NOTIFICATION_RESOURCE_AUTH_REF':'synthetic','AUTH_DIRECTORY_FIXTURE_ALLOW':'1','AUTH_DIRECTORY_RESOURCE_AUTH_REF':'synthetic','SLICE':'auth-directory-candidate'}
+        from unittest import mock
+        with mock.patch.dict(module.PLANS,{'auth-directory-candidate':('./services/auth/internal/adapter/outbound/persistence/postgres',[],{'TestMissingAuthOwnerSQL':'moderator_directory_live_test.go'})}):
+            with self.assertRaisesRegex(module.FixtureFailure,'Missing actual auth-directory-candidate'):module.Supervisor(env,runner=lambda *a,**k:calls.append(a)).run()
+        self.assertEqual(calls,[])
+
+    def test_auth_candidate_isolated_db_groups_and_temporary_migration_only(self):
+        code,s,f=self.execute(plan='auth-directory-candidate');self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        tests=[a[a.index('-test.run')+1].strip('^$') for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(tests,module.AUTH_DIRECTORY_TESTS);self.assertTrue(s.receipt['candidate_only'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test']);self.assertEqual(compile[-1],'./services/auth/internal/adapter/outbound/persistence/postgres')
+        self.assertFalse(any('notification_db' in a or 'down' in a or 'pull' in a or 'build' in a for a,_ in f.calls))
+        self.assertEqual((s.state/'auth-candidate-migrations/00002_moderator_snapshots.sql').read_bytes(),(ROOT/module.AUTH_DIRECTORY_CANDIDATE/'00002_moderator_snapshots.candidate.sql').read_bytes())
+        self.assertIn(str(module.AUTH_DIRECTORY_CANDIDATE/'fixture-grants.candidate.sql'),s.receipt['artifact_sha256'])
+        self.assertLessEqual(s.receipt['elapsed_seconds'],300)
+
+    def test_auth_candidate_failure_and_timeout_cleanup_without_retry(self):
+        for options in [{'fail':'test'},{'timeout':'-test.timeout=90s'}]:
+            code,s,f=self.execute(plan='auth-directory-candidate',**options);self.assertNotEqual(code,0);self.assertTrue(s.receipt['cleanup_verified']);self.assertFalse(f.exists)
+            self.assertEqual(sum(a[:4]==['docker','--context','default','create'] for a,_ in f.calls),1)
+            self.assertLessEqual(s.receipt['elapsed_seconds'],300)
+
+    def test_image_observation_count_and_graph_reject_before_fixture_or_compile(self):
+        actual=json.loads((ROOT/'scripts/notification/testdata/postgres-15.6/index-inspect.json').read_text())
+        for image in [[],[actual,actual],actual,[{'Id':actual['Id']}]]:
+            with self.subTest(shape=type(image).__name__):
+                code,s,f=self.execute(image=image)
+                self.assertNotEqual(code,0)
+                self.assertTrue(s.receipt['cleanup_verified'])
+                self.assertFalse(any(c[:4]==['docker','--context','default','create'] or c[:2]==['go','test'] for c,_ in f.calls))
+
+    def test_common_image_call_preserves_actual_index_id_in_create_and_receipt(self):
+        code,s,f=self.execute()
+        self.assertEqual(code,0)
+        identity=s.receipt['image_identity']
+        self.assertEqual(identity['representation'],'index_backed')
+        self.assertEqual(identity['observed_id'],s.receipt['image_id'])
+        self.assertNotEqual(identity['observed_id'],identity['verified_config'])
+        create=next(c for c,_ in f.calls if c[:4]==['docker','--context','default','create'])
+        self.assertEqual(create[-1],identity['observed_id'])
+
+    def test_joint_inbox_realtime_selects_only_actual_committed_flow(self):
+        code,s,f=self.execute(plan='inbox-realtime')
+        self.assertEqual(code,0);self.assertTrue(s.receipt['cleanup_verified'])
+        names=[a[a.index('-test.run')+1] for a,_ in f.calls if '-test.run' in a]
+        self.assertEqual(names,['^TestInboxRealtimeCommittedFlow$'])
+        compile=next(a for a,_ in f.calls if a[:2]==['go','test'])
+        self.assertEqual(compile[-1],module.POSTGRES_PACKAGE)
+        self.assertNotIn('-tags=notification_fixture',compile)
+        self.assertFalse(any('down' in a or 'version_rejection' in a for a,_ in f.calls))
+        catalog=next(a for a,_ in f.calls if any('FROM pg_tables' in part for part in a))
+        self.assertIn('count(*)=12',' '.join(catalog))
+        self.assertIn('notification_db',catalog)
+        self.assertIn('image_identity',s.receipt)

@@ -1,7 +1,7 @@
 # progress.md — add-quizzes
 
 ## Verified state
-- Branch/worktree: codex7/quiz-http-handlers, /tmp/codex7-quiz-http-20261211; inherited head 04a1f9be.
+- Branch/worktree: codex7/quiz-http-integration, durable quiz-http worktree; normal develop integration preserves reviewed01457ee79aaaf734a7a938a5050a5601f6c9182b HTTP source.
 - Source commit: aee4dd1b88b58b068fe238e20bfc6be87ce51727; only new HTTP handler/tests.
 - Baseline: inherited exact 04a1f9be recorded full PASS, /tmp/codex7-quiz-account-full.log (explicitly authorized alternative). Fresh make test-quick passed Go then failed TS5033 writing generated tsconfig.tsbuildinfo; /tmp/codex7-quiz-http-baseline.log. Immediate npm run typecheck retry PASS; no tracked repair.
 - All Go verification used GOTOOLCHAIN=go1.25.8.
@@ -10,6 +10,8 @@
 - Focused: go test, go test -race, go vet ./internal/adapter/inbound/http/handler/quiz ./internal/application/usecase/quiz from services/problem all exit 0.
 - Initial full make test PASS (663frontend tests/strict18). Integrated current develope0cca3ab in9795bcab without conflicts; final Go1.25.8 make test PASS:704frontend tests/29files/build, Go/vet/race, Compose, strict26/26; /tmp/codex7-quiz-http-integrated-full.log. Quiz frontend/evaluator blobs equal corrected13304a1f9be.
 - Final documentation strict validation and git diff --check PASS; tasks 4.1–4.2 fulfilled. Earlier tasks 1–3 evidence retained in inherited 04a1f9be progress/history.
+
+- PR133 reviewed9ef69eae correction is MERGED as e5b29b21; normal merge preserves its formatter/account-session source unchanged. Current integration regression/CI follows.
 
 ## Last session
 - Added unregistered Gin Detail/Answer methods wrapping exact application Read/Evaluate interface; no second grader.
