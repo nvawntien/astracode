@@ -32,4 +32,4 @@
 - [x] 5.1 Implement complete admission manifest validation, immutable finalization DTO and private application port under approved Option1 (Issue1297627112329); verify canonical identity, admission mismatch, duplicate/empty sets and cancellation tests.
 - [x] 5.2 Persist one request per Contest and capture all applicable operations/attempts at one owning snapshot; verify pending/retry/replay/conflict, multi-batch consistency and no writer freeze through actual PostgreSQL.
 - [x] 5.3 Prepare additive candidate SQL and NON-BREAKING constructor/DTO mapping for Codex5/Codex1; verify immutable result/manifest binding and no active migration/proto/route changes.
-- [ ] 5.4 Run module tests/race/vet, full root verification, focused review and publish small owning delta PR with actual SQL evidence and exact dependencies; verify clean committed worktree.
+- [x] 5.4 Run module tests/race/vet, full root verification, focused review and publish small owning delta PR with actual SQL evidence and exact dependencies; verify clean committed worktree.
