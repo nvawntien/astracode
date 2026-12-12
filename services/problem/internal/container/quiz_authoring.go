@@ -30,5 +30,5 @@ func ProvideQuizAuthoringHandler(db *gorm.DB, accounts outbound.ReviewAccountAut
 		return nil, reviewlifecycle.ErrUnavailable
 	}
 	submission := community.NewQuizSubmission(admissions, accounts, solves, policy, lifetime, time.Now)
-	return review.NewQuizAuthoringHandler(community.NewQuizAuthoring(drafts, submission, admissions)), nil
+	return review.NewQuizAuthoringHandler(community.NewQuizAuthoring(drafts, submission, admissions, postgres.NewCommunityReviewLookup(primary))), nil
 }

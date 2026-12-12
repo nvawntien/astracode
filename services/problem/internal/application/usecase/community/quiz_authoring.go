@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go-judge-system/services/problem/internal/application/port/outbound"
+	"go-judge-system/services/problem/internal/domain"
 	"go-judge-system/services/problem/internal/domain/reviewlifecycle"
 )
 
@@ -20,7 +21,7 @@ type QuizDraftResult struct{ QuizID, RevisionID string }
 type QuizPrecheckCommand struct{ CommandID, ID, AttemptID string }
 
 type QuizPrechecks interface {
-	Complete(context.Context, Actor, QuizSubmissionInput, QuizPrecheckCommand) (reviewlifecycle.Outcome, error)
+	Complete(context.Context, Actor, Review, QuizPrecheckCommand) (reviewlifecycle.Outcome, error)
 }
 
 // QuizAuthoring composes the existing draft, admission and structural precheck
@@ -29,10 +30,11 @@ type QuizAuthoring struct {
 	drafts      outbound.QuizDraftStore
 	submissions *QuizSubmission
 	prechecks   QuizPrechecks
+	lookup      ReviewLookup
 }
 
-func NewQuizAuthoring(drafts outbound.QuizDraftStore, submissions *QuizSubmission, prechecks QuizPrechecks) *QuizAuthoring {
-	return &QuizAuthoring{drafts, submissions, prechecks}
+func NewQuizAuthoring(drafts outbound.QuizDraftStore, submissions *QuizSubmission, prechecks QuizPrechecks, lookup ReviewLookup) *QuizAuthoring {
+	return &QuizAuthoring{drafts, submissions, prechecks, lookup}
 }
 
 func (u *QuizAuthoring) SaveDraft(ctx context.Context, actor Actor, in QuizDraftInput) (QuizDraftResult, error) {
@@ -73,7 +75,7 @@ func (u *QuizAuthoring) SubmitReview(ctx context.Context, actor Actor, in QuizSu
 	if !validID(precheck.CommandID) || !validID(precheck.ID) || !validID(precheck.AttemptID) || precheck.CommandID == in.CommandID {
 		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrInvalid
 	}
-	if u == nil || u.submissions == nil || u.prechecks == nil {
+	if u == nil || u.submissions == nil || u.prechecks == nil || u.lookup == nil {
 		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrUnavailable
 	}
 	admitted, err := u.submissions.Submit(ctx, actor, in)
@@ -83,7 +85,20 @@ func (u *QuizAuthoring) SubmitReview(ctx context.Context, actor Actor, in QuizSu
 	if ctx.Err() != nil {
 		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrCommitUncertain
 	}
-	result, err := u.prechecks.Complete(ctx, actor, in, precheck)
+	review, err := u.lookup.Get(ctx, in.ReviewID)
+	if err != nil || ctx.Err() != nil {
+		return reviewlifecycle.Outcome{}, operationError(ctx, err)
+	}
+	if review.Binding.Validate() != nil || review.Binding.ReviewID != in.ReviewID || !validID(review.AuthorID) {
+		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrUnavailable
+	}
+	if review.AuthorID != actor.ID {
+		return reviewlifecycle.Outcome{}, domain.ErrPermissionDenied
+	}
+	if review.Subject != in.QuizID || review.Binding.Kind != reviewlifecycle.Quiz || review.Binding.RevisionID != in.RevisionID {
+		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrConflict
+	}
+	result, err := u.prechecks.Complete(ctx, actor, review, precheck)
 	if err != nil {
 		return reviewlifecycle.Outcome{}, operationError(ctx, err)
 	}

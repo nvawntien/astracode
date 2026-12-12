@@ -5,7 +5,6 @@ import (
 	"database/sql"
 
 	"go-judge-system/services/problem/internal/application/usecase/community"
-	"go-judge-system/services/problem/internal/domain"
 	"go-judge-system/services/problem/internal/domain/reviewlifecycle"
 )
 
@@ -48,16 +47,6 @@ func (s *CommunityQuizAdmissions) Admit(ctx context.Context, actor community.Act
 	return s.unit.AdmitQuiz(ctx, s.publications, actor, admissionInput(in), evidence)
 }
 
-func (s *CommunityQuizAdmissions) Complete(ctx context.Context, actor community.Actor, in community.QuizSubmissionInput, command community.QuizPrecheckCommand) (reviewlifecycle.Outcome, error) {
-	review, err := NewCommunityReviewLookup(s.primary).Get(ctx, in.ReviewID)
-	if err != nil {
-		return reviewlifecycle.Outcome{}, err
-	}
-	if review.AuthorID != actor.ID {
-		return reviewlifecycle.Outcome{}, domain.ErrPermissionDenied
-	}
-	if review.Subject != in.QuizID || review.Binding.Kind != reviewlifecycle.Quiz || review.Binding.RevisionID != in.RevisionID {
-		return reviewlifecycle.Outcome{}, reviewlifecycle.ErrConflict
-	}
+func (s *CommunityQuizAdmissions) Complete(ctx context.Context, actor community.Actor, review community.Review, command community.QuizPrecheckCommand) (reviewlifecycle.Outcome, error) {
 	return s.unit.CompleteQuizPrecheck(ctx, s.publications, QuizPrecheckInput{CommandID: command.CommandID, PrecheckID: command.ID, AttemptID: command.AttemptID, ActorID: actor.ID, AuthorID: review.AuthorID, Binding: review.Binding})
 }

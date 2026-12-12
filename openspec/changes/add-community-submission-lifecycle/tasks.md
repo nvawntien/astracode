@@ -112,3 +112,8 @@ Task10/CM35–36 are reserved by170; preserve that independent delta when integr
 ## 14. Existing contributor runtime journey
 - [x] 14.1 Implement authenticated draft-save and review-submit handlers over actual198/199/194, with strict bounded contracts, same-primary composition, stable retry IDs and no success before structural precheck commits. Preserve existing162 moderation and Quiz evaluation/recovery.
 - [x] 14.2 Verify application sequence/retry/cancellation, handler auth/privacy/input rejection, router session/no-store/default-off and provider policy/dependency failures; run relevant race/vet/OpenSpec and full verification after owning SMTP correction. Request focused review in existing204 only.
+
+## 15. Architecture correction within existing204
+- [x] 15.1 Move precheck author/Quiz/kind/revision authorization and lookup orchestration from the persistence bridge into QuizAuthoring through existing ReviewLookup. Keep adapter translation-only and preserve owning locked state/replay/publication enforcement. Move denial tests to application and verify canonical forwarding, cancellation and uncertain retry.
+- [x] 15.2 Run focused/race/vet, strict OpenSpec and final full verification; record ARCH-01–08 scope evidence in existing204 and request exact-head independent architecture review. No architecture-document waiver, new PR or feature extension.
+- [x] 15.3 Publish the two existing contributor operations in owning Problem OpenAPI per ADR0005, preserving original operations/schemas. Extend the existing contract validator for 17 implemented versus 15 historical-draft operations and synthetic authoring schema examples; do not add runtime endpoints or change public behavior.
