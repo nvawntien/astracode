@@ -48,3 +48,19 @@ The full Learning feature is already user-authorized. Remaining runtime tasks ne
 - DTO-specific UnmarshalJSON checks exact declared object keys, duplicate decoded keys and supplied nulls before typed decoding, including nested nodes/practice/resources and prerequisite elements. Explicit update-id presence is tracked separately from its string value. Request budget, single-value rule and safe envelope are unchanged.
 - Roadmap/node IDs use the bounded single-segment ASCII rule shared by domain validation and OpenAPI LocalIdentifier. External practice/owner identifiers are unaffected. Existing accepted templates remain byte-identical.
 - Real PostgreSQL regression confirms all five affected operations wait on the actual advisory lock, advances a deterministic injected clock to expiry, and proves teaser-only projections/no reading mutation. An official Go overlay reproducing pre-lock sampling makes that regression fail, without changing tracked source. JSON regressions assert zero transaction/write calls and unchanged state; identifier tests reject authoring before writes and exercise valid HTTP route round trips.
+
+## Central numbered migration and module enrollment
+
+Codex1 allocation in Issue124comment7644945119/135comment7644713847 selects
+learning_db Goose00001. The official migrations/00001_initial_schema.sql is the
+byte-identical corrected151 candidate (SHA256
+1e5edc33802a8f23107079cbe4c5ecfa3227d887edd88e993d0c18a5fd72ebb2), including
+retained-data Down refusal. No behavior/schema rewrite, practice eligibility,
+completion identity or event namespace is introduced. NON-BREAKING enrollment adds
+the existing module to go.work, the existing root verification list and existing
+CI Go matrix only, under the user's explicit central registration assignment.
+Official runtime configuration must use LEARNING_SCHEMA_VERSION=1 with this chain;
+Codex2 retains owning migration-image/database/role/route/image publication and
+GitOps registration. Runtime169 remains owner4's accepted executable, not copied
+or replaced here. Reading DemoA is independent of the separately approved monotonic
+Practice credit policy and its still-required immutable owner-history contracts.

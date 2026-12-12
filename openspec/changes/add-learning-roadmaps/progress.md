@@ -1,32 +1,26 @@
 # progress.md — add-learning-roadmaps
 
 ## Verified state
-- Branch/worktree: feature/learning-http-runtime, codex4-learning-runtime; PR151 correction delta from reviewed45873510, synchronized with develop79062a97. PR150 exact4e88845b PASS recorded and independently merged a7a3aecb; accepted content bytes unchanged.
-- Recovered baseline make test-quick PASS; /tmp/codex4-learning-review-baseline-recovered.log. The prior daemon-interrupted run was rerun, not treated as success.
-- Final Go1.25.8 make test PASS:748website tests/33files/build, existing Go/vet/race/Compose/OpenSpec29; /tmp/codex4-learning-review-root-final.log. Root runner still does not enroll Learning.
-- Actual standalone PostgreSQL runner/full-module race PASS, zero skips: eight scenario groups including five expiry-lock subcases; /tmp/codex4-learning-review-postgres-final.log. Standalone vet, gofmt and diffcheck PASS.
-- Formal OpenAPI0.7.2 and strict all OpenSpec PASS; /tmp/codex4-learning-review-openapi-final.log and /tmp/codex4-learning-review-openspec-final.log.
-- R01: TestLearningPostgres/EntitlementSampledAfterAdvisoryLockAcrossExpiry PASS for Read/ReadNode/Continue/Catalog/MarkReading; confirms no clock sample before actual advisory lock, teaser-only access and no reading mutation at expiry.
-- R01 red proof: temporary official Go overlay restoring pre-lock sampling fails the real PostgreSQL regression as expected; /tmp/codex4-learning-r01-red-proof.log. Tracked source was never replaced.
-- R02: TestStrictJSONDefinitionsRejectBeforeTransaction, FollowRejectBeforeTransaction, UpdateAllowsOmittedOrMatchingID and ReadingRejectsBeforeTransaction PASS; zero transaction/write attempts and unchanged state for invalid shapes. Original-decoder red proof recorded by worker.
-- R03: TestAuthoringRejectsInvalidIdentifiersBeforeWrites, TestAuthoringAcceptsBoundedURLSafeIdentifiers, TestIdentifierRuleDoesNotRestrictExternalIdentities and TestBoundedIdentifiersRoundTripThroughHTTPPaths PASS.
-- Tasks1.1–1.7,3.1–3.5 and4.1–4.3 complete (15/18); original2.1–2.3 remain unchecked.
+- Codex1 central enrollment branch codex1/learning-enrollment, /var/tmp/codex1-learning-enrollment-20261212, from accepted merged Notification112/49876ca1. Codex4 retains Learning business/runtime ownership; source1510bbc8a62→f847f8e1,150/154 and all R01–R03 acceptance preserved.
+- Prepared official learning_db00001 is byte-identical corrected candidate SHA2561e5edc33802a8f23107079cbe4c5ecfa3227d887edd88e993d0c18a5fd72ebb2. Retained-data guard unchanged; no edit to existing applied migration or canonical spec.
+- Actual officialGoose3.30.0 numbered-path Up/repeatUp on learning_db and disposable persistence DB PASS; empty Down/reapply PASS; retained-data Down refusal preserves exact pg_dump and latest ledger1/applied=true. Existing TestLearningPostgres race PASS/no skips (8parent scenarios+5expiry cases), including actual HTTP authoring/Library/Continue.9.239s, one local1CPU/512MiB/tmpfs fixture, removed/absence verified. These are software fixtures, not staging/demo.
+- Existing module test/race/vet PASS; shell syntax/whitespace PASS. Root/hosted verification follows current-develop sync; no new CI PASS inferred yet. Original Tasks1.1–1.7/3.1–3.5/4.1–4.3 evidence remains accepted;2.1–2.3 remain unchecked until complete integration/acceptance.
 
 ## Last session
-- Recorded the supplied PR150 PASS and PR151 REQUEST CHANGES separately; no formal GitHub review or new PASS fabricated. PR150 merged without waiting for151.
-- R01 passes a trusted clock function through HTTP/application; TrackAccess samples it only inside the owning transaction after its lock. Existing deterministic tests use fixed clock functions; locking/persistence design unchanged.
-- R02 adds small DTO-specific exact-key/duplicate/null checks before typed decoding, including nested fields/elements, plus explicit update-id presence. Body budget, single value and safe envelope preserved; no new framework/dependency.
-- R03 validates local roadmap/node IDs with1..64ASCII ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ before authoring writes. OpenAPI LocalIdentifier matches; external practice/owner IDs unchanged. Tests cover rejected writes and valid mixed-case/64character path round trips.
-- Independent Codex focused delta audit found no material findings; this is not designated ChatGPT PASS. Accepted catalog/projection/ownership logic, TLS composition, PostgreSQL implementation and migration candidate remain unchanged except trusted clock sampling.
+- Added services/learning to existing go.work, scripts/verify.sh GO_MODULES and existing CI Go-module matrix only, as explicitly assigned by current user and coordinated135/7644713847/7645344903. No new workflow/pipeline or build/publication/GitOps change.
+- Official filename/version1 replaces no source: candidate retained unchanged. No runtime AutoMigrate/DDL, seeding, Outbox/Practice consumer or alternate NewServer implementation.
+- Accepted16933da3fab uses existing NewServer/real DB+Auth Redis/verified gateway mTLS/loopback health and is Codex4-owned;1713f74d9c8 decoder alone grants no eligibility. Source fixture/runtime evidence from169 remains preserved, not rerun as managed acceptance.
+- Current user explicitly APPROVED monotonic legitimate Practice credit: committed eligible non-Contest Accepted/correctQuiz only, canonical(user,item_kind,item_id), immutable qualifying evidence, no automatic revocation/anti-cheat. Decision recorded135; owner7/8 eligibility/history contracts must agree before implementation. Reading DemoA unaffected.
 
 ## Broken or unverified
-- New correction head still requires focused exact-head ChatGPT review and hosted CI; original45873510 verdict is REQUEST CHANGES.
-- No allocated Learning migration/module enrollment, actual gateway/runtime registration, live metadata/events/backfill/corrections/outbox or deployed acceptance. Candidate remains unnumbered. Client PR154 is Codex3-owned; its source is not taken over.
+- New enrollment exact-head review/current hostedCI and final root verification pending; no source merge, managed migration, staging or browser acceptance claimed from prepared00001.
+- Codex2 must register Learning in existing migration image/bootstrap/immutable application image inventory and deploy role/Redis/mTLS/13routes/probes. Config and actual runtime169 handoff are services/learning/RUNTIME.md on33da3fab. LEARNING_SCHEMA_VERSION=1 only after official chain.
+- Learning gateway must remove caller X-User-Premium-Until and propagate only native verified premium_until. Existing accepted add-premium-entitlement/contracts/gateway-membership.patch is the reusable source; no blind full inherited patch or guessed endpoint/port activation here.
+- Practice owner history/cursor/coverage and immutable qualifying evidence/completion identity remain contracts before implementation; mutable submission current verdict/history is not recovery authority. Contest/RunCode/client completion excluded; retained credit never bypasses TrackAccess/hidden/premium/prerequisites.
 
 ## Next action
-- Publish correction head on151 and request review only of R01–R03 delta; do not repeat150reading review.
-- Coordinate final DTO/identifier contract with Codex3 in135. Codex1 retains allocation/enrollment, Codex2 deployment/gateway, Codex7 Quiz/backfill, Codex8 metadata/history/Outbox. No activation or owner takeover.
+- Synchronize accepted develop/172 probe correction, complete root/strict checks and publish small enrollment PR targeting develop for focused exact-source review. Only after PASS/currentCI/compatible integration use authorized develop merge; do not activate deployment.
+- Codex4/2/3 reading-only DemoA continues independently: template→draft→publish→Library→follow→read→Continue/restart plus access/account isolation. Source acceptance, merged, staged and demo verified remain separate.
 
 ## Notes for reviewer
-- All actual changes stay within services/learning and its own change folder; regular develop sync imports already-accepted platform work without authoring shared configuration.
-- Fixture containers/anonymous volumes are removed by existing runner. No new environment variables, migration allocation, service, validation/locking framework or infrastructure benchmark.
+- No replacement business logic, new test framework/service/approval gate, production/Azure/S3 action, infrastructure benchmark, credential disclosure or direct canonical spec edit.
