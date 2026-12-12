@@ -581,7 +581,7 @@ func smtpWaitProcessState(t *testing.T, pid int, matches func(string) bool, desc
 	for {
 		raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
 		state := ""
-		if errors.Is(err, os.ErrNotExist) {
+		if smtpProcessStatusGone(err) {
 			state = "gone"
 		} else if err != nil {
 			t.Fatal(err)
@@ -908,4 +908,10 @@ func smtpTestParentDeath(t *testing.T, helper string) {
 	// It is now an orphan: PID 1 owns reaping. A zombie cannot execute, resume or
 	// hold the socket, and Wait4 here would say nothing about that nonchild's reap.
 	smtpWaitProcessState(t, pid, func(state string) bool { return state == "gone" || state == "Z" }, "dead or orphan zombie")
+}
+
+// Only actual process-disappearance errors from the expected /proc PID count as
+// termination. Other read failures must still fail the observation.
+func smtpProcessStatusGone(err error) bool {
+	return errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ESRCH)
 }

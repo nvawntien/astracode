@@ -73,8 +73,6 @@ def render_bound(root, overlay, slot, sha):
             value.setdefault("logger", {})["environment"] = slot
             value["metrics"] = {"port": 9400}
             path.write_text(yaml.safe_dump(value, sort_keys=False))
-        path = destination / "envoy/envoy.prod.yaml"
-        value = yaml.safe_load(path.read_text())
         def bind(item):
             if isinstance(item, dict):
                 if item.get("service") == "envoy" and "correlation_id" in item:
@@ -84,8 +82,17 @@ def render_bound(root, overlay, slot, sha):
             elif isinstance(item, list):
                 for child in item:
                     bind(child)
-        bind(value)
-        path.write_text(yaml.safe_dump(value, sort_keys=False, width=110))
+        # Bind the selected native S2 profile as well as the default profile.
+        # Historical source trees do not contain the opt-in file.
+        for relative in (
+            "envoy/envoy.prod.yaml",
+            "infra/kubernetes/overlays/staging/notification-envoy.prod.yaml",
+        ):
+            path = destination / relative
+            if path.is_file():
+                value = yaml.safe_load(path.read_text())
+                bind(value)
+                path.write_text(yaml.safe_dump(value, sort_keys=False, width=110))
         return output("kustomize", "build", "infra/kubernetes/overlays/" + overlay, cwd=destination)
 
 
